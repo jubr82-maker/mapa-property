@@ -3356,6 +3356,8 @@
       "in_progress": "Die E-Mail wird gerade gesendet. Laden Sie die Seite später neu.",
       "sql74": "Versand nicht möglich: Die Datenbank ist noch nicht aktualisiert (SQL-Datei 74).",
       "not_noted": "Die E-Mail wurde gesendet, aber der Versand konnte nicht vermerkt werden. Senden Sie sie nicht erneut.",
+      "opted_out": "Diese Person hat unsere E-Mails abgelehnt oder sich abgemeldet: Es wurde nichts gesendet.",
+      "refusal_unreadable": "Es konnte nicht geprüft werden, ob diese Person unsere E-Mails abgelehnt hat: Es wurde nichts gesendet. Versuchen Sie es später erneut.",
       "unconfirmed": "Der Mailserver hat den Versand nicht bestätigt. Die E-Mail wurde vielleicht gesendet: Sie wird nicht erneut gesendet."
     },
     "methods": {

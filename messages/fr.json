@@ -3356,6 +3356,8 @@
       "in_progress": "L'e-mail est en cours d'envoi. Rechargez la page plus tard.",
       "sql74": "Envoi impossible\u00a0: la mise à jour de la base n'est pas encore faite (fichier SQL 74).",
       "not_noted": "L'e-mail est parti, mais l'envoi n'a pas pu être noté. Ne le renvoyez pas.",
+      "opted_out": "Cette personne a refusé nos e-mails ou s'est désinscrite : rien n'est parti.",
+      "refusal_unreadable": "Impossible de vérifier si cette personne a refusé nos e-mails : rien n'est parti. Réessayez plus tard.",
       "unconfirmed": "Le serveur d'e-mail n'a pas confirmé l'envoi. L'e-mail est peut-être parti : il ne repart pas."
     },
     "methods": {

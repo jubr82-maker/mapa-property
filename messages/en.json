@@ -3356,6 +3356,8 @@
       "in_progress": "The email is being sent. Reload the page later.",
       "sql74": "Sending not possible: the database update is not done yet (SQL file 74).",
       "not_noted": "The email was sent, but the sending could not be recorded. Do not send it again.",
+      "opted_out": "This person has refused our emails or unsubscribed: nothing was sent.",
+      "refusal_unreadable": "Unable to check whether this person has refused our emails: nothing was sent. Try again later.",
       "unconfirmed": "The mail server did not confirm the sending. The email may have been sent: it is not sent again."
     },
     "methods": {

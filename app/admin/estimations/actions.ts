@@ -14,6 +14,8 @@ import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { mailAffinageEstimation } from "@/lib/email/estimation-emails";
 import { sendMail } from "@/lib/email/smtp";
+import { empreinteEmail } from "@/lib/conformite/chiffrement";
+import { aRefuse } from "@/lib/crm/vendeurs";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { envoyerUneFois, lireEnvoi } from "@/lib/estimation/envoi-unique";
 import { tarifsDepuis } from "@/lib/estimation/tarifs-visite";
@@ -24,6 +26,7 @@ type RefinementResult =
   | { ok: false; reason: "not_found" }
   | { ok: false; reason: "no_email" }
   | { ok: false; reason: "no_consent" }
+  | { ok: false; reason: "opted_out" | "refusal_unreadable" }
   | { ok: false; reason: "tarifs" | MotifEnvoi }
   | { ok: false; reason: "already_sent"; sentAt: string };
 
@@ -42,6 +45,8 @@ const MOTIFS = new Map<string, MotifEnvoi>([["non_confirme", "unconfirmed"], ["i
  *  - refinement_sent_at deja rempli -> already_sent + date
  *
  *  - tarifs illisibles et e-mail avec un prix -> tarifs
+ *  - personne desinscrite ou en refus dans le CRM -> opted_out
+ *  - refus impossible a verifier (panne, cle) -> refusal_unreadable
  *
  * Meme protection que l'avis, le rapport et les relances (envoyerUneFois,
  * SQL 74) : l'envoi est reserve AVANT l'e-mail. Un envoi non confirme se
@@ -89,6 +94,10 @@ export async function sendRefinement(
     tarifs: tarifsDepuis((await chargerReglages(sb)).reglages),
   });
   if (!mail) return { ok: false, reason: "tarifs" };
+
+  // Refus donne apres la demande (lien de l'e-mail ou fiche du contact), relu juste avant l'envoi.
+  const refuse = await aRefuse(sb, row.contact_email, empreinteEmail);
+  if (refuse) return { ok: false, reason: refuse === "illisible" ? "refusal_unreadable" : "opted_out" };
 
   const envoi = await envoyerUneFois(sb, id, "affinage", () => sendMail(mail));
   const sentAt = new Date().toISOString();
