@@ -32,3 +32,19 @@
 | scripts/test-etape1c-google.mts | lib/pilotage/index-requests.ts:13, fenêtre `24 * 3600_000` devient `12 * 3600_000` | « limite sur 24 heures glissantes » et « sans heure exacte » | VU | oui, 7 / 0 |
 | scripts/test-etape1c-menu.mts | lib/admin/pending-counts.ts:157, off-market : statut `pending` devient `new` | « pastilles : definitions exactes (tables, colonnes, valeurs) » | VU | oui, 4 / 0 |
 | scripts/test-etape1c-sql.mts (1 échec ancien : « accord avec le code », mot nav_order dans un commentaire) | supabase/sql/47_etape1c.sql:55, lecture sans la condition « sa propre ligne » (`admin_email = ...`) | nouvelle : « admin_nav_prefs : ... is_mapa_admin ET sa propre ligne » | VU | oui, 4 / 1 (même échec ancien) |
+| scripts/test-etape1c-fiche.mts (1 échec ancien : « etat du formulaire et action serveur inchanges ») | components/admin/PropertyEditForm.tsx:626, dans `save()`, `.length` devient `.length > 99` : les formules interdites ne bloquent plus | nouvelle : « enregistrement : construction de la requete identique (save() octet pour octet) » | VU | oui, 8 / 1 (même échec ancien) |
+| scripts/test-etape1d-fiche.mts (2 échecs anciens) | components/admin/PropertyEditForm.tsx:608, dans `save()`, `form = { ...form, [f.field]: r.text };` retiré : le texte corrigé n'est pas enregistré | nouvelles : « save() identique a etape1c-20261209 » et « tout le code avant le rendu identique » | VU | oui, 8 / 2 (mêmes échecs anciens) |
+| scripts/test-etape1d-pastilles.mts | lib/admin/pending-counts.ts:161, avis : `reviewed_at` vide devient `is_published = false` | « pastilles : definitions exactes des quatre nouvelles » | VU | oui, 12 / 0 |
+| scripts/test-etape1d-sql.mts | supabase/sql/48_etape1d.sql:106, garde à l'ajout `NEW.seen_at := NULL` devient `NEW.seen_at := NEW.seen_at` | « 48 : seul un administrateur (ou le serveur du site) ecrit ces colonnes ; sinon vide a l'ajout » | VU | oui, 12 / 0 |
+
+## Bilan de l'agent 3
+
+29 contrôles essayés, 32 défauts : 29 VU, 3 NON VU, 0 IMPOSSIBLE. Chaque contrôle a vu au moins un défaut ; trois ont un angle mort, trouvé au premier essai.
+
+Réparations proposées pour les trois angles morts (rien n'a été corrigé ici) :
+
+1. scripts/test-etape0-preferences.mts : chercher le lien de préférences séparément dans la partie texte ET dans la partie HTML du message, pas dans le message entier.
+2. scripts/test-etape1-portes.mts : une action qui répond `ok: false` parce qu'elle plante sans client de base est comptée comme refusée. Ajouter une vérification du code : chaque action exportée d'un fichier « use server » de l'admin teste le résultat de sa garde (`if (!admin.ok)` ou `assertAdminAction`) avant toute autre opération, hors parcours de connexion.
+3. scripts/test-etape1b-admin.mts : ajouter une série de trois échecs venus d'une préversion (`source: "preview"`), qui ne doit pas ouvrir de panne, et deux succès de suite venus d'une préversion, qui ne doivent pas la fermer.
+
+Remarque : dans scripts/test-etape1-donnees.mts, « aucun sel de secours ecrit dans le code » ne cherche qu'un ancien texte précis ; le comportement est vu par deux autres vérifications.
