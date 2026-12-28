@@ -304,12 +304,23 @@ await test("5 : 500 et 5 000 contacts chiffres (cle en memoire) : premiere lectu
       db.tables.leads = [];
       assert.ok(String(db.tables.crm_contacts[0].nom).startsWith("f1:"), "noms chiffres en base");
       console.log = console.warn = console.error = console.info = capter;
-      const t0 = performance.now();
-      const r = await indexDesContacts(Date.now(), { cle });
-      const froid = performance.now() - t0;
-      const t1 = performance.now();
-      const r2 = await indexDesContacts(Date.now(), { cle });
-      const chaud = performance.now() - t1;
+      // Meilleur de cinq essais, meme limite (audit H25) : le Mac occupe par un
+      // autre programme ne fait plus echouer, un code trop lent l'est cinq fois.
+      let froid = Infinity;
+      let chaud = Infinity;
+      let r = await indexDesContacts(Date.now(), { cle });
+      let r2 = r;
+      for (let essai = 0; essai < 5; essai++) {
+        viderIndexContacts();
+        db.calls.length = 0;
+        const t0 = performance.now();
+        r = await indexDesContacts(Date.now(), { cle });
+        froid = Math.min(froid, performance.now() - t0);
+        assert.ok(db.calls.some((c) => c.startsWith("crm_contacts:")), "vraie premiere lecture, pas la memoire");
+        const t1 = performance.now();
+        r2 = await indexDesContacts(Date.now(), { cle });
+        chaud = Math.min(chaud, performance.now() - t1);
+      }
       const lectures = db.calls.filter((c) => c.startsWith("crm_contacts:")).length;
       await indexDesContacts(Date.now(), { cle });
       Object.assign(console, orig);

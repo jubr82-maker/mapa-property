@@ -199,20 +199,52 @@ const hexa = (h: string): Rvb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2)
 const melange = (dessus: Rvb, part: number, fond: Rvb): Rvb => dessus.map((c, i) => c * part + fond[i] * (1 - part)) as Rvb;
 const lum = (c: Rvb) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contraste = (a: Rvb, b: Rvb) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const [SAPIN, CREME, CUIVRE, BLANC] = ["#1F221A", "#F0E6CC", "#E0AF6E", "#FAF5E9"].map(hexa);
-const DOUX = melange(SAPIN, 0.72, BLANC);
-const FILET = melange(SAPIN, 0.14, BLANC);
+/**
+ * Couleurs LUES dans les feuilles du site (audit H23), jamais recopiees ici :
+ * dernier reglage de chaque nom pour un selecteur, dans l'ordre du fichier.
+ */
+const reglages = (fichier: string, selecteur: string) => {
+  const src = lire(fichier).replace(/\/\*[\s\S]*?\*\//g, "");
+  const out: Record<string, string> = {};
+  for (const m of src.matchAll(/(?:^|\n)([^\n{}]+)\{([^{}]*)\}/g)) if (m[1].trim() === selecteur) for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]] = d[2].trim();
+  assert.ok(Object.keys(out).length > 5, `${fichier} ${selecteur} : aucun reglage lu`);
+  return out;
+};
+/** Couleur affichee : hexadecimal, transparence posee sur un fond, melange, ou renvoi a un autre reglage. */
+const couleur = (r: Record<string, string>, nom: string, fond?: Rvb): Rvb => {
+  const v = nom.startsWith("--") ? r[nom] : nom;
+  assert.ok(v, `${nom} : reglage absent`);
+  if (/^#[0-9a-f]{6}$/i.test(v)) return hexa(v);
+  const renvoi = /^var\((--[\w-]+)\)$/.exec(v);
+  if (renvoi) return couleur(r, renvoi[1], fond);
+  const voile = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+  if (voile && fond) return melange([voile[1], voile[2], voile[3]].map(Number) as Rvb, Number(voile[4]), fond);
+  const mixte = /^color-mix\(in srgb, (#[0-9a-f]{6}) (\d+)%, (#[0-9a-f]{6})\)$/i.exec(v);
+  assert.ok(mixte, `${nom} : couleur illisible (${v})`);
+  return melange(hexa(mixte[1]), Number(mixte[2]) / 100, hexa(mixte[3]));
+};
 await test("6. contrastes : chaque couple de couleurs des petits textes et des boutons, 4,5 au moins", () => {
+  const jour = reglages("app/globals.css", ":root");
+  const nuit = { ...jour, ...reglages("app/globals.css", ":root.dark") };
+  const menu = reglages("app/admin/admin-menu.css", "body[data-admin]");
+  const admin = { ...reglages("app/admin/admin-theme.css", "html:has(> body[data-admin])"), ...reglages("app/admin/admin-theme.css", "body[data-admin]") };
+  const [SAPIN, CREME, CUIVRE, BLANC, DOUX, FILET] = ["--km-sapin", "--km-creme", "--km-cuivre", "--km-blanc", "--km-sapin-doux", "--km-filet"].map((n) => couleur(menu, n));
+  const [fondJour, fondNuit] = [couleur(jour, "--bg"), couleur(nuit, "--bg")];
+  // Exemple grise d'un champ : transparence ecrite dans le formulaire.
+  const parts = [...lire("components/forms/EstimateQuestionnaire.tsx").matchAll(/placeholder:text-ink\/(\d+)/g)].map((m) => Number(m[1]) / 100);
+  assert.ok(parts.length > 0, "exemple dans un champ : transparence introuvable");
+  const part = Math.min(...parts);
   const couples: [string, Rvb, Rvb][] = [
-    ["texte adouci du site, jour", melange(SAPIN, 0.66, CREME), CREME], ["texte adouci du site, nuit", melange(CREME, 0.55, SAPIN), SAPIN],
-    ["exemple dans un champ, jour", melange(SAPIN, 0.7, CREME), CREME], ["exemple dans un champ, nuit", melange(CREME, 0.7, SAPIN), SAPIN],
+    ["texte adouci du site, jour", couleur(jour, "--ink-soft", fondJour), fondJour], ["texte adouci du site, nuit", couleur(nuit, "--ink-soft", fondNuit), fondNuit],
+    ["exemple dans un champ, jour", melange(couleur(jour, "--ink"), part, fondJour), fondJour], ["exemple dans un champ, nuit", melange(couleur(nuit, "--ink"), part, fondNuit), fondNuit],
     ["alerte", SAPIN, BLANC], ["alerte forte", SAPIN, CUIVRE], ["etiquette creme", SAPIN, CREME], ["etiquette sapin", BLANC, SAPIN],
     ["bouton eteint", DOUX, FILET], ["statut clos", DOUX, FILET], ["texte adouci de l'admin sur creme", DOUX, CREME],
-    ["libelle de l'admin sur blanc", hexa("#444444"), hexa("#FFFFFF")], ["libelle de l'admin sur fond gris", hexa("#555555"), hexa("#E8E8E5")], ["libelle dore de l'admin", hexa("#7A5428"), hexa("#E8E8E5")],
+    ["libelle de l'admin sur blanc", couleur(admin, "--k-encre-2"), couleur(admin, "--k-blanc")], ["libelle de l'admin sur fond gris", couleur(admin, "--k-encre-3"), couleur(admin, "--k-theme-gris-menu")], ["libelle dore de l'admin", couleur(admin, "--k-lien"), couleur(admin, "--k-theme-gris-menu")],
   ];
   for (const [nom, a, b] of couples) assert.ok(contraste(a, b) >= 4.5, `${nom} : ${contraste(a, b).toFixed(2)}`);
-  const menu = lire("app/admin/admin-menu.css");
-  assert.ok(/--km-sapin-doux: color-mix\(in srgb, #1F221A 72%, #FAF5E9\)/.test(menu) && /--km-filet: color-mix\(in srgb, #1F221A 14%, #FAF5E9\)/.test(menu), "valeurs mesurees = valeurs du code");
+  // Couleurs voulues par Julien : une teinte changee se voit, meme lisible.
+  assert.deepEqual([SAPIN, CREME, CUIVRE, BLANC], ["#1F221A", "#F0E6CC", "#E0AF6E", "#FAF5E9"].map(hexa), "palette stricte");
+  assert.deepEqual([DOUX, FILET], [melange(SAPIN, 0.72, BLANC), melange(SAPIN, 0.14, BLANC)], "sapin adouci 72 %, filet 14 %");
 });
 const ECRANS = [
   "app/admin/estimations/[id]/page.tsx", "app/admin/estimations/[id]/EstimationDetailClient.tsx", "app/admin/estimations/[id]/AvisDeValeur.tsx", "app/admin/estimations/[id]/VisiteEtRapport.tsx", "app/admin/estimations/[id]/EnvoiNonConfirme.tsx", "app/admin/estimations/[id]/ChoisirRaison.tsx",

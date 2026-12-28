@@ -118,25 +118,28 @@ await test("chaque theme definit fond, menu, puces et texte avec les valeurs exa
 });
 
 await test("« Creme d'origine » redonne exactement la palette d'avant le chantier 2B", () => {
-  // Source : app/globals.css au tag avant-chantier2b-20261210 (lu dans git ;
-  // valeurs figees ci-dessous si l'historique n'est pas disponible).
-  let avant: string | null = null;
-  try {
-    avant = execFileSync("git", ["show", "avant-chantier2b-20261210:app/globals.css"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  } catch {
-    console.log("     (tag avant-chantier2b-20261210 absent : valeurs figees)");
-  }
+  // Source : app/globals.css au commit du tag avant-chantier2b-20261210, lu dans
+  // git. Le numero du commit est ecrit ici (audit H25) : un tag est propre a ce
+  // Mac, le commit est dans l'historique de toute copie complete. Historique
+  // absent : echec clair, jamais une comparaison reduite.
+  const AVANT_2B = "a813201526e6c087136ab55c57705225b5665074";
+  const ancienFichier = (f: string): string => {
+    try {
+      return execFileSync("git", ["show", `${AVANT_2B}:${f}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      throw new Error(`${f} : commit ${AVANT_2B.slice(0, 7)} absent, relancer dans une copie complete du depot`);
+    }
+  };
+  const avant = ancienFichier("app/globals.css");
   const FIGEES: Record<string, string> = {
     "--bg": "#F0E6CC", "--bg-deep": "#E5DBC0", "--bg-soft": "#EBE2C7", "--bg-warm": "#F0E6CC", "--ink": "#1F221A", "--text": "#1F221A",
     "--ink-mid": "rgba(31, 34, 26, 0.78)", "--ink-soft": "rgba(31, 34, 26, 0.55)", "--gold": "#e0af6e", "--gold-text": "#7A5428",
     "--line": "rgba(31, 34, 26, 0.14)", "--line-strong": "rgba(31, 34, 26, 0.26)", "--text-contrast": "#F0E6CC", "--bg-contrast": "#1F221A",
   };
   const ancien: Record<string, string> = { ...FIGEES };
-  if (avant) {
-    // Blocs :root du mode jour (pas :root.dark), dans l'ordre : le dernier l'emporte.
-    for (const m of avant.matchAll(/(^|\n):root\s*\{([^}]*)\}/g)) Object.assign(ancien, decls(m[2].replace(/\/\*[\s\S]*?\*\//g, "")));
-    for (const [k, v] of Object.entries(FIGEES)) assert.equal(norm(ancien[k]), norm(v), `valeur figee ${k} = git`);
-  }
+  // Blocs :root du mode jour (pas :root.dark), dans l'ordre : le dernier l'emporte.
+  for (const m of avant.matchAll(/(^|\n):root\s*\{([^}]*)\}/g)) Object.assign(ancien, decls(m[2].replace(/\/\*[\s\S]*?\*\//g, "")));
+  for (const [k, v] of Object.entries(FIGEES)) assert.equal(norm(ancien[k]), norm(v), `valeur figee ${k} = git`);
   const creme = decls(bloc(css, 'body[data-admin]:has([data-fond="creme"]),\nbody[data-admin] [data-admin-shell][data-fond="creme"]'));
   const communs = Object.keys(creme).filter((k) => !k.startsWith("--k-"));
   assert.ok(communs.length >= 25, "toutes les variables remplacees au point 1 sont rendues");
@@ -163,13 +166,8 @@ await test("« Creme d'origine » redonne exactement la palette d'avant le chant
   assert.equal(norm(palette["--k-theme-creme-puce"]), norm(ancien["--bg-deep"]), "puces = ancien --bg-deep");
   const valeursAnciennes = new Set(Object.values(ancien).map(norm));
   for (const k of ["fond", "menu", "puce", "texte"]) assert.ok(valeursAnciennes.has(norm(palette[`--k-theme-creme-${k}`])), `creme ${k} tiree de l'historique`);
-  // Ancienne barre laterale : filet fin a droite (border-ink/10), lu dans git si possible.
-  let barre = "border-r border-ink/10 bg-bg";
-  try {
-    barre = execFileSync("git", ["show", "avant-chantier2b-20261210:components/admin/AdminSidebar.tsx"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  } catch {
-    // valeur figee ci-dessus
-  }
+  // Ancienne barre laterale : filet fin a droite (border-ink/10), lu dans git.
+  const barre = ancienFichier("components/admin/AdminSidebar.tsx");
   assert.ok(/border-r border-ink\/10/.test(barre) && /bg-bg/.test(barre), "ancienne barre : bg-bg et border-r border-ink/10");
   // 27 dec. 2026 : le filet de droite du menu ne depend plus du theme (meme
   // couleur dans les 7 themes, app/admin/admin-menu.css) ; aucun theme ne le remplace.

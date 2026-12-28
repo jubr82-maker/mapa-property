@@ -3,15 +3,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FILE_ENTRIES } from "../lib/elena/qa";
+import { elenaRespond } from "../lib/elena/respond";
+import { compteur } from "./test-helpers/compteur";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 test("F1 : exemples grises neutres, aucun nom de personne", () => {
   const exp = { fr: ["Prénom", "Nom"], en: ["First name", "Last name"], de: ["Vorname", "Nachname"] } as const;
@@ -36,8 +34,18 @@ test("F3 : bien Vendu ou Loue, ni simulateur ni prix dans la description Google"
   assert.ok(p.includes('property.transaction !== "rent" && !closed ?'));
   assert.ok(p.includes("price: null } : listingColumnsOf(property)") && p.includes("withoutPrices(rawDescription)"));
 });
+// F4 manquait ici (audit H24) ; les cas complets sont dans test-elena.mts.
+await test("F4 : question hors sujet, reponse « hors sujet » et jamais la reponse par defaut", async () => {
+  const hors = FILE_ENTRIES.find((e) => e.id === "E094");
+  const defaut = FILE_ENTRIES.find((e) => e.id === "E095");
+  assert.ok(hors && defaut && hors.answer.fr !== defaut.answer.fr);
+  for (const [q, l] of [["quelle météo demain", "fr"], ["what's the weather tomorrow", "en"], ["wie wird das Wetter morgen", "de"]] as const) {
+    const r = await elenaRespond(q, l, { entries: FILE_ENTRIES, properties: [], recognize: () => Promise.resolve(null), locked: () => null, priceLabel: () => "" });
+    assert.deepEqual([r.entryId, r.reply], ["E094", hors.answer[l]], q);
+  }
+});
 test("F5 : serveur de test reel sur 127.0.0.1 si permis, sinon en memoire", () => {
   const s = read("tests/seo/in-process-server.ts");
   assert.ok(s.includes('server.listen(0, "127.0.0.1"') && s.includes("SEO_IN_MEMORY"));
 });
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

@@ -101,7 +101,11 @@ await test("enregistrer : changements gardes, bornes refusees, SQL 70 absent dit
 });
 await test("valider et envoyer : un e-mail avec le PDF, avis note envoye, jamais deux fois ni modifie ensuite", async () => {
   depart();
+  const debut = Date.now();
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
+  // Date et heure de l'envoi, a Luxembourg : l'avant et l'apres encadrent la vraie (audit H25).
+  const morceau = (ms: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Luxembourg", ...o }).format(ms);
+  const attendus = [debut, Date.now()].map((ms) => ({ jour: morceau(ms, { day: "numeric" }), annee: morceau(ms, { year: "numeric" }), heure: morceau(ms, { hour: "2-digit", minute: "2-digit" }) }));
   assert.equal(envois.length, 1);
   assert.ok(JSON.stringify(envois[0].to).includes("exemple1@domaine-test.lu"));
   assert.equal(envois[0].attachments?.length, 1);
@@ -112,7 +116,9 @@ await test("valider et envoyer : un e-mail avec le PDF, avis note envoye, jamais
   assert.equal(db.tables.estimation_requests[0].status, "avis_sent");
   for (const f of [S.envoyerAvisAction, S.enregistrerAvisAction, S.brouillonAvisAction, S.marquerEnvoyeAction]) {
     const x = await f(ID, change({ prix: 9000 }));
-    assert.ok(!x.ok && x.erreur === "deja_envoye" && /2026|202\d/.test(x.quand!.date) && /\d\d.\d\d/.test(x.quand!.heure), JSON.stringify(x));
+    assert.ok(!x.ok && x.erreur === "deja_envoye", JSON.stringify(x));
+    const nombres = (s: string) => s.match(/\d+/g)?.map(Number) ?? [];
+    assert.ok(attendus.some((a) => nombres(x.quand!.date).includes(Number(a.jour)) && nombres(x.quand!.date).includes(Number(a.annee)) && nombres(x.quand!.heure).join() === nombres(a.heure).join()), `${JSON.stringify(x.quand)}, attendu ${JSON.stringify(attendus)}`);
   }
   assert.equal(envois.length, 1);
 });
