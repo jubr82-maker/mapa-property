@@ -2,8 +2,16 @@
 
 ## Compte
 
-<!-- COMPTE -->
-Lancés : 150. Réussis : 129. En échec : 21. Le compte des contrôles existants est plus bas, avec les non lancés.
+| | Existants | Lancés | Réussis | En échec | Non lancés |
+|---|---|---|---|---|---|
+| Fichiers test-* de scripts/ | 159 | 150 | 129 | 21 | 9 |
+| Contrôles et mesures sans le nom « test » | 27 | 9 | 5 (dont 2 simples mesures) | 4 | 18 |
+| Playwright, tests/seo | 6 | 0 | | | 6 |
+| lib/acquisition/__tests__ | 1 | 0 | | | 1 |
+| proof-*.mjs | 55 | 1 | 1 | 0 | 54 |
+| TOTAL | 248 | 160 | 135 | 25 | 88 |
+
+Des 25 échecs : 16 contrôles périmés (dont un « très probable », test-chantier2b-conformite), 6 vrais défauts du code ou des textes, 3 à préciser ou surtout de fausses alertes (test-donnees-fictives, check-social, check-alts). « Réussi » veut dire que le script le dit : certains ne savent pas échouer, voir la colonne « Vérifie vraiment ? ».
 
 « Vérifie vraiment ? » : « oui » = le contrôle exécute le vrai code ou lit le vrai fichier et sait échouer ; « en partie » = une partie se contente de chercher un texte ou peut être sautée ; « non » = trompeur.
 « Défaut temporaire » : le changement à faire en seconde partie, seul, puis à annuler ; le contrôle doit alors échouer. Les numéros de ligne non donnés sont à relire au moment de le faire.
@@ -205,7 +213,61 @@ Les trois check-* lisent le build déjà présent dans .next (non refait) : à r
 | scripts/security/test-security.ts, scripts/test-fuites.mjs, scripts/test-etape1-documents.mts, scripts/securite/test-attaque-exterieure.mjs, scripts/test-tout.mjs | réservés à Julien (consigne 6) |
 | lib/acquisition/__tests__/country-rules.test.ts | jamais exécutable : ni jest ni vitest installés |
 
-<!-- SUITE NON LANCES -->
+#### Réservés à Julien ou interdits : jugement à la lecture
+
+| Script | Raison | Vérifie vraiment ? | Défaut temporaire proposé |
+|---|---|---|---|
+| scripts/security/test-security.ts | ouvre .env.local (:395-408), démarre le site compilé (:1532). Lu en entier | oui pour l'accès admin, les tâches planifiées, l'inactivité, le PDF de l'avis de valeur et les clés d'accès. En partie ailleurs : beaucoup de textes exacts ; `"use server"` cherché dans les 60 ou 80 premiers caractères (:188, :1201) ; listes pouvant être vides (:216, :339) ; accueil sauté si fr.html manque (:1496) ; .env.local absent compte comme une simple note (:454) ; le SQL est lu comme du texte, pas la vraie base | retirer la garde d'une route admin |
+| scripts/test-fuites.mjs | serveur local et vraie base avec la clé publique. Lu en entier | oui, sort 1. Limites : liste de tables à la main (:199-211), réponse 404 comptée comme réussie (:228) donc un nom de table mal écrit passe, fichier du build illisible ignoré (:269) | écrire un faux nom de table : il restera au vert |
+| scripts/test-etape1-documents.mts | ouvre .env.local (:41). Lu en entier | en partie : document absent ignoré (:35) | retirer une variable de la documentation de rotation |
+| scripts/securite/test-attaque-exterieure.mjs | réseau, site en ligne. Lu en entier | oui ; un résultat « à vérifier » sort 0 (:342), listes à la main | aucun : la logique est vérifiée par test-etape1b-attaque |
+| scripts/test-tout.mjs | lance les précédents. Lu en entier | ne dit pas ce qu'il saute, n'exige aucun nombre minimal de contrôles | un script qui sort 1 |
+| scripts/test-etape1-sauvegarde.mts | importe restore-backup.mjs | oui | lib/backup/rotation.ts : durée gardée |
+| scripts/seo/test-legacy.mts | .env.local, base | en partie : la simple liste est acceptée (:97, :99) | couper la redirection vers la fiche : il restera au vert |
+| scripts/seo/test-host-redirect.mts | .env.local | oui | proxy : ne plus rediriger www |
+| scripts/seo/test-rendu-build.mjs | .env.local, build | en partie : essai sauté puis sortie 0 (:159-180) | retirer les articles liés : il restera au vert sans base |
+| scripts/check-backup-key.mts | lit un fichier de clé | oui, n'affiche jamais la clé | sans objet |
+| scripts/restauration/verifier-sauvegarde.mjs | .env.local (:68) et réseau | oui, sort 1 | sans objet : logique vérifiée par test-etape1-sauvegarde |
+
+#### Build et serveur local (Playwright, pnpm test:seo) : lecture seule, le serveur Next charge .env.local lui-même
+
+| Fichier | Vérifie vraiment ? | Défaut temporaire proposé |
+|---|---|---|
+| tests/seo/redirects.spec.ts (lu en entier) | oui, adresses exactes. :101-106 accepte la fiche OU la liste ; :108-110 dépend de la base ; en mode beta, sitemaps « NON VERIFIE » mais réussi (:339) | next.config.ts : une redirection |
+| tests/seo/listing-seo.spec.ts (lu en entier) | oui, valeurs exactes et comportement ; quelques textes de code exacts (:136-139, :143-145, :169-176, :288-296, :325-330) | lib/seo-listing : un accord de la description |
+| tests/seo/seo-onpage.spec.ts (lu en entier) | oui, très complet. Le parcours s'arrête à 600 pages sans le dire ; un sitemap vide n'est pas refusé ici (il l'est dans redirects.spec.ts:337) | un second h1 dans une page |
+| tests/seo/robots.spec.ts (lu en entier) | oui ; page non rendue seulement affichée (:145-148) | app/robots.ts : retirer /admin |
+| tests/seo/budget.spec.ts (lu en entier) | NON si les pages ne répondent pas : non rendue = « NON VERIFIES » et réussi (:33-37), aucune page mesurée = réussi, référence nulle ignorée (:47), fichier absent = poids 0 (:42) | budget-baseline.json : une référence à null, il restera au vert |
+| tests/seo/blog-covers.spec.ts (lu en entier) | en partie : aucun article = « NON VERIFIE » mais réussi (:40), fichiers absents ignorés (:30) | nom d'une couverture |
+
+#### Navigateur, réseau ou écriture de fichiers : lecture seule
+
+| Script | État | Remarque |
+|---|---|---|
+| scripts/controle-visuel/controler.mjs | à jour, solide | une page non contrôlée est un échec ; /admin bloqué ; 4 biens et 4 villes seulement |
+| scripts/captures-2b/essai-envois-clients.mjs, essai-fenetre.mjs, essai-kyc-parcours.mjs, essai-ordre.mjs | à jour (décembre) | navigateur, biens et contacts fictifs, aucun serveur : Julien peut les lancer. Seul essai-ordre a été ouvert (début) |
+| scripts/seo/audit-prod.mjs | à jour | site en ligne ; ne sort jamais en erreur, même avec des défauts : c'est un rapport, pas un contrôle. FAQ comptée par une classe CSS exacte (:129) |
+| scripts/seo/crawl-maillage.mjs | à jour | serveur requis ; sort 1 si une page a moins de 3 liens, mais sort 0 si le serveur ne répond pas (0 page explorée, :147) |
+| scripts/verif-renvois-en-ligne.sh | à jour | site en ligne ; affiche, ne juge rien |
+| scripts/perf/measure-first-load.mts | à jour | serveur du build ; mesure seule, sort 0 |
+| scripts/security/audit-inventory.mjs (lu jusqu'à :90) | en partie périmé | écrit dans docs/security ; tables personnelles à la main (:76-80), sans crm_*, kyc_* ni vendeur_* |
+| scripts/mesure-menu.cjs | à jour | calcul seul ; chemin interne de pnpm avec version figée (:7) |
+| scripts/visual-gate.mjs | PÉRIMÉ | mai, port 3001, /journal devenu une redirection, captures manquantes avalées ; remplacé par controle-visuel |
+| scripts/gate-pol2.mjs, calibrate-logo-live.mjs, measure-header.mjs, probe-logo-bbox.mjs | PÉRIMÉS | mai, port 3001, réglage ponctuel terminé |
+
+Les proof-*.mjs : 55 fichiers. Tous sauf proof-t7 demandent un navigateur et un serveur local : 54 non lancés. L'en-tête des 55 a été ouvert ; estimation-etapes-reel, pol2-6, t3, t4 et t7 lus en entier, les autres NON lus jusqu'au bout.
+
+| Groupe | État | Remarque |
+|---|---|---|
+| 47 fichiers de mai : bug2 à bug7, hero-h2, nav1 à nav9, pol1, pol2, pol2-1 à pol2-10, pol3, pol3-1 à pol3-5, pol3-7, pol4, pol5, pol6, pol6b, sprint-corrections, t1 à t6, t8 | PÉRIMÉS | Preuve d'une retouche ponctuelle : port et dossier de captures de mai presque toujours en dur, menu, accueil et estimation refaits depuis. Aucun ne passe par test-tout, qui ne prend que les test-*. t5 vérifie une copie du code, pas le vrai (:8-18). Proposés à la suppression, décision de Julien |
+| Parmi eux bug5, bug7, t3, t4, pol2-6 | PÉRIMÉS et à ne pas lancer | Ils envoient de vrais formulaires au serveur local, relié à la vraie base si .env.local est présent. La protection contre les adresses d'essai n'agit qu'en production (lib/test-email.ts:19) |
+| t7 | LANCÉ, réussi (16 vérifications) | En partie : l'expression des adresses d'essai est RECOPIÉE (:9-11), pas importée ; identique à lib/test-email.ts:9 aujourd'hui. Défaut temporaire : vider la règle dans lib/test-email.ts, il restera au vert |
+| bandeaux, contraste-boutons, recherche (novembre) | encore utilisables | Adresse réglable par BASE |
+| estimation-etapes-reel, formulaires-etapes (novembre) | PÉRIMÉS | Suivent l'ancien formulaire en étapes (surface, lieu, coordonnées), remplacé le 17 décembre par EstimateQuestionnaire (app/[locale]/services/estimer/page.tsx:62-65) : le défilement du nouveau questionnaire n'a plus de preuve en navigateur |
+| etape0 (décembre) | encore utilisable | Sans session admin fournie, les pages de l'admin sont ignorées (:30) |
+| etape1c (décembre) | à ne pas lancer par une IA | Demande une session admin et ÉCRIT l'ordre du menu dans admin_nav_prefs, puis le remet (:15-16) : une coupure entre les deux laisserait un menu changé |
+
+Outils de correction, non comptés comme contrôles : scripts/insecables-messages.mjs et scripts/insecables-textes.mjs, qui modifient des fichiers.
 
 ### Rendre lançables sans .env.local les trois contrôles de référencement
 
