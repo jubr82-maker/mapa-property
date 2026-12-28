@@ -66,7 +66,7 @@ test("empreintes : telephone normalise (formats differents = meme empreinte), e-
   assert.equal(empreinteEmail(" Exemple127@Domaine-Test.LU ", { key }), empreinteEmail("exemple127@domaine-test.lu", { key }));
   assert.notEqual(empreinteEmail("exemple128@domaine-test.lu", { key }), empreinteEmail("exemple129@domaine-test.lu", { key }));
   const e = empreinteEmail("exemple127@domaine-test.lu", { key })!;
-  assert.ok(e.startsWith("h1:") && !e.includes("marie"));
+  assert.ok(e.startsWith("h1:") && !/exemple127|domaine-test/i.test(e) && !e.includes(Buffer.from("exemple127@domaine-test.lu").toString("base64").slice(0, 16)), e);
   // Cle differente : empreinte differente.
   assert.notEqual(e, empreinteEmail("exemple127@domaine-test.lu", { key: randomBytes(32) }));
 });

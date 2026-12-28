@@ -83,8 +83,8 @@ await test("blocage applique : le statut signe passe seulement par l'action qui 
   const ecrivains = [...walk("app"), ...walk("lib")].filter((f) => /from\(["']crm_affaires["']\)\s*\.update\(/.test(lire(f)));
   // 2B : les affaires mettent a jour leurs controles et leur cloture par une
   // liste fermee de colonnes, sans jamais le statut.
-  assert.deepEqual(ecrivains.sort(), ["app/admin/affaires/actions.ts", "app/admin/conformite/actions.ts"].filter((f) => ecrivains.includes(f) || f.includes("conformite")));
-  if (ecrivains.includes("app/admin/affaires/actions.ts")) {
+  assert.deepEqual(ecrivains.sort(), ["app/admin/affaires/actions.ts", "app/admin/conformite/actions.ts"], "un autre fichier modifie les affaires");
+  {
     const aff = lire("app/admin/affaires/actions.ts");
     const permis = aff.match(/const permis = \[([^\]]*)\]/);
     assert.ok(permis && !/statut/.test(permis[1]), "liste fermee de colonnes sans statut");

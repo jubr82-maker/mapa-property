@@ -295,7 +295,8 @@ await test("PDF de l'avis de valeur : quatre langues, toutes les lignes, resulta
     for (const ligne of a.lignes) assert.ok(tout.includes(TX.libelleLigne(TX.tEstimation(l), ligne)), `${l} ${ligne.critere}`);
     assert.ok(!/(repere|avis|critere|opt|fiche|value_opinion|admin_estimations)\.[a-z_]+/.test(tout), `${l} : cle non traduite`);
     assert.ok(!TIRETS.test(tout), `${l} : tiret long : ${tout.split("\n").find((x) => TIRETS.test(x))}`);
-    assert.ok(trace.filter((e) => e.kind !== "footer").every((e) => e.bottom <= 841.89 - 54 + 1 || e.page === 1), `${l} : texte dans la marge`);
+    const bas = trace.filter((e) => e.kind !== "footer" && e.bottom > 841.89 - 54 + 1);
+    assert.deepEqual(bas.map((e) => [e.page, Math.round(e.bottom), e.text]), [], `${l} : texte dans la marge`);
   }
 });
 await test("PDF de l'avis : une demande passee par le moteur garde surface, adresse, terrain et annee", async () => {

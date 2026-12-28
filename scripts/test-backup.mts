@@ -100,7 +100,11 @@ await test("nuit : fichier chiffre puis dechiffrable, resume sans contenu, resul
   const r = await runNightlyBackup(deps);
   assert.ok(r.ok, r.detail);
   const enc = store.get("backups/nightly/2026-10-08T01-00-04Z.json.gz.enc")!;
-  assert.ok(enc && !enc.includes(Buffer.from("marie.exemple")), "aucune donnee en clair");
+  // H3 (28 dec. 2026) : les vraies valeurs de la base d'essai, ni en clair ni seulement compressees.
+  assert.ok(enc);
+  for (const v of ["exemple123", "domaine-test", "o'brien", "mapa-backup-v1", "leads"]) assert.ok(!enc.includes(Buffer.from(v)), `${v} en clair`);
+  const gzip = Buffer.from([0x1f, 0x8b, 0x08]);
+  assert.ok(!enc.subarray(0, 64).includes(gzip), "compresse mais pas chiffre");
   const back = JSON.parse(gunzipSync(decryptBackup(enc, parseBackupKey(keyB64))).toString("utf8"));
   assert.deepEqual(back, payload);
   const summary = store.get("backups/nightly/2026-10-08T01-00-04Z.counts.json")!.toString("utf8");
@@ -136,7 +140,7 @@ await test("e-mail : date, taille, lignes, evolution, nombre conserve ; aucune d
   const mail = buildBackupReport({ date: "8 octobre 2026", ok: true, sizeBytes: 3_500_000, counts: { leads: 2, cron_runs: 12 }, previousCounts: { leads: 1, cron_runs: 12 }, kept: 30 }, t);
   assert.equal(mail.subject, "Sauvegarde de la base réussie, 8 octobre 2026");
   for (const want of ["3,34 Mo", "- leads : 2 (+1)", "- cron_runs : 12 (inchangé)", "Sauvegardes conservées : 30", "photos et documents"]) assert.ok(mail.text.includes(want), want);
-  assert.ok(!/@|example|marie/i.test(mail.subject + mail.text), "aucune adresse ni contenu");
+  assert.ok(!/@|example|exemple123|domaine-test|brien/i.test(mail.subject + mail.text), "aucune adresse ni contenu");
   const src = readFileSync(join(root, "lib/backup/report-step.ts"), "utf8");
   assert.ok(!/attachments/.test(src) && src.includes("BACKUP_REPORT_RECIPIENT"), "aucune piece jointe");
 });

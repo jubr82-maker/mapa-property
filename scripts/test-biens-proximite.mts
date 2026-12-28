@@ -73,8 +73,13 @@ await test("recherche Steinfort : bien a Dubai exclu (et pas seulement moins bie
 await test(`recherche Steinfort : bien a Mamer selon la distance calculee`, () => {
   console.log(`     distance Steinfort -> Mamer : ${distanceMamer.toFixed(1)} km`);
   const r = C.biensCorrespondants(contact(["Steinfort"]), TOUS, { memePays: true, max: 20 });
-  assert.equal(refs(r).includes(MAMER.reference), distanceMamer <= P.RAYON_RECHERCHE_KM);
+  assert.ok(distanceMamer > 8 && distanceMamer < 12, `Steinfort -> Mamer : ${distanceMamer.toFixed(1)} km`);
+  assert.ok(!refs(r).includes(MAMER.reference), "Mamer, a plus de 8 km, est exclue");
   assert.ok(!refs(r).includes(ESCH.reference), "Esch-sur-Alzette est trop loin");
+  // De part et d'autre de la limite : points inventes a 7,5 et 8,5 km au nord (1 degre = 111,2 km).
+  const s = steinfort.point!;
+  const a = (km: number) => P.verdictLieu([steinfort], { pays: "LU", commune: null, point: { lat: s.lat + km / 111.2, lng: s.lng } }, { memePays: true }).retenu;
+  assert.deepEqual([a(7.5), a(8.5)], [true, false]);
 });
 await test("bien sans coordonnees : exclu et compte dans « biens non situes »", () => {
   const r = C.biensCorrespondants(contact(["Steinfort"]), TOUS, { memePays: false, max: 20 });

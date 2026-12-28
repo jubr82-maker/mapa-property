@@ -280,7 +280,10 @@ await test("1c : mots courants sans nom de personne, et sans nom de localite (sa
   const localites = new Set(LU_PLACES.map((p: { name: string }) => plier(p.name)));
   const communs = [...MOTS_COURANTS].filter((m) => localites.has(m));
   assert.deepEqual(communs, ["gare"]);
-  for (const prenom of ["pierre", "rosa", "olaf", "julien", "frederic", "claire"]) assert.equal(MOTS_COURANTS.has(prenom) && prenom !== "pierre" && prenom !== "rosa" && prenom !== "claire", false, prenom);
+  const prenoms = ["pierre", "rosa", "claire", "olaf", "julien", "frederic", "marie", "thomas", "anna", "marc"];
+  const presents = prenoms.filter((p) => MOTS_COURANTS.has(p)).join(", ");
+  // Deux prenoms sont aussi des mots d'annonce (une pierre, une cuisine claire) : liste exacte.
+  assert.equal(presents, "pierre, claire", `prenoms dans les mots courants : ${presents}`);
 });
 
 await test("1d : l'ecran montre le passage en cause et le texte exact avant l'accord (trois langues)", () => {

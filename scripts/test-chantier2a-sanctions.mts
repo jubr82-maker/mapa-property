@@ -47,7 +47,7 @@ await test("lecteur XML : document mal forme refuse, entite declaree jamais deve
   assert.throws(() => parcourirXml("<a>", {}), /xml_invalide/);
   const textes: string[] = [];
   parcourirXml(`<!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]><r>&x;</r>`, { texte: (t) => textes.push(t) });
-  assert.deepEqual(textes, ["]>", "&x;"].filter((t) => textes.includes(t)));
+  assert.deepEqual(textes.filter((t) => t !== "]>"), ["&x;"]);
   assert.ok(!textes.join("").includes("root:"));
 });
 

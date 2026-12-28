@@ -61,9 +61,15 @@ test("types par famille conformes a la demande", () => {
   assert.deepEqual(by("appartement"), OLD.appartement);
   for (const f of Object.keys(OLD)) assert.deepEqual(by(f), OLD[f], f);
 });
-test("chaque type existe dans la taxonomie du site", () => {
-  const known = new Set(LISTING_TYPES.map((t) => t.slug));
-  for (const t of LISTING_TYPES) assert.ok(known.has(t.slug) && t.group, t.slug);
+test("chaque type : adresse unique, groupe, famille connue et retrouvee par le moteur des annonces", () => {
+  assert.equal(new Set(LISTING_TYPES.map((t) => t.slug)).size, LISTING_TYPES.length, "type en double");
+  assert.ok(LISTING_TYPES.length >= 83, `${LISTING_TYPES.length} types`);
+  for (const t of LISTING_TYPES) {
+    assert.ok(t.group && /^[a-z0-9-]+$/.test(t.slug), t.slug);
+    assert.equal(isListingType(t.slug), true, t.slug);
+    assert.equal(familyOf(t.slug), t.family, t.slug);
+    assert.ok((LISTING_FAMILIES as readonly string[]).includes(t.family), `${t.slug} : famille ${t.family}`);
+  }
 });
 test("libelles famille, type et mandat presents dans les 3 langues", () => {
   for (const l of ["fr", "en", "de"]) {
@@ -628,7 +634,20 @@ test("budget publie : fourchette qui encadre le budget exact sans le reveler", (
   for (const exact of [180000, 349000, 499999, 500000, 873000, 1200000, 1499999, 2350000, 7800000]) {
     const r = S.publicBudgetRange(exact, "sale")!;
     assert.ok(r.min < exact && exact < r.max, `${exact} dans [${r.min}, ${r.max}]`);
-    assert.ok(r.min % 25000 === 0 && r.max % 25000 === 0, "bornes arrondies");
+    assert.ok(r.min % 10000 === 0 && r.max % 10000 === 0, `bornes arrondies : ${r.min}, ${r.max}`);
+  }
+  // Audit I115 (28 dec. 2026) : des bornes, on ne retrouve jamais le budget a
+  // mieux que 10 %. Pour chaque fourchette, tous les budgets qui la donnent.
+  for (const [debut, fin, pas, tx] of [[100000, 9999000, 1000, "sale"], [500, 9990, 10, "rent"]] as const) {
+    const groupes = new Map<string, number[]>();
+    for (let b = debut; b <= fin; b += pas) {
+      const r = S.publicBudgetRange(b, tx)!;
+      assert.ok(r.min < b && b < r.max, `${b} dans [${r.min}, ${r.max}]`);
+      const k = `${r.min}-${r.max}`;
+      groupes.set(k, [...(groupes.get(k) ?? []), b]);
+    }
+    assert.ok(groupes.size >= 15, `${groupes.size} fourchettes`);
+    for (const [k, l] of groupes) assert.ok((l[l.length - 1] + pas) / l[0] >= 1.1, `${k} : budget devine entre ${l[0]} et ${l[l.length - 1]}`);
   }
   const rent = S.publicBudgetRange(2600, "rent")!;
   assert.ok(rent.min < 2600 && 2600 < rent.max && rent.min % 250 === 0);
