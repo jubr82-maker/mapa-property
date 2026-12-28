@@ -20,15 +20,13 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
-import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
+import { invalidField, isUuid, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
+import { autreSite, emailSaisi, texteVisiteur } from "@/lib/forms/saisie";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
-
-const isEmail = (s: unknown): s is string =>
-  typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
@@ -59,19 +57,17 @@ async function handlePost(req: Request) {
     );
   }
 
-  const body = await readJsonBody<Record<string, unknown> & {
-    turnstile_token?: string;
-    honeypot?: string;
-  }>(req);
+  const body = await readJsonBody<Record<string, unknown> & { turnstile_token?: string }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
-  if (!checkHoneypot(body.honeypot as string | undefined)) {
+  if (!checkHoneypot(body.honeypot)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, budget: RULES.subject, search: RULES.message, lang: RULES.lang, turnstile_token: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
-  const email = isEmail(body.email) ? body.email : undefined;
+  const email = emailSaisi(body.email);
   const firstName = str(body.first_name);
   const lastName = str(body.last_name);
   // 25 dec. 2026 : recherche a choix ferme ; l'ancien formulaire en texte
@@ -79,8 +75,10 @@ async function handlePost(req: Request) {
   const recherche = body.recherche === undefined ? null : lireRecherche(body.recherche, adminLuPlaces());
   if (body.recherche !== undefined && !recherche) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   const lang0 = str(body.lang) ?? "fr";
-  const budget = recherche ? formatPrice(recherche.budget, lang0) : str(body.budget);
-  const search = recherche ? await phraseRecherche(recherche) : str(body.search);
+  // Texte libre (ancien formulaire) : aucune etiquette du site ne peut y etre
+  // fabriquee, donc aucun faux accord (F11).
+  const budget = recherche ? formatPrice(recherche.budget, lang0) : texteVisiteur(body.budget);
+  const search = recherche ? await phraseRecherche(recherche) : texteVisiteur(body.search);
   const budgetValidatedRaw = body.budget_validated;
   const budgetValidated =
     budgetValidatedRaw === true ||
@@ -125,6 +123,7 @@ async function handlePost(req: Request) {
     "leads",
     {
       ...attributionColumns(body.attribution),
+      ...(isUuid(body.envoi_id) ? { envoi_id: body.envoi_id } : {}),
       email,
       first_name: firstName,
       last_name: lastName,
@@ -144,6 +143,7 @@ async function handlePost(req: Request) {
     });
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
+  if (res.dejaRecu) return NextResponse.json({ ok: true });
 
   // Emails best-effort : destinataires internes configures (cf.
   // lib/email/smtp.ts, MAPA_NOTIFICATION_EMAILS) + confirmation client.

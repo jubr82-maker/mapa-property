@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { CODES_PAYS } from "../lib/geo/pays";
 import { COUNTRIES } from "../lib/countries";
 import { combinerNumero, decouperNumero, filtrerPays, INDICATIFS, numeroPlausible, PAYS_PRINCIPAL, paysIndicatifs, SANS_INDICATIF } from "../lib/geo/indicatifs";
+import { lireTelephone } from "../lib/forms/saisie";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -109,7 +110,15 @@ test("controle serveur des formulaires publics : tous les indicatifs, longueurs 
   assert.ok(!numeroPlausible("+352 621"));
   assert.ok(numeroPlausible("+690 0000001"), "Tokelau, absent de l'ancienne liste");
   assert.ok(!numeroPlausible("621 000 001"));
-  for (const f of ["app/api/lead/route.ts", "app/api/nda-request/route.ts"]) assert.ok(/numeroPlausible\(body\.phone\)/.test(read(f)), f);
+  for (const f of ["app/api/lead/route.ts", "app/api/nda-request/route.ts"]) assert.ok(/lireTelephone\(body\.phone\)/.test(read(f)), f);
+  assert.deepEqual(lireTelephone("+352 621 000 001"), { phone: "+352 621 000 001" });
+  assert.deepEqual(lireTelephone("+352 621"), { aVerifier: "+352 621" }, "numero douteux signale, jamais efface");
+  assert.deepEqual(lireTelephone(""), {});
+});
+test("F10 : un numero tape avec son indicatif reste entier, sans second indicatif devant", () => {
+  assert.equal(combinerNumero("LU", "+352 621 000 001"), "+352 621 000 001");
+  assert.equal(combinerNumero("LU", "00352 621 000 001"), "+352 621 000 001");
+  assert.equal(combinerNumero("LU", "+33 6 00 00 00 01"), "+33 6 00 00 00 01");
 });
 test("champ : liste de la nouvelle table, recherche, drapeau, nom et indicatif visibles, textes traduits", () => {
   const ui = read("components/ui/PhoneInput.tsx");

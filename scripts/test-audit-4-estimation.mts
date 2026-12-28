@@ -303,11 +303,13 @@ await test("essai suivant : jeton Turnstile neuf accepte apres l'erreur, ancien 
 
 await test("adresse prise pour un essai (jamais enregistree en ligne) : succes seulement si l'e-mail interne est parti", async () => {
   remettre();
-  const r = await poster({ contactEmail: "scan@domaine-test.lu" });
+  const r = await poster({ contactEmail: "scan@mapaproperty.lu" });
   assert.deepEqual([r.status, r.lignes.length], [200, 0]);
   assert.match(r.interne[0].text!, NON_ENREGISTREE);
+  // F18 : une vraie personne dont l'adresse commence par « scan » est enregistree.
+  assert.equal((await poster({ contactEmail: "scan@domaine-test.lu" })).lignes.length, 1);
   smtp = EN_PANNE;
-  assert.equal((await poster({ contactEmail: "scan@domaine-test.lu" })).status, 500);
+  assert.equal((await poster({ contactEmail: "scan@mapaproperty.lu" })).status, 500);
 });
 
 // --- Cote navigateur ---------------------------------------------------------------

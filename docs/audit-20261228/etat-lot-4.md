@@ -20,21 +20,42 @@ Ce qui se passe maintenant :
 - Après une coupure ou un délai dépassé, aucun second enregistrement n'est tenté : la première ligne peut exister.
 - Limite du contrôle : l'écran est vérifié par la lecture du code et par les fonctions d'envoi, pas dans un vrai navigateur. Le téléphone est vérifié sur l'e-mail de secours, pas à travers la route.
 
-## Vague 3 : autres routes publiques qui répondent « ok » sans enregistrement complet (non corrigées)
+## Vague 3
 
-Quand l'insertion échoue, les formulaires principaux répondent bien une erreur 500. Restent ces cas :
+Contrôle des sept routes de formulaire : `scripts/test-audit-4-routes.mts`, 0 OK et 16 ECHEC avant, 16 OK et 0 ECHEC après.
 
-| Route (`app/api/...`) | Cas | Défaut |
+| Défaut | État | Preuve |
 |---|---|---|
-| `lead` (83), `contact` (37), `liste-attente` (99), `nda-request` (67) | Adresse prise pour un essai (`scan...`, `e2e...`) : « ok », rien n'est enregistré ni envoyé, même pour une vraie personne | F18 |
-| `lead`, `liste-attente`, `nda-request`, accord du chatbot | `insertLeadWithConsent` retire toute colonne absente, même e-mail, message ou accord ; `degraded` n'est lu par personne | F17 |
-| `offmarket-request` (51) | Échec de l'insertion dans `leads` ignoré | F26 |
-| `email-preferences` (28), `email-preferences/un-clic` (26) | Résultat de `reporterRefus` ignoré | F7 (lot 5) |
-| `espace-vendeur/confirmer` | Résultat de `notifier` ignoré, mise à jour de zéro ligne non vue | F35 |
-| `track`, `track-view` | Toujours « ok » : statistiques, sans garantie voulue | F29 |
-| `contact` (27), `arcova-waitlist` (27), `offmarket-request` (29), `nda-offmarket` (29), `liste-attente` (68), `nda-request` (46), `estimate` | Champ piège rempli : « ok » au robot, voulu | Aucun |
+| F2, A38 | DOUBLON DE F1 | L'accord et sa date restent avec la demande même si une colonne manque : `scripts/test-audit-4-estimation.mts` |
+| F3 | CORRIGÉ | Clé anti-robots absente en ligne : alerte par e-mail une fois par jour. Les formulaires refusent et le disent ; l'estimation reste acceptée (voir « Décisions de Julien ») |
+| F4, G9 (part des routes) | CORRIGÉ | Objet en liste fermée, titre du bien lu dans la base. Le texte du visiteur reste lisible en interne |
+| F5, F6, J44, A14 | CORRIGÉ | Sans accord : 400, rien d'enregistré. Avec accord : date gardée dans la demande et dans l'e-mail interne, sur les sept routes |
+| F10, I74 | CORRIGÉ | Un numéro douteux est gardé sous « Téléphone à vérifier » ; plus de double indicatif |
+| F11 | CORRIGÉ | Type et source fermés ; un type inconnu devient une demande de contact, il n'est pas refusé |
+| F12, I73, I30 | CORRIGÉ | Une seule règle d'adresse e-mail pour toutes les routes, la liste fermée de terminaisons est retirée |
+| F17, I127, I65 | CORRIGÉ | Seules les colonnes facultatives peuvent manquer ; leur valeur passe dans le message, l'agence est alertée. Colonne vitale absente : erreur |
+| F18, G33 | CORRIGÉ | Adresses d'essai : domaines réservés et boîtes d'essai de l'agence seulement |
+| F20, I96 | CORRIGÉ | Apimo : 8 secondes au plus ; un échec est écrit dans l'e-mail interne |
+| F21, D12 | CORRIGÉ | Jeton d'un autre site refusé, 6 secondes au plus |
+| F24 | CORRIGÉ | Champ piège rempli de toute valeur : rien d'enregistré |
+| F26 | CORRIGÉ | Off-market : la demande est gardée si une seule des deux copies échoue, l'e-mail interne le dit |
+| F31 | CORRIGÉ | Demande envoyée par la page d'un autre site : refusée |
+| F32 | PRÉPARÉ POUR JULIEN | `supabase/manual/85_envois_uniques_formulaires.sql` ; le site marche sans |
+| A3 | CORRIGÉ | Clé de chiffrement absente : demande gardée, alerte une fois par jour (`lib/forms/alerte-panne.ts`) |
+| C17 | CORRIGÉ | Les routes ne rendent plus aucun numéro interne |
+| G32, I72, I79 | CORRIGÉ | Plus de tiret long dans les e-mails internes, plus de copie du code d'accord, commentaires à jour |
 
-Ces formulaires n'ont ni e-mail de secours ni délai maximal.
+### Valeurs `type` et `source` relevées dans les vrais formulaires (avant F5 et F11)
+
+| Page | `type` | `source` | Bien |
+|---|---|---|---|
+| `/contact` | `general_contact` | `contact` | aucun |
+| `/mandats/[type]` | `mandate_exclusive`, `mandate_semi`, `mandate_simple`, `mandate_autonomous`, `search_mandate` | `mandate:exclusif`, `semi-exclusif`, `simple`, `autonome`, `recherche` | aucun |
+| `/recherches/[reference]` | `owner_search` | `search:R-AAAA-NNN` | référence |
+| `/biens/[slug]` | `property_request` | `property:<slug>` | slug |
+| Off-market | `offmarket_request` (écrit par la route) | `nda_request:offmarket:<id>` | id |
+| Liste d'attente | `waitlist` (écrit par la route) | `waitlist-home` | aucun |
+| Chatbot (lot 3) | `chatbot` | `chatbot:<page>` | aucun |
 
 ## Demandes à un autre lot
 

@@ -10,9 +10,8 @@
 // hors UE + International HNW). Si le numero est saisi avec son indicatif
 // (chaine combinee "+352 691 620 127"), le pays sert de fallback.
 //
-// Email : regex format + whitelist domaines reconnus (gmail, outlook,
-// FAI europeens, providers internationaux) OU domaine custom avec label
-// >= 3 chars (filtre "j.lu" mais accepte "mapaproperty.lu" / "mapagroup.org").
+// Email : la forme seulement ; les fournisseurs connus servent a proposer une
+// correction quand l'adresse ressemble a une faute de frappe.
 
 import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js";
 
@@ -88,37 +87,6 @@ const TRUSTED_EMAIL_DOMAINS = new Set<string>([
 ]);
 
 // ------------------------------------------------------------------------
-// TLDs reconnus — gTLDs majeurs + nouveaux gTLDs pro + ccTLDs des 65
-// pays cibles (UE 27 + Europe hors UE + International HNW) + qq autres.
-// Filtre les extensions inventees ("scam", "fake", etc.). Liste fermee
-// pour une politique stricte ; ajouter ici si un client legitime
-// utilise un TLD absent.
-// ------------------------------------------------------------------------
-const VALID_TLDS = new Set<string>([
-  // gTLDs majeurs
-  "com", "net", "org", "info", "biz", "name", "mobi", "pro", "tel",
-  "edu", "gov", "mil", "int",
-  // nouveaux gTLDs courants pro
-  "io", "co", "me", "tv", "app", "dev", "cloud", "tech", "online",
-  "site", "store", "shop", "agency", "studio", "group", "world",
-  "consulting", "legal", "finance", "capital", "realestate", "realty",
-  "properties", "estate", "partners", "ventures", "holdings",
-  // ccTLDs UE 27
-  "at", "be", "bg", "cy", "cz", "de", "dk", "ee", "es", "fi", "fr",
-  "gr", "hr", "hu", "ie", "it", "lt", "lu", "lv", "mt", "nl", "pl",
-  "pt", "ro", "se", "si", "sk",
-  // ccTLDs Europe hors UE
-  "al", "ad", "by", "ba", "ch", "fo", "gb", "gi", "is", "li", "mc",
-  "md", "mk", "no", "rs", "sm", "tr", "ua", "va", "xk", "uk",
-  // ccTLDs International cible
-  "ae", "au", "br", "ca", "cn", "hk", "il", "jp", "lb", "ma", "mu",
-  "mx", "qa", "sa", "sg", "us", "za",
-  // ccTLDs autres
-  "ru", "in", "kr", "th", "vn", "nz", "ar", "cl", "pe", "ve",
-  "eu",
-]);
-
-// ------------------------------------------------------------------------
 // Mapping indicatif E.164 -> ISO 3166-1 alpha-2 pour libphonenumber-js.
 // Couvre les 65 pays du dropdown PhoneInput. Pour +1 (US/CA partage), on
 // resoud par defaut a US ; libphonenumber-js detecte la regle nationale
@@ -180,46 +148,45 @@ export function validateLastName(name: string): ValidationResult {
 }
 
 // ------------------------------------------------------------------------
-// validateName (deprecated) — conserve pour back-compat si du code legacy
-// passe encore le "nom complet" en une seule chaine. Le nouveau code C10+
-// doit utiliser validateFirstName + validateLastName.
+// Email : la forme seulement (F12, 28 dec. 2026). Les extensions existent par
+// centaines (.immo, .bank, .paris) et une adresse d'une seule lettre est
+// valable : avant, ces vrais clients etaient refuses. Une faute de frappe
+// probable est proposee (suggestionEmail), jamais imposee.
 // ------------------------------------------------------------------------
-const NAME_REGEX = /^[A-Za-zÀ-ÿ\-']{2,}(\s+[A-Za-zÀ-ÿ\-']{2,})+$/;
-
-/** @deprecated Use validateFirstName + validateLastName (Sprint C10). */
-export function validateName(name: string): ValidationResult {
-  const trimmed = (name ?? "").trim();
-  if (trimmed.length < 4) return { valid: false, error: "name_too_short" };
-  if (!NAME_REGEX.test(trimmed)) return { valid: false, error: "name_format" };
-  return { valid: true };
-}
-
-// ------------------------------------------------------------------------
-// Email : format RFC simplifie + local part >= 2 chars + domaine trust
-// ou label custom >= 3 chars (label = tout avant le TLD final).
-// ------------------------------------------------------------------------
-const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const EMAIL_LOCAL = /^[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+(\.[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+)*$/u;
+const EMAIL_DOMAINE = /^([\p{L}\p{N}]([\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(\p{L}{2,}|xn--[a-z0-9-]+)$/iu;
 
 export function validateEmail(email: string): ValidationResult {
   const trimmed = (email ?? "").trim();
   if (!trimmed) return { valid: false, error: "email_required" };
-  if (!EMAIL_REGEX.test(trimmed))
+  const [local, domain, ...reste] = trimmed.split("@");
+  if (reste.length || trimmed.length > 254 || !EMAIL_LOCAL.test(local) || !EMAIL_DOMAINE.test(domain ?? ""))
     return { valid: false, error: "email_format" };
-  const [local, domain] = trimmed.toLowerCase().split("@");
-  if (local.length < 2)
-    return { valid: false, error: "email_local_too_short" };
-  // Niveau 1 — whitelist domaines reconnus (FAI, providers grand public) :
-  // accepte direct, pas de check supplementaire.
-  if (TRUSTED_EMAIL_DOMAINS.has(domain)) return { valid: true };
-  // Niveau 2 — TLD doit etre dans la liste blanche (filtre ".scam", ".fake").
-  const tld = domain.split(".").pop() ?? "";
-  if (!VALID_TLDS.has(tld))
-    return { valid: false, error: "email_tld_invalid" };
-  // Niveau 3 — longueur totale du domaine >= 5 chars (rejette "j.lu"=4,
-  // accepte "bp.lu"=5, "mapaproperty.lu"=15, "mapagroup.org"=13).
-  if (domain.length < 5)
-    return { valid: false, error: "email_domain_too_short" };
   return { valid: true };
+}
+
+/** Une seule lettre ajoutee, oubliee, changee, ou deux voisines inversees. */
+function uneFaute(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+/**
+ * Adresse probablement voulue, ou null : domaine a une faute de frappe d'un
+ * fournisseur connu (« gmial.com »). A proposer sous le champ, l'envoi reste
+ * possible.
+ */
+export function suggestionEmail(email: string): string | null {
+  const t = (email ?? "").trim();
+  if (!validateEmail(t).valid) return null;
+  const i = t.indexOf("@");
+  const domaine = t.slice(i + 1).toLowerCase();
+  if (TRUSTED_EMAIL_DOMAINS.has(domaine)) return null;
+  const voulu = [...TRUSTED_EMAIL_DOMAINS].find((d) => d.length >= 7 && uneFaute(domaine, d));
+  return voulu ? `${t.slice(0, i)}@${voulu}` : null;
 }
 
 // ------------------------------------------------------------------------

@@ -282,8 +282,8 @@ export const INDICATIFS: Readonly<Record<string, Indicatif>> = {
  * Territoires de lib/geo/pays.ts SANS indicatif dans la liste de l'UIT
  * (aucune population permanente, ou joignables seulement par satellite) :
  *   AQ Antarctique, BV ile Bouvet, GS Georgie du Sud-et-iles Sandwich du Sud,
- *   HM iles Heard-et-MacDonald, PN iles Pitcairn, TF Terres australes
- *   francaises, UM iles mineures eloignees des Etats-Unis.
+ *   HM iles Heard-et-MacDonald, TF Terres australes francaises,
+ *   UM iles mineures eloignees des Etats-Unis.
  * Ils ne sont pas proposes dans le champ telephone.
  */
 export const SANS_INDICATIF: readonly string[] = ["AQ", "BV", "GS", "HM", "TF", "UM"];
@@ -383,10 +383,16 @@ function positionApres(texte: string, ind: string): number {
   return -1;
 }
 
-/** Numero combine au format enregistre : « +352 621 000 000 ». Vide si aucun chiffre. */
+/**
+ * Numero combine au format enregistre : « +352 621 000 000 ». Vide si aucun
+ * chiffre. Une saisie qui commence par « + » ou « 00 » est deja un numero
+ * complet (F10, 28 dec. 2026) : l'indicatif choisi n'est pas ajoute devant.
+ */
 export function combinerNumero(code: string, national: string): string {
-  const ind = INDICATIFS[code]?.indicatif ?? INDICATIFS.LU.indicatif;
-  return national.replace(/\D/g, "") ? `${ind} ${national.trim()}` : "";
+  const saisi = national.trim();
+  if (!/\d/.test(saisi)) return "";
+  if (/^(\+|00)/.test(saisi)) return saisi.replace(/^00/, "+");
+  return `${INDICATIFS[code]?.indicatif ?? INDICATIFS.LU.indicatif} ${saisi}`;
 }
 
 /**

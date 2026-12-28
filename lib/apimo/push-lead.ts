@@ -77,6 +77,8 @@ export async function pushLeadToApimo(
     const res = await apimoFetch(`/agencies/${agencyId}/leads`, {
       method: "POST",
       body: payload,
+      // Le visiteur attend la reponse du formulaire : jamais sans fin.
+      timeoutMs: 8_000,
     });
 
     if (!res.ok) {

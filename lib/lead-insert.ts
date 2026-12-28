@@ -1,21 +1,40 @@
-// lib/lead-insert.ts — insertion résiliente avec colonne de consentement
-// RGPD (BUG 7).
+// lib/lead-insert.ts : enregistrement des demandes du site. Une migration est
+// lancée à la main par Julien, parfois après la mise en ligne : une colonne
+// récente peut donc manquer. La demande est alors gardée sans elle (BUG 7).
 //
-// Problème : `rgpd_consent_at` est ajoutée par une migration appliquée
-// MANUELLEMENT par Julien (règle inviolable : pas d'écriture/migration
-// auto). Si le code déployé écrit cette colonne AVANT que la migration
-// soit appliquée, PostgREST renvoie une erreur "column not found" et
-// TOUT le formulaire 500 → on perd des leads. Inacceptable.
-//
-// Solution : on tente l'INSERT AVEC `rgpd_consent_at` ; si l'erreur
-// indique que la colonne est inconnue, on retente SANS (le consentement
-// reste tracé dans `message`). Post-migration : la 1re tentative passe.
-// Aucune dépendance au schéma au runtime, jamais de lead perdu.
+// Audit du 28 dec. 2026 (F17, I65) :
+//   - seules les colonnes de FACULTATIVES peuvent être retirées. L'e-mail, le nom,
+//     le téléphone, le message ou le type absents : erreur, jamais un « envoyé »
+//     sur une demande vide ;
+//   - ce qu'une colonne retirée contenait est gardé dans le message ;
+//   - l'agence est prévenue. Même chose si la clé de chiffrement manque (A3).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ligneAccord, lignes, texteVisiteur } from "@/lib/forms/saisie";
+import { isFieldCryptoConfigured } from "@/lib/security/field-crypto";
 import { estTableFormulaire, scellerFormulaire, type TableFormulaire } from "@/lib/security/formulaires-crypto";
 
 type Row = Record<string, unknown>;
+
+/** Colonnes ajoutées par des migrations. Le libellé : valeur à garder dans le message si la colonne manque ; null : rien à garder. */
+const FACULTATIVES: Record<string, string | null> = {
+  envoi_id: null,
+  empreinte_email: null,
+  empreinte_telephone: null,
+  // La date de l'accord et l'objet : écrits à part dans le message, voir insertLeadWithConsent.
+  rgpd_consent_at: null,
+  subject: "Objet",
+  city: "Localité",
+  country: "Pays",
+  lang: "Langue",
+  origin_channel: null,
+  referrer_host: null,
+  utm_source: null,
+  utm_medium: null,
+  utm_campaign: null,
+};
+/** Leur absence est attendue tant que le SQL 56 ou 85 n'est pas lancé : pas d'alerte. */
+const SANS_ALERTE = new Set(["envoi_id", "empreinte_email", "empreinte_telephone"]);
 
 /** Code Postgres / PostgREST signifiant "colonne inconnue". */
 function isUnknownColumnError(err: {
@@ -47,18 +66,21 @@ export function colonneAbsente(err: { code?: string; message?: string } | null):
   return isUnknownColumnError(err) ? (extractMissingColumn(err?.message) ?? "") : null;
 }
 
+/** A3 : sans clé, scellerFormulaire écrit en clair. La demande est gardée, l'agence est prévenue. */
+async function prevenirSansCle(): Promise<void> {
+  if (!isFieldCryptoConfigured() && process.env.VERCEL_ENV === "production") await (await import("@/lib/forms/alerte-panne")).signalerPanneFormulaire("cle_chiffrement");
+}
+
 /**
- * Insère `row` dans `table`, en degradation gracieuse face aux colonnes
- * absentes (migrations Julien appliquees a posteriori).
- *
- * Sprint C3 : generalisation du pattern RGPD (BUG 7) a toutes les
- * colonnes optionnelles. Si l'INSERT echoue avec "colonne inconnue",
- * on retire la colonne fautive et on retente — jusqu'a 3 essais
- * (assez pour rgpd_consent_at + subject + autres futures).
- *
- * Pas de .select()/RETURNING (tables privées : pas de policy SELECT
- * anon — cf. /api/nda-request). Retourne { ok, degraded }.
+ * Le même envoi du navigateur est-il déjà enregistré (F32, SQL 85) ? Relu dans la
+ * base : un autre doublon refusé n'est jamais pris pour une demande gardée.
  */
+export async function envoiDejaRecu(sb: SupabaseClient, table: string, envoiId: unknown, error: { code?: string } | null): Promise<boolean> {
+  if (error?.code !== "23505" || typeof envoiId !== "string") return false;
+  const { data } = await sb.from(table).select("id").eq("envoi_id", envoiId).limit(1);
+  return ((data ?? []) as unknown[]).length === 1;
+}
+
 export interface LeadInsertError {
   message: string;
   code?: string;
@@ -66,57 +88,48 @@ export interface LeadInsertError {
   hint?: string;
 }
 
+/**
+ * Insère `row` dans `table`, champs personnels chiffrés. Une colonne facultative
+ * absente est retirée puis l'insertion est retentée. Pas de .select()/RETURNING.
+ *
+ * `degraded` : une colonne attendue manquait (agence déjà prévenue ici).
+ * `dejaRecu` : ce même envoi est déjà enregistré, rien de plus à faire.
+ */
 export async function insertLeadWithConsent(
   sb: SupabaseClient,
   table: string,
   row: Row,
   consentAt?: string,
-): Promise<{ ok: boolean; degraded: boolean; error?: LeadInsertError }> {
-  let payload: Row = consentAt
-    ? { ...row, rgpd_consent_at: consentAt }
-    : { ...row };
-  // Donnees personnelles chiffrees et empreintes calculees si
-  // FIELD_ENCRYPTION_KEY existe (tables des formulaires du site). Une
-  // colonne d'empreinte absente (SQL 56 pas encore lance) est retiree par
-  // la boucle ci-dessous : la demande n'est jamais perdue.
-  if (estTableFormulaire(table)) payload = scellerFormulaire(table, payload);
-  let degraded = false;
-
-  // Jusqu'a 3 tentatives : chaque iteration retire la colonne signalee
-  // inconnue. Au-dela, on echoue proprement.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const { error } = await sb.from(table).insert(payload as never);
+): Promise<{ ok: boolean; degraded: boolean; dejaRecu?: boolean; error?: LeadInsertError }> {
+  const clair: Row = consentAt ? { ...row, rgpd_consent_at: consentAt } : { ...row };
+  await prevenirSansCle();
+  const retirees: string[] = [];
+  for (let essai = 0; essai <= Object.keys(FACULTATIVES).length; essai++) {
+    // Chiffre a chaque essai : les empreintes sont recalculees, donc retirees ici.
+    const ligne: Row = { ...(estTableFormulaire(table) ? scellerFormulaire(table, clair) : clair) };
+    for (const c of retirees) delete ligne[c];
+    const { error } = await sb.from(table).insert(ligne as never);
+    const degraded = retirees.some((c) => !SANS_ALERTE.has(c));
     if (!error) {
+      if (degraded) await (await import("@/lib/forms/alerte-panne")).signalerPanneFormulaire("colonne", `${table} : ${retirees.filter((c) => !SANS_ALERTE.has(c)).join(", ")}`);
       return { ok: true, degraded };
     }
-    const errInfo: LeadInsertError = {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
-    };
-    if (!isUnknownColumnError(error)) {
-      return { ok: false, degraded, error: errInfo };
+    if (await envoiDejaRecu(sb, table, clair.envoi_id, error)) return { ok: true, degraded, dejaRecu: true };
+    const errInfo: LeadInsertError = { message: error.message, code: error.code, details: error.details, hint: error.hint };
+    const col = colonneAbsente(error);
+    if (!col || !(col in FACULTATIVES) || retirees.includes(col)) return { ok: false, degraded, error: errInfo };
+    console.warn(`[lead-insert] ${table}.${col} absente (migration a appliquer), nouvel essai sans elle.`);
+    retirees.push(col);
+    const valeur = clair[col];
+    delete clair[col];
+    const message = typeof clair.message === "string" ? clair.message : "";
+    if (col === "rgpd_consent_at" && consentAt) {
+      if (!message.includes(consentAt)) clair.message = lignes(message, ligneAccord(consentAt));
+    } else if (FACULTATIVES[col] && typeof valeur === "string" && !message.includes(`[OBJET] ${valeur}`)) {
+      clair.message = lignes(message, `${FACULTATIVES[col]} : ${texteVisiteur(valeur)}`);
     }
-    const col = extractMissingColumn(error.message);
-    if (!col || !(col in payload)) {
-      // Erreur "unknown column" sans nom extractible → on abandonne.
-      return { ok: false, degraded, error: errInfo };
-    }
-    console.warn(
-      `[lead-insert] ${table}.${col} absente (migration a appliquer) — ` +
-        `retry sans cette colonne.`,
-    );
-    const next: Row = { ...payload };
-    delete next[col];
-    payload = next;
-    degraded = true;
   }
-  return {
-    ok: false,
-    degraded,
-    error: { message: "too_many_unknown_column_retries" },
-  };
+  return { ok: false, degraded: true, error: { message: "too_many_unknown_column_retries" } };
 }
 
 /**
@@ -132,6 +145,7 @@ export async function insertScelle(
   row: Row,
   select?: string,
 ): Promise<{ data: unknown; error: { code?: string; message?: string } | null }> {
+  await prevenirSansCle();
   let payload: Row = scellerFormulaire(table, row);
   for (let essai = 0; essai < 2; essai++) {
     const q = sb.from(table).insert(payload as never);

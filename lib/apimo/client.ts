@@ -74,6 +74,8 @@ export async function apimoFetch<T = unknown>(
     method?: "GET" | "POST" | "PUT" | "DELETE";
     body?: unknown;
     query?: Record<string, string | number | undefined>;
+    /** Au-dela, l'appel est abandonne (F20, 28 dec. 2026) : status 0. */
+    timeoutMs?: number;
   } = {},
 ): Promise<ApimoFetchResult<T>> {
   if (!isApimoConfigured()) {
@@ -104,7 +106,7 @@ export async function apimoFetch<T = unknown>(
   }
 
   try {
-    const res = await fetch(url.toString(), { method, headers, body });
+    const res = await fetch(url.toString(), { method, headers, body, signal: AbortSignal.timeout(options.timeoutMs ?? 60_000) });
     const status = res.status;
     let data: T | null = null;
     let errorMsg: string | undefined;

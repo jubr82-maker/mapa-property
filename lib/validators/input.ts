@@ -9,17 +9,19 @@
 //     (jamais coupee en silence) ;
 //   - codes, langues et identifiants controles par une forme fermee.
 
-export type FieldRule = { max: number; pattern?: RegExp };
+import { LONGUEURS } from "@/lib/forms/listes";
+
+export type FieldRule= { max: number; pattern?: RegExp };
 
 /** Texte court d'une seule ligne, sans balise ni caractere de controle. */
 const PLAIN = /^[^<>\u0000-\u001f]+$/;
 
 export const RULES = {
-  email: { max: 254 },
-  name: { max: 120, pattern: PLAIN },
-  phone: { max: 40, pattern: PLAIN },
+  email: { max: LONGUEURS.email },
+  name: { max: LONGUEURS.nom, pattern: PLAIN },
+  phone: { max: LONGUEURS.telephone, pattern: PLAIN },
   subject: { max: 200, pattern: PLAIN },
-  message: { max: 5000 },
+  message: { max: LONGUEURS.message },
   shortText: { max: 300 },
   code: { max: 80, pattern: PLAIN },
   source: { max: 300, pattern: PLAIN },

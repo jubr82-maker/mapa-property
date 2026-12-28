@@ -1,3 +1,6 @@
+// Demande off-market. Plus aucune page du site ne l'appelle, l'adresse reste
+// ouverte et applique les memes regles que les autres formulaires (audit du
+// 28 dec. 2026, F5, F26, A14).
 import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
@@ -8,11 +11,10 @@ import { insertScelle } from "@/lib/lead-insert";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
+import { autreSite, emailSaisi, ligneAccord, lignes, ligneTelephone, lireTelephone, texteVisiteur } from "@/lib/forms/saisie";
+import { shouldDropTestLead } from "@/lib/test-email";
 
-const isEmail = (s: unknown): s is string =>
-  typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-
-const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 1_000_000_000 ? v : undefined);
 
 async function handlePost(req: Request) {
@@ -22,92 +24,97 @@ async function handlePost(req: Request) {
   const body = await readJsonBody<Record<string, unknown> & {
     captchaToken?: string;
     turnstile_token?: string;
-    honeypot?: string;
   }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
-  if (!checkHoneypot(body.honeypot as string | undefined)) {
+  if (!checkHoneypot(body.honeypot)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, prenom: RULES.name, nom: RULES.name, telephone: RULES.phone, property_id: { max: 100, pattern: /^[\w-]+$/ }, pays_recherche: RULES.subject, ville_quartier: RULES.ref, criteres_precis: RULES.message, lang: RULES.lang, captchaToken: RULES.token, turnstile_token: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
-  if (
-    !isEmail(body.email) ||
-    typeof body.prenom !== "string" ||
-    typeof body.nom !== "string" ||
-    typeof body.property_id !== "string"
-  ) {
+  const email = emailSaisi(body.email);
+  const prenom = str(body.prenom);
+  const nom = str(body.nom);
+  const bien = str(body.property_id);
+  if (!email || !prenom || !nom || !bien) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  if (body.rgpd_consent !== true) return NextResponse.json({ error: "rgpd_required" }, { status: 400 });
+  if (shouldDropTestLead(email)) return NextResponse.json({ ok: true });
 
-  const captchaToken = (body.captchaToken ?? body.turnstile_token) as string | undefined;
-  const ok = await verifyTurnstile(captchaToken, clientIp(req));
+  const ok = await verifyTurnstile(body.captchaToken ?? body.turnstile_token, clientIp(req));
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });
 
   const sb = supabaseService();
+  const { phone, aVerifier } = lireTelephone(body.telephone);
+  const criteres = texteVisiteur(body.criteres_precis);
+  // L'accord date est garde dans le texte de la demande, chiffre avec lui.
+  const texte = lignes(...ligneTelephone(aVerifier), criteres, ligneAccord(new Date().toISOString()));
 
-  let leadId: string | null = null;
-  const { data: lead } = await insertScelle(sb, "leads", {
-      first_name: body.prenom,
-      last_name: body.nom,
-      email: body.email,
-      phone: str(body.telephone),
-      message: str(body.criteres_precis),
-      type: "offmarket_request",
-      source: `offmarket:${body.property_id}`,
-      property_ref: body.property_id,
-      lang: str(body.lang),
-    }, "id");
-  if (lead && (lead as { id?: string }).id) {
-    leadId = (lead as { id: string }).id;
-  }
+  // Copie dans la liste des leads. En echec, la demande off-market suit quand
+  // meme, et l'e-mail interne le dit (F26).
+  const suivi = await insertScelle(sb, "leads", {
+    first_name: prenom,
+    last_name: nom,
+    email,
+    phone,
+    message: texte,
+    type: "offmarket_request",
+    source: `offmarket:${bien}`,
+    property_ref: bien,
+    lang: str(body.lang),
+  }, "id");
+  if (suivi.error) console.error("[api/offmarket-request] copie dans les leads", { code: suivi.error.code });
 
-  const { data, error } = await insertScelle(sb, "offmarket_requests", {
-      property_id: body.property_id,
-      lead_id: leadId,
-      prenom: body.prenom,
-      nom: body.nom,
-      email: body.email,
-      telephone: str(body.telephone) ?? null,
-      pays_recherche: str(body.pays_recherche) ?? null,
-      ville_quartier: str(body.ville_quartier) ?? null,
-      budget_max_eur: num(body.budget_max_eur) ?? null,
-      surface_souhaitee_m2: num(body.surface_souhaitee_m2) ?? null,
-      criteres_precis: str(body.criteres_precis) ?? null,
-      status: "pending",
-    }, "id");
+  const { error } = await insertScelle(sb, "offmarket_requests", {
+    property_id: bien,
+    lead_id: (suivi.data as { id?: string } | null)?.id ?? null,
+    prenom,
+    nom,
+    email,
+    telephone: phone ?? null,
+    pays_recherche: str(body.pays_recherche) ?? null,
+    ville_quartier: str(body.ville_quartier) ?? null,
+    budget_max_eur: num(body.budget_max_eur) ?? null,
+    surface_souhaitee_m2: num(body.surface_souhaitee_m2) ?? null,
+    criteres_precis: texte,
+    status: "pending",
+  });
 
   if (error) {
     console.error("[api/offmarket-request]", { code: error.code });
-    return NextResponse.json({ error: "db_error" }, { status: 500 });
+    // Rien nulle part : le visiteur le lit. Copie dans les leads faite : la
+    // demande est gardee, l'e-mail interne dit ce qui manque.
+    if (suivi.error) return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
 
-  const messageLines = [
-    `[Pays recherché] ${str(body.pays_recherche) ?? "—"}`,
-    `[Ville / quartier] ${str(body.ville_quartier) ?? "—"}`,
-    `[Budget max] ${num(body.budget_max_eur) ? formatPrice(num(body.budget_max_eur)!, "fr") : "—"}`,
-    `[Surface souhaitée] ${num(body.surface_souhaitee_m2) ? formatSurface(num(body.surface_souhaitee_m2)!, "fr") : "—"}`,
-    `[Critères] ${str(body.criteres_precis) ?? "—"}`,
-  ];
+  const budget = num(body.budget_max_eur);
+  const surface = num(body.surface_souhaitee_m2);
   await sendLeadEmails({
-    contactEmail: body.email,
-    firstName: body.prenom,
-    lastName: body.nom,
-    phone: str(body.telephone),
+    contactEmail: email,
+    firstName: prenom,
+    lastName: nom,
+    phone,
     subject: "Demande off-market",
-    message: messageLines.join("\n"),
+    message: lignes(
+      suivi.error && "ATTENTION : cette demande est absente de la liste des leads. Elle est dans les demandes off-market.",
+      error && "ATTENTION : cette demande est absente des demandes off-market. Elle est dans la liste des leads.",
+      ...ligneTelephone(aVerifier),
+      `[Pays recherché] ${str(body.pays_recherche) ?? "non précisé"}`,
+      `[Ville / quartier] ${str(body.ville_quartier) ?? "non précisé"}`,
+      `[Budget max] ${budget ? formatPrice(budget, "fr") : "non précisé"}`,
+      `[Surface souhaitée] ${surface ? formatSurface(surface, "fr") : "non précisée"}`,
+      `[Critères] ${criteres ?? "aucun"}`,
+    ),
     type: "offmarket_request",
-    source: `offmarket:${body.property_id}`,
-    propertyRef: body.property_id,
+    source: `offmarket:${bien}`,
+    propertyRef: bien,
     locale: str(body.lang),
   });
 
-  return NextResponse.json({
-    ok: true,
-    request_id: (data as { id?: string } | null)?.id,
-    lead_id: leadId,
-  });
+  return NextResponse.json({ ok: true });
 }
 
 export const dynamic = "force-dynamic";

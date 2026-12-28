@@ -1,15 +1,19 @@
-// lib/test-email.ts — détection des emails de test E2E (BUG T7).
+// lib/test-email.ts : adresses de nos propres essais (BUG T7), jamais
+// enregistrees en ligne (réponse { ok:true } sans INSERT). En local, elles le
+// sont : les scripts proof-*.mjs en dépendent.
 //
-// Objectif : ne JAMAIS polluer la prod avec les leads/estimations
-// générés par les preuves Playwright (e2e.*, scan.*, *@example.*).
-// En DEV on autorise (les scripts proof-*.mjs en dépendent) ; en PROD
-// on dépose silencieusement (réponse { ok:true } sans INSERT) pour ne
-// pas dégrader l'UX d'un éventuel vrai utilisateur.
+// 28 dec. 2026 (F18) : une vraie personne n'est jamais prise pour un essai.
+// Avant, tout « scan@... », « e2e.dupont@... » ou « ...@example.lu » recevait
+// « envoyé » alors que rien n'était gardé. Sont reconnus seulement :
+//   - les domaines réservés aux essais (RFC 2606 et 6761), où personne ne peut
+//     avoir d'adresse ;
+//   - « e2e... » et « scan... » sur les domaines de l'agence.
 
-const TEST_EMAIL_RE = /(@example\.[a-z]+$)|(^(e2e|scan)[.@])/i;
+const RESERVE = /@([\w-]+\.)*(example\.(com|net|org)|[\w-]+\.(example|invalid|test|localhost))$/i;
+const AGENCE = /^(e2e|scan)([.+_-][\w.+-]*)?@(mapaproperty\.lu|mapagroup\.org)$/i;
 
 export function isTestEmail(email: unknown): boolean {
-  return typeof email === "string" && TEST_EMAIL_RE.test(email.trim());
+  return typeof email === "string" && (RESERVE.test(email.trim()) || AGENCE.test(email.trim()));
 }
 
 export const IS_PROD = process.env.NODE_ENV === "production";

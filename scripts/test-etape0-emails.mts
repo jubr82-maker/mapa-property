@@ -93,7 +93,7 @@ const submit = async (i: number) =>
   POST(new Request("http://localhost/api/contact", {
     method: "POST",
     headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${i}` },
-    body: JSON.stringify({ name: `Testeur Fictif${i}`, email: `faux.${i}@test.invalid`, message: "Message de test invente", lang: "fr" }),
+    body: JSON.stringify({ name: `Testeur Fictif${i}`, email: `faux.${i}@test.invalid`, message: "Message de test invente", lang: "fr", rgpd_consent: true }),
   }));
 
 await test("faux SMTP EAUTH : le lead est enregistre et la reponse reste 200", async () => {

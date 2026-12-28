@@ -1,3 +1,6 @@
+// Inscription ARCOVA. Plus aucune page du site ne l'appelle, l'adresse reste
+// ouverte et applique les memes regles que les autres formulaires (audit du
+// 28 dec. 2026, F5, A14).
 import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
@@ -7,9 +10,8 @@ import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { insertScelle } from "@/lib/lead-insert";
-
-const isEmail = (s: unknown): s is string =>
-  typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+import { autreSite, emailSaisi, ligneAccord, lignes, ligneTelephone, lireTelephone, texteVisiteur } from "@/lib/forms/saisie";
+import { shouldDropTestLead } from "@/lib/test-email";
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
@@ -18,38 +20,40 @@ async function handlePost(req: Request) {
   const limit = await rateLimit(req, { windowMs: 60_000, max: 5, namespace: "arcova" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
-  const body = await readJsonBody<Record<string, unknown> & {
-    captchaToken?: string;
-    honeypot?: string;
-  }>(req);
+  const body = await readJsonBody<Record<string, unknown> & { captchaToken?: string }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
-  if (!checkHoneypot(body.honeypot as string | undefined)) {
+  if (!checkHoneypot(body.honeypot)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, phone: RULES.phone, company: RULES.subject, role: RULES.subject, message: RULES.message, country: RULES.code, lang: RULES.lang, captchaToken: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
-  const email = isEmail(body.email) ? body.email : undefined;
+  const email = emailSaisi(body.email);
   const first_name = str(body.first_name);
   const last_name = str(body.last_name);
 
   if (!email || !first_name || !last_name) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  if (body.rgpd_consent !== true) return NextResponse.json({ error: "rgpd_required" }, { status: 400 });
+  if (shouldDropTestLead(email)) return NextResponse.json({ ok: true });
 
   const ok = await verifyTurnstile(body.captchaToken, clientIp(req));
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });
 
-  const sb = supabaseService();
-  const { error } = await insertScelle(sb, "arcova_waitlist", {
+  const { phone, aVerifier } = lireTelephone(body.phone);
+  const message = texteVisiteur(body.message);
+  const { error } = await insertScelle(supabaseService(), "arcova_waitlist", {
     email,
     first_name,
     last_name,
-    phone: str(body.phone),
+    phone,
     company: str(body.company),
     role: str(body.role),
-    message: str(body.message),
+    // L'accord date est garde dans le message, chiffre avec lui.
+    message: lignes(...ligneTelephone(aVerifier), message, ligneAccord(new Date().toISOString())),
     country: str(body.country),
     source: "arcova-landing",
   });
@@ -59,19 +63,19 @@ async function handlePost(req: Request) {
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
 
-  const messageLines = [
-    `[Société] ${str(body.company) ?? "—"}`,
-    `[Fonction] ${str(body.role) ?? "—"}`,
-    `[Pays] ${str(body.country) ?? "—"}`,
-    `[Message] ${str(body.message) ?? "—"}`,
-  ];
   await sendLeadEmails({
     contactEmail: email,
     firstName: first_name,
     lastName: last_name,
-    phone: str(body.phone),
+    phone,
     subject: "Inscription ARCOVA",
-    message: messageLines.join("\n"),
+    message: lignes(
+      ...ligneTelephone(aVerifier),
+      `[Société] ${str(body.company) ?? "non précisée"}`,
+      `[Fonction] ${str(body.role) ?? "non précisée"}`,
+      `[Pays] ${str(body.country) ?? "non précisé"}`,
+      `[Message] ${message ?? "aucun"}`,
+    ),
     type: "arcova_waitlist",
     source: "arcova-landing",
     locale: str(body.lang),
