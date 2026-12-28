@@ -1,7 +1,6 @@
 // POL2-7 — Grille de caractéristiques UNIFIÉE.
-// SignatureLine cuivre avant ET après la grille. Valeurs absentes
-// affichées en "—" (jamais d'omission silencieuse qui casserait
-// l'alignement, jamais de crash).
+// SignatureLine cuivre avant ET après la grille. Une caractéristique sans
+// valeur n'est pas affichée.
 //
 // Server Component.
 
@@ -30,7 +29,7 @@ export function FicheSpecs({
             (plus de tiret a la place de la valeur). */}
         {items.filter((s) => s.value).map((s, i) => (
           <div key={i} data-fiche-spec>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
+            <dt className="font-mono text-xs uppercase tracking-[0.15em] text-ink-soft">
               {s.label}
             </dt>
             <dd className="mt-1 font-display text-2xl font-bold text-ink">

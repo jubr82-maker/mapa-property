@@ -19,7 +19,7 @@
 // forget, aucun preventDefault). Respecte le consentement cookies déjà
 // géré par lib/tracking/track.ts (hasConsent()).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import useEmblaCarousel from "embla-carousel-react";
 import type { PropertyWithCover } from "@/lib/data";
@@ -51,25 +51,21 @@ export function SiblingCarousel({
     dragFree: true,
     containScroll: "trimSnaps",
   });
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(false);
-
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    setCanScrollPrev(emblaApi.canScrollPrev());
-    setCanScrollNext(emblaApi.canScrollNext());
-  }, [emblaApi]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    onSelect();
-    emblaApi.on("select", onSelect);
-    emblaApi.on("reInit", onSelect);
-    return () => {
-      emblaApi.off("select", onSelect);
-      emblaApi.off("reInit", onSelect);
-    };
-  }, [emblaApi, onSelect]);
+  // Lu dans Embla, a chaque changement de position ou de taille.
+  const abonner = useCallback(
+    (prevenir: () => void) => {
+      if (!emblaApi) return () => {};
+      emblaApi.on("select", prevenir);
+      emblaApi.on("reInit", prevenir);
+      return () => {
+        emblaApi.off("select", prevenir);
+        emblaApi.off("reInit", prevenir);
+      };
+    },
+    [emblaApi],
+  );
+  const canScrollPrev = useSyncExternalStore(abonner, () => emblaApi?.canScrollPrev() ?? false, () => false);
+  const canScrollNext = useSyncExternalStore(abonner, () => emblaApi?.canScrollNext() ?? false, () => false);
 
   // Clé dérivée stable (primitives) du contenu réellement affiché — évite
   // de re-fire à chaque re-render (les tableaux props sont de nouvelles

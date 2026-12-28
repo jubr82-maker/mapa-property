@@ -8,8 +8,7 @@ import { fetchPublicSearches } from "@/lib/searches/data";
 
 // Nos recherches en cours (oct. 2026) : recherches publiees avec l'accord
 // des clients (anonymes, budget en fourchette). Mise a jour a chaque
-// changement dans l'admin (etiquette property-searches) et au plus tard
-// toutes les heures.
+// changement dans l'admin (etiquette property-searches).
 // Quotas Vercel (oct. 2026, docs/vercel-quotas.md) : revalidation a la
 // demande quand le contenu change ; minuterie de secours de 30 jours seulement.
 export const revalidate = 2592000;

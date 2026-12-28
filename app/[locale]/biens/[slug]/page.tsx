@@ -116,20 +116,8 @@ function propertyAlternates(p: Property, locale: string) {
   };
 }
 
-// Sprint OPTIM-1A : ISR 30 min (vs 60s avant). Les fiches biens changent
-// rarement (titre/description/prix edites depuis admin invalident deja
-// /fr/biens via revalidatePath dans admin/properties/actions.ts).
-// generateStaticParams ci-dessous pre-build les pages au deploy ->
-// premiere visite = HIT cache au lieu d'une regeneration ISR.
-//
-// Sprint OPTIM-1B C5 : passage 1800s -> 86400s (24h). Cause de ~870
-// writes ISR/jour observes en prod : crawlers Google/Bing visitent les
-// ~45 fiches pre-buildees (15 biens x 3 locales) ; chaque visite apres
-// la fenetre 1800s declenchait 1 write. A 86400s, plafond ~45 writes/jour
-// (95% reduction). Fraicheur preservee : revalidatePath admin invalide
-// immediatement sur save (admin/properties/actions.ts) et le re-import
-// Apimo invalide aussi. Defaut accepte : un bien edite hors flux admin
-// (ex. SQL direct) attendra 24h pour propager publiquement.
+// Enregistrer un bien dans l'admin ou l'importer d'Apimo rafraichit sa fiche
+// tout de suite. Un bien modifie directement en base attend la minuterie.
 // Quotas Vercel (oct. 2026, docs/vercel-quotas.md) : revalidation a la
 // demande quand le contenu change ; minuterie de secours de 30 jours seulement.
 export const revalidate = 2592000;
@@ -137,9 +125,7 @@ export const revalidate = 2592000;
 /**
  * Sprint OPTIM-1A : pre-build des fiches biens publiees pour les 3 locales.
  * Permet a Next.js de generer ces routes au build au lieu de les construire
- * a la demande au premier visiteur. Combine avec revalidate: 1800s, ca
- * passe les writes ISR fiches biens de ~tous les 60s a tous les 30 min
- * (et seulement si quelqu'un les visite).
+ * a la demande au premier visiteur.
  *
  * Source : fetchPublishedProperties() (table properties, is_published=true).
  * On exclut les rows sans slug (resolveur fetchPropertyByIdOrSlug accepte

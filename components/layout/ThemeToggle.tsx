@@ -4,56 +4,58 @@
  * STEP3a — Toggle dark/light global pilote par l'utilisateur.
  *
  * - Persistance localStorage cle "mapa_theme" (valeurs "dark" | "light").
- * - Au 1er chargement, si aucune valeur en storage : detection automatique
- *   prefers-color-scheme du systeme.
- * - Manipule directement la classe ".dark" sur <html>. Note : le
- *   ThemeProvider next-themes reste actif dans layout.tsx (storage key
- *   "theme") ; il s'execute en premier puis ce composant prend le pas
- *   au useEffect — risque de flash <100ms lors du tout premier paint
- *   pour une session avec mapa_theme defini differemment du systeme.
+ * - Au 1er chargement, sans choix garde : mode nuit.
+ * - Manipule directement la classe ".dark" sur <html>, comme le script
+ *   pose avant l'affichage dans layout.tsx (meme cle pour next-themes).
  * - Le bouton mesure 40x40, icone soleil/lune contextuelle, couleur
- *   cuivre citron #e0af6e dans les 2 modes (palette Forêt stricte).
+ *   var(--gold-text), lisible dans les 2 modes.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+
+const CLE = "mapa_theme";
+const EVENEMENT = "mapa-theme-change";
+
+const abonner = (prevenir: () => void) => {
+  window.addEventListener(EVENEMENT, prevenir);
+  return () => window.removeEventListener(EVENEMENT, prevenir);
+};
+// La classe posee sur <html> avant l'affichage (layout) dit le mode en cours,
+// meme si le navigateur refuse le stockage.
+const estNuit = () => document.documentElement.classList.contains("dark");
+const choixGarde = () => {
+  try {
+    return localStorage.getItem(CLE) !== "light";
+  } catch {
+    return estNuit();
+  }
+};
+
+function appliquer(nuit: boolean) {
+  document.documentElement.classList.toggle("dark", nuit);
+  try {
+    localStorage.setItem(CLE, nuit ? "dark" : "light");
+  } catch {
+    // Stockage refuse : le mode change, il n'est pas garde.
+  }
+  window.dispatchEvent(new Event(EVENEMENT));
+}
 
 export function ThemeToggle({ className = "" }: { className?: string } = {}) {
   const t = useTranslations("nav");
-  const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // null au rendu serveur : le mode n'est connu que du navigateur.
+  const isDark = useSyncExternalStore<boolean | null>(abonner, estNuit, () => null);
 
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem("mapa_theme");
-    if (saved === "light") {
-      setIsDark(false);
-      document.documentElement.classList.remove("dark");
-    } else {
-      // STEP3a-bis : premier visiteur OU saved=='dark' → MODE NUIT par défaut
-      // (override du prefers-color-scheme système — Julien préfère que
-      // l'expérience initiale soit toujours sombre).
-      setIsDark(true);
-      document.documentElement.classList.add("dark");
-      if (saved !== "dark") {
-        localStorage.setItem("mapa_theme", "dark");
-      }
-    }
-  }, []);
+  // STEP3a-bis : premier visiteur OU choix 'dark' → MODE NUIT par défaut
+  // (le réglage du système n'est pas suivi : choix de Julien).
+  // Le choix gardé est reposé à chaque montage : un changement de langue peut
+  // recréer <html> sans sa classe.
+  useEffect(() => appliquer(choixGarde()), []);
 
-  const toggle = () => {
-    const next = !isDark;
-    setIsDark(next);
-    if (next) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("mapa_theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("mapa_theme", "light");
-    }
-  };
+  const toggle = () => appliquer(!estNuit());
 
-  if (!mounted)
+  if (isDark === null)
     return (
       <div
         className={className}

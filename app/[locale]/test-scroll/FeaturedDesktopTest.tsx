@@ -21,6 +21,7 @@ import { Valeur } from "@/components/ui/Valeur";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import type { HomeFeatured } from "@/lib/data";
+import { formatPrice, priceOnDemandLabel } from "@/lib/format/numbers";
 import { resolveBadgeStyles } from "@/lib/badge-style";
 import { OffmarketPlaceholder } from "@/components/property/OffmarketPlaceholder";
 
@@ -308,7 +309,7 @@ function TestCard({
         </h3>
         <div className="mt-auto flex items-baseline justify-between gap-3">
           <p className="font-display text-lg font-bold gold-text">
-            {item.price_label ?? "Prix sur demande"}
+            {item.price ? formatPrice(item.price, "fr") : priceOnDemandLabel("fr")}
           </p>
           {(item.surface || item.bedrooms) && (
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">

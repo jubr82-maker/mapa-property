@@ -70,7 +70,6 @@ async function BlogPostPage({
   if (!post) notFound();
   const ending = await fetchStandardEnding();
 
-  await getTranslations({ locale, namespace: "booklet" });
   const tAi = await getTranslations({ locale, namespace: "ai_transparency" });
   // Page de la commune de l'article (champ commune, admin Blog), si elle existe.
   const city = cityForPlace(post.commune);

@@ -12,7 +12,6 @@ import { pickOtherProperties, type OtherCandidate } from "./other-properties";
 import { coverAlts, canonicalPropertyPaths, type PathSource } from "./listing/property-paths";
 import { blogSlugLower } from "./blog/slug";
 import { ECB_SOURCE } from "./rates";
-import { formatPrice } from "./format/numbers";
 import { BANNER_COLUMNS, availableFirst, bannerOf, type PropertyBanner } from "./property-banner";
 import { LIMITE_ACCUEIL, appliquerOrdre, tableOrdreAbsente, type LigneOrdre, type ListeOrdre } from "./ordre-affichage";
 import type {
@@ -43,22 +42,6 @@ async function lirePositions(liste: ListeOrdre): Promise<LigneOrdre[] | null> {
     console.error("[data] ordre_affichage", safeError(e));
     return null;
   }
-}
-
-export async function fetchFeaturedProperties(limit = 6): Promise<Property[]> {
-  const sb = supabaseServer();
-  const { data, error } = await sb
-    .from("properties")
-    .select("*")
-    .eq("is_published", true)
-    .eq("is_featured", true)
-    .order("featured_order", { ascending: true })
-    .limit(limit);
-  if (error) {
-    console.error("[data] fetchFeaturedProperties", safeError(error));
-    return [];
-  }
-  return safeArray<Property>(data as Property[] | null);
 }
 
 // paths : adresse lisible de la fiche par langue (lib/listing/property-paths.ts).
@@ -106,7 +89,6 @@ export type HomeFeatured = {
   city: string | null;
   country: string | null;
   price: number | null;
-  price_label: string | null;
   cover_url: string | null;
   surface: number | null;
   bedrooms: number | null;
@@ -222,9 +204,6 @@ export async function fetchHomeFeatured(
       city: row.city,
       country: row.country,
       price: row.price,
-      price_label: row.price
-        ? formatPrice(row.price, locale)
-        : null,
       cover_url: publicCoverUrl(row.property_images),
       surface: row.surface,
       bedrooms: row.bedrooms,
@@ -249,8 +228,7 @@ export async function fetchHomeFeatured(
       title: getLocalizedField(row, "title", locale) || row.title,
       city: row.city_anonymized,
       country: row.country,
-      price: null,
-      price_label: "Prix sur demande", // BUG 1 : off-market confidentiel — jamais le prix réel
+      price: null, // Off-market confidentiel : jamais le prix réel.
       cover_url: row.cover_image_url,
       surface: row.surface_habitable,
       bedrooms: row.chambres,
@@ -581,27 +559,10 @@ export async function fetchPublishedProperties(): Promise<Property[]> {
   return appliquerOrdre(positions, rows.map((row) => ({ id: row.id, source: "bien" as const, created_at: (row as { created_at?: string | null }).created_at, row, banner: bannerOf(row) }))).map((e) => e.row);
 }
 
-export async function fetchPropertyBySlug(slug: string): Promise<Property | null> {
-  const sb = supabaseServer();
-  const { data, error } = await sb
-    .from("properties")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .maybeSingle();
-  if (error) {
-    console.error("[data] fetchPropertyBySlug", safeError(error));
-    return null;
-  }
-  return (data as Property | null) ?? null;
-}
-
 // Resolver générique pour la route /biens/[slug]. Accepte slug textuel,
 // UUID Supabase (id) ou identifiant numérique Apimo (apimo_ref). Si rien
 // ne matche dans `properties`, tente un fallback off-market par id ou
 // reference, et renvoie une struct Property minimale shape-compatible.
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NUMERIC_RE = /^[0-9]+$/;
 
 // Codes d'erreur Postgres/PostgREST « bénins » = la ligne n'existe

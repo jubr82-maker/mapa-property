@@ -1,14 +1,6 @@
 // cn() — concaténation conditionnelle de classes (API compatible clsx).
-//
-// NOTE 2026-05-16 : implémenté SANS `clsx`/`tailwind-merge`. L'install
-// `pnpm add clsx tailwind-merge` est bloquée par un mismatch de store pnpm
-// (node_modules lié à /Users/MAPA_Claude_Code/..., pnpm veut
-// /Users/julienbrebion/...). Comportement suffisant pour l'usage actuel
-// (components/brand/Logo.tsx : pas de fusion de classes Tailwind
-// conflictuelles requise). Si twMerge devient nécessaire ailleurs,
-// restaurer la version spec via Terminal.app :
-//   pnpm install && pnpm add clsx tailwind-merge
-// puis remplacer ce fichier par l'implémentation clsx+twMerge.
+// Volontairement sans `clsx` ni `tailwind-merge` : suffit à l'usage actuel
+// (components/brand/Logo.tsx, aucune fusion de classes contraires).
 
 export type ClassValue =
   | string

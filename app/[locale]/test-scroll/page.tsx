@@ -71,7 +71,7 @@ export default async function TestScrollPage({
           Sentinelle basse (80vh)
         </p>
         <p className="mt-4 max-w-xl text-sm text-ink-mid">
-          Si tu vois cette section, c'est que la course de scroll du pin a
+          Si tu vois cette section, la course de scroll du pin a
           été consommée et la page a repris sa progression normale.
         </p>
       </section>

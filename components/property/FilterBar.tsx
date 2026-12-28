@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { DEFAULT_COUNTRY, sortedCountries } from "@/lib/geo/countries";
+import { sortedCountries } from "@/lib/geo/countries";
 import { TypeFilterMultiSelect } from "@/components/property/TypeFilterMultiSelect";
 import { track } from "@/lib/tracking/track";
 
@@ -218,7 +218,7 @@ function Field({
 }) {
   return (
     <label className={`flex min-w-0 flex-1 flex-col gap-1 ${large ? "basis-[200px]" : "basis-[150px]"}`}>
-      <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-ink-soft">
+      <span className="font-mono text-xs uppercase tracking-[0.15em] text-ink-soft">
         {label}
       </span>
       {children}

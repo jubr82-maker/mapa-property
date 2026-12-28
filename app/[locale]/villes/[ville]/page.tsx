@@ -77,47 +77,6 @@ export async function generateMetadata({
   });
 }
 
-const labels: Record<Locale, {
-  market: string; price_floor: string; price_ceiling: string;
-  schools: string; highlights: string; nearby: string;
-  cta_search: string; cta_estimate: string;
-  back_to_markets: string;
-}> = {
-  fr: {
-    market: "Marché",
-    price_floor: "Plancher",
-    price_ceiling: "Plafond",
-    schools: "Écoles internationales",
-    highlights: "Points clés",
-    nearby: "Marchés voisins",
-    cta_search: "Mandat de recherche",
-    cta_estimate: "Estimation",
-    back_to_markets: "← Voir tous nos marchés",
-  },
-  en: {
-    market: "Market",
-    price_floor: "Floor",
-    price_ceiling: "Ceiling",
-    schools: "International schools",
-    highlights: "Key points",
-    nearby: "Nearby markets",
-    cta_search: "Search mandate",
-    cta_estimate: "Valuation",
-    back_to_markets: "← All our markets",
-  },
-  de: {
-    market: "Markt",
-    price_floor: "Untergrenze",
-    price_ceiling: "Obergrenze",
-    schools: "Internationale Schulen",
-    highlights: "Eckpunkte",
-    nearby: "Benachbarte Märkte",
-    cta_search: "Suchmandat",
-    cta_estimate: "Bewertung",
-    back_to_markets: "← Alle Märkte",
-  },
-};
-
 // Prix au m² : nombre et unite jamais separes (espace insecable).
 function formatEuroM2(n: number, locale: string): string {
   return formatWithUnit(n, "€/m²", locale, { maxDecimals: 0 });
@@ -160,7 +119,6 @@ export default async function VillePage({
   const city = getCityBySlug(ville);
   if (!city) notFound();
   const loc = locale as Locale;
-  const t = labels[loc];
   // Nom dans une phrase ("a l'Ile Maurice") ; sinon le nom de la ville.
   const inSentence = city.nameInSentence?.[loc] ?? city.name[loc];
   const fr = frenchPreposition(city, loc);
@@ -205,7 +163,7 @@ export default async function VillePage({
           href="/services/marches-actifs"
           className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft transition-colors hover:text-gold"
         >
-          {t.back_to_markets}
+          <span aria-hidden>←</span> {tp("back_to_markets")}
         </Link>
 
         <header className="mt-6">
@@ -240,7 +198,7 @@ export default async function VillePage({
 
         {city.schoolsByLang && city.schoolsByLang[loc].length > 0 ? (
           <section className="mt-12">
-            <h2 className="t-h2">{t.schools}</h2>
+            <h2 className="t-h2">{tp("schools")}</h2>
             <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
               {city.schoolsByLang[loc].map((s) => (
                 <li key={s} className="text-base leading-relaxed text-ink-mid">
@@ -252,7 +210,7 @@ export default async function VillePage({
         ) : null}
 
         <section className="mt-12">
-          <h2 className="t-h2">{t.highlights}</h2>
+          <h2 className="t-h2">{tp("highlights")}</h2>
           <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
             {city.highlightsByLang[loc].map((h) => (
               <li key={h} className="text-base leading-relaxed text-ink-mid">
@@ -267,12 +225,12 @@ export default async function VillePage({
         {city.priceRange ? (
           <section className="border-y border-line py-6">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
-              {t.market}
+              {tp("market")}
             </h2>
             <div className="mt-4 grid grid-cols-2 gap-6">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
-                  {t.price_floor}
+                  {tp("price_floor")}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold text-ink">
                   <Valeur texte={formatEuroM2(city.priceRange.floor, locale)} />
@@ -280,7 +238,7 @@ export default async function VillePage({
               </div>
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
-                  {t.price_ceiling}
+                  {tp("price_ceiling")}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold gold-text">
                   <Valeur texte={formatEuroM2(city.priceRange.ceiling, locale)} />
@@ -297,14 +255,14 @@ export default async function VillePage({
             href="/mandats/recherche"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 font-sans text-[13px] font-medium uppercase tracking-[0.08em] text-bg transition-opacity hover:opacity-85"
           >
-            {t.cta_search}
+            {tp("cta_search")}
             <span aria-hidden>→</span>
           </Link>
           <Link
             href="/services/estimer"
             className="inline-flex items-center justify-center gap-2 rounded-full border border-line px-6 py-3 font-sans text-[13px] font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-gold hover:text-gold-text"
           >
-            {t.cta_estimate}
+            {tp("cta_estimate")}
           </Link>
         </section>
         </aside>
@@ -368,7 +326,7 @@ export default async function VillePage({
         {nearby.length > 0 ? (
           <section className="mt-16">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
-              {t.nearby}
+              {tp("nearby")}
             </h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {nearby.map((n) => (
@@ -448,7 +406,7 @@ export default async function VillePage({
 
 export const dynamicParams = false;
 // Bloc des recherches en cours : mis a jour par l'admin (etiquette
-// property-searches) et au plus tard toutes les heures.
+// property-searches).
 // Quotas Vercel (oct. 2026, docs/vercel-quotas.md) : revalidation a la
 // demande quand le contenu change ; minuterie de secours de 30 jours seulement.
 export const revalidate = 2592000;

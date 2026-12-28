@@ -51,6 +51,13 @@ export const MANDATES: Record<MandateType, MandateConfig> = {
   },
 };
 
+/**
+ * Taux des mandats de vente, en pourcent hors TVA, pour les cartes de
+ * l'accueil. scripts/test-audit-7-lisibilite.mts verifie que ce sont ceux de
+ * lib/legal/honoraires.ts (audit du 28 dec. 2026, I25).
+ */
+export const TAUX_VENTE = { exclusif: 3, "semi-exclusif": 4, simple: 5, autonome: 1 } as const satisfies Partial<Record<MandateType, number>>;
+
 export const ALL_MANDATE_SLUGS: MandateType[] = [
   "exclusif",
   "semi-exclusif",

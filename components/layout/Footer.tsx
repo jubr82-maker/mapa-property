@@ -186,30 +186,6 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   );
 }
 
-function ContactRow({
-  label,
-  value,
-  href,
-}: {
-  label: string;
-  value: string;
-  href: string;
-}) {
-  return (
-    <li>
-      <span className="block font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
-        {label}
-      </span>
-      <a
-        href={href}
-        className="text-sm text-ink-mid transition-colors hover:text-gold"
-      >
-        {value}
-      </a>
-    </li>
-  );
-}
-
 function LinkedInIcon() {
   return (
     <svg

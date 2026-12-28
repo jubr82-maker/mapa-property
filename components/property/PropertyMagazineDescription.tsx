@@ -13,16 +13,13 @@
  *   - Titres internes détectés par highlightTitles wrappés en <strong>
  *     font-semibold (héritage police via le wrapper).
  *
- * Server Component. La prop `parsed` reste acceptée pour rétro-compat
- * (biens/[slug] la passe encore via parseApimoDescription) mais ignorée.
+ * Server Component.
  */
 import { highlightTitles } from "@/lib/formatting/highlightTitles";
 import { typographie } from "@/lib/format/typographie";
 
 interface Props {
   description?: string | null;
-  /** Rétro-compat — ignoré depuis POL3-P1. */
-  parsed?: unknown;
 }
 
 export function PropertyMagazineDescription({ description }: Props) {

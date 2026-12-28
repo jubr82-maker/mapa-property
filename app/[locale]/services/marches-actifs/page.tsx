@@ -14,6 +14,8 @@ import { indexableCities } from "@/lib/city-indexing";
 import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { cityForPlace } from "@/lib/internal-links";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { nomPays } from "@/lib/geo/pays";
+import type { Locale } from "@/lib/types";
 
 // Nov. 2026 (audit SEO) : chaque commune pointe vers sa page de ville quand
 // elle existe (nom ou alias, cityForPlace ; pas de renvoi vers la page d'une
@@ -63,7 +65,7 @@ async function ActiveMarketsPage({
         <GabaritTexte
           locale={locale}
           rubriques={[
-            { id: "luxembourg", label: "Luxembourg" },
+            { id: "luxembourg", label: nomPays("LU", locale as Locale) },
             { id: "international", label: "International" },
             { id: "marches-par-ville", label: tLiens("title_cities") },
           ]}
@@ -89,7 +91,7 @@ async function ActiveMarketsPage({
           <section className="rounded-xl border border-line bg-bg p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <h2 id="luxembourg" className="t-h2 scroll-mt-32">
-                Luxembourg
+                {nomPays("LU", locale as Locale)}
               </h2>
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
                 {t("lu_coverage")}

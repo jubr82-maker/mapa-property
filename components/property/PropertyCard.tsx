@@ -123,8 +123,8 @@ export function PropertyCard({
         <p
           className={
             compact
-              ? "font-mono text-[9px] uppercase tracking-[0.2em] text-ink-soft"
-              : "font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft"
+              ? "font-mono text-xs uppercase tracking-[0.1em] text-ink-soft"
+              : "font-mono text-xs uppercase tracking-[0.2em] text-ink-soft"
           }
         >
           <TexteEntier texte={[property.country, property.city].filter(Boolean).join(" · ")} />
@@ -152,12 +152,12 @@ export function PropertyCard({
         </p>
         {compact ? (
           property.bedrooms !== null && property.bedrooms !== undefined && (
-            <p className="mt-auto pt-2 font-mono text-[10px] text-ink-mid">
+            <p className="mt-auto pt-2 font-mono text-xs text-ink-mid">
               <span className="text-ink-soft">{tBanner("card_bedrooms")}</span> {property.bedrooms}
             </p>
           )
         ) : (
-          <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 font-mono text-[11px] text-ink-mid">
+          <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 font-mono text-xs text-ink-mid">
             {property.surface && (
               <li>
                 <span className="text-ink-soft">{tBanner("card_surface")}</span> {formatSurface(property.surface, locale)}

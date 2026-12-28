@@ -25,8 +25,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { formatPercent } from "@/lib/format/numbers";
+import { TAUX_VENTE } from "@/lib/mandates";
 import { HoverFlipCard } from "@/components/ui/HoverFlipCard";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { SignatureLine } from "@/components/ui/SignatureLine";
@@ -34,9 +36,9 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Les 3 cards milieu de la pyramide (rang classique).
 const middleMandates = [
-  { key: "semi", href: "/mandats/semi-exclusif", rate: "4%" },
-  { key: "simple", href: "/mandats/simple", rate: "5%" },
-  { key: "autonomous", href: "/mandats/autonome", rate: "1%" },
+  { key: "semi", slug: "semi-exclusif" },
+  { key: "simple", slug: "simple" },
+  { key: "autonomous", slug: "autonome" },
 ] as const;
 
 // Style commun aux 2 cards pleine largeur signature : bordure cuivre, ombre
@@ -49,6 +51,7 @@ const SIGNATURE_CARD_STYLE: React.CSSProperties = {
 
 export function MandatesGrid() {
   const t = useTranslations("mandates_home");
+  const locale = useLocale();
   // SPRINT1 : flip auto state — Map<key, boolean> pour les 3 cards milieu.
   // Initialement toutes a false. IntersectionObserver declenche un cycle
   // unique : 3s d'attente apres entree viewport, puis flip stagger 200ms,
@@ -95,7 +98,7 @@ export function MandatesGrid() {
       <div className="page-large">
         {/* ════════ SECTION VENDRE ════════ */}
         <header className="mb-5 max-w-3xl md:mb-8">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep md:text-xs">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("vendre_eyebrow")}
           </p>
           <h2 className="mt-2 t-h2">{t("vendre_title")}</h2>
@@ -111,7 +114,7 @@ export function MandatesGrid() {
             className="mb-8 rounded-2xl bg-bg-contrast p-6 text-text-contrast md:mb-10 md:p-10"
             style={SIGNATURE_CARD_STYLE}
           >
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-gold-bright md:text-xs">
+            <p className="font-mono text-xs uppercase tracking-[0.25em] text-gold-bright">
               {t("signature_vendeur_label")}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] md:items-end md:gap-10">
@@ -121,11 +124,11 @@ export function MandatesGrid() {
                   {t("exclusive_title")}
                 </h3>
                 <div className="mt-4">
-                  <span className="block font-mono text-[9px] uppercase tracking-[0.25em] text-text-contrast/60 md:text-[10px]">
+                  <span className="block font-mono text-xs uppercase tracking-[0.25em] text-text-contrast/60">
                     {t("rate_label")}
                   </span>
                   <span className="mt-1 block font-display text-4xl font-black gold-text md:text-5xl">
-                    3%
+                    {formatPercent(TAUX_VENTE.exclusif, locale)}
                   </span>
                 </div>
               </div>
@@ -157,7 +160,7 @@ export function MandatesGrid() {
                 front={
                   <div className="relative flex size-full flex-col justify-between rounded-lg border border-border-subtle bg-bg p-3 md:p-4">
                     <div>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-gold-deep">
+                      <span className="font-mono text-xs uppercase tracking-[0.25em] text-gold-deep">
                         {t("type_label")}
                       </span>
                       <h3 className="mt-1 font-display text-lg font-black leading-tight text-ink md:text-xl">
@@ -165,11 +168,11 @@ export function MandatesGrid() {
                       </h3>
                     </div>
                     <div>
-                      <span className="block font-mono text-[8px] uppercase tracking-[0.25em] text-ink-soft">
+                      <span className="block font-mono text-xs uppercase tracking-[0.25em] text-ink-soft">
                         {t("rate_label")}
                       </span>
                       <span className="mt-0.5 block font-display text-2xl font-black gold-text md:text-3xl">
-                        {m.rate}
+                        {formatPercent(TAUX_VENTE[m.slug], locale)}
                       </span>
                     </div>
                   </div>
@@ -179,12 +182,12 @@ export function MandatesGrid() {
                     <h3 className="font-display text-base font-black leading-tight md:text-lg">
                       {t(`${m.key}_title`)}
                     </h3>
-                    <p className="text-[11px] leading-snug text-text-contrast/80 md:text-xs">
+                    <p className="text-xs leading-snug text-text-contrast/80">
                       {t(`${m.key}_text`)}
                     </p>
                     <Link
-                      href={m.href}
-                      className="mt-auto inline-flex items-center gap-1 self-start font-mono text-[9px] uppercase tracking-[0.2em] text-gold-bright hover:text-text-contrast md:text-[10px]"
+                      href={`/mandats/${m.slug}`}
+                      className="mt-auto inline-flex items-center gap-1 self-start font-mono text-xs uppercase tracking-[0.2em] text-gold-bright hover:text-text-contrast"
                     >
                       {t("learn_more")} →
                     </Link>
@@ -199,14 +202,13 @@ export function MandatesGrid() {
         <div className="my-16 flex items-center justify-center md:my-24">
           <div
             aria-hidden
-            className="h-px w-24"
-            style={{ backgroundColor: "rgba(224, 175, 110, 0.4)" }}
+            className="h-px w-24 bg-gold/40"
           />
         </div>
 
         {/* ════════ SECTION ACHETER ════════ */}
         <header className="mb-5 max-w-3xl md:mb-8">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep md:text-xs">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("acheter_eyebrow")}
           </p>
           <h2 className="mt-2 t-h2">{t("acheter_title")}</h2>
@@ -222,7 +224,7 @@ export function MandatesGrid() {
             className="rounded-2xl bg-bg-contrast p-6 text-text-contrast md:p-10"
             style={SIGNATURE_CARD_STYLE}
           >
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-gold-bright md:text-xs">
+            <p className="font-mono text-xs uppercase tracking-[0.25em] text-gold-bright">
               {t("signature_acheteur_label")}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] md:items-end md:gap-10">
@@ -235,13 +237,13 @@ export function MandatesGrid() {
                   {t("recherche_subtitle")}
                 </p>
                 <div className="mt-4">
-                  <span className="block font-mono text-[9px] uppercase tracking-[0.25em] text-text-contrast/60 md:text-[10px]">
+                  <span className="block font-mono text-xs uppercase tracking-[0.25em] text-text-contrast/60">
                     {t("rate_label")}
                   </span>
                   <span className="mt-1 block font-display text-3xl font-black gold-text md:text-4xl">
                     {t("recherche_rate")}
                   </span>
-                  <span className="block font-mono text-[9px] italic text-text-contrast/60">
+                  <span className="block font-mono text-xs italic text-text-contrast/60">
                     {t("recherche_rate_note")}
                   </span>
                 </div>
@@ -251,7 +253,7 @@ export function MandatesGrid() {
                 <p className="text-sm leading-relaxed text-text-contrast/85 md:text-base">
                   <TexteEntier texte={t("recherche_text")} />
                 </p>
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-gold-bright/80 md:text-xs">
+                <p className="mt-3 font-mono text-xs uppercase tracking-[0.2em] text-gold-bright/80">
                   {t("recherche_coverage")}
                 </p>
               </div>
@@ -265,7 +267,7 @@ export function MandatesGrid() {
               </Link>
             </div>
             {/* Mention discrete avance sur frais (full width sous le grid) */}
-            <p className="mt-6 max-w-3xl border-t border-text-contrast/15 pt-4 text-[11px] italic leading-relaxed text-text-contrast/65 md:text-xs">
+            <p className="mt-6 max-w-3xl border-t border-text-contrast/15 pt-4 text-xs italic leading-relaxed text-text-contrast/65">
               {t("recherche_avance_note")}
             </p>
           </div>

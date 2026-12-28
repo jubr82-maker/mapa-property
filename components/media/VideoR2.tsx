@@ -21,7 +21,7 @@
 // Cote serveur (RSC), le helper lib/r2.ts::getR2Url marche aussi mais
 // utilise R2_PUBLIC_URL non-public. Pour un usage RSC, importer getR2Url.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const PUBLIC_BASE = (
   process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? ""
@@ -73,6 +73,27 @@ function canLoadDeferredVideo(): boolean {
   if (conn?.saveData) return false;
   if (conn?.effectiveType && /(^|-)2g$/.test(conn.effectiveType)) return false;
   return true;
+}
+
+/**
+ * Premiere source dont la media query convient a l'ecran, sinon `repli`.
+ * Relue quand la fenetre change (ordinateur <-> telephone). `cle` : liste des
+ * sources avec media query, en JSON (valeur stable d'un rendu a l'autre).
+ */
+function useSourceActive(cle: string, repli: string): string {
+  const abonner = useCallback(
+    (prevenir: () => void) => {
+      const listes = (JSON.parse(cle) as Source[]).map((s) => window.matchMedia(s.media!));
+      listes.forEach((m) => m.addEventListener("change", prevenir));
+      return () => listes.forEach((m) => m.removeEventListener("change", prevenir));
+    },
+    [cle],
+  );
+  return useSyncExternalStore(
+    abonner,
+    () => (JSON.parse(cle) as Source[]).find((s) => window.matchMedia(s.media!).matches)?.filename ?? repli,
+    () => repli,
+  );
 }
 
 export function VideoR2({
@@ -131,9 +152,6 @@ export function VideoR2({
     resolvedSources[0]?.filename ??
     "";
 
-  // Source active selectionnee client-side (null = utiliser fallbackSrc en SSR).
-  const [activeSrc, setActiveSrc] = useState<string | null>(null);
-
   // ──────────────────────────────────────────────────────────────────
   // Sprint HERO-VIDEO-V3 : selection client-side via matchMedia.
   // Bug constate : Safari iOS ignore media= des <source> enfants de
@@ -145,52 +163,11 @@ export function VideoR2({
   // attribut src calcule au mount via window.matchMedia. Re-evaluation
   // au resize (changement viewport desktop<->mobile).
   // ──────────────────────────────────────────────────────────────────
-  // Key stable pour deps useEffect — JSON.stringify de la liste compacte.
-  const sourcesKey = resolvedSources
-    .map((s) => `${s.filename}|${s.media ?? ""}`)
-    .join("§");
+  const activeSrc = useSourceActive(JSON.stringify(resolvedSources.filter((s) => s.media)), fallbackSrc);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (resolvedSources.length === 0) return;
-
-    // Une seule source : utiliser direct (pas de matchMedia).
-    if (resolvedSources.length === 1) {
-      setActiveSrc(resolvedSources[0].filename);
-      return;
-    }
-
-    // Multi-sources : pour chaque source avec media query, tester. La
-    // premiere qui matche gagne. Si aucune ne matche -> fallbackSrc.
-    function pick(): string {
-      for (const s of resolvedSources) {
-        if (s.media && window.matchMedia(s.media).matches) {
-          return s.filename;
-        }
-      }
-      return fallbackSrc;
-    }
-
-    setActiveSrc(pick());
-
-    // Re-evaluer si l'utilisateur redimensionne la fenetre (desktop<->mobile).
-    // On ecoute chaque MediaQueryList declaree dans les sources.
-    const mediaLists = resolvedSources
-      .filter((s) => s.media)
-      .map((s) => window.matchMedia(s.media!));
-
-    const handler = () => setActiveSrc(pick());
-    mediaLists.forEach((m) => m.addEventListener("change", handler));
-    return () => {
-      mediaLists.forEach((m) => m.removeEventListener("change", handler));
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourcesKey, fallbackSrc]);
-
-  // Source effective rendue dans <video src=...> :
-  //   1. activeSrc si defini (post-mount apres matchMedia)
-  //   2. sinon fallbackSrc (SSR + premier paint client)
-  const effectiveSrc = loadAllowed ? (activeSrc ?? fallbackSrc) : "";
+  // Source effective rendue dans <video src=...> : fallbackSrc au rendu
+  // serveur et au premier affichage, puis celle qui convient a l'ecran.
+  const effectiveSrc = loadAllowed ? activeSrc : "";
 
   // ──────────────────────────────────────────────────────────────────
   // Sprint HERO-VIDEO-V2 : fix autoplay iOS Safari. Les props React

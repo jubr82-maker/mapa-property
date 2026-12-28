@@ -40,10 +40,6 @@ export function PropertyVideo({ videoUrl, poster, labels }: Props) {
     if (!videoUrl) return;
     const el = containerRef.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setInView(true);
-      return;
-    }
     const obs = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {

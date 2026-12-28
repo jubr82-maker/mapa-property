@@ -28,7 +28,6 @@ export function HeroPoster({ className }: { className?: string }) {
     <picture>
       <source type="image/avif" srcSet={srcSet("avif")} sizes={SIZES} />
       <source type="image/webp" srcSet={srcSet("webp")} sizes={SIZES} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={HERO_POSTER_FALLBACK}
         alt=""
