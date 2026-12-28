@@ -9,6 +9,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "@/lib/email/smtp";
 import { overuseCheck, OVERUSE_DAYS, OVERUSE_RATIO, spendByUsage, type Overuse, type SpendRow } from "@/lib/claude/spend";
 import { formatUsd } from "@/lib/claude/budget";
+import { lireLignesUsage } from "@/lib/claude/usage";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 let lastCheck = 0;
@@ -29,25 +30,36 @@ export function overuseEmail(o: Overuse, rows: SpendRow[], now: Date): { subject
   return { subject: `Alerte : dépense Claude inhabituelle (${formatUsd(o.todayUsd)} aujourd'hui)`, text: lines.join("\n") };
 }
 
-export async function maybeSendOveruseAlert(now: Date = new Date(), opts: { force?: boolean } = {}): Promise<"sent" | "none" | "already" | "skipped"> {
+export async function maybeSendOveruseAlert(now: Date = new Date(), opts: { force?: boolean } = {}): Promise<"sent" | "none" | "already" | "skipped" | "failed"> {
   if (!opts.force && Date.now() - lastCheck < CHECK_EVERY_MS) return "skipped";
   lastCheck = Date.now();
   try {
     const db = supabaseService();
-    const from = new Date(now.getTime() - (OVERUSE_DAYS + 2) * 86_400_000).toISOString();
-    const { data, error } = await db.from("claude_usage").select("created_at,cost_usd,usage").gte("created_at", from).limit(50_000);
-    if (error) return "none";
-    const rows = (data ?? []) as SpendRow[];
+    const { lignes: rows, error } = await lireLignesUsage(db, { depuis: new Date(now.getTime() - (OVERUSE_DAYS + 2) * 86_400_000) });
+    if (error) {
+      console.error("[claude/overuse] depense illisible, alerte non verifiee", { code: error.code });
+      return "failed";
+    }
     const o = overuseCheck(rows, now);
     if (!o.alert) return "none";
     // Verrou du jour : une seule ligne par jour, un seul e-mail.
-    const { error: lockError } = await db.from("admin_alerts").insert({ key: `claude_overuse:${o.day}`, detail: { today_usd: Math.round(o.todayUsd * 100) / 100, average_usd: Math.round(o.averageUsd * 100) / 100 } });
-    if (lockError) return "already";
+    const key = `claude_overuse:${o.day}`;
+    const { error: lockError } = await db.from("admin_alerts").insert({ key, detail: { today_usd: Math.round(o.todayUsd * 100) / 100, average_usd: Math.round(o.averageUsd * 100) / 100 } });
+    if (lockError?.code === "23505") return "already";
+    if (lockError) {
+      // Sans verrou, l'e-mail partirait toutes les 10 minutes. Le bandeau de l'admin reste.
+      console.error("[claude/overuse] verrou impossible, e-mail non envoye", { code: lockError.code });
+      return "failed";
+    }
     const mail = overuseEmail(o, rows, now);
-    await sendMail({ to: INTERNAL_NOTIFICATION_RECIPIENTS, subject: mail.subject, text: mail.text, kind: "claude_overuse" });
-    return "sent";
+    const envoi = await sendMail({ to: INTERNAL_NOTIFICATION_RECIPIENTS, subject: mail.subject, text: mail.text, kind: "claude_overuse" });
+    if (envoi.ok || envoi.incertain) return "sent";
+    // E-mail non parti : le verrou est rendu, le prochain passage reessaie (I93).
+    const { error: rendu } = await db.from("admin_alerts").delete().eq("key", key);
+    console.error("[claude/overuse] e-mail non parti", { code: envoi.error, nouvelEssai: !rendu });
+    return "failed";
   } catch {
-    console.warn("[claude/overuse] verification impossible");
-    return "none";
+    console.error("[claude/overuse] verification impossible");
+    return "failed";
   }
 }

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLAUDE_MODEL, claudeCostUsd, remainingCreditUsd, usdToEur, type ClaudeModel } from "@/lib/claude/pricing";
 import { DEFAULT_MONTHLY_BUDGET_USD, averageTranslation } from "@/lib/claude/budget";
 import { overuseCheck, spendByUsage, OVERUSE_DAYS, type Overuse, type SpendSummary } from "@/lib/claude/spend";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 export type ClaudeUsageSummary = {
   ready: boolean;
@@ -29,18 +30,39 @@ export type ClaudeUsageSummary = {
 
 const DEFAULT_BUDGET = { usd: DEFAULT_MONTHLY_BUDGET_USD, ready: false };
 
-const TZ = "Europe/Luxembourg";
-const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-
 export function missingTable(error: { code?: string } | null | undefined): boolean {
   return !!error && (error.code === "42P01" || error.code === "PGRST205");
 }
 
 type Row = { created_at: string; cost_usd: number | string | null; request_id: string | null; usage?: string | null };
 
+const PAGE = 1000;
+const MAX_LIGNES = 300_000;
+
+/**
+ * Toutes les lignes d'appel demandees (audit I94, I95), par pages : Supabase
+ * n'en rend que 1 000 a la fois. Tri par date puis numero : une ligne ajoutee
+ * pendant la lecture ne decale rien. Jamais un total partiel : une page en
+ * echec rend l'erreur.
+ */
+export async function lireLignesUsage(supabase: SupabaseClient, f: { depuis?: Date; usages?: readonly string[]; prefixe?: string } = {}): Promise<{ lignes: Row[]; error: { code?: string } | null }> {
+  const lignes: Row[] = [];
+  while (lignes.length < MAX_LIGNES) {
+    let q = supabase.from("claude_usage").select("created_at, cost_usd, request_id, usage");
+    if (f.depuis) q = q.gte("created_at", f.depuis.toISOString());
+    if (f.usages) q = q.in("usage", [...f.usages]);
+    if (f.prefixe) q = q.like("usage", `${f.prefixe}%`);
+    const { data, error } = await q.order("created_at", { ascending: true }).order("id", { ascending: true }).range(lignes.length, lignes.length + PAGE - 1);
+    if (error) return { lignes: [], error };
+    lignes.push(...((data ?? []) as Row[]));
+    if ((data ?? []).length < PAGE) return { lignes, error: null };
+  }
+  return { lignes: [], error: { code: "trop_de_lignes" } };
+}
+
 /** Totaux a partir des lignes d'appel (pur, teste). */
 export function summarize(rows: Row[], credit: { amountUsd: number; loadedOn: string } | null, now: Date, usdPerEur: number | null): ClaudeUsageSummary {
-  const today = dayKey(now);
+  const today = luxembourgIsoDate(now);
   const month = today.slice(0, 7);
   const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const usd = (r: Row) => Number(r.cost_usd) || 0;
@@ -49,7 +71,7 @@ export function summarize(rows: Row[], credit: { amountUsd: number; loadedOn: st
   let sinceCredit = 0;
   const monthRequests = new Set<string>();
   for (const r of sorted) {
-    const k = dayKey(new Date(r.created_at));
+    const k = luxembourgIsoDate(r.created_at);
     const id = r.request_id ?? r.created_at;
     if (k === today) todayUsd += usd(r);
     if (k.startsWith(month)) {
@@ -113,6 +135,11 @@ export async function loadClaudeUsage(supabase: SupabaseClient, usdPerEur: numbe
   try {
     const creditRes = await supabase.from("claude_credit").select("amount_usd, loaded_on").eq("id", 1).maybeSingle();
     if (missingTable(creditRes.error)) return EMPTY_SUMMARY(usdPerEur);
+    if (creditRes.error) {
+      // Credit illisible n'est pas « aucun credit » : rien d'affiche comme sur.
+      console.error("[claude/usage] credit", { code: creditRes.error.code });
+      return EMPTY_SUMMARY(usdPerEur);
+    }
     const c = creditRes.data as { amount_usd: number | string; loaded_on: string } | null;
     const credit = c ? { amountUsd: Number(c.amount_usd) || 0, loadedOn: String(c.loaded_on).slice(0, 10) } : null;
     // Depuis le debut du mois (marge d'un jour pour le fuseau) ou depuis le
@@ -120,16 +147,16 @@ export async function loadClaudeUsage(supabase: SupabaseClient, usdPerEur: numbe
     // Etape 0 : au moins les 8 derniers jours (alerte de surconsommation).
     const monthStart = new Date(Math.min(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000, now.getTime() - (OVERUSE_DAYS + 1) * 86_400_000));
     const from = credit && new Date(`${credit.loadedOn}T00:00:00Z`).getTime() - 86_400_000 < monthStart.getTime() ? new Date(new Date(`${credit.loadedOn}T00:00:00Z`).getTime() - 86_400_000) : monthStart;
-    const rowsRes = await supabase.from("claude_usage").select("created_at, cost_usd, request_id, usage").gte("created_at", from.toISOString()).order("created_at", { ascending: false }).limit(10000);
-    if (missingTable(rowsRes.error)) return EMPTY_SUMMARY(usdPerEur);
-    if (rowsRes.error) {
-      console.error("[claude/usage] lecture", { code: rowsRes.error.code });
+    const recentes = await lireLignesUsage(supabase, { depuis: from });
+    if (recentes.error) {
+      if (!missingTable(recentes.error)) console.error("[claude/usage] lecture", { code: recentes.error.code });
       return EMPTY_SUMMARY(usdPerEur);
     }
-    const summary = summarize((rowsRes.data ?? []) as Row[], credit, now, usdPerEur);
+    const summary = summarize(recentes.lignes, credit, now, usdPerEur);
     // Cout moyen sur toutes les traductions deja faites (pas seulement le mois).
-    const allRes = await supabase.from("claude_usage").select("cost_usd, request_id, created_at, usage").like("usage", "traduction%").order("created_at", { ascending: false }).limit(10000);
-    const avg = allRes.error ? { avgUsd: null, count: 0 } : averageTranslation((allRes.data ?? []) as Parameters<typeof averageTranslation>[0]);
+    const toutes = await lireLignesUsage(supabase, { prefixe: "traduction" });
+    if (toutes.error) console.error("[claude/usage] cout moyen", { code: toutes.error.code });
+    const avg = averageTranslation(toutes.lignes);
     return { ...summary, budget: await loadClaudeBudget(supabase), avgTranslationUsd: avg.avgUsd, translationCount: avg.count };
   } catch {
     return EMPTY_SUMMARY(usdPerEur);

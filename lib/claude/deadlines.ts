@@ -2,6 +2,7 @@
 // et des credits prepayes (1 an apres l'achat, recharge automatique
 // desactivee). Seules des DATES sont gardees : la cle elle-meme n'est
 // jamais lue, affichee ni ecrite ici. Module pur (ecran, serveur, tests).
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 /** Expiration de la cle API "site-traduction" (date fixe connue). */
 export const DEFAULT_API_KEY_EXPIRES_ON = "2027-12-31";
@@ -11,16 +12,10 @@ export const URGENT_DAYS = 15;
 /** Credit presque epuise : solde estime sous 10 % du credit saisi. */
 export const LOW_CREDIT_RATIO = 0.1;
 
-const TZ = "Europe/Luxembourg";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isIsoDay(s: unknown): s is string {
   return typeof s === "string" && ISO_DAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
-}
-
-/** Jour courant a Luxembourg (AAAA-MM-JJ). */
-export function luxToday(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
 /** Date d'achat + 1 an (29 fevrier -> 28 fevrier). */
@@ -32,7 +27,7 @@ export function addOneYear(day: string): string {
 
 /** Jours entre aujourd'hui (Luxembourg) et l'echeance : 0 le jour meme, negatif apres. */
 export function daysUntil(day: string, now: Date): number {
-  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${luxToday(now)}T00:00:00Z`)) / 86_400_000);
+  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${luxembourgIsoDate(now)}T00:00:00Z`)) / 86_400_000);
 }
 
 export type DeadlineLevel = "notice" | "urgent" | "expired";

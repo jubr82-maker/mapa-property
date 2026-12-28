@@ -22,7 +22,8 @@ import { texteSansPersonne } from "@/lib/ia/journal-visiteur";
 import { askClaude, type ElenaContextProperty } from "@/lib/elena/claude-answer";
 import { recordClaudeUsage, spentTodayUsd } from "@/lib/claude/record";
 import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
-import { conversationLimit, overDailyBudget, ELENA_DAILY_MESSAGES_PER_VISITOR } from "@/lib/elena/limits";
+import { conversationLimit, overDailyBudget, ELENA_DAILY_MESSAGES_PER_VISITOR, USAGES_VISITEURS } from "@/lib/elena/limits";
+import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { recordUnanswered } from "@/lib/elena/unanswered";
 import { fetchAllFaqItems } from "@/lib/faq/data";
 import { visitorKey } from "@/lib/security/fingerprint";
@@ -72,33 +73,26 @@ function isMissingTable(error: { code?: string } | null | undefined): boolean {
 
 // Verifie la limite quotidienne via chatbot_logs (persistante des que la
 // migration supabase/migrations/20260930_chatbot_logs.sql est appliquee).
-// Degrade gracieusement si la table est absente : le limiteur en memoire
-// (rateLimit ci-dessus) reste la seule protection active dans ce cas.
 // Sans empreinte (TRACKING_IP_SALT absente), le compteur commun prend le relais.
-async function checkDailyLimit(ip: string, visitorHash: string | null): Promise<boolean> {
-  if (!visitorHash) return (await hitLimit(ip, { windowMs: 86_400_000, max: CHATBOT_DAILY_LIMIT, namespace: "chatbot-day" })).ok;
+// Compteur illisible ou visiteur sans adresse (audit F14) : "inconnue", Elena
+// repond avec ses textes, sans appel a l'IA.
+async function checkDailyLimit(ip: string | undefined, visitorHash: string | null): Promise<"ok" | "atteinte" | "inconnue"> {
+  if (!ip) return "inconnue";
+  if (!visitorHash) return (await hitLimit(ip, { windowMs: 86_400_000, max: CHATBOT_DAILY_LIMIT, namespace: "chatbot-day" })).ok ? "ok" : "atteinte";
   try {
-    const sb = supabaseService();
-    const startOfDay = new Date();
-    startOfDay.setUTCHours(0, 0, 0, 0);
-    const { count, error } = await sb
+    const { count, error } = await supabaseService()
       .from("chatbot_logs")
       .select("id", { count: "exact", head: true })
       .eq("visitor_hash", visitorHash)
-      .gte("created_at", startOfDay.toISOString());
-    if (error) {
-      if (!isMissingTable(error)) {
-        console.error("[api/chatbot] daily limit check echoue", { code: error.code });
-      }
-      return true;
-    }
-    return (count ?? 0) < CHATBOT_DAILY_LIMIT;
+      .gte("created_at", luxembourgInstant(luxembourgIsoDate()).toISOString());
+    if (!error && count !== null) return count < CHATBOT_DAILY_LIMIT ? "ok" : "atteinte";
+    console.error("[api/chatbot] limite du jour illisible, reponse sans IA", { code: error?.code });
   } catch (e) {
-    console.error("[api/chatbot] daily limit check exception", {
+    console.error("[api/chatbot] limite du jour illisible, reponse sans IA", {
       code: (e as { code?: string })?.code ?? "unknown_error",
     });
-    return true;
   }
+  return "inconnue";
 }
 
 // Journalisation best-effort d'un echange (point 8). Ne bloque jamais la
@@ -284,20 +278,18 @@ export async function POST(req: Request) {
 
   const ip = clientIp(req);
   const visitorHash = (ip && visitorKey(ip)) || undefined;
-  if (ip) {
-    const withinDailyLimit = await checkDailyLimit(ip, visitorHash ?? null);
-    if (!withinDailyLimit) {
-      const t = await getTranslations({ locale, namespace: "chatbot" });
-      // Etape 0 : message poli ET bouton vers le formulaire de contact.
-      return NextResponse.json({
-        reply: t("rate_limit_reached"),
-        intent: null,
-        button: { href: `/${locale}/contact`, label: t("limit_contact_button") },
-        properties: null,
-        offerContact: false,
-        contactDetected: null,
-      });
-    }
+  const limiteDuJour = await checkDailyLimit(ip, visitorHash ?? null);
+  if (limiteDuJour === "atteinte") {
+    const t = await getTranslations({ locale, namespace: "chatbot" });
+    // Etape 0 : message poli ET bouton vers le formulaire de contact.
+    return NextResponse.json({
+      reply: t("rate_limit_reached"),
+      intent: null,
+      button: { href: `/${locale}/contact`, label: t("limit_contact_button") },
+      properties: null,
+      offerContact: false,
+      contactDetected: null,
+    });
   }
 
   const lastUser = messages.filter((m) => m.role === "user").pop()?.content ?? "";
@@ -330,15 +322,18 @@ export async function POST(req: Request) {
   };
   // Etape 0 (dec. 2026) : Claude (claude-haiku-5-5) pour les questions que
   // les regles ne reconnaissent pas, a partir du seul contenu valide.
-  // Plafond de 3 dollars par jour pour Elena : au-dela, plus d'appel.
+  // Plafond de 3 dollars par jour, commun avec la recherche : au-dela, plus d'appel.
   let budgetReached = false;
   // Message que le nettoyage ne sait pas rendre anonyme : rien n'est parti.
   let doute = false;
   const generate = async (text: string, l: "fr" | "en" | "de") => {
     const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
-    if (!apiKey) return null;
-    if (overDailyBudget(await spentTodayUsd("elena"))) {
-      budgetReached = true;
+    if (!apiKey || limiteDuJour === "inconnue") return null;
+    const depense = await spentTodayUsd(USAGES_VISITEURS);
+    if (overDailyBudget(depense)) {
+      // Depense illisible : aucun appel non plus, mais le visiteur ne lit pas
+      // que la limite est atteinte.
+      budgetReached = depense !== null;
       return null;
     }
     const faqs = await fetchAllFaqItems(l);

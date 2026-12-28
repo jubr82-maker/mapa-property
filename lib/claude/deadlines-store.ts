@@ -41,6 +41,8 @@ export async function loadClaudeDeadlines(supabase: SupabaseClient): Promise<Cla
       const row = c.data as { amount_usd: number | string; loaded_on: string } | null;
       const day = row?.loaded_on ? String(row.loaded_on).slice(0, 10) : null;
       if (row && isIsoDay(day)) out.credit = { amountUsd: Number(row.amount_usd) || 0, purchasedOn: day, expiresOn: addOneYear(day) };
+    } else if (!missingTable(c.error)) {
+      console.error("[claude/deadlines] lecture credit", { code: c.error.code });
     }
   } catch {
     // idem

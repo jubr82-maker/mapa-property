@@ -5,9 +5,10 @@
 // Best effort : n'echoue jamais, ne bloque jamais la reponse.
 import { randomUUID } from "node:crypto";
 import { supabaseService } from "@/lib/supabase-service";
-import { recordClaudeCall } from "@/lib/claude/usage";
+import { lireLignesUsage, recordClaudeCall } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
-import type { ClaudeModel } from "@/lib/claude/pricing";
+import { claudeCostUsd, type ClaudeModel } from "@/lib/claude/pricing";
+import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import type { ClaudeUsage } from "@/lib/claude/client";
 import { maybeSendOveruseAlert } from "@/lib/claude/overuse-alert";
 
@@ -16,9 +17,10 @@ export type ClaudeUsageKind = "elena" | "traduction" | "import" | "recherche";
 
 export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeModel, usage: ClaudeUsage, opts: { propertyId?: string | null; requestId?: string; champs?: readonly string[] } = {}): Promise<void> {
   if (!usage.inputTokens && !usage.outputTokens) return;
+  let garde = false;
   try {
     const usdPerEur = await getUsdPerEur();
-    await recordClaudeCall(supabaseService(), {
+    garde = await recordClaudeCall(supabaseService(), {
       usage: kind,
       model,
       inputTokens: usage.inputTokens,
@@ -32,27 +34,24 @@ export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeMode
   } catch {
     console.warn("[claude/record] enregistrement impossible");
   }
+  if (!garde) nonGarde.push({ kind, jour: luxembourgIsoDate(), usd: claudeCostUsd(usage.inputTokens, usage.outputTokens, model) });
 }
 
-/** Depense du jour (Europe/Luxembourg) pour un usage, en dollars. */
-export async function spentTodayUsd(kind: ClaudeUsageKind, now: Date = new Date()): Promise<number | null> {
+/** Couts que la base n'a pas pu enregistrer : ils comptent quand meme dans le plafond de cette instance. */
+let nonGarde: { kind: ClaudeUsageKind; jour: string; usd: number }[] = [];
+
+/** Depense du jour (Europe/Luxembourg) pour ces usages, en dollars ; null si elle ne peut pas etre lue. */
+export async function spentTodayUsd(kinds: readonly ClaudeUsageKind[], now: Date = new Date()): Promise<number | null> {
   try {
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(now);
-    // Minuit a Luxembourg : au plus 2 h avant minuit UTC ; on lit depuis
-    // la veille 22 h UTC puis on filtre par jour local.
-    const from = new Date(`${day}T00:00:00Z`).getTime() - 2 * 3_600_000;
-    const { data, error } = await supabaseService()
-      .from("claude_usage")
-      .select("created_at,cost_usd")
-      .eq("usage", kind)
-      .gte("created_at", new Date(from).toISOString())
-      .limit(20_000);
-    if (error) return null;
-    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" });
-    return ((data ?? []) as { created_at: string; cost_usd: number | string | null }[])
-      .filter((r) => fmt.format(new Date(r.created_at)) === day)
-      .reduce((n, r) => n + (Number(r.cost_usd) || 0), 0);
+    const jour = luxembourgIsoDate(now);
+    const { lignes, error } = await lireLignesUsage(supabaseService(), { depuis: luxembourgInstant(jour), usages: kinds });
+    if (!error) {
+      nonGarde = nonGarde.filter((x) => x.jour === jour);
+      return [...lignes.map((l) => Number(l.cost_usd) || 0), ...nonGarde.filter((x) => kinds.includes(x.kind)).map((x) => x.usd)].reduce((a, b) => a + b, 0);
+    }
+    console.error("[claude/record] depense du jour illisible, IA des visiteurs arretee", { code: error.code });
   } catch {
-    return null;
+    console.error("[claude/record] depense du jour illisible, IA des visiteurs arretee");
   }
+  return null;
 }

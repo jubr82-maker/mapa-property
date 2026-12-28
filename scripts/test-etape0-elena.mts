@@ -85,7 +85,8 @@ await test("limites : 500 caracteres, 20 messages, 40 par jour, 3 dollars", () =
   assert.equal(conversationLimit("bonjour", 21), "conversation_full");
   assert.equal(overDailyBudget(3), true);
   assert.equal(overDailyBudget(2.99), false);
-  assert.equal(overDailyBudget(null), false);
+  // Audit F14 : depense inconnue, aucun appel (avant : l'appel passait).
+  assert.equal(overDailyBudget(null), true);
 });
 await test("limite par visiteur : aucune adresse IP en clair (empreinte salee)", () => {
   const k = visitorKey("203.0.113.7")!;
@@ -201,7 +202,8 @@ await test("journal d'Elena : question masquee avant enregistrement", () => {
   assert.ok(route.includes("await texteSansPersonne(entry.question)") && route.includes("answer: maskPii(entry.answer)"));
   assert.ok(route.includes("recordUnanswered(lastUser, locale)"));
   assert.ok(route.includes('recordClaudeUsage("elena", CLAUDE_FAST_MODEL'));
-  assert.ok(route.includes("overDailyBudget(await spentTodayUsd(\"elena\"))"));
+  // Audit F13 : plafond commun, route executee dans scripts/test-audit-3-plafonds.mts.
+  assert.ok(route.includes("const depense = await spentTodayUsd(USAGES_VISITEURS);") && route.includes("if (overDailyBudget(depense)) {"));
 });
 await test("admin : page « Questions sans bonne réponse » et bouton de reponse validee", () => {
   const page = read("app/admin/elena-questions/page.tsx");

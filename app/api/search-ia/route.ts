@@ -5,7 +5,8 @@ import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { foreignCityPlaces } from "@/lib/search/places";
 import { parseQuery } from "@/lib/search/parse-query";
 import { claudeSearchFallback } from "@/lib/search/claude-fallback";
-import { recordClaudeUsage } from "@/lib/claude/record";
+import { recordClaudeUsage, spentTodayUsd } from "@/lib/claude/record";
+import { overDailyBudget, USAGES_VISITEURS } from "@/lib/elena/limits";
 import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { paramsFromParsed } from "@/lib/search/url";
 
@@ -28,7 +29,9 @@ export async function POST(req: Request) {
   const extra = foreignCityPlaces(await fetchAllPropertiesWithCover());
   let parsed = parseQuery(query, extra);
   let engine: "parser" | "claude" | "none" = parsed.understood ? "parser" : "none";
-  if (!parsed.understood) {
+  // Plafond du jour commun avec Elena (audit F13, B21) ; atteint ou illisible :
+  // la recherche continue sans IA.
+  if (!parsed.understood && process.env.ANTHROPIC_API_KEY && !overDailyBudget(await spentTodayUsd(USAGES_VISITEURS))) {
     const fromClaude = await claudeSearchFallback(query, extra);
     await recordClaudeUsage("recherche", CLAUDE_FAST_MODEL, fromClaude.usage, { champs: fromClaude.champs });
     if (fromClaude.parsed) {

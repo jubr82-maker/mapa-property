@@ -3,6 +3,7 @@
 // Lancement : node --import tsx scripts/test-etape0-compteur.mts
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 
@@ -73,8 +74,15 @@ await test("alerte par e-mail : une seule fois par jour, verrou en base", async 
     ...[1, 2, 3, 4, 5, 6, 7].map((d) => ({ created_at: daysAgo(d), cost_usd: 0.2, usage: "elena" })),
     { created_at: daysAgo(0, 10), cost_usd: 2, usage: "elena" },
   ];
+  // Audit I93 : sans messagerie, l'alerte n'est pas notee « envoyee ».
+  assert.equal(await maybeSendOveruseAlert(now, { force: true }), "failed");
+  assert.ok(db.tables.email_log.some((e) => e.kind === "claude_overuse" && e.success === false), "envoi tente et journalise");
+  assert.equal(db.tables.admin_alerts.length, 0);
+  const envois: unknown[] = [];
+  (createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown }).createTransport = () => ({ sendMail: async (m: unknown) => void envois.push(m) });
+  Object.assign(process.env, { SMTP_HOST: "smtp.fictif.invalid", SMTP_PORT: "465", SMTP_USER: "fictif", SMTP_PASSWORD: "fictif" });
   assert.equal(await maybeSendOveruseAlert(now, { force: true }), "sent");
-  assert.ok(db.tables.email_log.some((e) => e.kind === "claude_overuse"), "envoi tente et journalise");
+  assert.equal(envois.length, 1);
   assert.equal(await maybeSendOveruseAlert(now, { force: true }), "already");
   assert.equal(db.tables.admin_alerts.filter((a) => String(a.key).startsWith("claude_overuse:")).length, 1);
   const mail = overuseEmail(overuseCheck(db.tables.claude_usage as never, now), db.tables.claude_usage as never, now);
