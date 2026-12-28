@@ -160,6 +160,35 @@ async function pagesAdmin() {
 // ---------------------------------------------------------------------------
 const GARDE = /requireAdminRoute\(|requireAdmin\(|requireSalesAdmin\(|assertAdminAction\(|isAuthorizedCron\(|isAuthorizedAlertesCron\(/;
 
+/** Adresse de sante : publique expres (surveillance du site), reponse controlee champ par champ. */
+export const SANTE = "/api/health";
+
+/** Route protegee : 401 ou 403 attendu sans session. */
+export function estProtegee(fichier, src) {
+  if (adresse(fichier, "/api") === SANTE) return false;
+  return GARDE.test(src) || fichier.startsWith("app/api/admin/") || fichier.startsWith("app/api/cron/");
+}
+
+/**
+ * Reponse de l'adresse de sante : un objet JSON dont les cles sont exactement
+ * status, timestamp et db, avec des valeurs simples. Rend "" si tout va bien,
+ * sinon la raison, sans jamais montrer le contenu ni le nom d'une cle en trop.
+ */
+export function reponseSante(statut, corps) {
+  if (statut !== 200 && statut !== 503) return "code HTTP inattendu";
+  let o;
+  try {
+    o = JSON.parse(corps);
+  } catch {
+    return "reponse qui n'est pas du JSON";
+  }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return "reponse qui n'est pas un objet";
+  if (Object.keys(o).sort().join() !== "db,status,timestamp") return "cles differentes de status, timestamp et db";
+  if (typeof o.db !== "boolean" || !["ok", "error"].includes(o.status)) return "valeur inattendue";
+  if (typeof o.timestamp !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(o.timestamp)) return "date inattendue";
+  return "";
+}
+
 const METHODES = /^(GET|POST|PUT|PATCH|DELETE)$/;
 /** Methodes rendues par une route : fonction, constante, `export { x as GET }` et reexport. */
 export function methodesExportees(src) {
@@ -201,8 +230,7 @@ async function routesApi() {
       controle(`${url} : methodes de la route`, false, "aucune methode reconnue dans le fichier");
       continue;
     }
-    const protegee = GARDE.test(src) || f.startsWith("app/api/admin/") || f.startsWith("app/api/cron/");
-    if (protegee) {
+    if (estProtegee(f, src)) {
       for (const methode of [...new Set(methodes)]) {
         try {
           const r = await requete(BASE + url, { method: methode, headers: { "content-type": "application/json" }, body: methode === "GET" ? undefined : "{}" });
@@ -221,7 +249,13 @@ async function routesApi() {
     try {
       const r = await requete(BASE + url);
       const corps = await r.text();
+      if (url === SANTE) {
+        const raison = reponseSante(r.status, corps);
+        controle(`GET ${url} (publique) : status, timestamp et db seulement`, !raison, `HTTP ${r.status}${raison ? `, ${raison}` : ""}`);
+      }
       const types = typesTrouves(corps, permises);
+      // Sante : 503 dit seulement que la base ne repond pas, ce n'est pas une fuite.
+      if (url === SANTE && r.status === 503 && !types.length) continue;
       controle(`GET ${url} (publique)`, types.length === 0 && r.status < 500, `HTTP ${r.status}${types.length ? `, motif trouve : ${types.join(", ")}` : ""}`);
     } catch {
       controle(`GET ${url} (publique)`, false, "pas de reponse");

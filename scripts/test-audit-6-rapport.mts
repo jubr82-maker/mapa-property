@@ -186,15 +186,29 @@ await test("I8, F19 : le controle de sante ne dit plus que le stockage va bien s
   const p = await sante();
   assert.deepEqual([p.status, p.corps.status, p.corps.db], [503, "error", false]);
 });
-await test("D17 : la version du code n'est donnee qu'a l'admin connecte", async () => {
+// 28 dec. 2026 (demande de Julien) : avant, l'admin connecte voyait la version
+// du code. Maintenant, personne : trois champs exacts, base joignable ou non.
+await test("D17 : status, timestamp et db, rien d'autre, pour tout le monde et dans tous les cas", async () => {
   process.env.VERCEL_GIT_COMMIT_SHA = "abcdef0123456789";
-  for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
-    as(qui);
-    assert.ok(!("version" in (await sante()).corps), qui);
+  const adresse = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const { reponseSante } = (await import("./test-fuites.mjs")) as unknown as { reponseSante: (statut: number, corps: string) => string };
+  try {
+    for (const qui of ["anonymous", "no_second_factor", "stranger", "admin"] as const) {
+      for (const cas of ["base joignable", "lecture refusee", "reglage absent"]) {
+        as(qui);
+        panne.tables.clear();
+        if (cas === "lecture refusee") panne.tables.add("properties");
+        if (cas === "reglage absent") delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+        else process.env.NEXT_PUBLIC_SUPABASE_URL = adresse;
+        const r = await sante();
+        assert.deepEqual(Object.keys(r.corps).sort(), ["db", "status", "timestamp"], `${qui}, ${cas}`);
+        assert.equal(reponseSante(r.status, JSON.stringify(r.corps)), "", `${qui}, ${cas}`);
+      }
+    }
+  } finally {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = adresse;
+    delete process.env.VERCEL_GIT_COMMIT_SHA;
   }
-  as("admin");
-  assert.equal((await sante()).corps.version, "abcdef0");
-  delete process.env.VERCEL_GIT_COMMIT_SHA;
 });
 
 console.log(`\n${reussis} reussis, ${echecs} echoues`);
