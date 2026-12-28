@@ -78,7 +78,12 @@ export default async function VendeursPage() {
           {statuts.map((s) => <StatutExplique key={s} statut={`vendeurs.${s}`} compact><span className="k-note">{t(`statut_${s}`)}</span></StatutExplique>)}
         </div>
       ) : null}
-      {demandes.length ? (
+      {demandes === null ? (
+        <section className="k-section" data-demandes-illisibles>
+          <h2 className="k-h2">{t("demandes_espace")}</h2>
+          <ErreurExpliquee cle="commun.lecture" />
+        </section>
+      ) : demandes.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("demandes_espace")}</h2>
           <ul className="ks-liste">{demandes.map((d) => <li key={d.id}><Link href={`/admin/properties/${d.bienId}/espace-vendeur`} className="ks-lien"><strong>{t(`demande_${d.action}`)}</strong></Link></li>)}</ul>

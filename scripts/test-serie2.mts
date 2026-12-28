@@ -14,6 +14,7 @@
 // Lancement : node --import tsx scripts/test-serie2.mts
 import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
@@ -26,6 +27,8 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 const lire = (p: string) => readFileSync(join(import.meta.dirname, "..", p), "utf8");
 for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "ANTHROPIC_API_KEY", "APIMO_PROVIDER_ID", "APIMO_TOKEN", "APIMO_AGENCY_ID"]) delete process.env[k];
 process.env.CRON_SECRET = "secret-de-test-sans-valeur";
+// Refus des e-mails lus par empreinte (audit du 28 dec. 2026) : cle creee en memoire, sinon le refus est « illisible » et rien ne part.
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 
 const db = installFakeSupabase();
 const { supabaseService } = await import("@/lib/supabase-service");
@@ -338,13 +341,14 @@ await test("B4 : mandat termine ou change : acces coupe, alerte dans l'admin, ri
   assert.equal(await g.controlerLiens(supabaseService(), NOW), 1, "le controle coupe l'autre lien");
   assert.equal(await E.accesDuJeton(supabaseService(), jb, NOW), null, "mandat change : plus d'acces");
   const alertes = await g.liensCoupes(supabaseService());
+  assert.ok(alertes, "liens coupes lus");
   assert.deepEqual(alertes.map((x) => x.bienId).sort(), [B1, B2].sort(), "une alerte par lien coupe");
   assert.equal(mails.length, 0, "rien ne part au vendeur");
   const autreBien = alertes[0].bienId === B1 ? B2 : B1;
   assert.deepEqual(await g.alerteVue(supabaseService(), autreBien, alertes[0].id, "admin", NOW), { ok: false, erreur: "absent" }, "alerte d'un autre bien : pas touchee");
-  assert.equal((await g.liensCoupes(supabaseService())).length, 2);
+  assert.equal((await g.liensCoupes(supabaseService()))?.length, 2);
   assert.ok((await g.alerteVue(supabaseService(), alertes[0].bienId, alertes[0].id, "admin", NOW)).ok);
-  assert.equal((await g.liensCoupes(supabaseService())).length, 1);
+  assert.equal((await g.liensCoupes(supabaseService()))?.length, 1);
 });
 
 await test("B5 : actions du lien refusees hors session admin", async () => {

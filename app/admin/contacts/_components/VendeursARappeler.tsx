@@ -10,17 +10,22 @@ import { controlerLiens, demandesOuvertes, liensCoupes } from "@/lib/vendeur/ges
 
 export async function VendeursARappeler() {
   const e = await chargerVendeurs(supabaseService()).catch(() => null);
-  const demandes = await demandesOuvertes(supabaseService()).catch(() => []);
+  const demandesLues = await demandesOuvertes(supabaseService()).catch(() => null);
   // Liens vendeur coupes parce que le mandat a change ou s'est termine (B4).
   await controlerLiens(supabaseService()).catch(() => 0);
-  const coupes = await liensCoupes(supabaseService()).catch(() => []);
+  const coupesLues = await liensCoupes(supabaseService()).catch(() => null);
+  const demandes = demandesLues ?? [];
+  const coupes = coupesLues ?? [];
   // Lecture en panne : dite, sinon un vendeur presse serait oublie (IA38).
   const panne = !e || e.erreur;
-  if (!panne && !e.aRappeler.length && !demandes.length && !coupes.length) return null;
+  // Demandes de l'espace vendeur ou liens coupes illisibles : ce n'est pas « aucun » (I188).
+  const panneEspace = demandesLues === null || coupesLues === null;
+  if (!panne && !panneEspace && !e.aRappeler.length && !demandes.length && !coupes.length) return null;
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_vendeurs" });
   return (
     <section className="k-card k-card-orange" style={{ marginBottom: 24 }}>
       {panne ? <p style={{ margin: 0 }}>{tv("erreur_lecture")}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
+      {panneEspace ? <div data-espace-illisible><strong>{tv("demandes_espace")}</strong><ErreurExpliquee cle="commun.lecture" /></div> : null}
       {e?.aRappeler.length ? <h2 className="k-card-title">{tv("bande_titre", { n: e.aRappeler.length })}</h2> : null}
       <ul style={{ margin: 0, paddingLeft: 20, overflowWrap: "anywhere" }}>
         {(e?.aRappeler ?? []).slice(0, 5).map((v) => <li key={v.id}>{v.nom || tv("sans_nom")}{v.commune ? `, ${v.commune}` : ""}</li>)}

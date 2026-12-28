@@ -26,7 +26,8 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
   // Mandat change ou termine depuis la derniere visite : liens coupes ici (B4).
   await controlerLiens(svc).catch(() => 0);
   const g = await chargerGestion(svc, bien.id);
-  const coupes = (await liensCoupes(svc).catch(() => [])).filter((x) => x.bienId === bien.id);
+  // null : lecture impossible, dite en haut de la page.
+  const coupes = (await liensCoupes(svc).catch(() => null))?.filter((x) => x.bienId === bien.id) ?? null;
   await logSensitive({ actor: user.email, action: "view", detail: "espace_vendeur", target: "properties", id: bien.id });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_espace_vendeur" });
   const maintenant = new Date().toISOString();
@@ -45,8 +46,8 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         </div>
       </header>
       {!g.sql67 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql67")} /></p> : null}
-      {g.illisible ? <p className="k-band k-band-orange" role="alert" data-illisible>{t("illisible")}</p> : null}
-      {coupes.map((c) => (
+      {g.illisible || coupes === null ? <p className="k-band k-band-orange" role="alert" data-illisible>{t("illisible")}</p> : null}
+      {coupes?.map((c) => (
         <section key={c.id} className="k-band k-band-orange" role="alert" data-lien-coupe>
           <p style={{ margin: 0 }}><TexteEntier texte={t("alerte_coupe", { date: formatDateTime(c.coupe_le) })} /></p>
           <div className="ks-actions"><a href="#lien" className="k-btn">{t("preparer_nouveau")}</a><AlerteVue bien={bien.id} id={c.id} /></div>

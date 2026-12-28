@@ -173,11 +173,13 @@ export async function controlerLiens(svc: SupabaseClient, now = new Date()): Pro
 
 export type LienCoupe = { id: string; bienId: string; coupe_le: string };
 
-/** Alertes de l'admin : liens coupes parce que le mandat a change ou s'est termine, pas encore vus. */
-export async function liensCoupes(svc: SupabaseClient): Promise<LienCoupe[]> {
+/** Alertes de l'admin : liens coupes parce que le mandat a change ou s'est termine, pas encore vus. null : lecture impossible, jamais « aucun lien coupe ». */
+export async function liensCoupes(svc: SupabaseClient): Promise<LienCoupe[] | null> {
   const { data, error } = await svc.from("vendeur_acces").select("id,property_id,revoque_le").eq("revoque_raison", "mandat").is("alerte_vue_le", null).order("revoque_le", { ascending: false }).limit(50);
+  // SQL 67 absent : aucun lien n'existe encore.
+  if (sqlAbsent(error)) return [];
   lectureRatee("liens coupes", error);
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as { id: string; property_id: string; revoque_le: string }[]).map((x) => ({ id: x.id, bienId: x.property_id, coupe_le: x.revoque_le }));
 }
 
@@ -230,14 +232,19 @@ export async function traiterDemande(svc: SupabaseClient, bienId: string, id: st
   return change(await svc.from("vendeur_demandes").update({ traitee_le: now.toISOString(), traitee_par: qui }).eq("id", id).in("acces_id", ((a.data ?? []) as { id: string }[]).map((x) => x.id)).select("id"));
 }
 
-/** Demandes confirmees et non traitees, tous biens (bandeau de l'admin). */
-export async function demandesOuvertes(svc: SupabaseClient): Promise<{ id: string; action: ActionVendeur; bienId: string }[]> {
+/** Demandes confirmees et non traitees, tous biens (bandeau de l'admin). null : lecture impossible, jamais « aucune demande ». */
+export async function demandesOuvertes(svc: SupabaseClient): Promise<{ id: string; action: ActionVendeur; bienId: string }[] | null> {
   const d = await svc.from("vendeur_demandes").select("id,action,acces_id").not("confirmee_le", "is", null).is("traitee_le", null).limit(50);
   const l = (d.data ?? []) as { id: string; action: ActionVendeur; acces_id: string }[];
+  // SQL 67 absent : aucune demande n'existe encore.
+  if (sqlAbsent(d.error)) return [];
   lectureRatee("demandes ouvertes", d.error);
-  if (d.error || !l.length) return [];
+  if (d.error) return null;
+  if (!l.length) return [];
   const a = await svc.from("vendeur_acces").select("id,property_id").in("id", [...new Set(l.map((x) => x.acces_id))]);
   lectureRatee("biens des demandes", a.error);
+  // Demandes lues, biens illisibles : une demande ne disparait pas en silence.
+  if (a.error) return null;
   const biens = new Map(((a.data ?? []) as { id: string; property_id: string }[]).map((x) => [x.id, x.property_id]));
   return l.flatMap((x) => { const b = biens.get(x.acces_id); return b ? [{ id: x.id, action: x.action, bienId: b }] : []; });
 }

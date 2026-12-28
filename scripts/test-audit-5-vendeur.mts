@@ -10,6 +10,8 @@
 import { as } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const vraiLog = console.log;
 const muet = () => {};
@@ -140,9 +142,63 @@ await test("I188 : cote admin, une liste illisible n'est jamais une liste vide",
   assert.equal((await G.chargerGestion(svc, B1)).illisible, false, "temoin");
   panne = (u) => u.includes("/vendeur_");
   assert.equal((await G.controlerLiens(svc)) , 0);
-  await G.liensCoupes(svc);
-  await G.demandesOuvertes(svc);
+  assert.equal(await G.liensCoupes(svc), null, "panne : ni « aucun lien coupe »");
+  assert.equal(await G.demandesOuvertes(svc), null, "ni « aucune demande »");
   assert.ok(alertes.length >= 3, "trois traces techniques");
+});
+await test("I188 : demandes et liens coupes, panne d'une seule lecture, SQL absent, base saine", async () => {
+  const poser = () => {
+    depart();
+    Object.assign(db.tables.vendeur_demandes[0], { confirmee_le: dans(-10) });
+    db.tables.vendeur_acces.push({ ...db.tables.vendeur_acces[0], id: id(402), empreinte: "autre", revoque_le: dans(-500), revoque_raison: "mandat" });
+  };
+  poser();
+  assert.deepEqual((await G.demandesOuvertes(svc))?.map((d) => d.bienId), [B1], "temoin");
+  assert.deepEqual((await G.liensCoupes(svc))?.map((l) => l.bienId), [B1], "temoin");
+  panne = (u) => u.includes("/vendeur_acces");
+  assert.equal(await G.demandesOuvertes(svc), null, "demandes lues mais biens illisibles : une demande ne disparait pas");
+  poser();
+  for (const t of ["vendeur_acces", "vendeur_demandes"]) db.missing.add(t);
+  assert.deepEqual([await G.demandesOuvertes(svc), await G.liensCoupes(svc)], [[], []], "SQL 67 pas lance : rien n'existe encore, ce n'est pas une panne");
+  // Bandeau en tete du CRM, execute : rien a dire sur une base saine et vide ; une panne d'une seule lecture est dite.
+  const { VendeursARappeler } = await import("../app/admin/contacts/_components/VendeursARappeler");
+  const sain = () => {
+    depart();
+    for (const t of ["estimation_requests", "vendeurs_suivi", "vendeurs_relances", "estimation_envois"]) db.tables[t] = [];
+  };
+  sain();
+  assert.equal(await VendeursARappeler(), null, "temoin : aucun bloc");
+  for (const [quoi, filtre] of [["demandes", "/vendeur_demandes"], ["liens coupes", "revoque_raison=eq.mandat"]]) {
+    sain();
+    panne = (u) => decodeURIComponent(u).includes(filtre);
+    assert.notEqual(await VendeursARappeler(), null, `bandeau du CRM : ${quoi} illisibles`);
+  }
+  const lire = (p: string) => readFileSync(join(import.meta.dirname, "..", p), "utf8");
+  assert.match(lire("app/admin/vendeurs/page.tsx"), /demandes === null \? [\s\S]{0,200}<ErreurExpliquee cle="commun\.lecture" \/>/, "la page Vendeurs le dit");
+  assert.match(lire("app/admin/properties/[id]/espace-vendeur/page.tsx"), /g\.illisible \|\| coupes === null \? <p[^>]*data-illisible/, "la page du bien le dit");
+});
+await test("I188 : fiche du vendeur illisible a la seconde lecture : « doute », jamais « contact absent » ; aucun acces ouvert ni coupe", async () => {
+  for (const reussies of [0, 1, 2]) {
+    depart();
+    db.tables.crm_contacts[0].email = "exemple1@domaine-test.lu";
+    let n = 0;
+    const enPanne = () => { n = 0; panne = (u) => u.includes("/crm_contacts") && ++n > reussies; };
+    enPanne();
+    assert.equal(await E.contactParId(svc, C1), undefined, `panne apres ${reussies} lecture(s)`);
+    enPanne();
+    assert.deepEqual(await G.creerAcces(svc, { bienId: B1, affaireId: AF1, contactId: C1, qui: "admin" }, NOW), { ok: false, erreur: "doute" });
+    enPanne();
+    const choix = await G.choixDestinataires(svc, B1);
+    assert.equal(choix.ok && choix.affaires[0].vendeurs[0].raison, "doute");
+    enPanne();
+    assert.deepEqual(await G.envoyerLien(svc, { bienId: B1, jeton, affaireId: AF1, contactId: C1, emailVu: "exemple1@domaine-test.lu" }, NOW), { ok: false, erreur: "doute" });
+    assert.equal(db.tables.vendeur_acces.length, 1, "aucun lien cree");
+    assert.equal(db.tables.vendeur_acces[0].revoque_le, null, "aucun lien coupe");
+  }
+  depart();
+  assert.equal((await E.contactParId(svc, C1))?.reference, "C-2026-0001", "temoin");
+  db.tables.crm_contacts = [];
+  assert.equal(await E.contactParId(svc, C1), null, "vraiment absent");
 });
 await test("C13, IA103 : chaque action laisse une ligne au journal, sans donnee", async () => {
   depart();

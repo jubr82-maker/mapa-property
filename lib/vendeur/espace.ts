@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 import { baseSite, empreinteJeton, estJeton, nouveauJeton } from "@/lib/email/jetons";
 import { sendMail } from "@/lib/email/smtp";
-import { lireContactParReference } from "@/lib/crm/contacts";
+import { lireContactOuPanne } from "@/lib/crm/contacts";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { notifier } from "@/lib/push/envoi";
 import { hitLimit } from "@/lib/rate-limit";
@@ -94,8 +94,9 @@ export async function contactParId(svc: SupabaseClient, contactId: string): Prom
     if (error) return panne("contact", error);
     const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
     if (!ref) return null;
-    const c = (await lireContactParReference(svc, ref))?.contact;
-    return c && c.id === contactId ? c : null;
+    const lu = await lireContactOuPanne(svc, ref);
+    if (!lu.ok) return lu.erreur === "introuvable" ? null : panne("contact", { code: lu.erreur });
+    return lu.valeur.contact.id === contactId ? lu.valeur.contact : null;
   } catch {
     return undefined;
   }
