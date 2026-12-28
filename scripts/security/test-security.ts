@@ -30,6 +30,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { chercherDansDepot } from "../securite-ia/cherche-cles.mjs";
+import { ACTIONS_CONNEXION, corpsDuPost, exportsDActions, gardePage, gardeRouteAdmin, PAGES_CONNEXION, usageUseServer } from "./gardes.mjs";
+import { NOMS_CLES_SECRETES } from "../../lib/security/motifs-cles.mjs";
 import { evaluateAdminAccess, adminPageRedirect } from "../../lib/admin/admin-access";
 import { isAuthorizedAlertesCron, isAuthorizedCron } from "../../lib/security/cron-auth";
 import {
@@ -87,6 +89,12 @@ function walk(dir: string, filter: (p: string) => boolean, out: string[] = []): 
   return out;
 }
 
+/**
+ * Audit du 28 dec. 2026 (H13) : nombres sous lesquels une recherche a rate des
+ * fichiers. Verifies contre le vrai depot par scripts/test-audit-6-gardes.mts.
+ */
+const MINIMUMS = { routesAdmin: 25, taches: 7, routesPubliques: 14, formulaires: 5, actionsAdmin: 40 };
+
 /** Fonctions exportees `export async function NOM(` et leur corps. */
 function exportedFunctions(src: string): { name: string; body: string }[] {
   const ms = [...src.matchAll(/export async function (\w+)\(/g)];
@@ -98,13 +106,6 @@ function localFunction(src: string, name: string): string | null {
   if (i < 0) return null;
   const end = src.indexOf("\n}\n", i);
   return src.slice(i, end < 0 ? src.length : end + 3);
-}
-/** Corps du gestionnaire POST, direct ou enveloppe (withFormEvents). */
-function postHandlerBody(src: string): string {
-  const direct = exportedFunctions(src).find((x) => x.name === "POST")?.body;
-  if (direct) return direct;
-  const wrapped = src.match(/export const POST = \w+\([^,]+, (\w+)\)/)?.[1];
-  return (wrapped && localFunction(src, wrapped)) || src;
 }
 /** Index de la premiere operation sensible (donnees, stockage, envoi). */
 const SENSITIVE_OP = /\.from\(|\.storage\b|\.rpc\(|uploadToR2|sendMail|revalidate(Path|Tag)\(|createClient\(|req\.(json|formData)\(\)|request\.(json|formData)\(\)|fetch\(/;
@@ -144,7 +145,7 @@ check("intercepteur fonde sur la meme decision", /adminPageRedirect\(/.test(read
 section = "B. Gardes des routes et actions";
 const GUARD_ROUTE = /requireAdminRoute\(|requireSalesAdmin\(|requireAdmin\(/;
 const adminRoutes = walk("app/api/admin", (p) => p.endsWith("route.ts")).sort();
-check("routes admin trouvees", adminRoutes.length > 0, "aucune route sous app/api/admin");
+check("routes admin trouvees", adminRoutes.length >= MINIMUMS.routesAdmin, `${adminRoutes.length} trouvees`);
 for (const f of adminRoutes) {
   const src = read(f);
   const local = src.match(/async function requireAdmin\([\s\S]*?\n}\n/)?.[0];
@@ -168,34 +169,28 @@ for (const f of adminRoutes) {
 }
 
 const GUARD_ACTION = /assertAdminAction\(|requireAdmin\(|requireAdminPage\(|requireSalesAdmin\(/;
-// Parcours de connexion : publics par nature, chacun avec SON controle.
-const AUTH_FLOW: Record<string, RegExp> = {
-  loginAction: /captchaOk\(/,
-  forgotPasswordAction: /captchaOk\(/,
-  logoutAction: /signOut\(/,
-  mfaStatusAction: /isAdminEmail\(/,
-  mfaVerifyAction: /isAdminEmail\(/,
-  enrollStartAction: /isAdminEmail\(/,
-  enrollConfirmAction: /isAdminEmail\(/,
-  resetPasswordAction: /isAdminEmail\(/,
-  passkeyLoginStartAction: /verifyCaptchaIfConfigured\(/,
-  // Etape 1 (dec. 2026) : la reponse de l'appareil est verifiee ici ; tentative
-  // ouverte par Turnstile exigee, puis liste admin (controlee en section J).
-  passkeyLoginCompleteAction: /attemptIsOpen\(/,
-  passkeyLoginReportAction: /attemptIsOpen\(/,
-};
-const actionFiles = [...walk("app", (p) => /\.tsx?$/.test(p)), ...walk("lib", (p) => /\.tsx?$/.test(p)), ...walk("components", (p) => /\.tsx?$/.test(p))]
-  .filter((f) => /^\s*["']use server["']/.test(read(f).slice(0, 60)))
-  .sort();
+// Audit du 28 dec. 2026 (C7) : regles partagees avec l'inventaire
+// (scripts/security/gardes.mjs, prouvees par scripts/test-audit-6-gardes.mts).
+// Parcours de connexion : ACTIONS_CONNEXION, chaque action avec SON controle.
+// Une forme d'export inconnue, ou « use server » dans une fonction, echoue.
+const codeDuSite = ["app", "lib", "components", "i18n"].flatMap((d) => walk(d, (p) => /\.tsx?$/.test(p)));
+const actionFiles = codeDuSite.filter((f) => usageUseServer(read(f)) === "fichier").sort();
+{
+  const cachees = codeDuSite.filter((f) => usageUseServer(read(f)) === "fonction");
+  check("aucune action serveur cachee dans une fonction", cachees.length === 0, cachees.join(", "));
+}
 check("fichiers d'actions serveur trouves", actionFiles.length > 0);
 let actionCount = 0;
 for (const f of actionFiles) {
-  for (const { name, body } of exportedFunctions(read(f))) {
+  const { fonctions, inconnues } = exportsDActions(read(f));
+  check(`${f} : toutes les formes d'export sont lues`, inconnues.length === 0, inconnues.join(" ; "));
+  for (const { nom: name, corps: body } of fonctions) {
     actionCount++;
-    if (AUTH_FLOW[name] && /app\/admin\/(auth|passkey)-actions\.ts$/.test(f)) {
-      const c = firstIndex(body, AUTH_FLOW[name]);
+    const propre = (ACTIONS_CONNEXION as Record<string, Record<string, RegExp>>)[f]?.[name];
+    if (propre) {
+      const c = firstIndex(body, propre);
       const op = firstIndex(body, /signInWithPassword|resetPasswordForEmail|updateUser|mfa\.(enroll|challenge|verify|unenroll)|passkey\.|getAuthenticatorAssuranceLevel|\.from\(/);
-      check(`${f} ${name} : controle propre au parcours de connexion avant toute operation`, c >= 0 && (op < 0 || c < op), `controle ${AUTH_FLOW[name]} absent ou apres l'operation`);
+      check(`${f} ${name} : controle propre au parcours de connexion avant toute operation`, c >= 0 && (op < 0 || c < op), `controle ${propre} absent ou apres l'operation`);
       continue;
     }
     const g = firstIndex(body, GUARD_ACTION);
@@ -203,7 +198,16 @@ for (const f of actionFiles) {
     check(`${f} ${name} : garde admin en tete`, g >= 0 && (op < 0 || g < op), g < 0 ? "action serveur sans garde (appelable par tout visiteur)" : "operation avant la garde");
   }
 }
-check("actions serveur trouvees", actionCount > 0);
+check("actions serveur trouvees", actionCount > 200, `${actionCount} actions`);
+// C4, C5 : la garde de CHAQUE page et de chaque route sous /admin, dans son fichier.
+for (const f of walk("app/admin", (p) => /[\\/](page|layout)\.tsx$/.test(p)).sort()) {
+  const g = gardePage(f, read(f));
+  check(`${f} : garde de la page`, g.ok, g.raison);
+}
+for (const f of walk("app/admin", (p) => /[\\/]route\.tsx?$/.test(p)).sort()) {
+  const g = gardeRouteAdmin(f, read(f));
+  check(`${f} : garde de la route`, g.ok, g.raison);
+}
 
 // ===========================================================================
 // C. Taches planifiees
@@ -213,7 +217,10 @@ section = "C. Taches planifiees";
 // (ALERTES_CRON_SECRET), garde isAuthorizedAlertesCron ; toutes les autres
 // taches gardent isAuthorizedCron (CRON_SECRET). Aucune autre exception.
 const CRON_GUARD = (f: string) => (f === "app/api/cron/alertes/route.ts" ? /isAuthorizedAlertesCron\(req\)/ : /isAuthorizedCron\(req\)/);
-for (const f of walk("app/api/cron", (p) => p.endsWith("route.ts")).sort()) {
+const cronRoutes = walk("app/api/cron", (p) => p.endsWith("route.ts")).sort();
+check("taches planifiees trouvees", cronRoutes.length >= MINIMUMS.taches, `${cronRoutes.length} trouvees`);
+for (const f of cronRoutes) {
+  check(`${f} : une methode exportee est lue`, exportedFunctions(read(f)).length > 0, "forme d'export non reconnue");
   for (const { name, body } of exportedFunctions(read(f))) {
     const g = firstIndex(body, CRON_GUARD(f));
     const op = firstIndex(body, SENSITIVE_OP);
@@ -292,6 +299,7 @@ const publicWrites = walk("app/api", (p) => p.endsWith("route.ts"))
   .filter((f) => /export (async function|const) (POST|PUT|PATCH|DELETE)\b/.test(read(f)))
   .sort();
 const captchaRoutes: string[] = [];
+check("routes publiques en ecriture trouvees", publicWrites.length >= MINIMUMS.routesPubliques, `${publicWrites.length} trouvees`);
 for (const f of publicWrites) {
   const src = read(f);
   check(`${f} : limite de debit par IP`, /rateLimit\(/.test(src));
@@ -321,7 +329,9 @@ for (const f of publicWrites) {
     check(`${f} : reponse Claude bornee (max_tokens) et plafond en dollars`, /maxTokens: 700/.test(read("lib/elena/claude-answer.ts")) && /overDailyBudget\(/.test(post));
     continue;
   }
-  const post = postHandlerBody(src);
+  const lu = corpsDuPost(src);
+  check(`${f} : gestionnaire POST trouve`, lu !== null, "forme d'export non reconnue : la route n'est pas verifiee");
+  const post = lu ?? "";
   // contact-reveal affiche le telephone d'un bien : action de visiteur
   // (suivie dans tracking_events), pas une demande client a compter.
   if (f !== "app/api/contact-reveal/route.ts") {
@@ -334,13 +344,16 @@ for (const f of publicWrites) {
 }
 {
   const clientFiles = [...walk("components", (p) => p.endsWith(".tsx")), ...walk("app", (p) => p.endsWith(".tsx"))].filter((f) => !f.includes("admin"));
+  const formulaires = new Set<string>();
   for (const route of captchaRoutes) {
     const slug = route.replace(/^app\/api\//, "").replace(/\/route\.ts$/, "");
     const re = new RegExp(`["'\`]/api/${slug}["'\`?/]`);
     for (const f of clientFiles.filter((c) => re.test(read(c)))) {
+      formulaires.add(f);
       check(`${f} -> /api/${slug} : widget Turnstile rendu`, /<Turnstile\b/.test(read(f)), "formulaire sans widget : envoi refuse en production");
     }
   }
+  check("formulaires publics trouves", formulaires.size >= MINIMUMS.formulaires, `${formulaires.size} trouves`);
 }
 
 // ===========================================================================
@@ -402,7 +415,9 @@ function envLocalSecrets(): Map<string, string> {
     if (!mm) continue;
     const v = mm[2].trim().replace(/^["']|["']$/g, "");
     if (mm[1].startsWith("NEXT_PUBLIC_")) continue;
-    if (!/(SECRET|KEY|TOKEN|PASSWORD|PASS|DB_URL)$/.test(mm[1])) continue;
+    // Liste commune (lib/security/motifs-cles.mjs), plus toute terminaison de
+    // cle : SALT et les identifiants R2 etaient oublies (H13).
+    if (!NOMS_CLES_SECRETES.includes(mm[1]) && !/(SECRET|KEY|KEY_ID|TOKEN|PASSWORD|PASS|SALT|DB_URL|DATABASE_URL)$/.test(mm[1])) continue;
     if (v.length >= 12) m.set(mm[1], v);
   }
   return m;
@@ -452,7 +467,7 @@ const envSecrets = envLocalSecrets();
   // service Supabase, R2, SMTP, chiffrement), fichier et type seulement.
   const cles = (chercherDansDepot("suivis") as { fichier: string; type: string }[]).map((c) => `${c.fichier} : ${c.type}`);
   check("aucune cle reconnaissable dans les fichiers suivis (cherche-cles)", cles.length === 0, cles.join(" ; "));
-  if (envSecrets.size === 0) outcomes.push({ section, name: "NOTE : .env.local absent, comparaison des valeurs non faite (motifs seulement)", ok: true });
+  check("valeurs du fichier de cles local comparees au depot et au build", envSecrets.size > 0, "fichier de cles absent ou vide : la comparaison n'a pas eu lieu (seuls les motifs sont verifies). A lancer sur le Mac de Julien");
 }
 
 // ===========================================================================
@@ -1206,7 +1221,8 @@ section = "P. Admin sur telephone";
   check("erreurs de base : motif clair (colonne inconnue, regle d'acces, valeur manquante)", dbErrorReason({ code: "PGRST204", message: "Could not find the 'lang' column of 'reviews' in the schema cache" }).value === "lang" &&
     dbErrorReason({ code: "42501", message: "new row violates row-level security policy" }).key === "db_forbidden" && dbErrorReason({ code: "23502", message: 'null value in column "id" violates not-null constraint' }).value === "id");
   // Partie 2 (oct. 2026) : motifs d'erreur explicites dans tout l'admin.
-  const serverActionFiles = [...walk("app/admin", (x) => /\.ts$/.test(x)), ...walk("lib/admin", (x) => /\.ts$/.test(x))].filter((f) => /^\s*["']use server["']/.test(read(f).slice(0, 80)));
+  const serverActionFiles = [...walk("app/admin", (x) => /\.ts$/.test(x)), ...walk("lib/admin", (x) => /\.ts$/.test(x))].filter((f) => usageUseServer(read(f)) === "fichier");
+  check("fichiers d'actions de l'admin trouves", serverActionFiles.length >= MINIMUMS.actionsAdmin, `${serverActionFiles.length} trouves`);
   const rawThrows = serverActionFiles.filter((f) => /throw new Error\(/.test(read(f)));
   check("actions de l'admin : plus aucune exception brute (texte masque par Next.js en production)", rawThrows.length === 0, rawThrows.join(", "));
   const resultFiles = ["app/admin/leads/actions.ts", "app/admin/mandats/actions.ts", "app/admin/liste-attente/actions.ts", "app/admin/arcova/actions.ts", "app/admin/offmarket/actions.ts", "app/admin/documents/actions.ts", "app/admin/properties/actions.ts"];
@@ -1501,7 +1517,9 @@ section = "Q. Performance mobile et diffusion";
   check("banniere cookies : rendue dans le HTML, masquee avant affichage si choix", !/setMounted/.test(banner) && /useState\(true\)/.test(banner) && /CONSENT_DECIDED_SCRIPT/.test(layout) && /html\.consent-decided \[data-consent-banner\]/.test(read("app/globals.css")));
   check("Turnstile : charge a l'approche du formulaire ou au premier geste", /new IntersectionObserver/.test(read("components/ui/Turnstile.tsx")) && /"pointerdown", "keydown", "focusin"/.test(read("components/ui/Turnstile.tsx")));
   check("logos et pastille du chatbot : jamais precharges", !/<Logo[^>]*priority/.test(read("components/layout/Header.tsx")) && /fetchPriority="low"/.test(read("components/chatbot/ChatbotBubble.tsx")) && /fetchPriority=\{priority \? undefined : "low"\}/.test(read("components/brand/Logo.tsx")));
-  if (hasBuild && fs.existsSync(path.join(ROOT, ".next/server/app/fr.html"))) {
+  const accueil = fs.existsSync(path.join(ROOT, ".next/server/app/fr.html"));
+  check("accueil compile trouve", accueil, "page d'accueil absente du build : ses controles n'ont pas eu lieu");
+  if (accueil) {
     const home = read(".next/server/app/fr.html");
     const preloads = (home.match(/<link rel="preload" as="image"/g) ?? []).length;
     check("accueil : une seule image prechargee (image principale)", preloads === 1 && /mapa-showcase-poster/.test(home.match(/<link rel="preload" as="image"[^>]*>/)?.[0] ?? ""), `${preloads} images prechargees`);
@@ -1530,7 +1548,7 @@ async function runtime() {
   // dans un autre processus, qui peut appeler la base. Elle se lance seule,
   // apres une compilation : node --import tsx scripts/security/test-security.ts
   if (process.env.TESTS_SANS_RESEAU === "1") {
-    console.log("(requetes en memoire non lancees : compilation et reseau necessaires)");
+    check("requetes en memoire", false, "NON lancees (TESTS_SANS_RESEAU) : lancer pnpm test:security seul, apres une compilation");
     return;
   }
   if (!hasBuild) {
@@ -1543,7 +1561,7 @@ async function runtime() {
     const fill = (route: string) =>
       route
         .replace(/^app/, "")
-        .replace(/\/route\.ts$/, "")
+        .replace(/\/(?:route\.ts|page\.tsx)$/, "")
         .replace(/\[\.\.\.[^\]]+\]/g, "test")
         .replace(/\[[^\]]+\]/g, "00000000-0000-0000-0000-000000000000");
     // Securite de la suite elle-meme : aucune requete vers une route dont la
@@ -1581,7 +1599,10 @@ async function runtime() {
         check(`${method} ${url} avec un faux secret : 401`, c.status === 401, `statut ${c.status}`);
       }
     }
-    for (const p of ["/admin", "/admin/leads", "/admin/securite", "/admin/documents", "/admin/activite", "/admin/trafic", "/admin/sante", "/admin/journal"]) {
+    // C5 : toutes les pages de l'admin, plus une liste de huit ecrite a la main.
+    const pagesAdmin = walk("app/admin", (p) => /[\\/]page\.tsx$/.test(p)).filter((f) => !Object.hasOwn(PAGES_CONNEXION, f)).sort();
+    check("pages de l'admin trouvees", pagesAdmin.length > 100, `${pagesAdmin.length} trouvees`);
+    for (const p of pagesAdmin.map(fill)) {
       const r = await server.request(p);
       const loc = r.headers["location"] ?? "";
       check(`${p} anonyme : redirection vers la connexion`, r.status >= 300 && r.status < 400 && /\/admin\/login/.test(loc), `statut ${r.status} location ${loc}`);
@@ -1602,8 +1623,7 @@ async function runtime() {
       check(`${p} : aucune coordonnee en clair dans le HTML (statut ${r.status})`, hits.length === 0, hits.join(", "));
       verified++;
     }
-    check(`pages publiques verifiees : ${verified}`, verified >= 10, `non rendues : ${unverified.join(", ")}`);
-    if (unverified.length) console.log(`  (non rendues, donc non verifiees ici : ${unverified.join(", ")})`);
+    check(`pages publiques verifiees : ${verified}`, verified >= 10 && unverified.length === 0, `non rendues, donc NON verifiees : ${unverified.join(", ")}`);
     const h = await server.request("/api/health");
     for (const name of REQUIRED_HEADERS) {
       check(`en-tete servi : ${name}`, Boolean(h.headers[name.toLowerCase()]), `absent de /api/health (statut ${h.status})`);

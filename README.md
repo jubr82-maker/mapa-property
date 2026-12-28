@@ -37,9 +37,9 @@ Voir `.env.example`. Comportements quand une clé est absente :
 | Variable | Absente → comportement |
 |---|---|
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | Leads INSERT Supabase only, pas d'email envoyé |
-| `MISTRAL_API_KEY` | Chatbot Eléna utilise fallback heuristique |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Composant Turnstile no-op, validation serveur permissive |
-| `TURNSTILE_SECRET_KEY` | Validation serveur skip (MVP-friendly) |
+| `ANTHROPIC_API_KEY` | Eléna répond seulement par règles ; import et traduction affichent un message clair |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | **Obligatoires en production** : sans elles, l'anti-robots ne protège plus les formulaires ni la connexion de l'admin, et une alerte part par e-mail |
+| `FIELD_ENCRYPTION_KEY` | Le CRM et la conformité refusent d'écrire. Ne jamais la perdre ni la changer |
 
 ## Scripts
 
@@ -66,7 +66,7 @@ app/[locale]/          → routing i18n FR/EN/DE
 
 app/api/               → routes serveur
   ├── lead             → POST INSERT Supabase + email SMTP IONOS
-  ├── chatbot          → POST Mistral + fallback heuristique
+  ├── chatbot          → POST règles validées, puis Claude (Anthropic)
   ├── estimate         → POST modèle hédoniste + aides LU
   └── search-ia        → POST parse demande → filtres /biens
 
@@ -95,7 +95,9 @@ Tables existantes (v28, intouchées) :
 
 1. Importer le repo GitHub dans Vercel
 2. Framework preset : Next.js (auto-détecté)
-3. Variables d'environnement : copier de `.env.local` (sauf clés vides)
+3. Variables d'environnement : les ajouter une par une, environnement Production, en suivant
+   `docs/securite/rotation-des-cles.md`. Jamais en bloc : `SUPABASE_SERVICE_ROLE_KEY` reste absente
+   de Preview, et `SUPABASE_DB_URL`, `KYC_OFFLINE_KEY`, `PG_DUMP_BIN`, `PSQL_BIN` ne servent que sur le Mac
 4. Domain : `mapaproperty.lu` (DNS Cloudflare proxified vers Vercel)
 5. Build command : `npm run build` (par défaut)
 6. Output directory : `.next` (par défaut)

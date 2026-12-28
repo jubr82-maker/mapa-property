@@ -6,7 +6,8 @@
 //
 // Produit docs/security/inventaire.json, docs/security/matrice.csv et
 // docs/security/matrice-resume.md. Echoue (code 1) si le nombre de lignes
-// de la matrice differe du total de l'inventaire.
+// de la matrice differe du total de l'inventaire, ou si une page, une route
+// ou une action de l'admin n'a pas sa garde dans son fichier (gardes.mjs).
 //
 // Chaque categorie porte la REGLE DE RECHERCHE qui la produit (equivalent
 // d'une commande) : l'inventaire est reconstruit depuis le code a chaque
@@ -17,6 +18,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { exportsDActions, gardeAction, gardePage, gardeRouteAdmin, PAGES_CONNEXION, usageUseServer } from "./gardes.mjs";
+
+/** Pages, routes et actions sans garde trouvee : l'inventaire echoue s'il en reste une. */
+const gardesManquantes = [];
+const manque = (quoi, raison) => gardesManquantes.push(`${quoi} : ${raison}`);
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const rel = (p) => path.relative(ROOT, p);
@@ -92,11 +98,13 @@ const HTML_INJECTORS = /dangerouslySetInnerHTML|<JsonLd|BookletReader|highlightT
 for (const f of pages) {
   const s = read(f);
   const admin = f.startsWith("app/admin");
-  const adminPublic = /app\/admin\/(login|forgot-password|reset-password|mfa)\//.test(f);
+  const adminPublic = Object.hasOwn(PAGES_CONNEXION, f);
   const g = allS();
   if (admin) {
-    g.auth = C(adminPublic ? "page de connexion, publique par conception" : "proxy.ts : compte de la liste + session aal2, sinon redirection");
-    g.authz = C(adminPublic ? "aucune donnee admin affichee" : "proxy.ts + is_mapa_admin() sur les donnees lues");
+    const garde = gardePage(f, s);
+    if (!garde.ok) manque(f, garde.raison);
+    g.auth = garde.ok ? C(adminPublic ? garde.raison : `proxy.ts (compte de la liste, session aal2) et ${garde.raison}`) : F(`${garde.raison} (ASVS 4.1.1)`);
+    g.authz = garde.ok ? C(adminPublic ? "aucune donnee admin affichee" : "liste admin + is_mapa_admin() sur les donnees lues") : F("seul proxy.ts protege la page (ASVS 4.1.3)");
     g.pii = C(adminPublic ? "aucune donnee personnelle" : "donnees personnelles derriere authentification admin");
   } else {
     g.auth = S("page publique par conception");
@@ -131,15 +139,19 @@ for (const f of routes) {
   const writes = /\.(insert|update|upsert|delete)\(|uploadToR2|revalidate(Path|Tag)\(|sendMail|send[A-Za-z]*Emails?\(/.test(s);
   if (isAdminApi) {
     const guard = /requireAdminRoute|requireSalesAdmin/.test(s) || (/x-revalidate-secret/.test(s) && /requireAdminRoute/.test(s));
+    if (!guard) manque(f, "aucune garde admin dans la route");
     g.auth = guard ? C(lineOf(f, /requireAdminRoute|requireSalesAdmin/)) : F("aucune garde admin (ASVS 4.1.1)");
     g.authz = guard ? C("liste admin + session aal2") : F("compte non admin accepte (ASVS 4.1.3)");
   } else if (isCron) {
     const secret = /isAuthorizedCron\(req\)/.test(s);
+    if (!secret) manque(f, "tache planifiee sans secret");
     g.auth = secret ? C(`${lineOf(f, /isAuthorizedCron\(req\)/)} (secret obligatoire, comparaison a temps constant)`) : F("tache planifiee sans secret strict (ASVS 4.1.1)");
     g.authz = secret ? C("secret partage Vercel Cron") : F("appelable par tous");
   } else if (isAdminAuthRoute) {
-    g.auth = C("retour de lien e-mail Supabase, verifie par exchangeCodeForSession / verifyOtp");
-    g.authz = C("aucune donnee renvoyee, redirection interne seulement");
+    const garde = gardeRouteAdmin(f, s);
+    if (!garde.ok) manque(f, garde.raison);
+    g.auth = garde.ok ? C(garde.raison) : F(`${garde.raison} (ASVS 4.1.1)`);
+    g.authz = garde.ok ? C(garde.raison) : F("appelable par tous (ASVS 4.1.3)");
   } else if (f === "proxy.ts") {
     g.auth = C("controle admin + aal2 + inactivite pour /admin");
     g.authz = C("liste admin (isAdminEmail)");
@@ -164,7 +176,7 @@ for (const f of routes) {
     const captcha = /verifyTurnstile|verifyCaptchaIfConfigured/.test(s);
     const needsCaptcha = /sendMail|send[A-Za-z]*Emails?\(|\.insert\(|insertLead|createLead/.test(s) || /chatbot/.test(f);
     if (/chatbot/.test(f)) {
-      g.abuse = rl && captcha ? V("limite par IP + jeton max 400 ; plafond de depense a regler dans la console Mistral") : F("chatbot sans limite (ASVS 11.1.4)");
+      g.abuse = rl && captcha ? V("limite par IP + jeton max 400 ; plafond de depense a regler dans la console d'Anthropic") : F("chatbot sans limite (ASVS 11.1.4)");
     } else if (rl && (captcha || !needsCaptcha)) {
       g.abuse = C("limite de debit par IP + Turnstile");
     } else {
@@ -192,18 +204,19 @@ for (const f of routes) {
 // ---------------------------------------------------------------------------
 // 3. Actions serveur : fonctions exportees des fichiers "use server"
 // ---------------------------------------------------------------------------
-const RULE_3 = "fonctions `export async function` des fichiers commencant par \"use server\" (grep -rl '^\"use server\"')";
-const actionFiles = codeFiles.filter((f) => /^\s*["']use server["']/.test(read(f).slice(0, 50)));
-const AUTH_ACTIONS_SELF_CHECK = new Set(["loginAction", "logoutAction", "mfaStatusAction", "mfaVerifyAction", "enrollStartAction", "enrollConfirmAction", "forgotPasswordAction", "resetPasswordAction"]);
+const RULE_3 = "fonctions exportees des fichiers dont la premiere instruction est \"use server\" (scripts/security/gardes.mjs)";
+for (const f of codeFiles) if (usageUseServer(read(f)) === "fonction") manque(f, "« use server » dans une fonction, hors d'un fichier d'actions");
+const actionFiles = codeFiles.filter((f) => usageUseServer(read(f)) === "fichier");
 for (const f of actionFiles) {
   const s = read(f);
-  const fns = [...s.matchAll(/export async function (\w+)\(/g)];
-  for (let i = 0; i < fns.length; i++) {
-    const name = fns[i][1];
-    const body = s.slice(fns[i].index, fns[i + 1]?.index ?? s.length);
+  const { fonctions, inconnues } = exportsDActions(s);
+  for (const i of inconnues) manque(f, `forme d'export non reconnue : ${i}`);
+  for (const { nom: name, corps: body } of fonctions) {
     const g = allS();
-    const guarded = /assertAdminAction|requireAdmin\(|requireAdminPage\(|requireSalesAdmin/.test(body);
-    const self = AUTH_ACTIONS_SELF_CHECK.has(name) && /isAdminEmail|verifyCaptchaIfConfigured|getUser/.test(body);
+    const garde = gardeAction(f, name, body);
+    if (!garde.ok) manque(`${f} ${name}`, garde.raison);
+    const guarded = garde.ok && garde.raison === "garde admin";
+    const self = garde.ok && !guarded;
     g.auth = guarded ? C(`${f} (${name}) : garde admin aal2`) : self ? C("parcours de connexion : controles propres (liste, Turnstile, aal)") : F("action serveur sans garde (ASVS 4.1.1)");
     g.authz = guarded ? C("liste admin + aal2") : self ? C("refus hors liste admin") : F("appelable par tout visiteur (ASVS 4.1.3)");
     g.validation = C(guarded ? "action admin : champs convertis et types, requetes parametrees" : "entrees bornees ou verifiees par Supabase");
@@ -368,7 +381,8 @@ for (const f of uploads) {
 // ---------------------------------------------------------------------------
 // 8. Variables d'environnement
 // ---------------------------------------------------------------------------
-const RULE_8 = "process.env.NOM dans app, lib, components, proxy.ts, next.config.ts, sentry.*.config.ts";
+// Le nom est entre chevrons : ce n'est pas une vraie variable (D29).
+const RULE_8 = "process.env.<NOM> dans app, lib, components, proxy.ts, next.config.ts, sentry.*.config.ts";
 const envFiles = [...codeFiles, ...walk(".", (p) => /^sentry\..*\.config\.ts$/.test(path.basename(p)) && !p.includes("/"))];
 const envVars = new Map();
 for (const f of envFiles) for (const m of read(f).matchAll(/process\.env\.([A-Z0-9_]+)/g)) {
@@ -393,7 +407,7 @@ for (const [name, files] of [...envVars.entries()].sort()) {
 const RULE_9 = "hotes des appels fetch serveur, SDK (Supabase, R2, SMTP) et directives CSP script/connect/img/frame";
 const THIRD = [
   ["Supabase (base, auth, stockage)", "serveur + navigateur", "cle anon cote navigateur, service_role cote serveur"],
-  ["Mistral AI (chatbot, traduction)", "serveur", "conversations envoyees au fournisseur"],
+  ["Anthropic, Claude (chatbot, traduction, lecture de documents)", "serveur", "conversations envoyees au fournisseur"],
   ["Apimo (biens)", "serveur", "synchronisation non planifiee"],
   ["Cloudflare Turnstile (siteverify et widget)", "serveur + navigateur", "anti-robots"],
   ["Cloudflare R2 (S3)", "serveur + navigateur", "videos publiques, sauvegardes privees"],
@@ -411,8 +425,8 @@ for (const [name, where, note] of THIRD) {
   const g = allS();
   g.ssrf = C("adresse fixee par le code ou par remotePatterns, jamais par le visiteur");
   g.secrets = C("cles du service cote serveur uniquement");
-  g.pii = /Mistral/.test(name) ? V("donnees des conversations transmises : a mentionner dans la politique RGPD (verifier)") : /Analytics|Google Analytics/.test(name) ? C("charge apres consentement (ConsentGatedAnalytics)") : C(note);
-  if (/Mistral/.test(name)) g.abuse = V("plafond de depense a regler dans la console Mistral");
+  g.pii = /Anthropic/.test(name) ? V("donnees des conversations transmises : a mentionner dans la politique RGPD (verifier)") : /Analytics|Google Analytics/.test(name) ? C("charge apres consentement (ConsentGatedAnalytics)") : C(note);
+  if (/Anthropic/.test(name)) g.abuse = V("plafond de depense a regler dans la console d'Anthropic");
   add("9. Services tiers", `${name} [${where}]`, "lib, next.config.ts", g);
 }
 
@@ -544,7 +558,6 @@ console.log(`${"LIGNES DE LA MATRICE".padEnd(32)} ${String(matrixRows).padStart(
 console.log(`cases : C=${counts.C} F=${counts.F} V=${counts.V} S=${counts.S}`);
 console.log(`failles ouvertes : ${failles.length}`);
 for (const f of failles) console.log("  F " + f);
-if (matrixRows !== total) {
-  console.error("ECART entre matrice et inventaire : audit non termine");
-  process.exit(1);
-}
+if (matrixRows !== total) console.error("ECART entre matrice et inventaire : audit non termine");
+for (const m of gardesManquantes) console.error("GARDE MANQUANTE " + m);
+if (matrixRows !== total || gardesManquantes.length) process.exit(1);

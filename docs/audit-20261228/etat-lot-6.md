@@ -25,6 +25,16 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | D2 | CORRIGÉ | `cherche-cles.mjs` : nom contrôlé d'abord, toutes les variantes, tous les noms de l'historique, fichier illisible = échec, compte affiché. 5 échecs avant. Dépôt et historique entiers relus : aucune clé |
 | D9 | CORRIGÉ | `test-fuites` utilise la liste de D1 |
 | D10 | CORRIGÉ | Scripts de l'accueil, du contact, de l'estimation, de la connexion admin et d'une fiche de bien |
+| D3 | CORRIGÉ | Six variables ajoutées à `rotation-des-cles.md`, noms seulement. `scripts/test-audit-6-documents.mts` : 7 échecs avant, 10 réussis après |
+| D4 | CORRIGÉ | La section de la clé de chiffrement dit tout ce qu'elle protège. Même contrôle |
+| D18 | CORRIGÉ pour le document | Le double usage de la clé de service est écrit. Séparer les usages dans le code : lots 3 et 4 (voir « Demandes ») |
+| D25, D26, I39, I40 | CORRIGÉ | `.env.example` complet, variables mortes retirées. Même contrôle |
+| D28 | CORRIGÉ | `README.md` ne nomme plus de service retiré ni de variable morte |
+| D29 | CORRIGÉ, à lancer par Julien | `scripts/test-etape1-documents.mts` n'ouvre plus de fichier de clés ; il cherche des motifs de clés et les noms de la liste commune. Logique dans `scripts/securite/controle-documents.mjs`, prouvée par le même contrôle avec des clés inventées |
+| C4 | CORRIGÉ | `scripts/security/gardes.mjs` cherche la garde dans chaque page, route et action ; l'inventaire finit en échec s'il en manque une. `scripts/test-audit-6-gardes.mts`, en échec avant, réussi après |
+| C5 | CORRIGÉ pour test-security | Toutes les pages de l'admin sont demandées sans session, plus huit. L'exécution des pages dans `test-etape1-portes` est au lot 9 |
+| C7 | CORRIGÉ pour test-security | Toute forme d'export inconnue, et tout « use server » dans une fonction, font échouer. Même contrôle |
+| H13 | CORRIGÉ, à lancer par Julien | Nombres minimaux, tous les noms de clés, un gestionnaire illisible ou une partie non faite sont des échecs et plus des notes. Même contrôle ; `test-security` jamais lancé |
 
 ## Demandes à un autre lot
 
