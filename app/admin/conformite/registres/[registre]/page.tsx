@@ -5,6 +5,7 @@
 import { notFound } from "next/navigation";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { estTableChiffree, ouvrir } from "@/lib/conformite/chiffrement";
 import { erreurSchema, estSlugRegistre, REGISTRES } from "@/lib/conformite/ecrans/espace";
 import { supabaseService } from "@/lib/supabase-service";
 import { un } from "../../_components/lecture";
@@ -21,7 +22,11 @@ export default async function RegistrePage({ params }: { params: Promise<{ regis
   const colonnes = ["id", ...def.champs.filter((c) => c.type !== "affaire").map((c) => c.nom)];
   const select = registre === "reprise-dossiers" ? `${colonnes.join(",")},crm_affaires(reference)` : colonnes.join(",");
   const { data, error } = await svc.from(def.table).select(select).order(def.ordre, { ascending: false, nullsFirst: false }).limit(500);
-  const lignes: LigneRegistreEcran[] = ((data ?? []) as unknown as Record<string, unknown>[]).map((l) => {
+  let texteIllisible = false;
+  const lignes: LigneRegistreEcran[] = ((data ?? []) as unknown as Record<string, unknown>[]).map((brute) => {
+    // Textes chiffres (A16) : illisibles, la page le dit ; jamais le texte chiffre.
+    const l: Record<string, unknown> = estTableChiffree(def.table) ? ouvrir(def.table, brute) : brute;
+    if (l.illisibles) texteIllisible = true;
     const out: LigneRegistreEcran = { id: String(l.id) };
     for (const c of colonnes) {
       const v = l[c];
@@ -37,7 +42,7 @@ export default async function RegistrePage({ params }: { params: Promise<{ regis
   return (
     <>
       <AidePage route="/admin/conformite/registres/[registre]" />
-      <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} illisible={!!error && !erreurSchema(error.code)} />
+      <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} illisible={texteIllisible || (!!error && !erreurSchema(error.code))} />
     </>
   );
 }

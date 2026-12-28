@@ -440,7 +440,8 @@ export type CalculRisque = { ecrire: false } | { ecrire: true; niveau: NiveauRis
  * a Oui : le niveau et sa justification d'origine sont gardes a la fin de
  * la justification calculee, pour etre retablis quand les 8 signaux
  * repassent a Non. Aucune colonne de plus : la justification est le seul
- * endroit qui porte ce choix (texte en clair, lu par l'export AED).
+ * endroit qui porte ce choix (texte chiffre en base, audit A16 ; dechiffre
+ * avant cet appel, comme pour l'ecran et l'export AED).
  */
 const MARQUE_MANUEL = "\nNiveau choisi à la main avant le calcul : ";
 const RE_MANUEL = /\nNiveau choisi à la main avant le calcul : (faible|moyen)\. Justification : ([\s\S]+)$/;

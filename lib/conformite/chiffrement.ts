@@ -29,7 +29,10 @@ export const CHAMPS_CHIFFRES = {
     "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "fiche_complete",
   ],
   // Documents exacts (SQL 55) : titulaire du compte et raison quand le compte n'est pas au nom du client.
-  kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail", "compte_titulaire", "compte_raison"],
+  // Audit A16 : textes libres de la decision, qui peuvent porter un nom (SQL 82).
+  kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail", "compte_titulaire", "compte_raison", "justification_risque", "conditions_decision"],
+  registre_incidents_donnees: ["description"],
+  registre_demandes_autorites: ["objet"],
   kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
   // Documents exacts (SQL 55) : adresse exacte du bien en 4 champs.
   crm_affaires: ["notaire", "bien_rue", "bien_code_postal", "bien_localite", "bien_pays"],
@@ -44,6 +47,11 @@ export const CHAMPS_CHIFFRES = {
   // E-mails clients (SQL 60) : filtres d'une vue enregistree (la recherche peut porter un nom).
   crm_vues_contacts: ["filtres"],
 } as const;
+
+/** Table dont un champ au moins est chiffre (nom venu d'une liste fermee, comme celle des registres). */
+export function estTableChiffree(table: string): table is TableChiffree {
+  return Object.hasOwn(CHAMPS_CHIFFRES, table);
+}
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;
 export type ChampChiffre<T extends TableChiffree> = (typeof CHAMPS_CHIFFRES)[T][number];

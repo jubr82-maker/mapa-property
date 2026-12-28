@@ -13,7 +13,7 @@
 // expiration, profession, identite) ; les preuves du controle dans le
 // dossier ; l'extrait RBE sur la fiche de la societe.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sceller } from "@/lib/conformite/chiffrement";
+import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import {
   aujourdhuiLux, chargerEcranDossier, dateCourte, dateHeure, etatPieceIdentite, lancerFiltrage, lignePieceIdentite, modifierStatutPiece, REF_DOSSIER, UUID, validerCompte,
   validerDecision, validerRisque, versionListe, type BeneficiaireVue, type EtatPieceIdentite, type PieceVue,
@@ -655,14 +655,22 @@ export async function enregistrerSignaux(svc: SupabaseClient, qui: string, input
   const d = await chargerCible(svc, input.dossierId);
   if (!d) return { ok: false, erreur: "introuvable" };
   const nouveaux = { ...d.instant.dossier.signaux, ...(s as Record<ColonneSignal, boolean>) };
-  const calcul = calculRisque(nouveaux, { niveau: d.instant.dossier.niveau_risque, mode: d.instant.dossier.niveau_risque_mode, justification: txt(d.ligne.justification_risque) });
-  const ligne: Brut = { ...(s as Brut) };
+  // La justification porte le niveau choisi a la main : illisible, on ne la remplace pas.
+  const actuelle = ouvrir("kyc_dossiers", { justification_risque: d.ligne.justification_risque });
+  if (actuelle.illisibles) return { ok: false, erreur: "cle_absente" };
+  const calcul = calculRisque(nouveaux, { niveau: d.instant.dossier.niveau_risque, mode: d.instant.dossier.niveau_risque_mode, justification: txt(actuelle.justification_risque) });
+  let ligne: Brut = { ...(s as Brut) };
   let detail = `parcours:signaux ${entrees.map(([k, v]) => `${k}=${v ? "oui" : "non"}`).join(",")}`;
   if (calcul.ecrire) {
     const depuis = typeof d.ligne.valide_le === "string" ? d.ligne.valide_le : maintenant;
     Object.assign(ligne, { niveau_risque: calcul.niveau, justification_risque: calcul.justification, niveau_risque_mode: calcul.mode });
     if (calcul.niveau !== d.instant.dossier.niveau_risque) ligne.prochaine_revue = prochaineRevue(calcul.niveau, depuis);
     detail += `;risque_auto:${calcul.niveau}`;
+    try {
+      ligne = sceller("kyc_dossiers", ligne);
+    } catch {
+      return { ok: false, erreur: "cle_absente" };
+    }
   }
   if (!(await tracer(svc, qui, d, detail))) return { ok: false, erreur: "journal" };
   const r = await majDossier(svc, d, ligne);
@@ -677,9 +685,15 @@ export async function enregistrerRisqueManuel(svc: SupabaseClient, qui: string, 
   if (!d) return { ok: false, erreur: "introuvable" };
   const v = validerRisque({ niveau: input.niveau, justification: input.justification }, d.instant.dossier.signaux);
   if (!v.ok) return v;
-  if (!(await tracer(svc, qui, d, `parcours:risque_manuel:${v.niveau}`))) return { ok: false, erreur: "journal" };
   const depuis = typeof d.ligne.valide_le === "string" ? d.ligne.valide_le : maintenant;
-  return majDossier(svc, d, { niveau_risque: v.niveau, justification_risque: v.justification, niveau_risque_mode: "manuel", prochaine_revue: prochaineRevue(v.niveau, depuis) });
+  let ligne: Brut;
+  try {
+    ligne = sceller("kyc_dossiers", { niveau_risque: v.niveau, justification_risque: v.justification, niveau_risque_mode: "manuel", prochaine_revue: prochaineRevue(v.niveau, depuis) });
+  } catch {
+    return { ok: false, erreur: "cle_absente" };
+  }
+  if (!(await tracer(svc, qui, d, `parcours:risque_manuel:${v.niveau}`))) return { ok: false, erreur: "journal" };
+  return majDossier(svc, d, ligne);
 }
 
 // ---------------------------------------------------------------------------
@@ -767,6 +781,19 @@ export async function enregistrerDecisionParcours(
   const motif = v.decision === "refuser" ? (input.motif as string) : null;
   const d = { id: p.vue.dossierId, reference: p.vue.reference };
   const contactRef = p.vue.contact.reference;
+  let ligne: Brut;
+  try {
+    ligne = sceller("kyc_dossiers", {
+      decision: v.decision,
+      conditions_decision: v.conditions,
+      valide_par: v.validePar,
+      valide_le: maintenant.toISOString(),
+      prochaine_revue: prochaineRevue(p.vue.instant.dossier.niveau_risque!, maintenant),
+      motif_refus: motif,
+    });
+  } catch {
+    return { ok: false, erreur: "cle_absente" };
+  }
   // Memes controles que la fiche KYC, avant toute ecriture.
   if (accepte) {
     const verif = await verifierAvantAcceptation(svc, qui, contactRef, maintenant);
@@ -778,14 +805,7 @@ export async function enregistrerDecisionParcours(
     return { ok: false, erreur: "journal" };
   }
   if (!(await tracer(svc, qui, d, `parcours:decision=${v.decision}${motif ? `;motif:${motif}` : ""}`))) return { ok: false, erreur: "journal" };
-  const r = await majDossier(svc, d, {
-    decision: v.decision,
-    conditions_decision: v.conditions,
-    valide_par: v.validePar,
-    valide_le: maintenant.toISOString(),
-    prochaine_revue: prochaineRevue(p.vue.instant.dossier.niveau_risque!, maintenant),
-    motif_refus: motif,
-  });
+  const r = await majDossier(svc, d, ligne);
   if (!r.ok) return r;
   await leverAttentes(svc, d.id, ["decision"], maintenant);
   if (accepte) {

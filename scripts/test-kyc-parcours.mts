@@ -821,7 +821,10 @@ await test("risque (serveur) : Moyen manuel -> Oui -> 8 Non, chaque fois UNE ecr
   const v1 = majs1[0].valeur as Ligne;
   assert.equal(v1.niveau_risque, "eleve");
   assert.equal(v1.niveau_risque_mode, "auto");
-  assert.ok(String(v1.justification_risque).includes(just), "le choix a la main est garde");
+  // Audit A16 : la justification est chiffree en base, jamais en clair.
+  const enClair = (v: Ligne) => String((ouvrir("kyc_dossiers", v) as Ligne).justification_risque);
+  assert.ok(String(v1.justification_risque).startsWith("f1:"), "justification en clair");
+  assert.ok(enClair(v1).includes(just), "le choix a la main est garde");
   assert.equal(b1.log[0].table, "journal_acces_conformite");
   assert.ok(String((b1.log[0].valeur as Ligne).detail).includes("risque_auto:eleve"));
   const b2 = fausseBase({ ...Object.fromEntries(COL.map((c) => [c, c === COL[4]])), niveau_risque: "eleve", niveau_risque_mode: "auto", justification_risque: v1.justification_risque });
@@ -829,7 +832,8 @@ await test("risque (serveur) : Moyen manuel -> Oui -> 8 Non, chaque fois UNE ecr
   const majs2 = b2.log.filter((x) => x.table === "kyc_dossiers");
   assert.equal(majs2.length, 1);
   const v2 = majs2[0].valeur as Ligne;
-  assert.deepEqual([v2.niveau_risque, v2.niveau_risque_mode, v2.justification_risque], ["moyen", "manuel", just]);
+  assert.ok(String(v2.justification_risque).startsWith("f1:"), "justification en clair");
+  assert.deepEqual([v2.niveau_risque, v2.niveau_risque_mode, enClair(v2)], ["moyen", "manuel", just]);
   assert.equal(b2.log[0].table, "journal_acces_conformite");
   assert.ok(String((b2.log[0].valeur as Ligne).detail).includes("risque_auto:moyen"));
   assert.ok(!String((b2.log[0].valeur as Ligne).detail).includes(just), "pas de justification au journal");

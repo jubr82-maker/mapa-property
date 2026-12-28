@@ -10,6 +10,7 @@
 // journal, ni dans un log, ni dans la base.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { estTableChiffree, sceller } from "@/lib/conformite/chiffrement";
 import { erreurSchema, nomAVerifier, REGISTRES, validerLigneRegistre, validerReglages, type ErreurRegistre, type ErreurReglages } from "@/lib/conformite/ecrans/espace";
 import { journaliser } from "@/lib/conformite/journal";
 import type { ListeSanctions } from "@/lib/conformite/listes";
@@ -112,7 +113,7 @@ export async function enregistrerReglagesAction(input: Record<string, unknown>):
 // Registres manuels
 // ---------------------------------------------------------------------------
 
-export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "journal" | "sql" | "echec"; champ?: string };
+export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "cle_absente" | "journal" | "sql" | "echec"; champ?: string };
 
 /** Ajoute une ligne a un registre manuel (formations, controles, demandes, incidents, veille, reprise). */
 export async function ajouterLigneRegistreAction(registre: string, valeurs: Record<string, unknown>): Promise<ResultatRegistre> {
@@ -122,7 +123,7 @@ export async function ajouterLigneRegistreAction(registre: string, valeurs: Reco
   if (!v.ok) return { ok: false, raison: v.erreur, champ: v.champ };
   const def = REGISTRES[registre as keyof typeof REGISTRES];
   const svc = supabaseService();
-  const ligne: Record<string, unknown> = { ...v.valeur.ligne };
+  let ligne: Record<string, unknown> = { ...v.valeur.ligne };
   let affaireId: string | null = null;
   if (v.valeur.affaireReference) {
     const { data, error } = await svc.from("crm_affaires").select("id").eq("reference", v.valeur.affaireReference).maybeSingle();
@@ -130,6 +131,14 @@ export async function ajouterLigneRegistreAction(registre: string, valeurs: Reco
     if (!data) return { ok: false, raison: "affaire_introuvable", champ: "affaire_reference" };
     affaireId = data.id as string;
     ligne.affaire_id = affaireId;
+  }
+  // Texte qui peut porter un nom (incident, demande d'autorite) : chiffre, ou rien n'est ecrit (A16).
+  if (estTableChiffree(def.table)) {
+    try {
+      ligne = sceller(def.table, ligne);
+    } catch {
+      return { ok: false, raison: "cle_absente" };
+    }
   }
   const trace = await journaliser(svc, {
     qui: admin.user.email ?? "inconnu",

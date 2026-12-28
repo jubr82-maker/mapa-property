@@ -14,6 +14,7 @@ import {
   AUTORITES, DECISIONS, ETATS_REPRISE, GRAVITES_INCIDENT, libelle, NIVEAUX_RISQUE, RESULTATS_CONTROLE,
   RESULTATS_FILTRAGE, ROLES, SOURCES_FILTRAGE, TYPES_CONTROLE, TYPES_FORMATION, VALIDATEURS,
 } from "@/lib/conformite/listes";
+import { estTableChiffree, ouvrir } from "@/lib/conformite/chiffrement";
 import { luxembourgIsoDate } from "@/lib/datetime";
 
 type Ligne = Record<string, unknown>;
@@ -276,7 +277,15 @@ export async function chargerDonneesExport(svc: SupabaseClient): Promise<Record<
         console.error("[conformite/export] lecture impossible", { code: error?.code });
         return null;
       }
-      lignes.push(...(data as unknown as Ligne[]));
+      // Textes chiffres (A16) : une valeur illisible refuse l'export, jamais une case vide.
+      for (const brute of data as unknown as Ligne[]) {
+        const l = estTableChiffree(s.table) ? ouvrir(s.table, brute) : brute;
+        if (l.illisibles) {
+          console.error("[conformite/export] texte illisible", { code: "illisible" });
+          return null;
+        }
+        lignes.push(l);
+      }
       if (data.length < PAGE) break;
     }
     out[f.cle] = lignes;

@@ -100,6 +100,11 @@ test("le dossier client ne pointe jamais vers une alerte", () => {
 });
 
 test("champs personnels : chaque champ chiffre du code refuse le clair en base", () => {
+  // Audit A16, SQL 82 : liste (table, champs) protegee par une contrainte construite en boucle.
+  const code82 = readFileSync(join(import.meta.dirname, "..", "supabase/manual/82_chiffrement_textes_kyc.sql"), "utf8").replace(/^\s*--.*$/gm, "");
+  assert.match(code82, /ADD CONSTRAINT %I CHECK \(%s\) NOT VALID/);
+  assert.ok(code82.includes("%I IS NULL OR %I LIKE ''f1:%%''"));
+  const par82 = new Set([...code82.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)].flatMap((m) => [...m[2].matchAll(/'(\w+)'/g)].map((x) => `${m[1]}.${x[1]}`)));
   for (const [table, champs] of Object.entries(CHAMPS_CHIFFRES)) {
     const bloc49 = code.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
     const bloc50 = code50.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
@@ -110,7 +115,7 @@ test("champs personnels : chaque champ chiffre du code refuse le clair en base",
       // SQL 50 : colonne ajoutee a une table existante, contrainte a part.
       const enContrainte = new RegExp(`ALTER TABLE public\\.${table} ADD CONSTRAINT \\w+\\s+CHECK \\(${c} IS NULL OR ${c} LIKE 'f1:%'\\)`);
       const en5354 = new RegExp(`\\b${c} IS NULL OR ${c} LIKE 'f1:%'`);
-      assert.ok(enColonne.test(bloc49) || enColonne.test(bloc50) || enContrainte.test(code50) || en5354.test(code5354), `${table}.${c}`);
+      assert.ok(enColonne.test(bloc49) || enColonne.test(bloc50) || enContrainte.test(code50) || en5354.test(code5354) || par82.has(`${table}.${c}`), `${table}.${c}`);
     }
   }
 });

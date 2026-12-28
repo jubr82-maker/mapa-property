@@ -28,6 +28,7 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 
 | Défaut | État | Preuve |
 |---|---|---|
+| A16 | PRÉPARÉ POUR JULIEN | Fait : justification du risque, conditions de la décision, description d'un incident et objet d'une demande d'autorité chiffrés à chaque écriture, lus en clair à l'écran et dans l'export AED ; un texte illisible n'est ni montré ni remplacé, et refuse l'export. `scripts/test-audit-2-chiffrement.mts` : 10 échecs avant, 10 réussites après. Reste, après la mise en ligne : `scripts/chiffrer-existant-kyc.mts` (essai, puis `--appliquer`), puis le SQL 82. |
 | I200 | CORRIGÉ | Liste des pièces numérotée sans trou, « voir partie » désigne la bonne partie, dans les 3 langues. Même contrôle que I199. |
 | I201 | CORRIGÉ | L'en-tête de `lib/conformite/documents/dossier.ts` dit maintenant ce qui est rempli et ce qui reste à la main. Aucun écran ne produit ce PDF. |
 | I14 | CORRIGÉ | `lib/conformite/documents/modele-texte.ts` : `const` au lieu de `let`. |

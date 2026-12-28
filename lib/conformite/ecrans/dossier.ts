@@ -1100,11 +1100,17 @@ export async function enregistrerRisque(svc: SupabaseClient, qui: string, input:
   if (typeof d === "string") return { ok: false, erreur: d };
   const v = validerRisque({ niveau: input.niveau, justification: input.justification }, signauxDe(d));
   if (!v.ok) return v;
-  if (!(await tracer(svc, qui, d, "niveau_risque"))) return { ok: false, erreur: "journal" };
   const depuis = typeof d.valide_le === "string" ? d.valide_le : maintenant;
   // Refonte KYC, etape 2 (23 dec. 2026) : un niveau retenu sur cet ecran est un
   // choix a la main ; le parcours ne le baisse jamais tout seul.
-  return maj(svc, d, { niveau_risque: v.niveau, justification_risque: v.justification, niveau_risque_mode: "manuel", prochaine_revue: prochaineRevue(v.niveau, depuis) });
+  let ligne: Record<string, unknown>;
+  try {
+    ligne = sceller("kyc_dossiers", { niveau_risque: v.niveau, justification_risque: v.justification, niveau_risque_mode: "manuel", prochaine_revue: prochaineRevue(v.niveau, depuis) });
+  } catch {
+    return { ok: false, erreur: "cle_absente" };
+  }
+  if (!(await tracer(svc, qui, d, "niveau_risque"))) return { ok: false, erreur: "journal" };
+  return maj(svc, d, ligne);
 }
 
 export async function enregistrerVigilance(
@@ -1138,14 +1144,20 @@ export async function enregistrerDecision(svc: SupabaseClient, qui: string, inpu
   const niveau = estDans(NIVEAUX_RISQUE, d.niveau_risque) ? d.niveau_risque : null;
   const v = validerDecision({ decision: input.decision, validePar: input.validePar, conditions: input.conditions }, niveau);
   if (!v.ok) return v;
+  let ligne: Record<string, unknown>;
+  try {
+    ligne = sceller("kyc_dossiers", {
+      decision: v.decision,
+      conditions_decision: v.conditions,
+      valide_par: v.validePar,
+      valide_le: maintenant.toISOString(),
+      prochaine_revue: prochaineRevue(niveau!, maintenant),
+    });
+  } catch {
+    return { ok: false, erreur: "cle_absente" };
+  }
   if (!(await tracer(svc, qui, d, `decision ${v.decision}`))) return { ok: false, erreur: "journal" };
-  return maj(svc, d, {
-    decision: v.decision,
-    conditions_decision: v.conditions,
-    valide_par: v.validePar,
-    valide_le: maintenant.toISOString(),
-    prochaine_revue: prochaineRevue(niveau!, maintenant),
-  });
+  return maj(svc, d, ligne);
 }
 
 /** Personnes a filtrer : la partie, la societe representee, ses signataires et ses beneficiaires effectifs. */
