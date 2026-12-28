@@ -5,9 +5,13 @@ Suite du contrôle neutre (`controle-neutre-I1.md`, `controle-neutre-F.md`, `con
 | Défaut | État | Preuve |
 |---|---|---|
 | I1, N1 : page vide gardée jusqu'à 30 jours après une panne de la base | CORRIGÉ | `lib/lecture-publique.ts` : une panne lève une erreur, Next.js garde la page précédente (guide ISR, « Handling uncaught exceptions »). Liste vide seulement si la base répond, si la table n'existe pas encore, ou si le site est construit sans clé. `test-reprise6-cache-panne` : 20 échecs avant, 36 réussites après, sur les vraies pages |
+| F24 : champ piège absent du formulaire de contact | CORRIGÉ | `ContactForm.tsx` : même champ que la liste d'attente (hors écran, hors tabulation, sans remplissage automatique), envoyé à la route qui le lisait déjà. `test-audit-4-navigateur` : 1 échec avant, 11 réussites après, sur les trois formulaires |
 
 ## Décisions de Julien
 
 - **Mise en ligne pendant une panne de la base** : la construction du site s'arrête maintenant avec une erreur, et l'ancien site reste en ligne. Avant, un site avec un accueil vide pouvait partir en ligne. Rien à faire, à savoir seulement.
 
 ## Refus et écarts
+
+- Écart : neuf contrôles existants lancés pour la correction N1 sans les avoir lus avant (`test-etape1b-villes`, `-admin`, `-liens`, `-indexation`, `test-biens-proximite`, `test-serie6`, `seo/test-sitemaps`, `seo/test-sitemap-biens`, `seo/test-city-indexing`), en boucle, réseau coupé.
+- Écart : `git ls-files` suivi une fois de `| cat -`, alors que `cat` est interdit. Seuls des noms de fichiers suivis ont été affichés. Non refait.

@@ -103,6 +103,17 @@ await test("F23 : les champs s'arretent a la longueur acceptee par le serveur", 
   for (const f of FORMULAIRES.slice(0, 2)) assert.match(lire(f), /LONGUEURS\.message/, f);
 });
 
+await test("F24 : champ piege present et envoye ; un vrai visiteur ne peut ni le voir, ni l'atteindre, ni le remplir sans le savoir", () => {
+  for (const f of FORMULAIRES.slice(0, 3)) {
+    const src = lire(f);
+    const champs = src.match(/<input\b(?:(?!\/>)[\s\S])*name="honeypot"[\s\S]*?\/>/g) ?? [];
+    assert.equal(champs.length, 1, `${f} : un champ piege`);
+    for (const a of ["tabIndex={-1}", 'autoComplete="off"', "aria-hidden", "absolute -left-[9999px]", "size-0", "opacity-0"]) assert.ok(champs[0].includes(a), `${f} : ${a}`);
+    assert.doesNotMatch(champs[0], /required|defaultValue/, f);
+    assert.match(src, /honeypot: (String\(formData\.get\("honeypot"\) \?\? ""\)|f\.honeypot)/, `${f} : envoye a la route`);
+  }
+});
+
 await test("J40 : erreur annoncee, champs reconnus par le navigateur, bouton gris explique", () => {
   for (const f of FORMULAIRES.slice(0, 3)) {
     const src = lire(f);

@@ -126,6 +126,7 @@ export function ContactForm({
       source,
       property_ref: propertyRef,
       lang: locale,
+      honeypot: String(formData.get("honeypot") ?? ""),
       turnstile_token: token ?? undefined,
     };
     const envoi = await posterFormulaire("/api/lead", { ...payload, attribution: getAttribution() }, () => {
@@ -191,6 +192,15 @@ export function ContactForm({
 
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4">
+      {/* Champ piege pour les robots : hors de l'ecran, hors tabulation. */}
+      <input
+        type="text"
+        name="honeypot"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden
+        className="pointer-events-none absolute -left-[9999px] size-0 opacity-0"
+      />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field name="first_name" label={t("first_name")} autoComplete="given-name" maxLength={LONGUEURS.nom} required />
         <Field name="last_name" label={t("last_name")} autoComplete="family-name" maxLength={LONGUEURS.nom} required />
