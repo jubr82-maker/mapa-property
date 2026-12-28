@@ -4,7 +4,20 @@
 |---|---|---|
 | IA N1, fiche off-market, second enregistrement | CORRIGÉ | `components/admin/OffmarketForm.tsx` : envoi par onSubmit, et le menu du statut suit la fiche en base (le seul onSubmit laissait un trou : fiche retirée ailleurs, puis deux enregistrements ici). `scripts/test-audit-r3-offmarket.mts` : 5 échecs avant, 5 réussites après |
 | BC N1, ancien prix exact affiché sur le site | CORRIGÉ dans le code | `app/admin/offmarket/actions.ts` : `price_display` et `price_label` sont recalculés dès que la partie Prix est envoyée. Même contrôle : 3 échecs avant, 9 réussites après. Les fiches déjà enregistrées : SQL 80c et 80f |
+| C24, ancien prix lisible dans la vue publique | PRÉPARÉ POUR JULIEN | SQL 80c refait : `price_display` n'est rendu que s'il va avec le mode de prix ; une fourchette incomplète ne montre plus sa seule borne (la page dit « Prix sur demande »). `scripts/test-audit-6-sql.mts` : 2 échecs avant, réussi après. Le tableau de fin du SQL n'a jamais été lancé |
+| Anciens prix déjà dans la table | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80f_effacer_anciens_prix_off_market.sql`, avec copie. Utile : sans lui, un retour arrière du 80c remontrerait les anciens prix. Contrôlé par lecture dans `scripts/test-audit-6-sql.mts`, jamais lancé |
+
+## Ordre de lancement
+
+80c avant la mise en ligne (à relancer s'il a déjà été lancé). Lire sa ligne « le site montrait un ancien montant », corriger ces fiches. Mise en ligne. Puis 80f.
+
+## À savoir pour Julien
+
+- « Sur demande » (`on_request`) est la valeur mise d'office aux fiches d'avant mai 2026. Une fiche ancienne, jamais passée en « prix exact », peut donc montrer un prix aujourd'hui et dire « Prix sur demande » après le 80c. Le tableau de fin du 80c cite ces fiches. Le code ne permet pas de dire s'il y en a.
+- Le texte libre du prix n'est affiché nulle part sur le site : la page dit « Prix sur demande » (choix de mai 2026, `PropertyPrice.tsx`). Rien n'a été changé.
 
 ## Refus et écarts
 
 - Aucun refus.
+- `lib/security/tables-base.mjs` (hors liste) : une ligne, la copie du 80f classée parmi les tables privées. Sans elle, `test-audit-6-fuites` et `test-audit-6-sauvegarde` échouent.
+- `scripts/test-audit-6-sauvegarde.mts` (hors liste) : la même copie ajoutée à sa liste exacte des tables nouvelles. Le contrôle reste aussi strict.

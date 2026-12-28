@@ -53,7 +53,7 @@ function colonnes(select: string): Map<string, string> {
   return out;
 }
 function calculer(expr: string, ligne: Ligne): unknown {
-  const mots = expr.match(/'(?:[^']|'')*'|\w+|<>|::|[(),=]/g) ?? [];
+  const mots = expr.match(/'(?:[^']|'')*'|\w+|<>|::|[(),=>]/g) ?? [];
   assert.equal(mots.join("").length, expr.replace(/\s+/g, "").length + (mots.filter((m) => m.startsWith("'")).join("").match(/\s/g)?.length ?? 0), `expression non lue : ${expr}`);
   let i = 0;
   const est = (m: string) => mots[i]?.toUpperCase() === m;
@@ -99,6 +99,11 @@ function calculer(expr: string, ligne: Ligne): unknown {
       i++;
       const d = atome();
       return g === null || d === null ? null : g === d;
+    }
+    if (est(">")) {
+      i++;
+      const d = atome();
+      return g === null || d === null ? null : Number(g) > Number(d);
     }
     if (est("IN")) {
       i++;
@@ -164,6 +169,7 @@ function calculer(expr: string, ligne: Ligne): unknown {
     if (est("(")) {
       const a = args();
       if (M === "COALESCE") return a.find((x) => x !== null) ?? null;
+      if (M === "BTRIM") return a[0] === null ? null : String(a[0]).replace(/^ +| +$/g, "");
       if (M === "JSONB_TYPEOF") return a[0] === null ? null : Array.isArray(a[0]) ? "array" : "object";
       if (M === "JSONB_ARRAY_LENGTH") return Array.isArray(a[0]) ? a[0].length : null;
       if (M === "JSONB_BUILD_OBJECT") return { [String(a[0])]: a[1] };
@@ -216,16 +222,41 @@ await test("C24 : un montant que l'ecran n'affiche pas n'est pas non plus dans l
   assert.deepEqual([exact.price_estimate, exact.price_min, exact.price_max], [1234567, null, null]);
   for (const mode of ["on_request", "custom", null]) assert.equal(vueDe(def, fiche({ price_mode: mode })).price_estimate, null, String(mode));
 });
-await test("C24 : l'ecran affiche exactement le meme prix avant et apres, pour tous les cas", () => {
+await test("C24 : fourchette, texte libre, « sur demande » : l'ancien prix exact n'est lisible sous aucune colonne", () => {
+  const { colonnes: def } = derniere();
+  for (const mode of ["range", "custom", "on_request", "on_demand"])
+    for (const demande of [true, false, null])
+      for (const bornes of [{}, { price_max: null }, { price_min: null, price_max: null }]) {
+        const v = JSON.stringify(vueDe(def, fiche({ price_mode: mode, price_on_demand: demande, ...bornes })));
+        for (const ancien of ["7654321", "1234567"]) assert.ok(!v.includes(ancien), `${mode} ${demande} : ${v}`);
+        // Fourchette a qui il manque une borne : la page dit « Prix sur demande ».
+        if (Object.keys(bornes).length) assert.doesNotMatch(v, /[12]{7}/, `${mode} ${demande} : ${v}`);
+      }
+  // Prix exact change depuis : seul le prix affiche est lisible.
+  assert.equal(vueDe(def, fiche({})).price_display, null, "ancien montant a cote du prix exact");
+});
+await test("C24 : ecran avant et apres : meme prix partout, sauf l'ancien montant qui ne doit plus se voir", () => {
   const avant = definition(AVANT).colonnes;
   const apres = derniere().colonnes;
+  let retires = 0;
   for (const mode of ["exact", "range", "custom", "on_request", "on_demand", null])
     for (const demande of [true, false, null])
-      for (const affichage of ["7654321", "Prix sur demande", null])
-        for (const estime of [1234567, null]) {
-          const l = fiche({ price_mode: mode, price_on_demand: demande, price_display: affichage, price_estimate: estime });
-          assert.equal(ecran(vueDe(apres, l)), ecran(vueDe(avant, l)), JSON.stringify({ mode, demande, affichage, estime }));
-        }
+      for (const affichage of ["7654321", " 7654321 ", "Prix sur demande", null])
+        for (const libre of ["7654321", "environ 1234567", null])
+          for (const estime of [1234567, null])
+            for (const max of [2222222, null]) {
+              const l = fiche({ price_mode: mode, price_on_demand: demande, price_display: affichage, price_custom_text: libre, price_estimate: estime, price_max: max });
+              // Ancien montant : la page le prenait dans price_display alors que le mode dit autre chose.
+              const ancien = demande !== true && affichage?.trim() === "7654321" && (mode === "on_request" || (mode === "range" && max === null) || (mode === "custom" && libre !== "7654321"));
+              if (ancien) retires++;
+              assert.equal(ecran(vueDe(apres, l)), ancien ? "Prix sur demande" : ecran(vueDe(avant, l)), JSON.stringify({ mode, demande, affichage, libre, estime, max }));
+              if (ancien) assert.match(ecran(vueDe(avant, l)), /7.654.321/, "cas sans ancien montant");
+            }
+  assert.ok(retires > 0);
+  // Texte libre voulu par Julien et affiche aujourd'hui : garde.
+  assert.match(ecran(vueDe(apres, fiche({ price_mode: "custom", price_custom_text: "7654321" }))), /7.654.321/);
+  // Fiche d'avant les modes de prix : son montant reste affiche.
+  assert.match(ecran(vueDe(apres, fiche({ price_mode: null }))), /7.654.321/);
 });
 await test("A46 : la composition d'un immeuble n'est plus lisible, seulement un nombre", () => {
   const { colonnes: def } = derniere();
@@ -304,6 +335,31 @@ await test("E24, E25 : chaque espace du site a sa definition et une limite, sans
   assert.match(read("app/admin/documents/actions.ts"), /contentType: "application\/octet-stream"/);
   assert.match(sql, /ARRAY\['application\/octet-stream'\] WHERE id = 'documents'/);
   assert.match(brut, /APRES la mise en ligne/);
+});
+await test("BC N1 : anciens prix copies puis effaces, jamais un prix encore affiche (SQL 80f)", () => {
+  const brut = read("supabase/manual/80f_effacer_anciens_prix_off_market.sql");
+  const sql = entete(brut, "80f");
+  assert.match(brut, /APRES la mise en ligne du code et APRES le SQL 80c/);
+  const copie = sql.indexOf("INSERT INTO public.offmarket_prix_sauvegarde_80f");
+  assert.ok(copie > 0 && copie < sql.indexOf("UPDATE public.properties_offmarket"), "copie avant effacement");
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY;\s*REVOKE ALL ON TABLE public\.offmarket_prix_sauvegarde_80f FROM PUBLIC, anon, authenticated, service_role;/);
+  assert.match(sql, /ON CONFLICT DO NOTHING/);
+  assert.doesNotMatch(sql, /\b(DELETE|TRUNCATE|DROP)\b/i);
+  const maj = [...sql.matchAll(/\bUPDATE\b[^;]*;/g)].map((m) => m[0]);
+  assert.equal(maj.length, 1);
+  assert.match(maj[0], /SET price_display = NULL\s+FROM public\.offmarket_prix_sauvegarde_80f s\s+WHERE s\.id = t\.id\s+AND s\.price_display = t\.price_display/, "seulement ce qui est copie, et une seule colonne");
+  // La meme regle partout : copie, effacement, verification.
+  const regles = [...sql.matchAll(/\((?:t\.)?price_mode IN \([^)]*\)\s+OR \([^;]*?price_custom_text\)\)\)/g)].map((m) => m[0].replace(/\bt\./g, "").replace(/\s+/g, " "));
+  assert.equal(regles.length, 3);
+  assert.equal(new Set(regles).size, 1);
+  assert.equal(regles[0], "(price_mode IN ('range', 'on_request', 'on_demand') OR (price_mode = 'custom' AND btrim(price_display) IS DISTINCT FROM btrim(price_custom_text)))");
+  // Rien de ce que la vue montre encore n'est efface.
+  const { colonnes: def } = derniere();
+  for (const mode of ["exact", "range", "custom", "on_request", "on_demand", null])
+    for (const libre of ["7654321", "autre", null]) {
+      const efface = ["range", "on_request", "on_demand"].includes(String(mode)) || (mode === "custom" && libre !== "7654321");
+      if (efface) assert.equal(vueDe(def, fiche({ price_mode: mode, price_custom_text: libre, price_estimate: null })).price_display, null, `${mode} ${libre}`);
+    }
 });
 
 console.log(`\n${reussis} reussis, ${echecs} echoues`);
