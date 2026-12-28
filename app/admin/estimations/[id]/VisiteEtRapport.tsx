@@ -187,7 +187,7 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
         </div>
         <form ref={formulaire} className="kn-bloc" onSubmit={(e) => { e.preventDefault(); setConfirmer(true); }}>
           <h3 className="kn-h3">{t("rapport")}</h3>
-          <p className="kn-note">{t("rapport_aide")}</p>
+          <p className="kn-note"><TexteEntier texte={t("rapport_aide")} /></p>
           {/* Bouton traduit : celui du navigateur suit la langue de l'ordinateur. Le vrai champ reste dessous, au clavier aussi. */}
           <div className="kn-champ">
             <span id="rapport-fichier">{t("rapport_fichier")}</span>

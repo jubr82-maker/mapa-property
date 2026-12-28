@@ -34,7 +34,7 @@ export default async function ResetPasswordPage({
     // Panne : le formulaire serait refuse plus tard, sans que la page dise pourquoi (IA89).
     if (error || !data) {
       const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
-      return <p role="alert" className={`${authErrorCls} w-full max-w-md`}>{tc("facteurs_non_lus")}</p>;
+      return <p role="alert" className={`${authErrorCls} w-full max-w-md`}><TexteEntier texte={tc("facteurs_non_lus")} /></p>;
     }
     factors = (data.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? null, status: f.status }));
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

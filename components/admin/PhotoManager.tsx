@@ -592,7 +592,7 @@ export function PhotoManager({
               onDragStart={onDragStart(idx)}
               onDragOver={onDragOver}
               onDrop={onDrop(idx)}
-              className={`group relative overflow-hidden rounded-xl border bg-white ${
+              className={`group relative rounded-xl border bg-white ${
                 touchDragging === idx ? "border-ink ring-2 ring-ink" : "border-[#3D4F63]/15"
               }`}
             >
@@ -607,7 +607,7 @@ export function PhotoManager({
                   sizes="(min-width: 64rem) 200px, (min-width: 40rem) 30vw, 45vw"
                   unoptimized={!isOptimizedImageSrc(p.url) || direct.has(p.url)}
                   onError={() => setDirect((d) => (d.has(p.url) ? d : new Set(d).add(p.url)))}
-                  className="object-cover"
+                  className="rounded-t-xl object-cover"
                   draggable={false}
                 />
                 {idx === 0 && (

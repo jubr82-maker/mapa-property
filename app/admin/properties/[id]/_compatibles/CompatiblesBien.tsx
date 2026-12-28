@@ -12,6 +12,8 @@ import { avantPremiereDe, bienCandidat, contactsCompatibles } from "@/lib/crm/cr
 import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { formatDecimal } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
@@ -38,17 +40,17 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
   return (
     <section id="contacts-compatibles" className="k-section" style={{ marginTop: 24 }}>
       <h2 className="k-h2">{t("bien_compatibles_titre", { n: liste.length })}</h2>
-      {!sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
+      {!sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
       {publie && liste.length ? <p className="k-band k-band-vert">{t("bien_alerte_publie", { n: liste.length })}</p> : null}
       {ap ? (
         <p className="k-band k-band-jaune">
-          {t("avant_premiere_en_cours", { date: dateCourte(ap.publier_apres), heure: h ? `${h.h}:${h.mi}` : "" })}
+          <TexteEntier texte={t("avant_premiere_en_cours", { date: dateCourte(ap.publier_apres), heure: h ? `${h.h}:${h.mi}` : "" })} />
           {ap.envoi_id ? <> <Link href={`/admin/emails/envoi/${ap.envoi_id}`} className="k-a">{t("ouvrir_envoi")}</Link></> : null}
         </p>
       ) : null}
       {ap && !publie ? <AnnulerAvantPremiere bienId={bienId} /> : null}
       {ap && !publie ? <PublierQuandMeme bienId={bienId} /> : null}
-      <p><Link href={`/admin/rendez-vous-vendeur?bien=${bienId}`} className="k-a">{ta("fiche_vendeur")}</Link></p>
+      <p><Link href={`/admin/rendez-vous-vendeur?bien=${bienId}`} className="k-a"><TexteEntier texte={ta("fiche_vendeur")} /></Link></p>
       <p><Link href={`/admin/properties/${bienId}/espace-vendeur`} className="k-a">{ta("espace_vendeur")}</Link></p>
       {liste.length ? (
         <>
@@ -63,7 +65,7 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
                 <Link href={`/admin/contacts/${c.reference}`} className="k-a">{[c.prenom, c.nom].filter(Boolean).join(" ") || c.reference}</Link>
                 <span className="k-note">{c.reference} · {c.langue.toUpperCase()}</span>
                 <span className="kb-score">{t("score", { n: c.score })}</span>
-                <span className="k-note">{c.distance_km !== null ? t("distance", { km: c.distance_km.toLocaleString("fr-LU", { maximumFractionDigits: 1 }) }) : t("distance_commune")}</span>
+                <span className="k-note">{c.distance_km !== null ? t("distance", { km: formatDecimal(c.distance_km, ADMIN_LOCALE, { maxDecimals: 1 }) }) : t("distance_commune")}</span>
                 <span className={`kb-accord kb-accord-${c.accord}`}>{t(`accord.${c.accord}`)}</span>
               </li>
             ))}
@@ -73,7 +75,7 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
             <Link href={`/admin/emails/envoi/nouveau?modele=selection&bien=${bienId}`} className="k-btn">{t("proposer_contacts")}</Link>
             <Link href={`/admin/contacts?bien=${bienId}`} className="k-btn k-btn-ghost">{t("voir_dans_liste")}</Link>
           </div>
-          {!publie && !ap && avecAccord > 0 && sql60 ? <p className="k-band k-band-jaune">{ta("avertissement_sans_avant_premiere", { n: avecAccord })}</p> : null}
+          {!publie && !ap && avecAccord > 0 && sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={ta("avertissement_sans_avant_premiere", { n: avecAccord })} /></p> : null}
       {!publie && !ap && avecAccord > 0 && sql60 ? <AvantPremiereBouton bienId={bienId} n={avecAccord} /> : null}
         </>
       ) : (

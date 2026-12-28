@@ -69,7 +69,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
     const ht = CLES_TARIFS_HT.map((cle) => [cle, reglages.montants[cle] ?? null] as const);
     contenu = (
       <>
-        {!lisibles ? <p className="kn-bandeau kn-bandeau-alerte" role="alert" data-tarifs-illisibles>{t("visite_illisible")}</p> : null}
+        {!lisibles ? <p className="kn-bandeau kn-bandeau-alerte" role="alert" data-tarifs-illisibles><TexteEntier texte={t("visite_illisible")} /></p> : null}
         <div className="kn-bloc">
           <h2 className="kn-h2">{t("visite_montres")}</h2>
           <ul className="kn-lignes">

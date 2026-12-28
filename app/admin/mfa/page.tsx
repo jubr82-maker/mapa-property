@@ -8,6 +8,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeAdminRedirect } from "@/lib/admin/security-config";
 import { MfaGate } from "@/components/admin/MfaGate";
 import { authErrorCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function AdminMfaPage({
     return (
       <div className="flex w-full max-w-md flex-col">
         <AidePage route="/admin/mfa" />
-        <p role="alert" className={authErrorCls}>{tc("facteurs_non_lus")}</p>
+        <p role="alert" className={authErrorCls}><TexteEntier texte={tc("facteurs_non_lus")} /></p>
       </div>
     );
   }

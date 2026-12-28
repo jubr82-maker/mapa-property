@@ -120,7 +120,7 @@ export function Revoquer({ bien, id }: { bien: string; id: string }) {
   const { t, enCours, faire, message } = useEnvoi();
   // Un lien coupe ne se rouvre pas : une question avant.
   const [question, setQuestion] = useState(false);
-  if (!question) return <span><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setQuestion(true)}>{t("couper")}</button>{message}</span>;
+  if (!question) return <span><BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setQuestion(true)}>{t("couper")}</button></BoutonFerme>{message}</span>;
   return (
     <span role="group" aria-label={t("couper")} data-confirmer-coupure>
       <span className="k-note">{t("couper_question")}</span>

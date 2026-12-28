@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { logoutAction } from "@/app/admin/auth-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
 export function AdminLogoutButton() {
@@ -28,7 +29,7 @@ export function AdminLogoutButton() {
 
   return (
     <>
-    {echec ? <p role="alert" className="max-w-64 text-xs text-bg">{t("reseau_coupe")}</p> : null}
+    {echec ? <p role="alert" className="max-w-64 text-xs text-bg"><TexteEntier texte={t("reseau_coupe")} /></p> : null}
     <BoutonFerme enCours={busy}>
       <button
         type="button"

@@ -9,7 +9,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
-import type { EvenementEnvoi, GenreEnvoi } from "@/lib/estimation/envoi-unique";
+import { TexteEntier } from "@/components/ui/NomPropre";
+import type { EvenementEnvoi,GenreEnvoi } from "@/lib/estimation/envoi-unique";
 import { trancherEnvoiAction } from "../envoi-actions";
 
 export interface EnvoiNonConfirmeProps {
@@ -42,7 +43,7 @@ export function EnvoiNonConfirme({ id, genre, rouvert, interrompu = false, copie
           {rouvert || interrompu ? null : <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => choisir("rouvert")}>{t("rouvrir")}</button>}
         </div>
       </BoutonFerme>
-      {interrompu ? <p>{t("interrompu")}</p> : rouvert ? <p>{t("erreur_deja_rouvert")}</p> : null}
+      {interrompu ? <p><TexteEntier texte={t("interrompu")} /></p> : rouvert ? <p><TexteEntier texte={t("erreur_deja_rouvert")} /></p> : null}
       {erreur ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{erreur}</p> : null}
     </div>
   );

@@ -46,13 +46,13 @@ export function ClaudeBudgetBanner({ usage, className = "" }: { usage: ClaudeUsa
   if (level === "over") {
     return (
       <Alerte data-claude-budget={level} className={className}>
-        <p className="text-sm font-semibold">{t("budget_over", values)}</p>
+        <p className="text-sm font-semibold"><TexteEntier texte={t("budget_over", values)} /></p>
       </Alerte>
     );
   }
   return (
     <p data-claude-budget={level} className={`border-l-4 border-ink/25 py-1.5 pl-3 text-sm text-ink-mid ${className}`}>
-      {t("budget_near", values)}
+      <TexteEntier texte={t("budget_near", values)} />
     </p>
   );
 }

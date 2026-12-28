@@ -7,6 +7,7 @@ import EN from "@/messages/reseaux/en.json";
 import LB from "@/messages/reseaux/lb.json";
 import { LUXEMBOURG_COMMUNES_PRICES } from "@/lib/data/luxembourg-prices";
 import { MOYENNE_NATIONALE_EXISTANT_M2, prixAppartementsCommune } from "@/lib/data/observatoire-appartements";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const LANGUES = ["fr", "en", "lb"] as const;
 export type Langue = (typeof LANGUES)[number];
@@ -66,7 +67,7 @@ export function contenuDe(p: Publication, langue: Langue): Contenu {
   const nomCommune = commune ? ((t.communes as Record<string, string>)[commune] ?? commune) : null;
   const zone = nomCommune ? t.zone_commune.replace("{commune}", nomCommune) : t.zone_pays;
   const c = p.modele.startsWith("prix") ? chiffreDe(p.lieu) : null;
-  const valeur = c ? (langue === "en" ? c.valeur.toLocaleString("en-GB") : String(c.valeur).replace(/\B(?=(\d{3})+$)/g, "\u00a0")) : "";
+  const valeur = c ? (langue === "en" ? formatNumber(c.valeur, "en") : String(c.valeur).replace(/\B(?=(\d{3})+$)/g, "\u00a0")) : "";
   const mots: Record<string, string> = {
     a: t.lieux[p.lieu].a, zone, mention: t.mention, lien: lienSuivi(p, langue),
     chiffre: c ? t.chiffre.replace("{valeur}", valeur) : "",

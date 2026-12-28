@@ -194,7 +194,7 @@ export default async function AdminPropertyEditPage({
         <div className="text-sm font-semibold text-ink">
           <StatutExplique statut={`bien.${publie ? "published" : "draft"}`}>{t(publie ? "status_published" : "status_draft")}</StatutExplique>
         </div>
-        {cree && <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{tc("bien_cree")}</p>}
+        {cree && <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><TexteEntier texte={tc("bien_cree")} /></p>}
       </header>
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}

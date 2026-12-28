@@ -24,6 +24,8 @@ export default async function UnQuizPage({ params }: { params: Promise<{ id: str
   if (q === undefined) {
     const tr = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reseaux" });
     return (
+      <>
+      <AidePage route="/admin/reseaux/quiz/[id]" />
       <div className="kn-page">
         <header className="kn-pile">
           <Retour parent="/admin/reseaux/quiz" />
@@ -31,6 +33,7 @@ export default async function UnQuizPage({ params }: { params: Promise<{ id: str
           <p className="kn-bandeau kn-bandeau-alerte" role="alert">{tr("erreur_lecture")}</p>
         </header>
       </div>
+      </>
     );
   }
   const pretes = q ? LANGUES_QUIZ.filter((l) => q.contenu[l]?.question && q.contenu[l].reponses[q.bonne]) : [];

@@ -66,10 +66,10 @@ export function AnnulerAvantPremiere({ bienId }: { bienId: string }) {
             });
           }}
         >
-          {t("annuler")}
+          <span><TexteEntier texte={t("annuler")} /></span>
         </button>
       </BoutonFerme>
-      {erreur ? <p className="k-error" role="status">{t("erreur_echec")}</p> : null}
+      {erreur ? <p className="k-error" role="status"><TexteEntier texte={t("erreur_echec")} /></p> : null}
       {erreur ? <ErreurExpliquee cle="biens.avant_premiere" suite /> : null}
     </>
   );

@@ -7,6 +7,7 @@
 import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 /** `quand` : date de l'envoi ou du brouillon qui empeche d'en faire un autre. */
 type Echec = { ok: false; erreur: string; quand?: { date: string; heure: string }; /** Texte a valider trouve dans le PDF. */ texte?: string };
@@ -82,11 +83,11 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
         >
           {t("preparer")}
         </button>
-        <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={copier}>{t("copier")}</button>
+        <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={copier}><span><TexteEntier texte={t("copier")} /></span></button>
         <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={ouvrir}>{t("ouvrir")}</button>
       </div>
       </BoutonFerme>
-      {!actif ? <p id={idEteint} className="kn-note">{t("eteint")}</p> : null}
+      {!actif ? <p id={idEteint} className="kn-note"><TexteEntier texte={t("eteint")} /></p> : null}
       <p role="status" className="kn-fort" hidden={!message}>{message}</p>
     </div>
   );
