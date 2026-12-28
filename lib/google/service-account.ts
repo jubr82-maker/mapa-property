@@ -49,6 +49,7 @@ export async function googleAccessToken(scope: string): Promise<string | null> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`google_token_http_${res.status}`);
   const json = (await res.json()) as { access_token?: string; expires_in?: number };

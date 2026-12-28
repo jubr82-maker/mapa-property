@@ -22,6 +22,7 @@ export async function fetchSearchAnalytics(startDate: string, endDate: string, d
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ startDate, endDate, dimensions, rowLimit }),
       cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
     },
   );
   if (!res.ok) throw new Error(`search_console_http_${res.status}`);
@@ -99,6 +100,7 @@ export async function fetchSitemaps(): Promise<SitemapState[]> {
   const res = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SEARCH_CONSOLE_SITE)}/sitemaps`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`sitemaps_http_${res.status}`);
   const json = (await res.json()) as { sitemap?: { path?: string; lastSubmitted?: string; lastDownloaded?: string; isPending?: boolean; errors?: string | number; warnings?: string | number }[] };

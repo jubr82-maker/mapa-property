@@ -32,6 +32,7 @@ async function runReport(token: string, body: Record<string, unknown>): Promise<
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`ga4_http_${res.status}`);
   return (await res.json()) as Report;
