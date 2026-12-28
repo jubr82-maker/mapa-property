@@ -87,7 +87,7 @@ export function imageQuiz(q: Quiz, l: LangueQuiz, piece: Piece): ImageResponse {
       <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", background: clair ? CREME : SAPIN, color: clair ? SAPIN : CREME, padding: story ? "250px 84px 330px" : "80px 84px 72px", fontFamily: "Archivo" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- rendu next/og, pas une page */}
-          <img src={clair ? LOGO_JOUR : LOGO_NUIT} width={330} height={clair ? 69 : 76} />
+          <img src={clair ? LOGO_JOUR : LOGO_NUIT} width={330} height={76} />
           {marque ? <div style={{ display: "flex", padding: "12px 26px", borderRadius: 40, background: BLANC, color: SAPIN, fontSize: 28 }}>{marque}</div> : <div style={{ display: "flex", fontSize: 30 }}>{textesQuiz(l).eyebrow}</div>}
         </div>
         {corps(q, l, piece)}

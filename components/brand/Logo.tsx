@@ -1,89 +1,37 @@
-"use client";
-
 /**
- * MAPA Property — Logo bicolore via 2 PNG préfabriqués (Option 3 Julien).
- * ---------------------------------------------------------------
- * FIN des filtres CSS approximatifs (hue-rotate/sepia/invert). Deux
- * assets fournis par Julien :
- *  - /logo_mapa_nuit.png : tout cuivre #e0af6e (mode nuit = défaut)
- *  - /logo_mapa_jour.png : écriture sapin #1F221A + signe cuivre #e0af6e
- * Le signe (oiseau) reste cuivre dans les 2 versions ; seule l'écriture
- * "MAPA PROPERTY" change selon le mode.
+ * Logo MAPA Property : la version depend du fond (28 dec. 2026).
  *
- * Switch via observation directe de la classe `.dark` sur <html>
- * (source de verite visuelle). MutationObserver detecte tout changement
- * — script anti-FOUC, custom ThemeToggle (qui manipule classList
- * directement sans passer par next-themes setTheme), next-themes futur.
+ *   <Logo fond="auto" />    fond du site : creme le jour, sapin la nuit
+ *   <Logo fond="cuivre" />  fond fixe : creme, blanc, cuivre ou sapin
+ *   <Logo fond="photo" />   logo cuivre sur un bandeau sapin
  *
- * Bug fix : useTheme().resolvedTheme restait fige a 'dark' car le
- * custom toggle (sprint3) ecrit localStorage + classList sans appeler
- * setTheme() → Logo affichait toujours logo_mapa_nuit.png meme en jour.
- *
- * SSR + pré-mount → nuit (défaut premier visiteur). Ratio PNG 2000×458.
- *
- * Oct. 2026 : logo officiel sur fond clair fourni par Julien (embleme en
- * degrade or, texte #03200A, marges transparentes seules retirees), en PNG
- * optimise (voir LIGHT_SRC). Le mode sombre garde le logo or uni
- * (/logo_mapa_nuit.png).
+ * Regle et fichiers : lib/brand/logo.ts. Aucun filtre CSS, aucun JavaScript :
+ * en "auto", les deux logos sont dans la page et la classe `.dark` de <html>
+ * montre le bon (avant, le logo de nuit apparaissait un instant en mode jour).
  */
-
 import Image from "next/image";
-import { useEffect, useState } from "react";
-
-const DARK_SRC = "/logo_mapa_nuit.png";
-const DARK_RATIO = 2000 / 458;
-// Perf mobile (oct. 2026) : meme logo officiel, en PNG (1600 x 336, marges
-// retirees) passe par l'optimiseur de next/image (AVIF/WebP a la taille
-// affichee, mis en cache) plutot que le SVG de 19,7 Ko (1 654 commandes de
-// trace, degrade, metadonnees C2PA) servi tel quel. Le SVG reste pour la
-// fiche imprimable.
-const LIGHT_SRC = "/logos/mapa-logo-fond-clair-1600.png";
-const LIGHT_RATIO = 1600 / 336;
+import { logoPourFond, type FichierLogo, type FondDuLogo } from "@/lib/brand/logo";
 
 type LogoProps = {
-  /** Hauteur en px. Largeur dérivée du ratio natif 4.367. */
+  /** Hauteur en px. Largeur derivee des proportions du fichier. */
   height?: 32 | 40 | 44 | 48 | 56 | 64 | 76 | 80 | 96;
-  /** "auto" = suit le thème (classe .dark) ; "dark"/"light" force. */
-  tone?: "auto" | "light" | "dark";
+  /** Fond sur lequel le logo est pose ; "auto" suit le mode jour ou nuit. */
+  fond: FondDuLogo | "auto";
   className?: string;
   priority?: boolean;
   /** "eager" : charge sans attendre, SANS preload ni priorite reseau. */
   loading?: "eager" | "lazy";
 };
 
-export function Logo({
-  height = 48,
-  tone = "auto",
-  className = "",
-  priority = false,
-  loading,
-}: LogoProps) {
-  // SSR + pré-mount : true (nuit défaut). Observe ensuite la classe
-  // `.dark` sur <html> via MutationObserver — synchro garantie quelle
-  // que soit la source du changement (toggle, anti-FOUC, etc.).
-  const [isDarkClass, setIsDarkClass] = useState(true);
-  useEffect(() => {
-    const root = document.documentElement;
-    const check = () => setIsDarkClass(root.classList.contains("dark"));
-    check();
-    const observer = new MutationObserver(check);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-
-  const isLight =
-    tone === "light" || (tone === "auto" && !isDarkClass);
-  const src = isLight ? LIGHT_SRC : DARK_SRC;
-  const width = Math.round(height * (isLight ? LIGHT_RATIO : DARK_RATIO));
-
-  return (
+export function Logo({ height = 48, fond, className = "", priority = false, loading }: LogoProps) {
+  const image = (logo: FichierLogo, classe: string, chargement: LogoProps["loading"]) => (
     <Image
-      src={src}
+      src={logo.src}
       alt="MAPA Property"
-      width={width}
+      width={Math.round((height * logo.largeur) / logo.hauteur)}
       height={height}
       priority={priority}
-      loading={priority ? undefined : loading}
+      loading={priority ? undefined : chargement}
       // Sans priorite : React prechargerait sinon toute image non differee
       // du haut de page (logos mobile et ordinateur) en concurrence avec
       // l'image principale.
@@ -91,7 +39,18 @@ export function Logo({
       // Quotas Vercel (oct. 2026) : logo du dossier public servi tel quel,
       // sans transformation (cache immuable d'un an).
       unoptimized
-      className={className}
+      className={`${classe} ${className}`.trim()}
     />
   );
+  if (fond === "auto") {
+    // Le logo cache est differe : le navigateur ne le telecharge pas.
+    return (
+      <>
+        {image(logoPourFond("creme"), "dark:hidden", "lazy")}
+        {image(logoPourFond("sapin"), "hidden dark:block", loading)}
+      </>
+    );
+  }
+  if (fond === "photo") return <span className="inline-flex bg-bg-contrast px-4 py-3">{image(logoPourFond(fond), "", loading)}</span>;
+  return image(logoPourFond(fond), "", loading);
 }

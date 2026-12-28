@@ -43,6 +43,7 @@ import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
 import { cityForProperty, featuredCities } from "@/lib/internal-links";
 import { isCityIndexable } from "@/lib/city-indexing";
+import { LOGO_SAPIN } from "@/lib/brand/logo";
 import { siteShareImage } from "@/lib/og";
 import { transactionDetailLabel } from "@/lib/taxonomy/property-types";
 import { effectiveBadge } from "@/lib/listing/families";
@@ -477,11 +478,11 @@ async function PropertyPage({
       />
       <JsonLd data={propertyJsonLd} />
       <PageBreadcrumb locale={locale} path={canonicalPath} current={htmlToPlainText(title)} />
-      {/* Print-only : entete avec le logo officiel sur fond clair (SVG) + URL
+      {/* Print-only : entete avec le logo sapin (papier blanc) + URL
           canonique. Invisible a l'ecran. */}
       <div data-fiche-print-header className="hidden print:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logos/mapa-logo-fond-clair.svg" alt="" aria-hidden="true" />
+        <img src={LOGO_SAPIN.src} alt="" aria-hidden="true" />
       </div>
       <div className="page-cadre">
         <FicheHeader

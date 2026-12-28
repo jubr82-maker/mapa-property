@@ -323,11 +323,8 @@ p {
   color: var(--ink);
 }
 
-/* ── Logo : HOTFIX 5 KO — fin des filtres CSS approximatifs.
-   Le logo bicolore est desormais gere par 2 PNG prefabriques
-   (/logo_mapa_nuit.png cuivre, /logo_mapa_jour.png sapin+signe cuivre)
-   switches via useTheme dans components/brand/Logo.tsx. Plus aucune
-   regle .logo-auto / .logo-gold / filter ici. */
+/* Logo : deux fichiers, cuivre sur sapin et sapin sur fond clair, choisis par
+   components/brand/Logo.tsx (regle : lib/brand/logo.ts). Aucun filtre ici. */
 
 .prose-mapa {
   /* POL5 : largeur de lecture élargie 65ch -> 120ch (le conteneur

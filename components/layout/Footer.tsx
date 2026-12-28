@@ -67,7 +67,7 @@ export function Footer() {
   return (
     <footer className="mt-0 border-t border-line bg-bg-soft text-ink">
       <div className="page-cadre py-16">
-        <Logo height={56} tone="auto" />
+        <Logo height={56} fond="auto" />
 
         <div className="mt-12 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
           <FooterCol title={t("col_services")}>
