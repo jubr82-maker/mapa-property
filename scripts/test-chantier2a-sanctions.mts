@@ -104,7 +104,8 @@ await test("recherche : nom sans rapport -> aucune correspondance ; seuil reglab
   // Faute de frappe : a examiner au seuil par defaut, rien au seuil 0.99.
   assert.equal(rechercherNom("Ivan Fiktivof", entrees).resultat, "a_examiner");
   assert.equal(rechercherNom("Ivan Fiktivof", entrees, { seuil: 0.99 }).resultat, "aucune_correspondance");
-  assert.equal(rechercherNom("", entrees).resultat, "aucune_correspondance");
+  // Audit I197 (28 dec. 2026) : un nom vide ou non latin n'a pas ete compare, il n'est jamais « aucune correspondance ».
+  for (const n of ["", "Иван Фиктивов"]) assert.deepEqual([rechercherNom(n, entrees).resultat, rechercherNom(n, entrees).raison], ["a_examiner", "nom_non_lisible"]);
   // Jamais « confirmee » automatiquement.
   assert.notEqual(rechercherNom("Ivan Petrovitch Fiktivov", entrees).resultat, "confirmee");
 });

@@ -117,6 +117,8 @@ export type EtatSanctions =
   | {
       disponible: true;
       version: string;
+      /** Audit I197 : un nom de la fiche ne peut pas etre compare (lettres non latines, vide). */
+      nom_non_lisible?: boolean;
       correspondances: { identifiant: string; score: number; classement: Classement; revue: "faux_positif" | "confirme" | null }[];
     };
 
@@ -131,6 +133,8 @@ export function ligneSanctions(code: "sanctions_ue" | "sanctions_onu", s: EtatSa
   const aExaminer = ouvertes.filter((x) => x.classement.decision === "a_examiner");
   if (aExaminer.length) return { code, etat: "a_faire", raison: "a_examiner", version: s.version, auto, examiner: aExaminer.map((x) => ({ liste, identifiant: x.identifiant, score: x.score })) };
   if (ouvertes.length) return { code, etat: "a_faire", raison: "date_manquante", version: s.version, auto, champs: ["date_naissance"] };
+  // Jamais vert tant qu'un nom n'a pas pu etre compare : une personne doit l'ecrire en lettres latines.
+  if (s.nom_non_lisible) return { code, etat: "a_faire", raison: "nom_non_lisible", version: s.version, auto };
   return { code, etat: "ok", raison: c.length ? "faux_positifs" : "aucune", version: s.version, auto };
 }
 

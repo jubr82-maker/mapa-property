@@ -27,6 +27,23 @@ export function motsDuNom(s: string): string[] {
   return sansAccents(s).split(" ").filter(Boolean);
 }
 
+/**
+ * Audit I197 (28 dec. 2026) : le nom peut-il etre compare aux listes de
+ * sanctions ? Faux si une lettre n'est pas latine (cyrillique, arabe, grec,
+ * chinois...) ou n'a pas d'equivalent A-Z connu, ou s'il ne reste aucun mot de
+ * deux signes (vide, initiales seules) : la comparaison ne trouverait jamais
+ * rien, et « aucune correspondance » serait faux.
+ */
+export function nomLisible(s: string): boolean {
+  const lettres = String(s ?? "")
+    .replace(/[ßẞæÆœŒøØłŁđĐþÞı]/g, (c) => SPECIAUX[c] ?? c)
+    .normalize("NFKD")
+    // Signes qui accompagnent une lettre (accents, apostrophe modificative).
+    .replace(/[\p{M}\p{Lm}]/gu, "");
+  if (/[^A-Za-z]/.test(lettres.replace(/[^\p{L}]/gu, ""))) return false;
+  return motsDuNom(s).some((m) => m.length > 1);
+}
+
 /** Forme normalisee : mots tries, separes par une espace. */
 export function normaliserNom(s: string): string {
   return motsDuNom(s).sort().join(" ");

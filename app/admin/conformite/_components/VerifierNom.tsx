@@ -64,7 +64,7 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
             <>
               <br />
               <span className="k-note">
-                {t("verifier.proches", { noms: r.correspondances.map((c) => `${c.nom} (${nombre(c.score, locale, 2)})`).join(", ") })}
+                {r.raison === "nom_non_lisible" ? <TexteEntier texte={t("verifier.nom_non_lisible")} /> : t("verifier.proches", { noms: r.correspondances.map((c) => `${c.nom} (${nombre(c.score, locale, 2)})`).join(", ") })}
               </span>
             </>
           )}

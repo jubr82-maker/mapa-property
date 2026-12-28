@@ -181,8 +181,11 @@ export async function sanctionsDe(
     listes[liste] = { id: l.id, version: l.version };
     const type = c.type_contact === "societe" ? "entite" : "personne";
     const parId = new Map<string, { score: number; e: EntreeChargee }>();
+    // Audit I197 : un nom qui ne se compare pas (lettres non latines, vide) laisse la ligne « a faire ».
+    let nonLisible = !noms.length;
     for (const nom of noms) {
       const r = rechercherNom(nom, l.entrees, { seuil, type });
+      if (r.raison === "nom_non_lisible") nonLisible = true;
       for (const x of r.correspondances) {
         const avant = parId.get(x.identifiant_source);
         if (!avant || avant.score < x.score) parId.set(x.identifiant_source, { score: x.score, e: l.entrees.find((e) => e.identifiant_source === x.identifiant_source)! });
@@ -209,7 +212,7 @@ export async function sanctionsDe(
       );
       if (error) console.error("[crm/controles] classement automatique non enregistre", { code: error.code });
     }
-    res[liste] = { disponible: true, version: l.version, correspondances: correspondances.sort((a, b) => b.score - a.score) };
+    res[liste] = { disponible: true, version: l.version, ...(nonLisible ? { nom_non_lisible: true } : {}), correspondances:correspondances.sort((a, b) => b.score - a.score) };
   }
   return { ue: res.ue, onu: res.onu, versions, listes };
 }

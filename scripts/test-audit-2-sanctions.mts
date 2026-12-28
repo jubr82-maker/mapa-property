@@ -1,0 +1,180 @@
+// Audit du 28 dec. 2026, lot 2 : sanctions.
+//   - I197 : un nom que le site ne sait pas lire (cyrillique, arabe, chinois,
+//     lettre inconnue, vide, initiales seules) n'est JAMAIS « aucune
+//     correspondance » : ni a la recherche, ni sur la fiche du contact, ni
+//     dans le dossier KYC, ni a la validation, ni au recontrole de la nuit ;
+//   - I198 : le recontrole des clients valides non fini reprend le lendemain.
+// Fausse base en memoire, personnes inventees, aucun reseau.
+// Lancement :
+//   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-2-sanctions.mts
+import { as } from "./test-helpers/fake-next";
+import { strict as assert } from "node:assert";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerPanneLecture } from "./test-helpers/panne-lecture";
+
+let ok = 0;
+let ko = 0;
+const test = async (nom: string, fn: () => void | Promise<void>) => {
+  try {
+    await fn();
+    ok++;
+    console.log(`PASS ${nom}`);
+  } catch (e) {
+    ko++;
+    console.log(`FAIL ${nom}\n  ${e instanceof Error ? e.message.slice(0, 500) : e}`);
+  }
+};
+const lire = (p: string) => readFileSync(join(import.meta.dirname, "..", p), "utf8");
+
+type Ligne = Record<string, unknown>;
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+const db = installFakeSupabase({});
+const panne = installerPanneLecture();
+const { sceller } = await import("../lib/conformite/chiffrement");
+const { rechercherNom } = await import("../lib/conformite/sanctions/recherche");
+const { filtrerPersonne } = await import("../lib/conformite/sanctions/filtrer");
+const K = await import("../lib/crm/controles");
+const R = await import("../lib/crm/controles-regles");
+const D = await import("../lib/conformite/ecrans/dossier");
+const P = await import("../lib/conformite/sanctions/planification");
+const { verifierNomAction } = await import("../app/admin/conformite/espace-actions");
+const { supabaseService } = await import("../lib/supabase-service");
+const svc = supabaseService();
+as("admin");
+
+const QUI = "exemple154@domaine-test.lu";
+const MAINTENANT = new Date("2026-12-28T06:00:00Z");
+const ENTREES = [
+  { identifiant_source: "T.1", nom_principal: "Ivan Fiktivov", noms_normalises: ["FIKTIVOV IVAN"], dates_naissance: [], nationalites: [], type_entree: "personne" as const },
+  { identifiant_source: "T.2", nom_principal: "Exempla Trading", noms_normalises: ["EXEMPLA TRADING"], dates_naissance: [], nationalites: [], type_entree: "entite" as const },
+];
+const ILLISIBLES = ["Иван Фиктивов", "إيفان مثال", "王小明", "Ιβάν Παράδειγμα", "Ivan Фиктивов", "Ivan Fiktivəv", "", "   ", "I. F.", "- '"];
+const LISIBLES = ["Client Exemple", "Đorđe Čović", "Łucja Żółć", "Gülşen Ğ. Ünlü", "Zoë O’Brien-Åström", "José Ñandú", "ʻOkina Exemple", "3M Exemple"];
+
+await test("I197 : un nom non lisible est a examiner, avec sa raison ; les noms latins accentues restent compares", () => {
+  for (const n of ILLISIBLES) {
+    const r = rechercherNom(n, ENTREES) as { resultat: string; raison?: string };
+    assert.equal(r.resultat, "a_examiner", n);
+    assert.equal(r.raison, "nom_non_lisible", n);
+  }
+  for (const n of LISIBLES) assert.equal(rechercherNom(n, ENTREES).resultat, "aucune_correspondance", n);
+  assert.equal(rechercherNom("Ivan Fiktivov", ENTREES).correspondances.length, 1);
+});
+
+const ID = (n: number) => `00000000-0000-4000-8000-00000000070${n}`;
+const REF = (n: number) => `C-2026-070${n}`;
+const fiche = (nom: string, prenom: string) => JSON.stringify({ nom_naissance: nom, prenoms: [prenom], date_naissance: "1984-03-14", ville_naissance: "Mamer", pays_naissance: "LU", nationalites: ["LU"], profession: "Architecte", piece_type: "passeport", piece_numero: "PX1", piece_pays: "LU", piece_expiration: "2031-01-01", ppe_reponse: "non" });
+const contact = (n: number, nom: string, prenom: string, plus: Ligne = {}): Ligne => ({
+  id: ID(n), reference: REF(n), cree_le: "2026-01-01T08:00:00Z", type_contact: "personne_physique", langue: "fr", roles: ["vendeur"], types_bien: [], communes: [], options_bien: [], vend_types_bien: [], fusionne_dans: null, valide_le: null,
+  ...sceller("crm_contacts", { nom, prenom, telephone: `+352 000 000 70${n}`, email: null, adresse_rue: "1 rue de l'Exemple", adresse_code_postal: "L-8210", adresse_ville: "Mamer", adresse_pays: "LU", fiche_complete: fiche(nom, prenom) }),
+  ...plus,
+});
+const semer = (contacts: Ligne[]) => {
+  panne.tables.clear();
+  Object.assign(db.tables, {
+    crm_contacts: contacts, crm_historique: [], crm_controles: [], crm_sanctions_revues: [], crm_controles_manuels: [], crm_validations: [], journal_acces_conformite: [], security_journal: [], cron_runs: [],
+    conformite_reglages: [{ id: 1, seuil_ressemblance: 0.85 }],
+    sanctions_listes: [{ id: "l-ue", liste: "ue", version: "v1", telecharge_le: "2026-12-28T05:00:00Z", active: true }, { id: "l-onu", liste: "onu", version: "v1", telecharge_le: "2026-12-28T05:00:00Z", active: true }],
+    sanctions_entrees: ["l-ue", "l-onu"].flatMap((liste_id) => ENTREES.map((e, i) => ({ id: `${liste_id}-${i}`, liste_id, ...e }))),
+    crm_parties: [{ id: "00000000-0000-4000-8000-000000000711", contact_id: ID(1), affaire_id: "00000000-0000-4000-8000-000000000712", role: "vendeur", societe_representee_id: null, contact: { type_contact: "personne_physique" } }],
+    crm_affaires: [], kyc_beneficiaires: [], kyc_filtrages: [], kyc_dossiers: [{ id: "00000000-0000-4000-8000-000000000713", reference: "KYC-2026-0701", partie_id: "00000000-0000-4000-8000-000000000711" }],
+  });
+};
+const ligne = (l: { code: string; etat: string; raison: string }[], code: string) => l.find((x) => x.code === code)!;
+
+await test("I197 : fiche du contact, jamais verte ; client impossible a valider", async () => {
+  semer([contact(1, "Фиктивов", "Иван")]);
+  await K.enregistrerManuel(svc, QUI, REF(1), { controle: "presse", resultat: "rien_trouve", note: null });
+  const r = await K.lancerControles(svc, QUI, REF(1), "bouton", { maintenant: MAINTENANT });
+  assert.ok(r.ok, JSON.stringify(r));
+  const l = r.valeur.lignes;
+  for (const c of ["sanctions_ue", "sanctions_onu"]) assert.deepEqual([ligne(l, c).etat, ligne(l, c).raison], ["a_faire", "nom_non_lisible"], c);
+  assert.equal(ligne(l, "sanctions_lu").etat, "a_faire");
+  assert.deepEqual(await K.validerClient(svc, QUI, REF(1), "julien_brebion", { maintenant: MAINTENANT }), { ok: false, erreur: "controles_pas_verts" });
+});
+await test("I197 : dossier KYC, filtrage enregistre « a examiner » et compte comme tel", async () => {
+  semer([contact(1, "王", "小明")]);
+  const r = await D.lancerFiltrage(svc, QUI, { dossierId: "00000000-0000-4000-8000-000000000713" }, MAINTENANT);
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(r.info?.a_examiner, 2);
+  assert.deepEqual(db.tables.kyc_filtrages.map((f) => f.resultat), ["a_examiner", "a_examiner"]);
+  db.tables.kyc_filtrages = [];
+  const f = await filtrerPersonne(svc, { dossierId: "D1", contactId: ID(1), nom: "王小明" });
+  assert.ok(f.every((x) => x.recherche?.resultat === "a_examiner"));
+  assert.ok(db.tables.kyc_filtrages.every((x) => x.resultat === "a_examiner"));
+});
+await test("I197 : « Verifier un nom » dit que le nom n'est pas lisible", async () => {
+  semer([]);
+  const r = await verifierNomAction("Фиктивов Иван");
+  assert.ok(r.ok);
+  for (const l of r.listes as { resultat: string | null; raison?: string }[]) assert.deepEqual([l.resultat, l.raison], ["a_examiner", "nom_non_lisible"]);
+  assert.match(lire("app/admin/conformite/_components/VerifierNom.tsx"), /verifier\.nom_non_lisible/);
+});
+await test("I197 : un nom latin sans rapport reste vert ; une entree confirmee passe avant", async () => {
+  semer([contact(1, "Exemple", "Clientine")]);
+  const r = await K.lancerControles(svc, QUI, REF(1), "bouton", { maintenant: MAINTENANT });
+  assert.ok(r.ok && ligne(r.valeur.lignes, "sanctions_ue").etat === "ok");
+  const c = R.ligneSanctions("sanctions_ue", { disponible: true, version: "v", nom_non_lisible: true, correspondances: [{ identifiant: "T.1", score: 1, classement: { decision: "a_examiner" }, revue: "confirme" }] } as never);
+  assert.equal(c.etat, "bloquant");
+  const f = R.ligneSanctions("sanctions_ue", { disponible: true, version: "v", nom_non_lisible: true, correspondances: [{ identifiant: "T.1", score: 1, classement: { decision: "a_examiner" }, revue: "faux_positif" }] } as never);
+  assert.deepEqual([f.etat, f.raison], ["a_faire", "nom_non_lisible"]);
+});
+await test("I197 : messages ecrits en francais, anglais et allemand", () => {
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`));
+    for (const c of ["sanctions_ue", "sanctions_onu"]) assert.ok(m.admin_contact_complet.raisons[c].nom_non_lisible?.length > 20, `${l} ${c}`);
+    assert.ok(m.admin_conformite.verifier.nom_non_lisible?.length > 20, l);
+    assert.ok(m.admin_kyc.details.f_nom_non_lisible?.length > 20, l);
+  }
+});
+
+const VALIDE = { valide_le: "2026-12-01T08:00:00Z", valide_par: "julien_brebion", dernier_controle_le: "2026-12-01T08:00:00Z", dernier_controle_etat: "ok" };
+await test("I197 : recontrole de la nuit, la validation d'un client au nom non lisible est retiree", async () => {
+  semer([contact(1, "Фиктивов", "Иван", VALIDE)]);
+  const r = await K.recontrolerValides(svc, { maintenant: MAINTENANT });
+  assert.equal(r.retraits, 1);
+  assert.equal(db.tables.crm_contacts[0].valide_le, null);
+});
+
+// ---------------------------------------------------------------------------
+// I198 : reprise du recontrole
+// ---------------------------------------------------------------------------
+const planifier = P as unknown as { recontroleDuMatin?: (svc: unknown, debutMs: number, opts: { maintenant: Date; budgetS?: number; horloge?: () => number }) => Promise<{ etat: string; controles: number; reportes: number; echecs: number }>; detailRecontrole?: (b: unknown) => { ok: boolean; detail: string } };
+const valider = (n: number, prenom: string, plus: Ligne = {}) => contact(n, "Exemple", prenom, { ...VALIDE, ...plus });
+await test("I198 : liste inchangee mais clients pas encore recontroles sur la version active : le recontrole reprend", async () => {
+  semer([valider(1, "Anna"), valider(2, "Berta")]);
+  assert.ok(planifier.recontroleDuMatin, "reprise absente");
+  const b = await planifier.recontroleDuMatin(svc, 0, { maintenant: MAINTENANT, horloge: () => 1000 });
+  assert.deepEqual([b.etat, b.controles, b.reportes, b.echecs], ["fait", 2, 0, 0]);
+  // Le lendemain, meme version : rien a refaire.
+  const b2 = await planifier.recontroleDuMatin(svc, 0, { maintenant: new Date("2026-12-29T06:00:00Z"), horloge: () => 1000 });
+  assert.equal(b2.controles, 0);
+  assert.equal(b2.etat, "fait");
+});
+await test("I198 : plus de temps, rien n'est perdu : reporte, ligne en echec au journal des taches, puis repris", async () => {
+  semer([valider(1, "Anna"), valider(2, "Berta")]);
+  assert.ok(planifier.recontroleDuMatin && planifier.detailRecontrole, "reprise absente");
+  const b = await planifier.recontroleDuMatin(svc, 0, { maintenant: MAINTENANT, horloge: () => 269_000 });
+  assert.equal(b.controles, 0);
+  assert.equal(b.reportes, 2);
+  assert.equal(planifier.detailRecontrole(b).ok, false);
+  const b2 = await planifier.recontroleDuMatin(svc, 0, { maintenant: new Date("2026-12-29T06:00:00Z"), horloge: () => 1000 });
+  assert.equal(b2.controles, 2);
+});
+await test("I198 : lecture en panne : jamais « fait », toujours une ligne en echec", async () => {
+  assert.ok(planifier.recontroleDuMatin && planifier.detailRecontrole, "reprise absente");
+  for (const table of ["crm_contacts", "sanctions_listes", "crm_controles"]) {
+    semer([valider(1, "Anna")]);
+    panne.tables.add(table);
+    const b = await planifier.recontroleDuMatin(svc, 0, { maintenant: MAINTENANT, horloge: () => 1000 });
+    assert.equal(planifier.detailRecontrole(b).ok, false, table);
+  }
+  const src = lire("lib/conformite/sanctions/planification.ts");
+  assert.match(src, /cron_runs/);
+});
+
+console.log(`\n${ok} PASS, ${ko} FAIL`);
+process.exit(ko ? 1 : 0);

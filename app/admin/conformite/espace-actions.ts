@@ -26,6 +26,8 @@ export type ResultatListe = {
   disponible: boolean;
   telechargeLe: string | null;
   resultat: "aucune_correspondance" | "a_examiner" | null;
+  /** Nom impossible a comparer (lettres non latines). */
+  raison?: "nom_non_lisible";
   correspondances: { nom: string; score: number }[];
 };
 export type ResultatVerification = { ok: true; listes: ResultatListe[] } | { ok: false; raison: "interdit" | "saisie" | "indisponible" };
@@ -73,7 +75,7 @@ export async function verifierNomAction(nom: string): Promise<ResultatVerificati
       continue;
     }
     const r = rechercherNom(propre, l.entrees, { seuil });
-    listes.push({ liste, disponible: true, telechargeLe: l.telechargeLe, resultat: r.resultat, correspondances: r.correspondances.map((c) => ({ nom: c.nom_principal, score: c.score })) });
+    listes.push({ liste, disponible: true, telechargeLe: l.telechargeLe, resultat: r.resultat, ...(r.raison ? { raison: r.raison } : {}), correspondances: r.correspondances.map((c) => ({ nom: c.nom_principal, score: c.score })) });
   }
   if (listes.every((l) => !l.disponible)) return { ok: false, raison: "indisponible" };
   return { ok: true, listes };
