@@ -11,6 +11,8 @@ import { ContactReveal } from "@/components/contact-reveal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { getGreetingKey, type GreetingKey } from "./page-context";
 import { replyText } from "@/lib/chatbot/reply";
+import { cleContact, contactEnAttente, issueAccord, type RetourAccord } from "@/lib/chatbot/accord";
+import { posterFormulaire } from "@/lib/forms/envoi-formulaire";
 import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { typographie } from "@/lib/format/typographie";
@@ -61,16 +63,16 @@ export function ChatbotPanel({
   const locale = useLocale();
   const t = useTranslations("chatbot");
   const tRgpd = useTranslations("rgpd");
+  const tContact = useTranslations("contact");
   const router = useRouter();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
-  const [consentAnswered, setConsentAnswered] = useState(false);
+  // Coordonnees pour lesquelles le visiteur a deja repondu (cleContact).
+  const [consentAnswered, setConsentAnswered] = useState<string[]>([]);
   const [consentBusy, setConsentBusy] = useState(false);
-  const [consentFeedback, setConsentFeedback] = useState<
-    "accepted" | "declined" | "error" | null
-  >(null);
+  const [consentFeedback, setConsentFeedback] = useState<RetourAccord | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -99,10 +101,8 @@ export function ChatbotPanel({
   // Dernieres coordonnees detectees dans la conversation, en attente de
   // consentement explicite (point 5). Tant que l'utilisateur n'a pas
   // repondu, la carte de consentement reste affichee sur le dernier tour
-  // qui en porte une.
-  const pendingContact = consentAnswered
-    ? null
-    : [...messages].reverse().find((m) => m.contactDetected)?.contactDetected ?? null;
+  // qui en porte une, meme apres un echec de l'envoi.
+  const pendingContact = contactEnAttente(messages.map((m) => m.contactDetected), consentAnswered);
 
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -136,7 +136,9 @@ export function ChatbotPanel({
       // Bulle vide (etape 0, dec. 2026) : une reponse d'erreur (429, 400,
       // 500) n'a pas de texte ; avant, elle s'affichait comme une bulle
       // vide. Desormais toujours un texte : limite atteinte ou erreur.
-      const reply = replyText(json?.reply, res.status, { rate: t("rate_limit_reached"), error: t("network_error") });
+      // Audit F22 : 429 = trop de messages en une minute, pas la limite du jour
+      // (celle-la arrive avec son propre texte).
+      const reply = replyText(json?.reply, res.status, { rate: tContact("error_limit"), error: t("network_error") });
       // Bouton : chemin interne seulement (jamais de lien externe).
       const button = json?.button && safeInternalPath(json.button.href) ? { href: safeInternalPath(json.button.href) as string, label: json.button.label } : null;
       const properties = (json?.properties ?? []).filter((p) => safeInternalPath(p.href));
@@ -144,7 +146,6 @@ export function ChatbotPanel({
         ...prev,
         { role: "assistant", content: reply, button, properties, offerContact: json?.offerContact === true, contactDetected: json?.contactDetected },
       ]);
-      if (json?.contactDetected) setConsentAnswered(false);
       // Sprint ELENA-NAV C2 — navigation declenchee par l'intent LLM.
       // Delay 900ms pour laisser le temps de voir le message + scroll.
       if (
@@ -170,37 +171,31 @@ export function ChatbotPanel({
   const submitConsent = async (decision: "accept" | "decline") => {
     if (!pendingContact) return;
     setConsentBusy(true);
-    try {
-      const res = await fetch("/api/chatbot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "consent",
-          attribution: getAttribution(),
-          decision,
-          email: pendingContact.email,
-          phone: pendingContact.phone,
-          locale,
-          pageContext,
-          turnstileToken: turnstileToken ?? undefined,
-          transcript: messages.map((m) => `${m.role}: ${m.content}`).join("\n").slice(0, 2000),
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean };
-      setConsentAnswered(true);
-      if (decision === "decline") {
-        setConsentFeedback("declined");
-      } else if (json?.ok) {
-        setConsentFeedback("accepted");
-      } else {
-        setConsentFeedback("error");
-      }
-    } catch {
-      setConsentAnswered(true);
-      setConsentFeedback("error");
-    } finally {
-      setConsentBusy(false);
-    }
+    setConsentFeedback(null);
+    // Audit F9 : le jeton anti-robots ne sert qu'une fois, un neuf est demande
+    // apres chaque essai.
+    const res = await posterFormulaire(
+      "/api/chatbot",
+      {
+        action: "consent",
+        attribution: getAttribution(),
+        decision,
+        email: pendingContact.email,
+        phone: pendingContact.phone,
+        locale,
+        pageContext,
+        turnstile_token: turnstileToken ?? undefined,
+        transcript: messages.map((m) => `${m.role}: ${m.content}`).join("\n").slice(0, 2000),
+      },
+      () => {
+        setTurnstileToken(null);
+        turnstileRef.current?.reset();
+      },
+    );
+    const { repondu, retour } = issueAccord(decision, res);
+    if (repondu) setConsentAnswered((prev) => [...prev, cleContact(pendingContact)]);
+    setConsentFeedback(retour);
+    setConsentBusy(false);
   };
 
   const needsTurnstile = Boolean(
@@ -304,7 +299,7 @@ export function ChatbotPanel({
               {/* Point 5 — carte de consentement explicite, affichee sous le
                   tour ou des coordonnees ont ete detectees, tant que non
                   repondu. */}
-              {m.contactDetected && !consentAnswered && pendingContact === m.contactDetected && (
+              {m.contactDetected && pendingContact === m.contactDetected && (
                 <div className="ml-10 space-y-3 rounded-xl border border-gold/40 bg-bg-soft p-4">
                   <p className="text-sm leading-relaxed text-ink-mid">{t("consent_prompt")}</p>
                   <Link
@@ -321,10 +316,15 @@ export function ChatbotPanel({
                       onUnavailable={() => setTurnstileUnavailable(true)}
                     />
                   )}
+                  {consentFeedback && consentFeedback !== "accepted" && consentFeedback !== "declined" && (
+                    <p role="alert" className="text-sm font-semibold leading-relaxed text-ink">
+                      {consentFeedback === "captcha" ? tContact("error_captcha") : consentFeedback === "limite" ? tContact("error_limit") : t("consent_error")}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      disabled={consentBusy || (needsTurnstile && !turnstileToken)}
+                      disabled={consentBusy ||(needsTurnstile && !turnstileToken)}
                       onClick={() => submitConsent("accept")}
                       className="gold-shine-bg rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.15em] text-bg-contrast transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-80"
                     >
@@ -344,17 +344,13 @@ export function ChatbotPanel({
             </div>
           ))}
 
-          {consentAnswered && consentFeedback && (
-            <div className="flex items-start justify-start gap-2">
+          {(consentFeedback === "accepted" || consentFeedback === "declined") && (
+            <div role="status" className="flex items-start justify-start gap-2">
               <span className="relative mt-0.5 block size-8 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/40">
                 <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill unoptimized sizes="32px" className="object-cover" />
               </span>
               <div className="max-w-[85%] rounded-2xl border border-line bg-bg-soft px-4 py-2.5 text-sm leading-relaxed text-ink-mid">
-                {consentFeedback === "accepted"
-                  ? t("consent_accepted")
-                  : consentFeedback === "declined"
-                    ? t("consent_declined")
-                    : t("consent_error")}
+                {t(consentFeedback === "accepted" ? "consent_accepted" : "consent_declined")}
               </div>
             </div>
           )}
@@ -393,6 +389,7 @@ export function ChatbotPanel({
             value={input}
             onChange={(e) => setInput(e.target.value.slice(0, ELENA_MAX_MESSAGE_CHARS))}
             maxLength={ELENA_MAX_MESSAGE_CHARS}
+            aria-label={t("input_placeholder")}
             aria-describedby="elena-chars-left"
             placeholder={t("input_placeholder")}
             disabled={pending}

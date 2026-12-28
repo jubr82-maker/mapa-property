@@ -4,7 +4,11 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { hitLimit, rateLimit } from "@/lib/rate-limit";
-import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
+import { invalidField, isUuid, readJsonBody, RULES } from "@/lib/validators/input";
+import { autreSite, emailSaisi, ligneAccord, lignes, ligneTelephone, lireTelephone, texteVisiteur } from "@/lib/forms/saisie";
+import { combinerNumero } from "@/lib/geo/indicatifs";
+import { remplacerSixChiffres, trouverTelephones } from "@/lib/ia/telephones";
+import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
@@ -48,12 +52,14 @@ interface RequestBody {
   email?: string;
   phone?: string;
   transcript?: string;
+  turnstile_token?: string;
+  /** Ancien nom, pour une page deja ouverte. */
   turnstileToken?: string;
+  envoi_id?: string;
   attribution?: unknown;
 }
 
-const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-const PHONE_RE = /(\+\d{1,3}[\s.-]?)?(\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}/;
+const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
 // Sprint ELENA-REFONTE point 6 — limite quotidienne par visiteur, en plus
 // du limiteur en memoire existant (30 req/min, cf. lib/rate-limit.ts qui
@@ -132,14 +138,18 @@ async function logChatbotInteraction(entry: {
 // Sprint ELENA-REFONTE point 5 — detection de coordonnees, SANS creation
 // de lead. Retourne les coordonnees detectees pour que le client propose
 // explicitement le consentement ; la creation reste conditionnee a un
-// accord explicite (cf. action:"consent" ci-dessous).
+// accord explicite (cf. action:"consent" ci-dessous). La derniere coordonnee
+// ecrite l'emporte ; meme lecture des numeros qu'avant une IA : un prix n'en
+// est pas un.
 function detectContact(conversation: Message[]): { email?: string; phone?: string } | null {
   const userText = conversation
     .filter((m) => m.role === "user")
     .map((m) => m.content)
     .join("\n");
-  const email = userText.match(EMAIL_RE)?.[0];
-  const phone = userText.match(PHONE_RE)?.[0];
+  const email = userText.match(EMAIL_RE)?.at(-1);
+  const numero = trouverTelephones(userText).at(-1);
+  let phone = numero && userText.slice(numero.debut, numero.fin);
+  if (!phone) remplacerSixChiffres(userText, (n) => (phone = n));
   if (!email && !phone) return null;
   return { email, phone };
 }
@@ -161,39 +171,55 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
     return NextResponse.json({ ok: true });
   }
 
+  if (autreSite(req)) return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+  // Coordonnees controlees cote serveur, AVANT Turnstile (audit F9) : une
+  // saisie refusee ne consomme pas le jeton, qui ne sert qu'une fois.
+  const contactBad = invalidField(body as Record<string, unknown>, { email: RULES.email, phone: { max: RULES.phone.max, pattern: /^[+\d\s()./-]+$/ }, turnstile_token: RULES.token, turnstileToken: RULES.token });
+  const email = emailSaisi(body.email);
+  if (contactBad || (body.email && !email)) return NextResponse.json({ ok: false, error: "invalid_contact" }, { status: 400 });
+  if (!email && !body.phone?.trim()) {
+    return NextResponse.json({ ok: false, error: "missing_contact" }, { status: 400 });
+  }
+  if (shouldDropTestLead(email)) return NextResponse.json({ ok: true });
+
   // Turnstile verifie uniquement au moment de la creation effective du
   // lead (point 6) : aucune friction sur les messages ordinaires, un seul
   // controle au moment ou une donnee personnelle quitte reellement le
   // chatbot, comme sur les autres formulaires du site.
-  const turnstileOk = await verifyTurnstile(body.turnstileToken, clientIp(req));
+  const turnstileOk = await verifyTurnstile(body.turnstile_token ?? body.turnstileToken, clientIp(req));
   if (!turnstileOk) {
     await recordFormEvent("chatbot_consent", "captcha", 403);
     return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
   }
 
-  // Coordonnees controlees cote serveur : longueur et forme.
-  const contactBad = invalidField(body as Record<string, unknown>, { email: { max: RULES.email.max, pattern: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/ }, phone: { max: RULES.phone.max, pattern: /^[+\d\s().-]+$/ } });
-  if (contactBad) return NextResponse.json({ ok: false, error: "invalid_contact" }, { status: 400 });
-  if (!body.email && !body.phone) {
-    return NextResponse.json({ ok: false, error: "missing_contact" }, { status: 400 });
-  }
-
+  // Dans une conversation, un numero du Luxembourg s'ecrit sans indicatif. Tout
+  // autre numero sans indicatif est garde dans la demande, jamais efface.
+  const duPays = /^(?:6[2-9][18]\d{6}|[2-9]\d{5}(?:\d{2})?)$/.test((body.phone ?? "").replace(/[\s()./-]/g, ""));
+  const { phone, aVerifier } = lireTelephone(duPays ? combinerNumero("LU", body.phone ?? "") : body.phone);
   const consentAt = new Date().toISOString();
+  const texte = lignes(...ligneTelephone(aVerifier), texteVisiteur(transcript));
   const sb = supabaseService();
-  const res = await insertLeadWithConsent(
-    sb,
-    "leads",
-    {
-      email: body.email ?? "no-email@chatbot.mapaproperty.lu",
-      phone: body.phone ?? undefined,
-      message: transcript,
-      type: "chatbot",
-      source: `chatbot:${pageContext || "home"}`,
-      lang: locale,
-      ...attributionColumns(body.attribution),
-    },
-    consentAt,
-  );
+  const enregistrer = (adresse: string | null) =>
+    insertLeadWithConsent(
+      sb,
+      "leads",
+      {
+        email: adresse,
+        phone,
+        message: lignes(texte, ligneAccord(consentAt)),
+        type: "chatbot",
+        source: `chatbot:${pageContext || "home"}`,
+        lang: locale,
+        ...attributionColumns(body.attribution),
+        ...(isUuid(body.envoi_id) ? { envoi_id: body.envoi_id } : {}),
+      },
+      consentAt,
+    );
+  // Audit F27 : telephone seul, aucune adresse inventee (elle recevrait des
+  // e-mails et reunirait des inconnus dans une meme fiche). Si la colonne
+  // e-mail est obligatoire dans la base (code 23502), elle est laissee vide.
+  let res = await enregistrer(email);
+  if (!res.ok && !email && res.error?.code === "23502") res = await enregistrer("");
 
   if (!res.ok) {
     console.error("[api/chatbot] consent lead insert echoue", {
@@ -210,15 +236,17 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
     await recordFormEvent("chatbot_consent", "db_error", 500);
     return NextResponse.json({ ok: false, error: "db_error" }, { status: 500 });
   }
+  // Meme envoi recommence apres une coupure : deja enregistre, rien de plus.
+  if (res.dejaRecu) return NextResponse.json({ ok: true });
   await recordFormEvent("chatbot_consent", "ok", 200);
 
   // Meme chemin que les formulaires : couche d'envoi existante, aucun
   // mecanisme d'envoi parallele.
   await sendLeadEmails({
-    contactEmail: body.email,
-    phone: body.phone,
+    contactEmail: email ?? undefined,
+    phone: phone ?? aVerifier,
     subject: "Conversation Eléna",
-    message: transcript,
+    message: texte,
     type: "chatbot",
     source: `chatbot:${pageContext || "home"}`,
     locale,

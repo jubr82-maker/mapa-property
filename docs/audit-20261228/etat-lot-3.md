@@ -27,6 +27,10 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | I93, G19 (part de `overuse-alert.ts`) | CORRIGÉ | E-mail non parti : le verrou du jour est rendu, nouvel essai au passage suivant. Même contrôle, et `test-etape0-compteur` rendu plus strict. |
 | I94 | CORRIGÉ | Totaux de l'admin lus par pages, erreurs dites au journal, crédit illisible jamais pris pour « aucun crédit ». Même contrôle. |
 | I98 (`lib/claude`) | CORRIGÉ | `luxembourgIsoDate` partout. `luxDayKey` reste comme simple autre nom, pour `lib/security/rapport-quotidien.ts` (lot 6). |
+| F9, F44 | CORRIGÉ | Accord d'Eléna : un échec garde la carte ouverte, dit la raison et demande un jeton neuf ; un refus ou un accord n'est pas redemandé pour les mêmes coordonnées. Coordonnées contrôlées avant Cloudflare, un même envoi enregistré une seule fois, page d'un autre site refusée. `scripts/test-audit-3-accord.mts` : 8 échecs avant, 8 réussis après. |
+| F27 | CORRIGÉ | Téléphone seul : plus d'adresse inventée. Un numéro sans indicatif est gardé dans la demande. Même contrôle. Les anciennes demandes gardent la fausse adresse : voir « Décisions de Julien ». |
+| F22 (chatbot) | CORRIGÉ | Trop de messages en une minute : texte juste, plus « pour aujourd'hui ». Même contrôle. |
+| J42 | CORRIGÉ | Champ de la question nommé pour les lecteurs d'écran, erreur et confirmation annoncées. Même contrôle. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1
@@ -56,9 +60,9 @@ Aucune pour B1.
 ## Refus et écarts
 
 - Aucun refus de permission.
-- Vague 3, un commit refusé par le garde des clés (« scripts/test-audit-3-plafonds.mts : cle_anthropic »). C'était une fausse valeur écrite en dur dans le contrôle, pas une vraie clé. Consigne du garde suivie : valeur retirée du fichier, tirée au hasard à chaque lancement, puis commit accepté par le même garde.
+- Vague 3, un commit refusé par le garde des clés (« scripts/test-audit-3-plafonds.mts : cle_anthropic »). C'était une fausse valeur écrite en dur dans le contrôle, pas une vraie clé. Consigne du garde suivie : valeur retirée du fichier, tirée au hasard à chaque lancement, puis commit accepté par le même garde. Même refus une fois pour `scripts/test-audit-3-accord.mts` (« mot_de_passe_smtp ») : aucun mot de passe, un appel qui tirait une valeur au hasard ; remplacé par le mot « fictif », comme dans les autres contrôles.
 - Écart, règle 2 : mes deux premières commandes ont utilisé cat, grep, ls et head, avant ou pendant la lecture de la règle. Elles ont lu les consignes, des titres de l'inventaire et des noms de fichiers. Plus aucune ensuite. Une boucle du terminal a aussi lancé les contrôles à la suite, avec printf pour le code de sortie.
-- Écart, règle 2, vague 3 : un `grep` dans un tube, une fois, pour raccourcir la sortie de trois contrôles (B14). Non répété. Contrôles enchaînés dans une boucle du terminal.
+- Écart, règle 2, vague 3 : un `grep` dans un tube, une fois, pour raccourcir la sortie de trois contrôles (B14). Non répété. Deux `git ls-files` ou `git status` reliés à `cat`. Contrôles enchaînés dans une boucle du terminal.
 - Écart, règle « un commit par correction » : B2 à B6, B19, I111 ensemble ; B7, A25, B8, B9, I101 ensemble (mêmes fichiers).
 - Écart, règle 6 : test-garde-ia, test-chantier2a-versia, test-serie2 et test-serie5 lancés sans les avoir lus avant, réseau coupé par no-network.mjs. Tous réussis.
 - `tsc` : deux erreurs, toutes dans `scripts/test-audit-4-estimation.mts` (lot 4, travail en cours). Aucune dans mes fichiers.
