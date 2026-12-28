@@ -7,27 +7,26 @@ Preuve « VU » : une petite faute posée dans le code, le contrôle lancé seul
 | | Existants | Lancés | Réussis | En échec | Non lancés |
 |---|---|---|---|---|---|
 | Avant (controles.md) | 248 | 160 | 135 | 25 | 88 |
-| Après | 345 | 261 | 256 | 5 | 84 |
+| Après | 345 | 261 | 257 | 4 | 84 |
 
-Après, par genre : 256 fichiers test-* (250 lancés, 247 réussis, 3 en échec, 6 non lancés) ; 27 contrôles et mesures (9 lancés, 7 réussis, 2 en échec) ; 6 fichiers Playwright (non lancés) ; 1 contrôle d'acquisition (réussi) ; 55 proof-* (1 lancé, réussi). Les 97 de plus sont tous des fichiers test-* : 94 test-audit-*, test-fausse-base, test-serveur-protege, test-telephones-sous-tsx.
+Après, par genre : 256 fichiers test-* (250 lancés, 248 réussis, 2 en échec, 6 non lancés) ; 27 contrôles et mesures (9 lancés, 7 réussis, 2 en échec) ; 6 fichiers Playwright (non lancés) ; 1 contrôle d'acquisition (réussi) ; 55 proof-* (1 lancé, réussi). Les 97 de plus sont tous des fichiers test-* : 94 test-audit-*, test-fausse-base, test-serveur-protege, test-telephones-sous-tsx.
 
 `pnpm exec tsc --noEmit` : aucune erreur. `pnpm lint` : 0 erreur, 6 avertissements.
 
 Limites : les 261 n'ont pas été relancés tous ensemble sur un code figé, les autres lots travaillaient en même temps. Les trois check-* lisent l'ancien build de `.next`.
 
-### Les 5 encore en échec
+### Les 4 encore en échec
 
 | Contrôle | Cause | À qui |
 |---|---|---|
-| test-confort-visuel (54 / 1) | 243 espaces insécables manquantes dans messages/*.json (ex. fr.json : contact.error_limit, estimate_form.c7_terrace_tooltip, admin_alerts.fact_exports_24h, admin_contacts.distance_km) | Agent principal |
 | test-date-field (9 / 1) | app/admin/contacts/_components/ListeContactsView.tsx:224 et :228, champs de date du navigateur | Lot 1 |
 | test-textes-d (9 / 1) | lib/chatbot/locked-topics.ts:176-180 lit un texte absent : Eléna ne donne jamais la durée des mandats | Lot 3 |
 | seo/check-titles | description allemande de 157 caractères (/de/biens/ladenlokal-bettembourg-85566897), sur l'ancien build | Lot 7, puis nouveau build |
 | seo/check-alts | 27 images au texte en double sur 27 pages, sur l'ancien build | Lot 7, puis nouveau build |
 
-test-corrections-2 (« Gutachten ») réussit au dernier lancement, avec les modifications de messages/*.json que l'agent principal n'a pas encore enregistrées dans git.
+test-corrections-2 (« Gutachten », 27 réussis) et test-confort-visuel (55 réussis) sont levés par 68ce55b. Après ce changement de textes, 13 contrôles qui lisent les textes ont été relancés, tous réussis ; les autres ne l'ont pas été.
 
-test-confort-visuel avait 7 échecs. Les 6 autres sont levés : format écrit à la main (exception d'une seule ligne, lib/crm/import-apimo.ts:583), débordement de PhotoManager, tableau et titres de ListeContactsView.tsx:283 et :287, insécables de honoraires.ts et de locked-topics.ts, mots composés de FicheAlerteForm.tsx:108 et :244 et de DossierView.tsx:180.
+test-confort-visuel avait 7 échecs, tous levés : 243 espaces insécables dans messages/*.json, format écrit à la main (exception d'une seule ligne, lib/crm/import-apimo.ts:583), débordement de PhotoManager, tableau et titres de ListeContactsView.tsx:283 et :287, insécables de honoraires.ts et de locked-topics.ts, mots composés de FicheAlerteForm.tsx:108 et :244 et de DossierView.tsx:180.
 
 ## Contrôles en échec au départ (25)
 
@@ -54,7 +53,8 @@ test-confort-visuel avait 7 échecs. Les 6 autres sont levés : format écrit à
 | scripts/test-donnees-fictives.mts | CORRIGÉ | bebfba0, puis 19f93ad : exceptions exactes, limitées à leur fichier. Défaut temporaire : une adresse réelle de forme dans proof-t7.mjs. VU |
 | scripts/controle-statique-serie4.mts | CORRIGÉ | Voir H27 |
 | scripts/seo/check-social.mjs | CORRIGÉ | e5f931e : pages hors Google écartées et dites, 200 pages au moins. 330 pages, 0 défaut |
-| scripts/test-confort-visuel.mts, scripts/test-date-field.mts, scripts/seo/check-titles.mjs, scripts/seo/check-alts.mjs | RESTANT | Vrais défauts du site, pas des contrôles : tableau « encore en échec » |
+| scripts/test-confort-visuel.mts | CORRIGÉ | Vrais défauts du site, réparés par plusieurs lots ; 55 réussis |
+| scripts/test-date-field.mts, scripts/seo/check-titles.mjs, scripts/seo/check-alts.mjs | RESTANT | Vrais défauts du site, pas des contrôles : tableau « encore en échec » |
 
 ## Défauts H, C, D et parties I
 
@@ -182,10 +182,9 @@ Tout autre appel reste refusé : scripts/test-audit-6-tout.mts (6 réussis, rela
 | 1 | app/admin/contacts/_components/ListeContactsView.tsx:224 et :228 : employer DateField à la place du champ de date du navigateur. app/admin/contacts/_components/ListeView.tsx peut être retiré (IA104). |
 | 3 | lib/chatbot/locked-topics.ts:176-180 : le texte est dans `mandates_home.exclusive_text`, pas dans `mandate_exclusive`. Eléna renvoie à la page au lieu de donner la durée du mandat, dans les trois langues. |
 | 6 | scripts/test-tout.mjs : test-legacy et test-host-redirect n'ouvrent plus aucun fichier de clés, ils peuvent sortir de la liste réservée. scripts/security/audit-inventory.mjs:28 et :30 : deux variables sans usage. |
-| 7 | messages/fr.json, `estimate_form.c7_garden_tooltip` : « uniquement.800 », espace manquante. Textes d'image en double pour deux biens semblables (PropertyCard.tsx, coverAlts). Description allemande de 157 caractères, limite 155. |
+| 7 | Textes d'image en double pour deux biens semblables (PropertyCard.tsx, coverAlts). Description allemande de 157 caractères, limite 155. |
 | 1, 7, 8 | Avertissements de lint restants : affaires/_components/BienSection.tsx:56, lib/crm/controles.ts:315 ; lib/acquisition/countries/france.ts:37 ; app/api/admin/remuneration/reglages/route.ts:44. |
 | 8 | lib/admin/pending-counts.ts:143 : la pastille Biens lit en une fois, et la base rend 1 000 lignes au plus ; la page lit tout. Écart possible au-delà de 1 000 biens publiés. |
-| Agent principal | 243 espaces insécables dans messages/*.json. |
 
 ## Décisions de Julien
 
