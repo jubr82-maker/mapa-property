@@ -14,9 +14,14 @@ import { supabaseService } from "@/lib/supabase-service";
  *     vide veut dire « introuvable », jamais « refuse ») ;
  *   - "externe" : l'adresse n'est pas dans le stockage du site, rien a effacer ;
  *   - "echec" : il est peut-etre encore la, ne pas retirer la ligne.
+ *
+ * `documentId` est le document qu'on efface : lui seul a le droit de citer le
+ * fichier. null : aucun document n'a ce droit. A utiliser pour retirer un
+ * fichier neuf apres une mise a jour en echec : si la base l'avait quand meme
+ * enregistree (reponse perdue), la reponse est "partage" et rien n'est efface.
  */
 export async function removeDocumentFile(
-  documentId: string,
+  documentId: string | null,
   storedUrl: string | null | undefined,
 ): Promise<"efface" | "partage" | "absent" | "externe" | "echec"> {
   if (!storedUrl || !storedUrl.includes("/storage/v1/object/")) return "externe";
@@ -26,7 +31,8 @@ export async function removeDocumentFile(
     const path = decodeURIComponent(encoded);
     const service = supabaseService();
     if (service.storage.from("documents").getPublicUrl(path).data.publicUrl !== storedUrl) return "echec";
-    const { data: others, error: othersErr } = await service.from("documents").select("id").eq("file_url", storedUrl).neq("id", documentId).limit(1);
+    const citations = service.from("documents").select("id").eq("file_url", storedUrl);
+    const { data: others, error: othersErr } = await (documentId === null ? citations : citations.neq("id", documentId)).limit(1);
     if (othersErr || !others) return "echec";
     if (others.length > 0) return "partage";
     const { data, error } = await service.storage.from("documents").remove([path]);

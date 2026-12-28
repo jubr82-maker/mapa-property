@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { FAKE_SUPABASE_URL, installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerListeEspace } from "./test-helpers/liste-espace";
 
 let reussis = 0;
 let echecs = 0;
@@ -27,6 +28,7 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 };
 process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const db = installFakeSupabase({});
+installerListeEspace(db);
 const journal: Record<string, unknown>[] = [];
 let journalPanne = false;
 const vider = () => {
@@ -224,6 +226,9 @@ await test("E6 : reprise des anciens documents, essai sans effet, puis chiffreme
     { id: ID, title: TITRE, category: "mandat", file_url: adresse("a.pdf") },
     { id: "00000000-0000-4000-8000-00000000d0c2", title: "x", category: "kyc", file_url: adresse("perdu.pdf") },
   ];
+  // Valeur deja chiffree par le site : sans elle, la reprise s'arrete (controle neutre N1).
+  const { sceller } = await import("../lib/conformite/chiffrement");
+  db.tables.crm_historique = [{ id: "h1", ...sceller("crm_historique", { texte: "Echange invente" }) }];
   const lignes: string[] = [];
   const s = { info: (l: string) => void lignes.push(l), erreur: (l: string) => void lignes.push(l) };
   assert.equal(await principal([], process.env, s), 1, "un fichier introuvable est un echec");
