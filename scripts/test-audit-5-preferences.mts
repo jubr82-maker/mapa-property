@@ -258,7 +258,7 @@ await test("A12 : reprise des lignes existantes : essai sans ecrire, puis chiffr
   const { principal } = (await import("./chiffrer-preferences.mts" as string)) as { principal: (a: string[], e: Record<string, string | undefined>, s: { info: (l: string) => void; erreur: (l: string) => void }) => Promise<number> };
   depart(81);
   // Fiche deja chiffree par le site : sans elle, la reprise s'arrete (controle neutre N1).
-  await creer("temoin@domaine-test.lu");
+  await creer("exemple90@domaine-test.lu");
   db.tables.email_preferences = [1, 2, 3].map((n) => ({ id: randomUUID(), email: `exemple${n}@domaine-test.lu`, token: null, topics: ["biens"], unsubscribed_all: n === 2 }));
   const dit: string[] = [];
   const lancer = async (...a: string[]) => principal(a, process.env, { info: (l) => dit.push(l), erreur: (l) => dit.push(l) });
@@ -271,7 +271,7 @@ await test("A12 : reprise des lignes existantes : essai sans ecrire, puis chiffr
   assert.equal((await P.lirePreference(svc, "exemple2@domaine-test.lu") as { desinscrit: boolean }).desinscrit, true);
   assert.ok(!dit.join("\n").includes("domaine-test"), "que des nombres");
   depart(0);
-  await creer("temoin@domaine-test.lu");
+  await creer("exemple90@domaine-test.lu");
   db.tables.email_preferences = [{ email: ADRESSE, token: "x".repeat(32), topics: [], unsubscribed_all: false }];
   assert.equal(await lancer("--appliquer"), 1, "SQL 81 absent : message, rien d'ecrit");
   assert.match(dit.at(-1) ?? "", /SQL 81/);

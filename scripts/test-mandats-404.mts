@@ -82,7 +82,7 @@ await test("mandats : textes dans la langue de la page, aucun reste de francais 
 
 await test("localite du bien : une case visible des le premier affichage, puis le vrai champ, avec le meme cadre", async () => {
   for (const l of LANGUES) {
-    const cadre = /class="(?=[^"]*\bw-full\b)[^"]*rounded-md border border-line bg-bg px-4 py-2\.5 text-sm[^"]*"/;
+    const cadre = /class="(?=[^"]*\bw-full\b)[^"]*rounded-md border border-line-strong bg-bg px-4 py-2\.5 text-sm[^"]*"/;
     const { CaseLocalite } = await import("../components/forms/ContactForm");
     assert.match(renderToStaticMarkup(enveloppe(createElement(CaseLocalite), l)), cadre, l);
     const { prelude } = await prerender(await mandat(l, "exclusif"));

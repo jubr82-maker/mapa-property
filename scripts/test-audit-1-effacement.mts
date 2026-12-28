@@ -267,11 +267,11 @@ await test("reprise : une demande d'avant l'effacement ne recree pas la personne
 await test("conjoint au meme telephone, autre e-mail : importe et repris, et signale ; meme e-mail, meme reference Apimo ou telephone sans autre e-mail : toujours bloque", async () => {
   semer();
   await anonymiser(REF(1));
-  const CONJOINT = "conjoint.invente@domaine-test.lu";
+  const CONJOINT = "exemple705@domaine-test.lu";
   const lignes = [
-    { n: 2, v: { nom: "Conjoint", prenom: "Invente", email: CONJOINT, telephone: TEL } },
-    { n: 3, v: { nom: "Sansmail", prenom: "Invente", telephone: TEL } },
-    { n: 4, v: { nom: "Inventee1", prenom: "Personne", email: "nouvelle.adresse@domaine-test.lu", telephone: TEL, identifiant: "AP-1" } },
+    { n: 2, v: { nom: "Exemple 705", prenom: "Client", email: CONJOINT, telephone: TEL } },
+    { n: 3, v: { nom: "Exemple 706", prenom: "Client", telephone: TEL } },
+    { n: 4, v: { nom: "Inventee1", prenom: "Personne", email: "exemple707@domaine-test.lu", telephone: TEL, identifiant: "AP-1" } },
     { n: 5, v: { nom: "Inventee1", prenom: "Personne", email: MAIL, telephone: "+352621000079" } },
     { n: 6, v: { nom: "Fictive", prenom: "Personne", email: "exemple704@domaine-test.lu" } },
   ];
@@ -284,7 +284,7 @@ await test("conjoint au meme telephone, autre e-mail : importe et repris, et sig
   const b = await I.importerLignes(svc, "agent@domaine-test.lu", ID(9), lignes as never, { ...(opts as object), doublons: "completer" } as never);
   assert.ok(b.ok, (b as Retour).erreur);
   assert.deepEqual([b.valeur.effaces, b.valeur.crees], [3, 2]);
-  const d = (id: string, email: string | null) => ({ origine_table: "leads" as const, origine_id: id, le: "2020-01-01T08:00:00Z", nom: "Conjoint", prenom: "Invente", telephone: TEL, email, roles: [], source: "site_internet" as const, texte: null });
+  const d = (id: string, email: string | null) => ({ origine_table: "leads" as const, origine_id: id, le: "2020-01-01T08:00:00Z", nom: "Exemple 705", prenom: "Client", telephone: TEL, email, roles: [], source: "site_internet" as const, texte: null });
   semer();
   await anonymiser(REF(1));
   const p = await C.planifierReprise(svc, [d("x1", null), d("x2", MAIL), d("x3", CONJOINT)]);
