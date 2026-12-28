@@ -56,7 +56,7 @@ La sauvegarde de la nuit contient toutes les tables. Au pire, une journée de do
 5. **Avant** de restaurer, recréer dans ce projet chaque compte de l'admin avec la même adresse e-mail (Authentication, Users). Les mots de passe ne sont pas dans la sauvegarde.
 6. Suivre `docs/sauvegarde.md`, « Restaurer une sauvegarde », cas « Dans un projet vide ». Une sauvegarde qui finit par `structure=complete` ramène tables, lignes, fonctions, vues, déclencheurs, droits et règles : aucun autre SQL à lancer. Sinon, suivre « Ancienne sauvegarde ».
    Ne pas essayer de reconstruire la base en relançant tous les SQL du projet : plusieurs anciens fichiers s'arrêtent en erreur, et les premières tables n'ont pas de fichier de création. La structure vient de la sauvegarde (SQL 80b), pas des SQL.
-7. Remettre les photos et documents depuis la copie de nuit : même page, « Remettre les photos et documents ». Les vidéos viennent de la copie mensuelle sur disque.
+7. Remettre les photos et documents depuis la copie de nuit : même page, « Remettre les photos et documents ». Les vidéos viennent de la copie mensuelle sur disque. Puis « Refaire les effacements de personnes », même page : une personne effacée ne doit pas revenir.
 8. Contrôler : relancer `45_securite.sql` et `80_fermer_lecture_documents.sql`, OK partout. Se connecter à l'admin et remettre la double authentification.
 9. Vercel : changer `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, puis redéployer. L'adresse Supabase est aussi écrite dans `lib/image-hosts.ts` : la changer dans le code.
 10. Vérifier le site, l'admin, un formulaire, puis réactiver les tâches de nuit.

@@ -199,6 +199,24 @@ Le script crée les espaces manquants, jamais en public pour les espaces privés
 et ne remplace aucun fichier déjà là. Interrompu, il se relance et finit. Un
 seul espace : `--espace documents`.
 
+### Refaire les effacements de personnes
+
+Une personne effacée après la nuit de la sauvegarde revient avec elle. Avant de
+rouvrir le site, et avec les deux mêmes variables que ci-dessus :
+
+```
+node --import tsx scripts/restauration/rejouer-effacements.mts
+node --import tsx scripts/restauration/rejouer-effacements.mts --appliquer
+```
+
+La première commande compte sans rien effacer. La liste vient de la sauvegarde
+**la plus récente** : si c'est elle qui a été restaurée, il n'y a rien à refaire,
+sauf les effacements demandés depuis cette nuit-là, à refaire à la main d'après
+les demandes reçues. Le script garde les clients et la conformité, comme le
+site, et ne touche pas une personne qui a écrit de nouveau depuis : il la compte
+« à regarder à la main ». `FIELD_ENCRYPTION_KEY` doit être la même que celle du
+site. Une sauvegarde ne garde une personne effacée que 30 jours au plus.
+
 ### Dans une base déjà préparée
 
 Quand les tables existent déjà (projet préparé avec les SQL, ou structure

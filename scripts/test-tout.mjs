@@ -24,7 +24,7 @@ export const RESERVES = {
   "scripts/seo/test-legacy.mts": "lit le fichier de cles",
 };
 /** Modules qui ne lisent les cles que lances a la main (dans main), jamais a l'import. */
-export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restauration/verifier-sauvegarde.mjs"];
+export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restauration/verifier-sauvegarde.mjs", "scripts/restauration/rejouer-effacements.mts"];
 /** Tests qui citent des commandes interdites comme exemples, en texte, sans jamais les executer. */
 export const EXEMPLES_EN_TEXTE = ["scripts/test-garde-ia.mts"];
 /** Appel exact permis : il charge un FAUX fichier, ecrit par le test dans un dossier temporaire. Tout autre appel du meme test reste refuse. */
