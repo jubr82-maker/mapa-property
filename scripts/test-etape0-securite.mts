@@ -355,20 +355,41 @@ await test("erreurs : seulement le code et le type, jamais le message", () => {
 await test("console du serveur : aucune IP, adresse, nom ni texte de message", () => {
   const server = walk("app").concat(walk("lib"), ["proxy.ts"]).filter((f) => !read(f).startsWith('"use client"'));
   const bad: string[] = [];
-  const PII = /console\.(log|warn|error|info)\([^;]*(\$\{ip\}|\bip\b[,)]|\bemail\b[,)]|\.email\b|\bphone\b[,)]|\bfirstName\b|\blastName\b|\bbody\.message\b|\bmessage:\s*body|\btranscript\b|\bquestion\b[,)]|error\.message|\(e as Error\)\.message|\berr\)|\be\)|\berror\))/;
+  const PII = /console\.(log|warn|error|info)\([^;]*(\$\{ip\}|\bip\b[,)]|\bemail\b[,)]|\.email\b|\bphone\b[,)]|\bfirstName\b|\blastName\b|\bbody\.message\b|\bmessage:\s*body|\btranscript\b|\bquestion\b[,)]|\.message\b|\berr\)|\be\)|\berror\))/;
   for (const f of server) {
     const lines = read(f).split("\n");
     lines.forEach((l, i) => {
       // safeError(...) et errorCode(...) ne gardent que le code : retires.
       const chunk = lines.slice(i, i + 4).join(" ").replace(/(safeError|errorCode)\([^)]*\)/g, "");
-      if (/console\.(log|warn|error|info)\(/.test(l) && PII.test(chunk.slice(chunk.indexOf("console."), chunk.indexOf("console.") + 220))) bad.push(`${f}:${i + 1}`);
+      if (/console\.(log|warn|error|info)\(/.test(l) && PII.test(chunk.slice(chunk.indexOf("console."), chunk.indexOf("console.") + 220))) bad.push(`${f} | ${l.trim()}${/\($/.test(l.trim()) ? ` ${lines[i + 1]?.trim()} ${lines[i + 2]?.trim()}` : ""}`);
     });
   }
-  // Lectures publiques de tables sans donnees clients (biens, articles, avis,
-  // questions frequentes, recherches publiees, modeles d'annonce) : le
-  // message d'erreur de lecture n'en contient pas.
-  const allowed = /^(lib\/data\.ts|lib\/faq\/data\.ts|lib\/searches\/data\.ts|lib\/listing\/(model-server|public-templates)\.ts|lib\/blog\/standard-ending-data\.ts|lib\/published-property-keys\.ts|lib\/admin\/offmarket-server\.ts|app\/admin\/properties\/(page|actions)\.tsx?|app\/admin\/properties\/\[id\]\/page\.tsx|app\/\[locale\]\/(biens|off-market)\/|lib\/site-content\.ts|lib\/turnstile\.ts|app\/api\/estimate\/route\.ts|app\/admin\/contenu\/page\.tsx|app\/api\/cron\/apimo-sync)/;
-  assert.deepEqual(bad.filter((b) => !allowed.test(b)), []);
+  assert.ok(server.length > 500, `seulement ${server.length} fichiers lus`);
+  // 28 dec. 2026 (D5) : des fichiers entiers etaient exemptes, dont la route
+  // d'estimation. Il reste ces lignes exactes : elles notent l'erreur d'une
+  // LECTURE de table publique (biens, textes du site, questions, recherches
+  // publiees, modeles d'annonce), sans donnee de client. Une ligne corrigee doit
+  // quitter la liste, une nouvelle ligne doit etre corrigee dans le code.
+  const LIGNES_PERMISES = [
+    'app/[locale]/biens/[slug]/page.tsx | console.warn("[biens/[slug]] generateStaticParams failed:", e);',
+    'app/[locale]/off-market/[id]/page.tsx | console.warn("[off-market/[id]] generateStaticParams failed:", e);',
+    'app/admin/contenu/page.tsx | console.error( "[admin/contenu] erreur lecture", contentRes.error?.message,',
+    'app/admin/properties/page.tsx | console.error("[admin/properties] query error:", error);',
+    'lib/admin/offmarket-server.ts | console.error("[admin] fetchOffmarketAdminList", error.message);',
+    'lib/admin/offmarket-server.ts | console.error("[admin] fetchOffmarketAdminById", error.message);',
+    'lib/blog/standard-ending-data.ts | console.error("[blog] fin standard", e instanceof Error ? e.message : String(e));',
+    'lib/elena/qa.ts | console.error("[elena] reponses illisibles, celles du fichier servent", { code: e instanceof Error ? e.message.slice(0, 80) : "inconnu" });',
+    'lib/faq/data.ts | console.error("[faq] lecture publique", e instanceof Error ? e.message : String(e));',
+    'lib/listing/model-server.ts | console.error("[listing] modeles : lecture impossible", e instanceof Error ? e.message : String(e));',
+    'lib/listing/public-templates.ts | console.error("[listing] tronc public : lecture impossible, modele par defaut", e instanceof Error ? e.message : String(e));',
+    'lib/published-property-keys.ts | console.error("[legacy] biens publies : lecture impossible", e instanceof Error ? e.message : String(e));',
+    'lib/published-property-keys.ts | console.error("[legacy] biens off-market : lecture impossible", e instanceof Error ? e.message : String(e));',
+    'lib/searches/data.ts | console.error("[searches] lecture publique", e instanceof Error ? e.message : String(e));',
+    'lib/searches/data.ts | console.error("[searches] lecture publique (localite)", e instanceof Error ? e.message : String(e));',
+    'lib/searches/data.ts | console.error("[searches] lecture publique (commune)", e instanceof Error ? e.message : String(e));',
+    'lib/site-content.ts | console.error("[site-design-tokens] unexpected error", e);',
+  ];
+  assert.deepEqual(bad.sort(), LIGNES_PERMISES.sort());
 });
 await test("contact-reveal : plus d'adresse IP ni de navigateur dans la console", () => {
   const s = read("app/api/contact-reveal/route.ts");
