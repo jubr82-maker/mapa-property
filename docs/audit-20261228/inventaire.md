@@ -963,7 +963,9 @@ Chaque contrôle se fait en mémoire (fausse base et faux envoi d'e-mail de `scr
 
 - En entier : `lib/email/**`, `lib/conformite/mail.ts`, `lib/vendeur/**`, `lib/security` (alertes-securite, alertes-suivi, rapport-quotidien), `lib/pilotage` (alerts, weekly-summary, leads-control, parcours-estimation, activity, daily-task, controle-run), `lib/claude` (overuse-alert, deadlines, deadlines-store), `lib/backup` (report, report-step), `lib/crm` (liste-enrichie, avant-premiere, les trois pack, vendeurs, vendeurs-crm, vendeurs-projet, contacts, croisements, demandes, anonymiser, rendez-vous-vendeur, controles-regles), `lib/estimation` (envoi-unique, visite-suivi, avis-serveur), `app/admin/emails/**`, les actions admin qui touchent aux e-mails, les routes publiques qui en envoient, `email-preferences`, `garder-contact`, les pages liées, SQL 44, 45, 60 et 67.
 - Contrôles lus puis lancés sans réseau : test-emails-clients 15 réussis, test-emails-crm 7, test-emails-crm-envois 27, test-emails-envois-clients 28, test-etape0-emails 13, test-etape0-preferences 6 ; 0 échec. Ce résultat ne prouve pas que tout va bien : voir G21.
-- NON lu : la page d'envoi d'une affaire et la page admin de l'espace vendeur (leurs actions sont lues), les routes cron du contrôle du site, `lib/lead-insert.ts`, SQL 46, 49 à 51 et 68, la fin du SQL 74, la plus grande partie des fichiers `messages` en et de. Aucun e-mail réel n'a été envoyé ni ouvert dans une messagerie.
+- Deuxième lecture : la page d'envoi d'une affaire, la page admin de l'espace vendeur et son formulaire, les routes cron du contrôle du site, `lib/lead-insert.ts`, SQL 46, 49 à 51, 68 et 74 en entier. Aucun nouveau défaut d'e-mail dans ces fichiers.
+- Textes comparés en fr, en, de (et lb quand il existe) : voir « Textes dans les autres langues ».
+- NON lu, avec la raison : dans les gros fichiers `messages`, les textes de la page « garder le contact » (une page du site, pas un e-mail) et les écrans de l'admin. Aucun e-mail réel n'a été envoyé ni ouvert dans une messagerie : interdit pendant l'audit.
 
 ### Tableau des défauts
 
@@ -990,12 +992,12 @@ Chaque contrôle se fait en mémoire (fausse base et faux envoi d'e-mail de `scr
 | G19 | IMPORTANT | lib/pilotage/alerts.ts:54-60 ; lib/claude/overuse-alert.ts:44-48 ; lib/pilotage/controle-run.ts:117 et 165 | Une alerte interne qui ne part pas est perdue sans que personne le voie tout de suite. | Résultat ignoré dans alerts. Verrou posé avant l'envoi dans overuse : pas de second essai ce jour-là. Nouveautés du contrôle du site jamais renvoyées. Seules les alertes du suivi ont un relais. | Marquer après l'envoi réussi, réessayer au passage suivant, afficher l'échec dans l'admin. |
 | G20 | IMPORTANT | lib/email/journal.ts:24-40 | Au journal des envois, les campagnes et le rapport du jour s'affichent « Autre ». | `campagne_client` et `daily_report` manquent dans `TYPES_EMAIL`. Le contrôle scripts/test-confort-visuel.mts:401-411 part de cette même liste, donc ne voit pas l'oubli. | Déduire la liste du type `EmailKind` et corriger le contrôle. |
 | G21 | IMPORTANT | scripts/test-emails-clients.mts:182-184 et les cinq autres contrôles d'e-mails | Les contrôles sont verts alors que G1 à G9 existent, et l'un d'eux impose l'absence de lien. | test-emails-clients exige qu'il n'y ait PAS de lien pour le pack, les documents, la relance de pièce et la proposition d'un bien. test-etape0-preferences ne vérifie pas qu'un désinscrit ne reçoit plus rien. Rien sur l'espace vendeur. Beaucoup de vérifications cherchent un texte dans le code au lieu d'exécuter l'envoi. | Une liste unique des e-mails, avec pour chacun un essai par faux serveur : lien, objet, refus, langue, texte. |
-| G22 | IMPORTANT | supabase/sql et supabase/manual | Le SQL 61 est absent du dépôt alors que l'écran des modèles et le marquage des clients en dépendent. | La liste s'arrête à 60, puis reprend à 62. app/admin/emails/modeles/[id]/[langue]/page.tsx:39 lit `email_modeles_textes_personnel`. Les numéros 75 et 76 manquent aussi (rien ne prouve qu'ils aient existé). | Retrouver ou réécrire le SQL 61 et le ranger. |
+| G22 | IMPORTANT | docs/emails-clients/sql-propose.sql ; docs/kyc-refonte/sql-propose.sql | Le SQL 61 existe, mais hors de `supabase/`, et ce sont deux fichiers différents avec le même numéro. Une base reconstruite depuis `supabase/` n'a pas ces tables ni ces colonnes. | Première version de cette ligne corrigée : elle le disait absent. Les en-têtes disent « exécuté » le 24/12/2026 et le 23/12/2026. Détail dans « SQL 61 ». Aucun fichier 75 ou 76 n'a jamais été suivi dans `supabase/`. | Copier les deux fichiers, sans rien changer au contenu, dans `supabase/manual/` sous les noms 61a et 61b. Voir aussi E39. |
 | G23 | MINEUR | app/admin/contacts/_components/FicheActions.tsx:116-141 ; app/admin/affaires/actions.ts:177-219 | « Bien proposé » et « Pièce relancée » sont notés avant que l'e-mail ne parte. S'il n'est jamais envoyé, l'historique est faux. | L'écriture précède l'ouverture de la messagerie. | Écrire « e-mail préparé », puis un bouton « Envoyé ». |
 | G24 | MINEUR | lib/email/campagnes.ts:603 | La règle « assez d'acquéreurs dans le secteur » n'est pas revue au moment de l'envoi. | `acquereursSecteur: 1` écrit en dur ; test-emails-envois-clients.mts:204 fige cette ligne. | Recalculer le nombre. |
 | G25 | MINEUR | lib/email/campagnes.ts:585-589 | Deux onglets ouverts sur la même campagne : l'un peut marquer « interrompu » l'e-mail que l'autre envoie. | Tout ce qui est « en cours » est basculé, sans délai. | N'agir qu'après quelques minutes. |
 | G26 | MINEUR | lib/email/modeles-emails.json ; lib/conformite/mail.ts:32-37 ; lib/email/estimation-emails.ts:108-112 | Certains objets portent un prénom, une commune ou un type de bien. | Joyeux Noël personnel (prénom), recherches et secteur (type, commune), « Votre achat à {commune} », lead d'estimation interne (commune, type). | Objets neutres. À trancher par Julien pour le prénom. |
-| G27 | MINEUR | lib/email/modeles-emails.json:424-433 | L'année 2027 est écrite en dur dans les vœux. | Texte du modèle et bandeau. | Calculer l'année. |
+| G27 | MINEUR | lib/email/modeles-emails.json:424-449, 744-787 | L'année 2027 est écrite en dur dans les vœux et dans Joyeux Noël, dans toutes les langues. | Objet, texte et bandeau. | Calculer l'année. |
 | G28 | MINEUR | lib/pilotage/weekly-summary.ts:32-37 ; lib/pilotage/leads-control.ts:112 et 131 ; lead-emails.ts:148-175 ; estimation-emails.ts | Les e-mails internes contiennent dans le texte des noms, coordonnées, messages et valeurs en clair, alors que la base les chiffre. | Lecture du code. La boîte garde donc une copie non chiffrée, sans durée. | Mettre seulement le type et un lien vers l'admin. |
 | G29 | MINEUR | lib/email/smtp.ts:379-386 | Après un refus définitif du serveur, un second essai est fait pour rien. Pour les accusés et le lien vendeur, une coupure peut donner un double. | La condition ne distingue que les envois uniques. | Second essai seulement si rien n'est parti et que l'erreur est passagère. |
 | G30 | MINEUR | lib/email/lead-emails.ts:93-126 | Accusé : lignes coupées au milieu des phrases, guillemet allemand fermant faux, lien contact sans langue. Pas de version luxembourgeoise. | `„${subjectStr}"` et `https://mapaproperty.lu/contact`. L'affinage part aussi en français pour une demande faite en luxembourgeois (estimation-emails.ts:69-72). | Corriger le texte et les liens. |
@@ -1006,6 +1008,10 @@ Chaque contrôle se fait en mémoire (fausse base et faux envoi d'e-mail de `scr
 | G35 | MINEUR | supabase/sql/60_emails_crm.sql:192-194 ; app/api/garder-contact/un-clic | Un lien de désinscription de campagne cesse de marcher après 12 mois. Le service des messageries est limité à 10 appels par minute et par adresse : des désinscriptions groupées pourraient être refusées. | `RETURN 'expire'`. | Un refus doit rester possible sans limite de temps ; limite plus large. |
 | G36 | MINEUR | lib/crm/vendeurs.ts:86 | Si la lecture des relances échoue, l'écran affiche une liste vide au lieu d'une erreur. | Erreur ignorée. | Afficher « lecture impossible ». |
 | G37 | MINEUR | lib/crm/vendeurs-projet.ts:73 | Le site recueille deux accords (« nouvelle estimation tous les 6 mois », « baromètre ») sans qu'un e-mail correspondant ait été trouvé. | Aucun envoi lu ne les utilise. | Créer ces envois ou retirer les cases. |
+| G38 | IMPORTANT | lib/conformite/mail.ts:24-37, 51-66, 82-114 et 145 | L'e-mail des documents d'une affaire est toujours en français, même si le client parle anglais ou allemand et que les documents joints sont dans sa langue. | Textes en dur, `lang: "fr"` et `locale: "fr"`. Le pack d'un contact, presque identique, existe en fr, en et de (lib/crm/pack.ts:94-146). Julien doit traduire à la main avant de transférer. | Même texte en fr, en, de, dans la langue du client, pour l'aperçu et pour l'envoi. |
+| G39 | MINEUR | lib/email/modeles-emails.json:733-798 et 423-428 | Joyeux Noël en luxembourgeois est resté l'ancien texte : autre objet, autre sens, pas de prénom, pas de version « personnel ». | `remplace_le` ne cite que fr, en, de. Le texte lb remercie pour la confiance, même un contact qui n'a jamais été client. Bandeau des vœux en lb : « E gudde Rutsch », qui se dit avant le Nouvel An, alors que l'envoi est prévu début janvier. | Texte lb à écrire et à faire relire par une personne qui parle la langue. |
+| G40 | MINEUR | lib/email/smtp.ts:180-191 ; lib/crm/vendeurs-crm.ts:93 ; lib/email/preferences.ts:58-62 | Le bas de l'e-mail dit « suite à votre demande sur mapaproperty.lu » même à un contact du CRM qui n'a rien demandé sur le site. Pour un e-mail en luxembourgeois, ce bas de page est en français. | La relance « parti ailleurs » utilise le même type que l'affinage. `PREFERENCES_FOOTER` n'a que fr, en, de. | Une phrase juste pour les contacts du CRM ; une version lb. |
+| G41 | MINEUR | messages/fr.json:11291 et 11293-11295 | Sans commune connue, la relance d'un vendeur dit « votre bien à votre commune ». | `commune_defaut` vaut « votre commune » et la phrase écrit déjà « à ». L'anglais et l'allemand sont corrects. | « votre bien » seul, ou « dans votre commune ». |
 
 Déjà notés ailleurs, non recomptés : jeton de préférences en clair (A12), accord RGPD non vérifié sur quatre routes (A14), page de désinscription qui dit « lien invalide » en cas de panne (J47).
 
@@ -1034,7 +1040,7 @@ Aucun n'est inscrit à `email_log` : le site ne sait pas s'ils sont partis.
 | Message | Code | Objet | Lien | Trace |
 |---|---|---|---|---|
 | Proposer un bien | FicheView.tsx:93-96 | MAPA Property : un bien pour vous ({référence}) | NON (G2) | historique du contact, avant l'envoi |
-| Relance de pièce manquante | affaires/actions.ts:177-219 | clé `relance_mail.sujet`, avec la référence de l'affaire | NON | journal de conformité, avant l'envoi |
+| Relance de pièce manquante | affaires/actions.ts:177-219 | Votre dossier {affaire} : une pièce à nous transmettre | NON | journal de conformité, avant l'envoi |
 | Avis de valeur dans Outlook | avis-actions.ts:98-153 | même objet que l'envoi direct | NON | envoi réservé en base, journal de sécurité |
 | Modèle de campagne dans Outlook | outlook-actions.ts:41 | objet du modèle | oui, par mailto ; pas d'en-têtes | journal de sécurité (G15) |
 | « Écrire » sur une fiche | FicheView.tsx:154 | vide | NON | aucune |
@@ -1057,11 +1063,100 @@ Tous en français, avec version texte, sans lien (normal). Destinataires : boît
 | Contrôle du site et de Google | controle-run.ts:146-167 | Contrôle du site : {n} nouveaux points à corriger ; Contrôle Google : {n} nouveaux points à surveiller | aucune |
 | Échéances Claude | deadlines-store.ts:72-133 | Rappel, Urgent ou expiré : clé API ou crédits Claude, avec la date | aucune |
 | Dépense Claude | overuse-alert.ts:29-47 | Alerte : dépense Claude inhabituelle ({montant} aujourd'hui) | aucune |
-| Sauvegarde | backup/report-step.ts:42 | clés `subject_success` et `subject_failure`, avec la date | aucune |
+| Sauvegarde | backup/report-step.ts:42 | Sauvegarde de la base réussie, {date} ; Échec de la sauvegarde, {date} | aucune |
 | Test d'envoi | app/admin/email-actions.ts:25-30 | Test d'envoi du site | aucune |
 | Mot de passe oublié (administrateur) | app/admin/auth-actions.ts:310-332 | réglé dans Supabase, absent du dépôt | envoyé par Supabase, pas par IONOS |
 
 Aucun envoi depuis les écrans mandats, off-market, liste d'attente ni ARCOVA. L'alerte interne de soupçon et le texte goAML ne partent jamais par e-mail.
+
+### Textes dans les autres langues
+
+Les trois objets cités par leur clé (messages/fr.json, en.json, de.json) :
+
+| Clé | fr | en | de |
+|---|---|---|---|
+| `admin_affaires.relance_mail.sujet` (7510, 7517, 7515) | Votre dossier {affaire} : une pièce à nous transmettre | Your file {affaire}: one document to send us | Ihre Akte {affaire}: eine Unterlage fehlt noch |
+| `backup_report.subject_success` (5592, 5599, 5597) | Sauvegarde de la base réussie, {date} | Database backup succeeded, {date} | Datenbanksicherung erfolgreich, {date} |
+| `backup_report.subject_failure` (5593, 5600, 5598) | Échec de la sauvegarde, {date} | Backup failure, {date} | Fehler bei der Sicherung, {date} |
+
+| Textes | Langues | Même sens, liens et mentions |
+|---|---|---|
+| Accusé de réception, affinage | fr, en, de | oui ; un objet hors liste reste dans la langue du code (G9) ; lb reçoit le français (G30) |
+| Estimation reçue, immeuble, avis, rapport | fr, en, de, lb | oui |
+| Relances des vendeurs | fr, en, de | oui, sauf G41 |
+| Espace vendeur, relance de pièce | fr, en, de | oui ; aucun lien de désinscription dans les trois langues (G7) |
+| Proposer un bien | fr, en, de | oui ; aucun lien dans les trois langues (G2) |
+| Pack d'un contact | fr, en, de ; lb reçoit le français | oui |
+| Documents d'une affaire | fr seulement | NON (G38) |
+| 17 modèles de campagne, boutons, question, mentions légales | fr, en, de, lb | oui, sauf Joyeux Noël en lb (G39) |
+| Bas de page des préférences | fr, en, de | oui, sauf G40 ; français pour lb |
+| Compte rendu de sauvegarde | fr, en, de | en et de oublient « puis relancez la tâche si besoin » ; sans effet, l'e-mail part en français |
+
+Aucun texte resté en français n'a été trouvé dans une version en, de ou lb. Les textes luxembourgeois ont été lus pour le sens général, pas corrigés : une relecture par une personne qui parle la langue reste utile.
+
+### SQL 61 : ce que le code attend
+
+| Fichier | Éléments créés | Où le code s'en sert | Sans lui |
+|---|---|---|---|
+| docs/emails-clients/sql-propose.sql:36-64 | `crm_contacts` : `client_mapa`, `client_mapa_le`, `client_mapa_par`, `connu_personnellement` | lib/email/marquages.ts:24, 33, 40 ; lib/crm/liste-enrichie.ts:113-117 | aucun marquage |
+| même fichier | table `email_modeles_textes_personnel` | lib/email/campagnes.ts:53, 79, 90, 142, 153 ; app/admin/emails/modeles/[id]/[langue]/page.tsx:39 | texte général seulement |
+| même fichier | `email_envoi_destinataires.version` | lib/email/campagnes.ts:386, 517 ; refus « sql61 » ligne 483 | choix de la version refusé |
+| docs/kyc-refonte/sql-propose.sql:49-89 | table `kyc_parcours_attentes` | lib/conformite/parcours/serveur.ts:461-469 | parcours KYC refusé, message « sql61 » |
+| même fichier | `kyc_dossiers` : `pour_autrui`, `financement`, `vr_pret_documente`, `vr_comptes_societe_verifies`, `niveau_risque_mode` | lib/conformite/parcours/serveur.ts:50, 136-141, 342, 421 ; erreur ligne 408 | même refus |
+
+Aucune fonction n'est créée par ces deux fichiers. Les deux posent la règle `mapa61_admin_tout`.
+
+### Corrections précises et contrôles
+
+Chaque contrôle tourne en mémoire (`scripts/test-helpers/fake-supabase.ts` et `fake-smtp.ts`), doit échouer avant la correction et passer après. Ils peuvent former un seul fichier, `scripts/test-emails-refus.mts`. « Aujourd'hui » décrit ce que dit la lecture du code : ces contrôles ne sont pas encore écrits, donc pas exécutés.
+
+**G1, affinage**
+- app/admin/estimations/actions.ts, après la ligne 82 : `aRefuse(sb, row.contact_email, empreinteEmail)`. `true` : `reason: "opted_out"`. `"illisible"` : `reason: "refusal_unreadable"`. Rien n'est réservé ni envoyé. Ajouter les deux motifs au type (21-28), à l'écran et aux trois langues.
+- Contrôle : estimation avec accord, dans trois cas : désinscrit dans `email_preferences`, fiche contact en refus, lecture en erreur. Attendu : 0 message et le bon motif. Aujourd'hui : 1 message. Quatrième cas, sans refus : 1 message.
+- Garder l'ordre `mailAffinageEstimation` puis `envoyerUneFois` : test-emails-clients.mts:211 le vérifie.
+
+**G2, proposer un bien**
+- lib/crm/contacts.ts:818-831 : `proposerBien` lit le refus (fiche et `aRefuse`) avant toute écriture et rend `{ ok: false, erreur: "refus" }`. Il crée le jeton de préférences et rend l'objet et le texte dans la langue du contact, avec le lien en bas. Lien impossible à créer : pas de proposition.
+- FicheView.tsx:93-96 et 118, FicheActions.tsx:116-141 : le message n'est plus construit dans la page mais reçu du serveur ; bouton fermé et raison affichée en cas de refus, comme ListeContactsView.tsx:417.
+- Contrôle : contact en refus : erreur `refus` et aucune ligne dans `crm_historique`. Contact allemand sans refus : texte en allemand contenant `/preferences-email/`. Aujourd'hui : accepté, sans lien.
+- test-emails-clients.mts:182-184 et 215 figent l'ancien comportement : à changer dans le même commit.
+
+**G3, refus reportés partout**
+- lib/email/campagnes.ts, entre les lignes 607 et 616 : `aRefuse` sur l'adresse. Refus : destinataire « écarté », raison `refus`. Illisible : remettre « à envoyer » et arrêter l'envoi, sans rien envoyer. Même contrôle dans la préparation (355 et 498) pour que le nombre annoncé soit juste.
+- lib/crm/avant-premiere.ts:98-112 : `.select("id")` sur la mise à jour, pour distinguer « aucune fiche » (normal) et « échec » (à reprendre, voir F7).
+- Nouvelles fiches (`enregistrerContact`, reprise, import Apimo) : si l'adresse a déjà refusé, `consentement_offres` vaut `false`, jamais l'inverse.
+- Nouveau SQL pour Julien : `email_choix_enregistrer` applique le « non » à toutes les fiches de même `empreinte_email`. `email_preferences` garde l'e-mail en clair, donc la base ne peut pas y reporter le refus par empreinte : le faire dans app/api/garder-contact (les deux routes), avec l'adresse déchiffrée, ou après A12.
+- Contrôle : campagne avec un contact d'accord mais désinscrit dans `email_preferences`, puis avec un doublon de même empreinte en refus. Attendu : 0 message, état « écarté ». Aujourd'hui : 1 message. Troisième cas : lecture en erreur, 0 message, le contact reste « à envoyer ».
+
+**G8, objet interne**
+- lib/email/lead-emails.ts:144-146 et 210 : `Nouveau lead, {libellé fermé}`, sans nom. Le nom reste dans le texte tant que G28 n'est pas tranché. app/api/nda-request/route.ts:132 : ne plus passer le titre reçu du navigateur ; mettre la référence du bien lue en base dans le texte.
+- Contrôle : envoi avec un nom et un titre inventés ; l'objet ne contient ni l'un ni l'autre. Aujourd'hui : il contient les deux.
+
+**G9, sujet libre**
+- lib/email/lead-emails.ts:74-77 : clé inconnue : « votre demande », « your request », « Ihre Anfrage ». Ajouter à la liste, avec traduction, les sujets écrits par le serveur (liste d'attente, ARCOVA, NDA, off-market, Eléna). Côté routes, un sujet hors liste est gardé dans la demande et dans le texte interne, jamais dans l'e-mail au visiteur.
+- `clientBody` : la phrase doit rester correcte avec le libellé neutre (sans guillemets).
+- Contrôle : `mailClientLead({ subject: "texte libre http://exemple.invalid" })` en fr, en, de : ni le texte ni l'adresse dans l'objet, le texte et le HTML. Aujourd'hui : présents. Puis chaque sujet connu : libellé dans la bonne langue.
+
+**G10, objet au ministère**
+- lib/crm/controles-regles.ts:304-308 : `MAPA Property, dossier {référence}`, ou `MAPA Property` si la référence est mal formée. Un seul endroit : ControlesPanel.tsx:257, KycView.tsx:175 et lib/crm/kyc4.ts:474 passent tous par `mailtoSanctions`.
+- Contrôle : l'objet ne contient pas « sanction » ni « correspondance », et contient la référence. scripts/test-contact-complet.mts:266-272 fige l'ancien objet en trois endroits : à changer dans le même commit, en gardant l'interdiction du nom. test-fiche-kyc4.mts:305 ne regarde que le début du lien et reste vert.
+- Attendre la réponse de Julien sur ce que le ministère demande.
+
+**G11, double envoi d'une campagne** (règle aussi G12 et G25)
+- lib/email/campagnes.ts:616-625 : ajouter `unique: true`.
+- 635 : si `res.incertain`, `etat: "echec", echec_code: "non_confirme"` et garder `jeton_empreinte` et `jeton_expire_le`. Aucun nouveau SQL : le code d'échec est libre (SQL 60:131).
+- 587 : ne passer en `interrompu` que si `dernier_envoi_le` date de plus de 5 minutes ; sinon répondre « attente ». Le jeton est déjà gardé.
+- 592-594 : `finir` lit l'erreur. Si la ligne n'a pas pu être écrite : `{ etat: "arrete", code: "ecriture" }`.
+- 644 : `renvoyerEchecs` exclut `non_confirme` et `interrompu`. Deux boutons pour les trancher un par un : « bien parti » et « renvoyer ».
+- Contrôle : faux serveur qui coupe après avoir reçu le message : une seule tentative, `non_confirme`, jeton gardé, `renvoyerEchecs` rend 0. Aujourd'hui : deux tentatives et un renvoi possible. Écriture refusée après l'envoi : arrêt.
+- test-emails-crm-envois.mts:216-232 : l'essai « interrompu » avance de 3 secondes ; avec le délai de 5 minutes, il faudra avancer l'horloge, sans retirer de vérification.
+
+**G21, contrôles**
+- scripts/test-emails-clients.mts:182-184 : remplacer « tout e-mail préparé n'a pas de lien » par une liste qui dit, pour chaque e-mail, « lien exigé » ou « service, sans lien, décidé par Julien ». La proposition d'un bien passe dans la première.
+- Une liste unique des e-mails client. Pour chaque ligne, l'envoi réel est exécuté avec une adresse désinscrite et exige 0 message pour la prospection. Un type de `EmailKind` absent de la liste, ou un appel à `sendMail` dans un fichier non listé, fait échouer le contrôle.
+- scripts/test-emails-envois-clients.mts:204 fige `acquereursSecteur: 1` : remplacer par un essai (plus aucun acquéreur au moment d'envoyer : écarté), avec G24. Les lignes 102-107, 118-122 et 189-206, et test-emails-crm-envois.mts:243-251, lisent le texte du code : ajouter l'exécution à côté.
+- scripts/test-confort-visuel.mts:401-411 : partir de `EmailKind`, pas de `TYPES_EMAIL` (G20).
+- Preuve : remettre l'ancien code de G1, G2 ou G3 dans l'essai doit rendre le contrôle rouge.
 
 ### E-mails de service : choix à faire par Julien
 
@@ -1085,7 +1180,7 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 - Des personnes désinscrites dans `email_preferences` ont-elles une fiche contact sans refus ? À compter en nombre seulement, avant toute campagne (G3).
 - Des e-mails d'affinage sont-ils déjà partis à des désinscrits (G1) ?
-- Les SQL 44, 60, 61, 67 et 74 ont-ils été lancés ? Où est le fichier SQL 61 ?
+- Les SQL 44, 60, 67 et 74 ont-ils été lancés ? Les deux SQL 61 sont notés « exécuté » dans leur en-tête : à confirmer par la requête de lecture. Des SQL 75 et 76 ont-ils existé ?
 - Valeurs en ligne de EMAIL_RATE_LIMIT_PER_HOUR, MAPA_NOTIFICATION_EMAILS et MAPA_ALERTE_RELAIS_EMAIL.
 - Texte, langue et expéditeur de l'e-mail Supabase « mot de passe oublié ».
 - Quel objet le ministère des Finances demande-t-il (G10) ?
@@ -1094,7 +1189,7 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 - Aucun refus.
 - Une commande hors règle, par erreur : `git ls-files ... | cat`, une seule fois, avec un `cd`. Elle n'a affiché que des noms de fichiers. Non répétée.
-- Le reste du terminal : `git ls-files`, `git commit` et les six contrôles cités.
+- Le reste du terminal : `git ls-files`, `git log`, `git status`, `git diff`, `git commit` et les six contrôles cités. Deuxième lecture : aucun contrôle relancé, aucune commande hors règle.
 
 ## H. Contrôles eux-mêmes
 
