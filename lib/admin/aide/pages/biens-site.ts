@@ -191,7 +191,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     questions: [
       { question: "Dans quel ordre avance un dossier ?", reponse: "Tu parles à la personne, tu lui envoies l'accord de confidentialité, elle le signe, tu envoies le dossier, puis tu fixes une visite." },
       { question: "Choisir « NDA envoyé » envoie-t-il le document ?", reponse: "Non. Envoie-le toi-même, puis note-le ici.", lexique: "nda" },
-      { question: "Le client peut-il lire mes notes ?", reponse: "Non, elles restent dans le back-office. Écris quand même seulement des faits utiles et corrects." },
+      { question: "Le client peut-il lire mes notes ?", reponse: "Elles restent dans le back-office et rien ne part au client. Mais s'il demande ses données, il peut avoir le droit de les lire. Écris seulement des faits." },
     ],
   },
   {

@@ -5,7 +5,7 @@
 //   - fermes/<groupe>.ts  : « Ferme pour l'instant » (BoutonFerme) ;
 //   - vides/<groupe>.ts   : listes vides (ListeVide) ;
 //   - erreurs/<groupe>.ts : ce qui s'est passe et quoi faire (ErreurExpliquee) ;
-//   - lexique.ts, premiers-pas.ts, rubriques.ts, libelles.ts.
+//   - lexique.ts, recherche.ts, rubriques.ts, libelles.ts.
 // Francais simple, tutoiement, aucun tiret long ni moyen. Un nombre et son
 // unite sont separes par une espace insecable (\u00a0).
 import type { RubriqueId } from "@/components/admin/admin-rubriques";

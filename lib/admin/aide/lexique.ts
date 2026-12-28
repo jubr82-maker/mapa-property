@@ -1,7 +1,8 @@
 // Lexique du back-office (28 dec. 2026) : les mots du metier et de l'outil, en
 // francais simple. `cle` : ancre de la page /admin/lexique, ne jamais la
-// changer (les pages d'aide y renvoient). Montants : ceux de la page
-// Honoraires du site et de lib/estimation/tarifs-visite.ts.
+// changer (les pages d'aide y renvoient). Les tarifs de la visite se changent
+// dans l'admin : jamais recopies ici (audit I213). Les taux des mandats sont
+// ceux de lib/legal/honoraires.ts, compares par scripts/test-audit-8-restes.mts.
 export type MotDuLexique = { cle: string; mot: string; definition: string; lien?: { href: string; texte: string } };
 
 const mots: MotDuLexique[] = [
@@ -9,7 +10,7 @@ const mots: MotDuLexique[] = [
   { cle: "avis-de-valeur", mot: "Avis de valeur", definition: "Le prix que nous donnons pour un bien après une demande en ligne. Il est gratuit et envoyé sous 24\u00a0h (48\u00a0h le week-end). Ce n'est ni une visite ni un rapport écrit.", lien: { href: "/admin/estimations", texte: "Ouvrir les estimations" } },
   { cle: "badge", mot: "Badge (pastille)", definition: "Le petit rond cuivre avec un chiffre, dans le menu. Il compte ce qui attend une action de ta part. Il disparaît quand tout est traité." },
   { cle: "bellegen-akt", mot: "Bëllegen Akt", definition: "Un crédit d'impôt sur les droits d'enregistrement, pour l'achat de sa résidence principale au Luxembourg. Loi votée le 17 décembre 2026 : 45\u00a0000\u00a0€ par acquéreur, avec effet au 16 juillet 2026, applicable dès sa publication." },
-  { cle: "convenance", mot: "Estimation de convenance", definition: "Le client veut connaître la valeur de son bien sans vouloir le vendre : succession, séparation, banque ou simple curiosité. L'avis de valeur en ligne reste gratuit. La visite et le rapport écrit sont payants : 350\u00a0€ HT pour un appartement jusqu'à 150\u00a0m², 500\u00a0€ HT pour une maison jusqu'à 350\u00a0m², 650\u00a0€ HT au-delà, sur devis pour un immeuble, un terrain, un commerce ou un bureau, toujours + TVA 17\u00a0%." },
+  { cle: "convenance", mot: "Estimation de convenance", definition: "Le client veut connaître la valeur de son bien sans vouloir le vendre : succession, séparation, banque ou simple curiosité. L'avis de valeur en ligne reste gratuit. La visite et le rapport écrit sont payants, toujours + TVA 17\u00a0%. Les tarifs en vigueur sont dans les réglages des prix. Un immeuble, un terrain, un commerce ou un bureau est sur devis.", lien: { href: "/admin/reglages-prix", texte: "Ouvrir les réglages des prix" } },
   { cle: "estimation-de-vente", mot: "Estimation de vente", definition: "Le client pense vendre. L'avis de valeur en ligne est gratuit, et la visite est gratuite et sans engagement." },
   { cle: "espace-vendeur", mot: "Espace vendeur", definition: "Une page privée du site où un vendeur suit la vente de son bien. Il l'ouvre avec un lien personnel que tu lui donnes. Il n'a jamais accès au back-office." },
   { cle: "ht", mot: "HT", definition: "Hors taxe : le prix avant la TVA. Nos honoraires sont toujours annoncés HT, avec la mention « + TVA 17\u00a0% »." },
