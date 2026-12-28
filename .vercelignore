@@ -34,6 +34,13 @@ restauration*.sql
 
 # Tests et artefacts locaux
 /tests
+# Tests ranges a cote du code (29 dec. 2026). Ils ne servent pas au site et
+# peuvent dependre de scripts/, qui n'est jamais envoye : le build Vercel
+# verifiait lib/acquisition/__tests__ sans son outil et s'arretait (TS2307).
+/lib/**/__tests__
+/app/**/__tests__
+/components/**/__tests__
+/hooks/**/__tests__
 /coverage
 /test-results
 /playwright-report
