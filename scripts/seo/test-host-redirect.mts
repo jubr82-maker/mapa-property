@@ -1,24 +1,19 @@
 // Hote www. et pages de test (nov. 2026). Appelle proxy.ts directement,
-// comme le serveur (sans serveur ni reseau obligatoire).
-// Lancement : NODE_USE_ENV_PROXY=1 node --import tsx scripts/seo/test-host-redirect.mts
+// comme le serveur (sans serveur). Aucun fichier de cles, base ni reseau
+// (28 dec. 2026, H8) : la base est la fausse base en memoire.
+// Lancement : node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/seo/test-host-redirect.mts
 import { strict as assert } from "node:assert";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { isTestPagePath, wwwRedirectTarget } from "../../lib/host-redirect";
+import { compteur } from "../test-helpers/compteur";
+import { installFakeSupabase } from "../test-helpers/fake-supabase";
 
 const root = join(import.meta.dirname, "..", "..");
-for (const l of existsSync(join(root, ".env.local")) ? readFileSync(join(root, ".env.local"), "utf8").split("\n") : []) {
-  const m = l.match(/^([A-Z_]+)=(.*)$/);
-  if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
-}
+const db = installFakeSupabase({});
 const { default: proxy, config } = await import("../../proxy");
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const call = async (url: string) => {
   const u = new URL(url);
   const r = (await proxy(new NextRequest(url, { headers: { host: u.host } }))) as Response;
@@ -76,4 +71,6 @@ await test("pages test-* : 404 en production, toutes les pages du dossier", asyn
   }
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await test("aucune requete hors de la fausse base", () => assert.deepEqual(db.blocked, []));
+
+await fin();

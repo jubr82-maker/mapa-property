@@ -247,3 +247,7 @@ await writeFile(join(OUT, "rapport.txt"), lines.join("\n") + "\n");
 await writeFile(join(OUT, "rapport.json"), JSON.stringify({ base: BASE, robotsIssues, smIssues, issues, linkIssues, dashes, pages: pages.length }, null, 1));
 console.log(lines.slice(0, 8).join("\n"));
 console.log(`\nRapport complet : essais-pdf/audit-prod/rapport.txt (${issues.length + linkIssues.length} point(s), ${dashes.length} tiret(s))`);
+// 28 dec. 2026 (H17) : sort en erreur des qu'un defaut est note, ou si le site n'a pas ete vraiment lu.
+const lu = pages.length > 0 && (LIMIT > 0 || smUrls.length >= 200);
+if (!lu) console.log(`ECHEC : ${pages.length} page(s) lue(s), ${smUrls.length} adresse(s) dans le sitemap`);
+if (!lu || robotsIssues.length + smIssues.length + issues.length + linkIssues.length + dashes.length) process.exit(1);

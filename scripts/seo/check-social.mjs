@@ -119,10 +119,21 @@ if (BUILD) {
 }
 
 let bad = 0;
+let noindex = 0;
 for (const pg of pages) {
   let issues;
   try {
-    issues = check(pg.path, await pg.html());
+    const html = await pg.html();
+    // Page introuvable et pages de test, en noindex : personne ne les partage
+    // et Google ne les montre pas (28 dec. 2026, H39). Comptees et affichees,
+    // jamais ecartees en silence. Toute autre page en noindex (ville hors du
+    // Luxembourg, liste d'attente) se partage par un lien : elle est controlee.
+    if (/^\/(fr|en|de)\/(page-introuvable|test-[a-z-]+)$/.test(pg.path) && /<meta name="robots" content="[^"]*noindex/.test(html)) {
+      noindex++;
+      console.log(`${pg.path} : ecartee (noindex)`);
+      continue;
+    }
+    issues = check(pg.path, html);
   } catch (e) {
     issues = [e instanceof Error ? e.message : String(e)];
   }
@@ -131,5 +142,9 @@ for (const pg of pages) {
     console.log(`${pg.path}\n   ${issues.join("\n   ")}`);
   }
 }
-console.log(`\n${pages.length} pages controlees, ${bad} page(s) en defaut`);
-if (bad) process.exit(1);
+const controlees = pages.length - noindex;
+console.log(`\n${controlees} pages controlees, ${bad} page(s) en defaut, ${noindex} ecartee(s) (noindex)`);
+// 28 dec. 2026 (H16) : un build ou un serveur vide n'est jamais une reussite.
+const MINIMUM = 200;
+if (controlees < MINIMUM) console.log(`ECHEC : ${controlees} pages controlees, ${MINIMUM} au moins attendues`);
+if (bad || controlees < MINIMUM) process.exit(1);

@@ -42,4 +42,7 @@ for (const f of files) {
 for (const [t, ps] of byTitle) if (ps.length > 1) issues.push(`titre en double (${ps.length}) "${t}" : ${ps.join(", ")}`);
 for (const i of issues) console.log(i);
 console.log(`\n${pages} pages, ${issues.length} point(s) a corriger ; ${skipped.length} ignorees (redirections, noindex)`);
-if (issues.length) process.exit(1);
+// 28 dec. 2026 (H16) : un build absent ou vide n'est jamais une reussite.
+const MINIMUM = 200;
+if (pages < MINIMUM) console.log(`ECHEC : ${pages} pages lues, ${MINIMUM} au moins attendues (build absent ou incomplet ?)`);
+if (issues.length || pages < MINIMUM) process.exit(1);

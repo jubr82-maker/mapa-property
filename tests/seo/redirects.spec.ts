@@ -96,18 +96,22 @@ test("redirections 308 : un controle par format d'adresse", async () => {
     if (!ok) failures.push(`${from} -> ${r.status} ${loc} (attendu 301 ${to})`);
   };
   try {
-    // B. Fiches de l'ancien site (identifiant final), meme langue. Hors
-    // ligne, aucun bien n'est lu : la liste des biens de la langue.
-    await expect301("/fr/propriete/vente+maison+hagen+87109262", /^\/fr\/biens(\/[^/?]+)?$/);
-    await expect301("/fr/propriete/vente+immeuble+luxembourg+85866347", /^\/fr\/biens(\/[^/?]+)?$/);
+    // B. Fiches de l'ancien site (identifiant final), meme langue : adresse
+    // EXACTE (28 dec. 2026, H6), celle du sitemap si le bien est publie, sinon
+    // la liste des biens de la langue (hors ligne aussi : aucun bien lu).
+    const fichiers = [...((await server.request("/sitemap.xml")).body ?? "").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    const plan = (await Promise.all(fichiers.map((f) => server.request(f)))).map((r) => r.body ?? "").join("\n");
+    const fiche = (l: string, id: string) => plan.match(new RegExp(`/${l}/biens/[a-z0-9-]*-?${id}(?=["<])`))?.[0] ?? `/${l}/biens`;
+    await expect301("/fr/propriete/vente+maison+hagen+87109262", fiche("fr", "87109262"));
+    await expect301("/fr/propriete/vente+immeuble+luxembourg+85866347", fiche("fr", "85866347"));
     await expect301("/fr/propriete/vente+appartement+steinfort+superbe-appartement-duplex-2-chambres-a", "/fr/biens");
-    await expect301("/en/property/sale+house+hagen+87109262", /^\/en\/biens(\/[^/?]+)?$/);
-    await expect301("/de/immobilie/verkauf+haus+hagen+87109262", /^\/de\/biens(\/[^/?]+)?$/);
-    await expect301("/de/immobilien/verkauf+haus+hagen+87109262", /^\/de\/biens(\/[^/?]+)?$/);
+    await expect301("/en/property/sale+house+hagen+87109262", fiche("en", "87109262"));
+    await expect301("/de/immobilie/verkauf+haus+hagen+87109262", fiche("de", "87109262"));
+    await expect301("/de/immobilien/verkauf+haus+hagen+87109262", fiche("de", "87109262"));
     // D. Adresses signalees en 404 par la Search Console (2026-10-17).
-    await expect301("/en/property/rental%20office%20luxembourg%2086682133", "/en/biens");
-    await expect301("/en/property/rental/office/luxembourg/86682093", "/en/biens");
-    await expect301("/fr/propriete/vente%20immeuble%20hesperange%20investissement-a-hesperange-4-unites-garages%2085878623", "/fr/biens");
+    await expect301("/en/property/rental%20office%20luxembourg%2086682133", fiche("en", "86682133"));
+    await expect301("/en/property/rental/office/luxembourg/86682093", fiche("en", "86682093"));
+    await expect301("/fr/propriete/vente%20immeuble%20hesperange%20investissement-a-hesperange-4-unites-garages%2085878623", fiche("fr", "85878623"));
     await expect301("/fr/recherche", "/fr/biens");
     await expect301("/fr/mentions-legales/honoraires", "/fr/legal/honoraires");
     await expect301("/en/our-agency", "/en/qui-sommes-nous");

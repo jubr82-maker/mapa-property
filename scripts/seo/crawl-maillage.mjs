@@ -144,4 +144,7 @@ if (existsSync(ANNEX)) {
     }
   } else console.log(`\nAnnexe A : fichier ${ANNEX} vide (une adresse par ligne).`);
 } else console.log(`\nAnnexe A : fichier ${ANNEX} absent (une adresse par ligne).`);
-process.exit(weak.length ? 1 : 0);
+// 28 dec. 2026 (H16) : serveur muet ou site a peine explore = echec.
+const MINIMUM = 200;
+if (rows.length < MINIMUM) console.log(RED(`\nECHEC : ${rows.length} pages indexables explorees, ${MINIMUM} au moins attendues (serveur arrete, ou robots.txt qui interdit tout ?)`));
+process.exit(weak.length || rows.length < MINIMUM ? 1 : 0);

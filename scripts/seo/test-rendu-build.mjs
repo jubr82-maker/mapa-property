@@ -13,10 +13,10 @@
 // Requetes sans en-tete identifiant.
 //
 // Lancement : pnpm build, puis
-//   node scripts/seo/test-rendu-build.mjs
-//   node scripts/seo/test-rendu-build.mjs --url http://localhost:3005
-// Articles lies : verifies seulement si la base est joignable (sinon SKIP
-// annonce, jamais un faux PASS).
+//   node --import tsx scripts/seo/test-rendu-build.mjs
+//   node --import tsx scripts/seo/test-rendu-build.mjs --url http://localhost:3005
+// Sans option (28 dec. 2026, H7) : ni fichier de cles, ni vraie base, ni
+// ecriture dans .next ; trois articles inventes dans la fausse base en memoire.
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -24,6 +24,8 @@ import { join } from "node:path";
 import http from "node:http";
 import { Duplex } from "node:stream";
 import { createRequire } from "node:module";
+import { FAKE_SUPABASE_URL, installFakeSupabase } from "../test-helpers/fake-supabase.ts";
+import { protegerBuild, variablesServeurVides } from "../../tests/seo/serveur-protege.mjs";
 
 const root = join(import.meta.dirname, "..", "..");
 const urlArg = process.argv.indexOf("--url");
@@ -36,16 +38,18 @@ if (!existsSync(buildIdFile)) {
 const diskBuildId = readFileSync(buildIdFile, "utf8").trim();
 
 let pass = 0;
-let skip = 0;
+let echecs = 0;
 const test = async (name, fn) => {
-  const r = await fn();
-  if (r === "skip") {
-    skip++;
-    return;
+  try {
+    await fn();
+    pass++;
+    console.log(`PASS ${name}`);
+  } catch (e) {
+    echecs++;
+    console.error(`FAIL ${name}\n     ${e instanceof Error ? e.message : e}`);
   }
-  pass++;
-  console.log(`PASS ${name}`);
 };
+const ARTICLES = ["article-invente-un", "article-invente-deux", "article-invente-trois"];
 
 // Le build doit etre posterieur au dernier commit (sinon il ne contient pas
 // le code verifie).
@@ -72,6 +76,23 @@ if (base) {
   };
 } else {
   process.chdir(root);
+  Object.assign(process.env, variablesServeurVides(root));
+  protegerBuild(root, { sansCache: true });
+  installFakeSupabase({
+    blog_posts: ARTICLES.map((slug, i) => ({
+      id: slug, slug, is_published: true, published_at: `2026-0${i + 1}-15T08:00:00Z`, commune: null, author: "MAPA Property", cover_image: null, primary_tag: null, show_standard_ending: false,
+      ...Object.fromEntries(["fr", "en", "de"].flatMap((l) => [[`title_${l}`, `Article ${i + 1}`], [`excerpt_${l}`, `Resume ${i + 1}`], [`content_${l}`, "<p>Texte invente.</p>"]])),
+    })),
+  });
+  // L'adresse de la base est inscrite dans le build : ses requetes vont a la
+  // fausse base, toute autre requete est refusee.
+  const fausse = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const u = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (!/\.supabase\.co$/.test(u.hostname)) return fausse(input, init);
+    const adresse = FAKE_SUPABASE_URL + u.pathname + u.search;
+    return fausse(input instanceof Request ? new Request(adresse, input) : adresse, init);
+  };
   const require = createRequire(import.meta.url);
   const next = require(join(root, "node_modules", "next"));
   const app = next({ dev: false, dir: root, hostname: "localhost", port: 3000 });
@@ -141,40 +162,22 @@ await test("/fr/biens et /fr/biens?transaction=sale&city=Mamer : page generale, 
 });
 
 // --- 1b. Articles lies --------------------------------------------------------
-// Base joignable ? (sinon les articles repondent 404 en rendu local : SKIP).
-async function baseReachable() {
-  if (base) return true;
-  const env = existsSync(join(root, ".env.local")) ? readFileSync(join(root, ".env.local"), "utf8") : "";
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? (env.match(/^NEXT_PUBLIC_SUPABASE_URL=(.*)$/m) ?? [])[1]?.replace(/^"|"$/g, "");
-  if (!url) return false;
-  try {
-    await fetch(`${url}/rest/v1/`, { signal: AbortSignal.timeout(5000) });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-await test("articles : bloc Articles lies apres la FAQ (base joignable)", async () => {
-  if (!(await baseReachable())) {
-    console.log("SKIP articles lies : base injoignable depuis ce poste (relancer hors bac a sable)");
-    return "skip";
-  }
-  const list = await render("/fr/blog");
-  const slugs = [...new Set([...list.html.matchAll(/href="\/fr\/blog\/([a-z0-9-]+)"/g)].map((m) => m[1]))];
-  if (slugs.length < 2) {
-    console.log("SKIP articles lies : moins de 2 articles lus (base injoignable depuis ce poste ?)");
-    return "skip";
-  }
+// Essai obligatoire : jamais saute. Serveur deja lance (--url) : ses vrais
+// articles, lus sur la page du Journal ; sinon les trois articles inventes.
+await test("articles : chaque article a son bloc Articles lies, vers d'autres articles", async () => {
+  const slugs = base ? [...new Set([...(await render("/fr/blog")).html.matchAll(/href="\/fr\/blog\/([a-z0-9-]+)"/g)].map((m) => m[1]))] : ARTICLES;
+  assert.ok(slugs.length >= 2, `${slugs.length} article(s) sur /fr/blog`);
   for (const slug of slugs) {
     const { status, html } = await render(`/fr/blog/${slug}`);
     assert.equal(status, 200, slug);
     const block = html.match(/<section[^>]*data-related-articles[\s\S]*?<\/section>/)?.[0];
     assert.ok(block, `${slug} : bloc Articles lies absent`);
     const links = [...block.matchAll(/href="\/fr\/blog\/([a-z0-9-]+)"/g)].map((m) => m[1]);
-    assert.ok(links.length >= 1 && links.length <= 3 && !links.includes(slug), `${slug} : ${links.join(", ")}`);
+    // Trois articles lies puis les deux suivants, jamais lui-meme ni deux fois le meme.
+    assert.ok(links.length >= 1 && links.length <= 5 && !links.includes(slug) && new Set(links).size === links.length, `${slug} : ${links.join(", ")}`);
+    if (!base) assert.deepEqual([...links].sort(), ARTICLES.filter((s) => s !== slug).sort(), slug);
   }
 });
 
-console.log(`${pass} PASS, 0 FAIL${skip ? `, ${skip} SKIP` : ""}`);
-process.exit(0);
+console.log(`${pass} PASS, ${echecs} FAIL`);
+process.exit(echecs || !pass ? 1 : 0);

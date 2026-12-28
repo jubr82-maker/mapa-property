@@ -27,8 +27,10 @@ test("chaque article publie liste est rendu avec sa couverture (3 langues, liste
   for (const l of ["fr", "en", "de"]) {
     for (const file of [`${l}/blog.html`, `${l}.html`]) {
       const p = path.join(APP, file);
-      if (!fs.existsSync(p)) continue;
+      // 28 dec. 2026 (H17) : page absente ou sans article = echec, plus un simple message.
+      expect(fs.existsSync(p), `${file} absent du build`).toBe(true);
       const list = cards(fs.readFileSync(p, "utf8"), l);
+      if (file.endsWith("blog.html")) expect(list.length, `${file} : aucun article (base injoignable au moment du build ?)`).toBeGreaterThan(0);
       for (const c of list) {
         checked++;
         expect(c.img, `${file} : article ${c.slug} sans image de couverture`).not.toBeNull();
@@ -37,7 +39,7 @@ test("chaque article publie liste est rendu avec sa couverture (3 langues, liste
       }
     }
   }
-  if (!checked) console.log("NON VERIFIE : aucun article dans le build (base injoignable au moment du build)");
+  expect(checked).toBeGreaterThanOrEqual(3);
 });
 
 test("repli : couverture rechargee directement si l'optimiseur la refuse ; og:image = couverture", () => {

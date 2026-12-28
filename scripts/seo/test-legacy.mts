@@ -1,26 +1,30 @@
 // Anciennes adresses (oct. 2026) : 301 en une seule etape, jamais de boucle.
-// Appelle proxy.ts directement (sans serveur). Biens publies lus avec la
-// cle publique ; sans reseau, une ancienne fiche mene a la liste des biens.
-// Lancement : NODE_USE_ENV_PROXY=1 node --import tsx scripts/seo/test-legacy.mts
+// Appelle proxy.ts directement (sans serveur). Aucun fichier de cles ni vraie
+// base (28 dec. 2026, H6) : trois biens inventes dans la fausse base en
+// memoire, deux publies et un non publie.
+// Lancement : node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/seo/test-legacy.mts
 import { strict as assert } from "node:assert";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { OLD_LEGAL_SUBPAGES, OLD_SITE_PAGES, V28_PAGES, legacyPropertyId, resolveLegacyPath } from "../../lib/legacy-redirects";
+import { compteur } from "../test-helpers/compteur";
+import { installFakeSupabase } from "../test-helpers/fake-supabase";
 
 const root = join(import.meta.dirname, "..", "..");
-for (const l of existsSync(join(root, ".env.local")) ? readFileSync(join(root, ".env.local"), "utf8").split("\n") : []) {
-  const m = l.match(/^([A-Z_]+)=(.*)$/);
-  if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
-}
+const bien = (n: number, o: Record<string, unknown>) => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`, archived_at: null, is_published: true, bedrooms: null, surface: 100, living_surface: 100, price: 1000, price_on_demand: false, ...o,
+});
+const db = installFakeSupabase({
+  properties: [
+    bien(1, { slug: "86816538", apimo_id: 86816538, property_type: "bureau", transaction: "rent", city: "Luxembourg" }),
+    bien(2, { slug: "86388715", apimo_id: 86388715, property_type: "maison", transaction: "sale", city: "Steinfort", bedrooms: 4 }),
+    bien(3, { slug: "86155464", apimo_id: 86155464, property_type: "maison", transaction: "sale", city: "Esch-sur-Alzette", bedrooms: 3, is_published: false }),
+  ],
+});
 const { default: proxy } = await import("../../proxy");
 const B = "https://mapaproperty.lu";
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const run = async (path: string) => {
   const r = (await proxy(new NextRequest(B + path))) as Response;
   const loc = r.headers.get("location");
@@ -40,6 +44,19 @@ const currentPage = (p: string) => {
   }
   return existsSync(join(dir, "page.tsx"));
 };
+
+// En premier : une lecture reussie reste 5 minutes en memoire, un echec non.
+await test("base en panne : la liste des biens, meme langue, jamais une erreur", async () => {
+  db.missing.add("properties");
+  try {
+    for (const [de, vers] of [["/fr/propriete/location+bureau+luxembourg+86816538", "/fr/biens"], ["/de/immobilie/verkauf%20haus%20steinfort%2086388715.html", "/de/biens"]]) {
+      const r = await run(de);
+      assert.deepEqual([r.status, r.to], [301, vers], de);
+    }
+  } finally {
+    db.missing.delete("properties");
+  }
+});
 
 await test("separateurs et numero final", () => {
   assert.equal(legacyPropertyId("rental office luxembourg 86682133"), "86682133");
@@ -92,12 +109,22 @@ await test("13 adresses de la Search Console : 301 en une etape vers une page fi
 });
 
 await test("bien publie : adresse actuelle de la fiche, meme langue, une etape", async () => {
-  const r = await run("/fr/propriete/location+bureau+luxembourg+86816538");
-  assert.equal(r.status, 301);
-  assert.match(r.to ?? "", /^\/fr\/biens(\/[a-z0-9-]+-86816538)?$/);
-  const de = await run("/de/immobilie/verkauf%20haus%20steinfort%2086388715.html");
-  assert.match(de.to ?? "", /^\/de\/biens(\/[a-z0-9-]+-86388715)?$/);
-  for (const d of [r.to!, de.to!]) assert.equal((await run(d)).to, null, `${d} redirige encore`);
+  // Adresse EXACTE de la fiche : la simple liste des biens ne suffit pas.
+  for (const [de, vers] of [
+    ["/fr/propriete/location+bureau+luxembourg+86816538", "/fr/biens/bureau-luxembourg-86816538"],
+    ["/en/property/rental/office/luxembourg/86816538", "/en/biens/office-luxembourg-86816538"],
+    ["/de/immobilie/verkauf%20haus%20steinfort%2086388715.html", "/de/biens/haus-4-schlafzimmer-steinfort-86388715"],
+  ]) {
+    const r = await run(de);
+    assert.deepEqual([r.status, r.to], [301, vers], de);
+    assert.equal((await run(vers)).to, null, `${vers} redirige encore`);
+  }
+});
+
+await test("bien non publie : la liste des biens, son adresse n'est pas donnee", async () => {
+  const r = await run("/fr/propriete/vente+maison+esch-sur-alzette+86155464");
+  assert.deepEqual([r.status, r.to], [301, "/fr/biens"]);
+  assert.deepEqual(db.blocked, []);
 });
 
 await test("parametres : ceux de la destination gardes, ceux d'une ancienne fiche retires", async () => {
@@ -122,4 +149,4 @@ await test("/en/legals/fees (404 en ligne le 13/11/2026) : 301 vers /en/legal/ho
   assert.equal(resolveLegacyPath("/de/legals/fees"), null);
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

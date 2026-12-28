@@ -143,7 +143,8 @@ test("robots : moteurs et assistants IA autorises, chemins prives interdits", as
     for (const p of PAGES_TO_CHECK) {
       const r = await server.request(p);
       if (r.status !== 200) {
-        console.log(`page non verifiable (${r.status}) : ${p}`);
+        // 28 dec. 2026 (H17) : une page non rendue n'est pas verifiee, donc echec.
+        failures.push(`[page] ${p} : non rendue (statut ${r.status})`);
         continue;
       }
       const header = r.headers["x-robots-tag"] ?? "";
