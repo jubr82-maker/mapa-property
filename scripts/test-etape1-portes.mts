@@ -119,7 +119,15 @@ const actionFiles = walk("app", (p) => /\.tsx?$/.test(p)).concat(walk("lib", (p)
   .filter((f) => /^\s*["']use server["']/.test(read(f).slice(0, 60)))
   .sort();
 // Parcours de connexion : publics par nature (gardes propres, test-security.ts).
-const AUTH_FLOW = new Set(["loginAction", "forgotPasswordAction", "logoutAction", "mfaStatusAction", "mfaVerifyAction", "enrollStartAction", "enrollConfirmAction", "resetPasswordAction", "passkeyLoginStartAction", "passkeyLoginCompleteAction", "passkeyLoginReportAction"]);
+// C8 (28 dec. 2026) : exclus par fichier ET par nom. Une action qui porterait
+// le meme nom ailleurs est controlee comme les autres.
+const AUTH_FLOW = new Set([
+  ...["loginAction", "forgotPasswordAction", "logoutAction", "mfaStatusAction", "mfaVerifyAction", "enrollStartAction", "enrollConfirmAction", "resetPasswordAction"].map((n) => `app/admin/auth-actions.ts ${n}`),
+  ...["passkeyLoginStartAction", "passkeyLoginCompleteAction", "passkeyLoginReportAction"].map((n) => `app/admin/passkey-actions.ts ${n}`),
+]);
+await test("actions de connexion : chaque exception existe encore dans son fichier", async () => {
+  for (const x of AUTH_FLOW) assert.equal(typeof (await load(x.split(" ")[0]))[x.split(" ")[1]], "function", x);
+});
 const form = () => {
   const f = new FormData();
   f.set("title", "Titre de test");
@@ -145,7 +153,7 @@ await test("actions serveur : chaque garde est suivie de son refus, avant toute 
     const src = read(f);
     const debuts = [...src.matchAll(/export async function (\w+)\(/g)];
     debuts.forEach((m, i) => {
-      if (AUTH_FLOW.has(m[1])) return;
+      if (AUTH_FLOW.has(`${f} ${m[1]}`)) return;
       n++;
       const corps = src.slice(m.index, debuts[i + 1]?.index ?? src.length);
       const regles = [...REFUS];
@@ -170,7 +178,7 @@ for (const kind of REFUSED) {
     for (const f of actionFiles) {
       const mod = await load(f);
       for (const [name, fn] of Object.entries(mod)) {
-        if (typeof fn !== "function" || AUTH_FLOW.has(name) || name === "default") continue;
+        if (typeof fn !== "function" || AUTH_FLOW.has(`${f} ${name}`) || name === "default") continue;
         actionCount++;
         for (const args of [[ID, form(), "x", "y"], [form(), ID, "x"], [ID, "new", "x"], [{}, {}, {}]]) {
           as(kind);
@@ -195,12 +203,71 @@ for (const kind of REFUSED) {
 }
 
 // ----------------------------------------------------------------- routes
-const routes = walk("app/api/admin", (p) => p.endsWith("/route.ts")).sort();
+// 28 dec. 2026 (C3) : toutes les routes du projet sont cherchees, ou qu'elles
+// soient. Une route est soit gardee (admin, essayee dans les trois refus), soit
+// une tache de nuit (essayee plus bas), soit dans cette liste, avec sa raison.
+const toutesLesRoutes = walk("app", (p) => /\/route\.(ts|tsx|js|mjs)$/.test(p)).sort();
+const ROUTES_OUVERTES: Record<string, string> = {
+  "app/admin/auth/callback/route.ts": "retour du lien de mot de passe, essaye juste apres",
+  "app/admin/manifest.webmanifest/route.ts": "nom et icones, aucune donnee",
+  "app/admin/sw.js/route.ts": "code fixe des notifications, aucune donnee",
+  "app/api/arcova-waitlist/route.ts": "formulaire",
+  "app/api/chatbot/route.ts": "Elena",
+  "app/api/contact-reveal/route.ts": "coordonnees de l'agence",
+  "app/api/contact/route.ts": "formulaire",
+  "app/api/csp-report/route.ts": "rapport du navigateur",
+  "app/api/email-preferences/route.ts": "jeton personnel",
+  "app/api/email-preferences/un-clic/[token]/route.ts": "jeton personnel",
+  "app/api/espace-vendeur/confirmer/route.ts": "jeton personnel",
+  "app/api/espace-vendeur/demande/route.ts": "jeton personnel",
+  "app/api/estimate/route.ts": "formulaire",
+  "app/api/garder-contact/route.ts": "jeton personnel",
+  "app/api/garder-contact/un-clic/[jeton]/route.ts": "jeton personnel",
+  "app/api/health/route.ts": "etat du site",
+  "app/api/indexnow-key/[key]/route.ts": "cle publique d'IndexNow",
+  "app/api/lead/route.ts": "formulaire",
+  "app/api/liste-attente/route.ts": "formulaire",
+  "app/api/nda-offmarket/route.ts": "formulaire",
+  "app/api/nda-request/route.ts": "formulaire",
+  "app/api/offmarket-request/route.ts": "formulaire",
+  "app/api/property-gone/route.ts": "page d'un bien retire",
+  "app/api/search-ia/route.ts": "recherche du site",
+  "app/api/track-view/route.ts": "mesure d'audience, avec accord",
+  "app/api/track/route.ts": "mesure d'audience, avec accord",
+  "app/l/[code]/route.ts": "lien court",
+  "app/sitemap.xml/route.ts": "plan du site",
+  "app/sitemaps/[file]/route.ts": "plan du site",
+};
+const deNuit = (f: string) => f.startsWith("app/api/cron/");
+await test(`${toutesLesRoutes.length} routes du projet : chacune gardee, de nuit, ou ouverte avec sa raison`, () => {
+  const absentes = Object.keys(ROUTES_OUVERTES).filter((f) => !toutesLesRoutes.includes(f));
+  assert.deepEqual(absentes, [], "routes ouvertes qui n'existent plus");
+  const inconnues = toutesLesRoutes.filter((f) => !(f in ROUTES_OUVERTES) && !deNuit(f) && !/^app\/(api\/)?admin\//.test(f));
+  assert.deepEqual(inconnues, [], "nouvelles routes a garder, ou a classer avec leur raison");
+  assert.deepEqual(Object.keys(ROUTES_OUVERTES).filter((f) => f.startsWith("app/api/admin/")), [], "jamais une route de l'API de l'admin");
+});
+const routes = toutesLesRoutes.filter((f) => !(f in ROUTES_OUVERTES) && !deNuit(f));
+await test("retour du lien de mot de passe : sans lien valable, page d'erreur, aucune session, base intacte", async () => {
+  const { GET } = (await load("app/admin/auth/callback/route.ts")) as { GET: (r: Request) => Promise<Response> };
+  for (const kind of REFUSED) for (const q of ["", "?next=/admin/leads", "?token_hash=faux&type=pirate", "?type=recovery"]) {
+    as(kind);
+    db.calls.length = 0;
+    session.auth.length = 0;
+    const req = new Request(`https://site.test/admin/auth/callback${q}`);
+    Object.defineProperty(req, "nextUrl", { value: new URL(req.url) });
+    const res = await GET(req);
+    assert.equal(res.headers.get("location"), "https://site.test/admin/reset-password?error=invalid_link", `${kind} ${q}`);
+    assert.deepEqual([db.calls.length, session.auth.length], [0, 0], `${kind} ${q}`);
+  }
+});
 for (const kind of REFUSED) {
   await test(`${routes.length} routes admin, ${LABEL[kind]} : code 401 ou 403, base intacte`, async () => {
     const bad: string[] = [];
+    assert.ok(routes.length >= 34 && routes.includes("app/admin/presence/route.ts"), `${routes.length} routes`);
     for (const f of routes) {
       const mod = await load(f);
+      const essais = ["GET", "POST", "PUT", "PATCH", "DELETE"].filter((m) => typeof mod[m] === "function");
+      if (!essais.length) bad.push(`${f} : aucune methode reconnue`);
       for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
         const fn = mod[method] as ((r: Request, c: unknown) => Promise<Response>) | undefined;
         if (!fn) continue;
@@ -208,7 +275,7 @@ for (const kind of REFUSED) {
         db.calls.length = 0;
         const req = new Request("https://site.test/api/admin/x?url=https://site.test/fr", { method, headers: { "content-type": "application/json" }, body: method === "GET" ? undefined : "{}" });
         Object.defineProperty(req, "nextUrl", { value: new URL(req.url) });
-        const res = await fn(req, { params: Promise.resolve({ id: ID }) });
+        const res = await fn(req, { params: Promise.resolve({ id: ID, cle: "linkedin", langue: "fr", format: "carre", n: "0", piece: "question" }) });
         if (res.status !== 401 && res.status !== 403) bad.push(`${f} ${method} : ${res.status}`);
         if (db.calls.length) bad.push(`${f} ${method} : base touchee`);
       }
@@ -322,7 +389,10 @@ await test("formulaires publics : chaque route controle la taille du corps et se
     assert.ok(/readJsonBody/.test(s) && /invalidField\(/.test(s), r);
     assert.ok(!/await req\.json\(\)/.test(s), `${r} : corps lu sans limite`);
   }
-  for (const r of ["track", "track-view", "search-ia", "email-preferences"]) assert.ok(!/await req\.json\(\)/.test(read(`app/api/${r}/route.ts`)), r);
+  // C10 (28 dec. 2026) : toutes les routes du projet, plus une liste a la main.
+  // Pieces jointes (formData) : bornees par l'hebergeur et par chaque depot.
+  const sansLimite = toutesLesRoutes.filter((f) => /\b(?:req|request)\s*\.\s*(?:json|text|arrayBuffer|blob)\(\)/.test(read(f)));
+  assert.deepEqual(sansLimite, [], "corps lu sans limite");
 });
 await test("formulaire de contact : message trop long refuse (400), corps enorme refuse (413), rien n'est ecrit", async () => {
   const { POST } = (await load("app/api/contact/route.ts")) as { POST: (r: Request) => Promise<Response> };
