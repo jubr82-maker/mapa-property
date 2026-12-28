@@ -17,6 +17,7 @@
 // Seuls des attributs sont poses : React reste maitre des elements.
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { attributsCarte, toucheOuvre } from "@/lib/admin/cartes-tableau";
 
 const INTERACTIVE = "a, button, input, select, textarea, label, summary, [role='button'], [role='switch']";
 
@@ -45,7 +46,15 @@ function setAttr(el: Element, name: string, value: string | null) {
   }
 }
 
-function annotate(root: ParentNode, more: string, less: string) {
+/** Carte ouverte au clavier (audit IA96) ; ne retire que ce que ce composant a pose. */
+function clavier(tr: Element, telephone: boolean, repliees: number) {
+  const attributs = attributsCarte({ telephone, repliees, ouverte: tr.hasAttribute("data-card-open") });
+  if (attributs.tabindex === null && !tr.hasAttribute("data-card-key")) return;
+  setAttr(tr, "data-card-key", attributs.tabindex === null ? null : "");
+  for (const [nom, valeur] of Object.entries(attributs)) setAttr(tr, nom, valeur);
+}
+
+function annotate(root: ParentNode, more: string, less: string, telephone: boolean) {
   for (const table of Array.from(root.querySelectorAll<HTMLTableElement>("table:not([data-no-cards])"))) {
     const labels = headerLabels(table);
     const total = labels.length;
@@ -69,6 +78,7 @@ function annotate(root: ParentNode, more: string, less: string) {
         }
         setAttr(tr, "data-card", "");
         setAttr(tr, "data-card-has-fold", folded > 0 ? "" : null);
+        clavier(tr, telephone, folded);
         setAttr(tr, "data-more-label", more);
         setAttr(tr, "data-less-label", less);
       }
@@ -84,31 +94,44 @@ export function AdminTableCards() {
   useEffect(() => {
     const main = document.querySelector<HTMLElement>("[data-admin-main]");
     if (!main) return;
+    const ecran = window.matchMedia("(max-width: 767.98px)");
     let frame = 0;
     const run = () => {
       frame = 0;
-      annotate(main, more, less);
+      annotate(main, more, less, ecran.matches);
     };
     run();
+    ecran.addEventListener("change", run);
     const observer = new MutationObserver(() => {
       if (!frame) frame = window.requestAnimationFrame(run);
     });
     observer.observe(main, { childList: true, subtree: true });
 
     // Toucher une carte (hors element interactif) deplie ou replie le detail.
+    const basculer = (tr: Element) => {
+      setAttr(tr, "data-card-open", tr.hasAttribute("data-card-open") ? null : "");
+      clavier(tr, ecran.matches, 1);
+    };
     const onClick = (e: MouseEvent) => {
       const target = e.target as Element | null;
       if (!target || target.closest(INTERACTIVE)) return;
       const tr = target.closest("tr[data-card][data-card-has-fold]");
-      if (!tr || !main.contains(tr)) return;
-      if (!window.matchMedia("(max-width: 767.98px)").matches) return;
-      if (tr.hasAttribute("data-card-open")) tr.removeAttribute("data-card-open");
-      else tr.setAttribute("data-card-open", "");
+      if (tr && main.contains(tr) && ecran.matches) basculer(tr);
+    };
+    // Clavier : seulement quand la carte elle-meme est choisie, pas un bouton dedans.
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as Element | null;
+      if (!ecran.matches || !toucheOuvre(e.key) || !target?.matches("tr[data-card][data-card-has-fold]")) return;
+      e.preventDefault();
+      basculer(target);
     };
     main.addEventListener("click", onClick);
+    main.addEventListener("keydown", onKeyDown);
     return () => {
       observer.disconnect();
+      ecran.removeEventListener("change", run);
       main.removeEventListener("click", onClick);
+      main.removeEventListener("keydown", onKeyDown);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [more, less]);

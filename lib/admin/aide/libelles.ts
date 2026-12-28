@@ -17,6 +17,7 @@ export const AIDE = {
   ferme: FERME_LIBELLE,
   passe: "Ce qui s'est passé :",
   faire: "Quoi faire :",
+  reessayer: "Réessayer",
   pagesRubrique: "Les pages de cette rubrique",
   deplier: (nom: string) => `Afficher ou masquer les pages de « ${nom} »`,
   sorteRubrique: "Rubrique",

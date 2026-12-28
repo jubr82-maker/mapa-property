@@ -5894,6 +5894,7 @@
     "title": "Vergütung",
     "intro": "Netto, Brutto, Steuer und Arbeitgeberkosten in Luxemburg aus den Provisionen des Maklers. Schätzungen, nur für Admin-Konten.",
     "settingsLink": "Einstellungen",
+    "yearNotice": "Die Berechnungen verwenden noch die Steuer- und Beitragstabellen von {year}. Die Beträge können falsch sein, solange die Tabellen des laufenden Jahres nicht auf der Website sind.",
     "defaultsNotice": "Standardeinstellungen (Anteil des Maklers 80 %, Klasse 1, Mutualität 0,23 %, Faktor 1): Speichern Sie die Einstellungsseite, um sie anzupassen.",
     "agent": "Makler",
     "periodText": "Zeitraum vom {from} bis {to} ({months, plural, one {# Monat} other {# Monate}}).",

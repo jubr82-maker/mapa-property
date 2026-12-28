@@ -38,12 +38,14 @@ export default async function AdminDocumentsPage() {
         <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
           {t("title")}
         </h1>
-        <p className="mt-1 text-sm text-[#3D4F63]/70">
-          {t("count", { count: documents.length })}
-        </p>
+        {error ? null : (
+          <p className="mt-1 text-sm text-[#3D4F63]/70">
+            {t("count", { count: documents.length })}
+          </p>
+        )}
       </header>
-      {error ? <ErreurExpliquee cle="commun.lecture" /> : null}
-      <DocumentsManager documents={documents} />
+      {/* Lecture en panne : ni « 0 document », ni liste vide. */}
+      {error ? <ErreurExpliquee cle="commun.lecture" /> : <DocumentsManager documents={documents} />}
     </div>
     </>
   );

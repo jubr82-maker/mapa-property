@@ -14,6 +14,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { isCommissionColumnMissing } from "@/lib/admin/sale-commission";
 import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
+import { PARAMS_2026 } from "@/lib/payroll/lu-parametres-2026";
 import { RemunerationScreen } from "./RemunerationScreen";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
@@ -115,6 +116,10 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
         </Link>
       </header>
 
+      {/* Audit I135 : baremes d'une annee passee, dit au lieu d'etre suppose juste. */}
+      {Number(today.slice(0, 4)) > PARAMS_2026.year && (
+        <p role="note" className="rounded border border-gold bg-gold/10 px-3 py-2 text-sm text-ink">{t("yearNotice", { year: String(PARAMS_2026.year) })}</p>
+      )}
       {loadError && <AdminNotice kind="read_error" />}
       {!loadError && commissionMissing && <AdminNotice kind="commission" />}
       {!loadError && (agentsSource !== "saved" || employerSource !== "saved") && (

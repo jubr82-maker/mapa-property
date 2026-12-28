@@ -5896,6 +5896,7 @@
     "title": "Pay",
     "intro": "Net, gross, tax and employer cost in Luxembourg from the agent's commissions. Estimates, admin accounts only.",
     "settingsLink": "Settings",
+    "yearNotice": "The calculations still use the {year} tax and contribution scales. The amounts may be wrong until this year's scales are added to the site.",
     "defaultsNotice": "Default settings (agent share 80 %, class 1, mutual insurance 0.23 %, factor 1): save the settings page to adjust them.",
     "agent": "Agent",
     "periodText": "Period from {from} to {to} ({months, plural, one {# month} other {# months}}).",

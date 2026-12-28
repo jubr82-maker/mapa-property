@@ -22,8 +22,8 @@ type Doc = {
   title: string;
   category: string | null;
   file_url: string;
-  // URL signee (60 min), derivee du chemin du fichier a chaque rendu
-  // serveur, jamais l'URL permanente file_url. Cf. lib/storage-signed-url.ts.
+  // Route protegee /api/admin/documents/[id] (audit E7), jamais une adresse
+  // du stockage ; null : fichier introuvable.
   signed_url: string | null;
   is_public: boolean | null;
   created_at: string;
@@ -103,7 +103,7 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
           </Field>
         </div>
         {error && (
-          <p className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
             {error}
             <ErreurExpliquee cle="documents.envoi" suite />
           </p>
@@ -201,8 +201,14 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
         title={doc.title}
         meta={[categoryLabel(t, doc.category), formatDateTimeShort(doc.created_at)].filter(Boolean).join(" · ")}
         controls={<AdminSwitch checked={pub} onChange={setPublic} disabled={busy} label={pub ? t("public") : t("private")} showLabel />}
-        sub={rowError ?? undefined}
         actions={
+          <>
+          {rowError !== null && (
+            <p role="alert" className="mb-2 text-[14px] text-red-700">
+              {rowError}
+              <ErreurExpliquee cle="commun.enregistrement" suite />
+            </p>
+          )}
           <div className="flex gap-2">
             {doc.signed_url ? (
               <a href={doc.signed_url} target="_blank" rel="noopener noreferrer" className="rounded border border-ink/20 text-[14px] text-ink">
@@ -217,6 +223,7 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
               </button>
             </BoutonFerme>
           </div>
+          </>
         }
       />
     );
@@ -272,7 +279,7 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
             ✕
           </button>
         </BoutonFerme>
-        {rowError && (
+        {rowError !== null && (
           <p role="alert" className="mt-1 text-xs text-red-700">
             {rowError}
             <ErreurExpliquee cle="commun.enregistrement" suite />

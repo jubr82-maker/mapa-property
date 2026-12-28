@@ -5889,6 +5889,7 @@
     "title": "Rémunération",
     "intro": "Net, brut, impôt et coût employeur au Luxembourg à partir des commissions de l'agent. Estimations, réservées aux comptes admin.",
     "settingsLink": "Réglages",
+    "yearNotice": "Les calculs utilisent encore les barèmes de {year}. Les montants peuvent être faux tant que les barèmes de l'année en cours ne sont pas dans le site.",
     "defaultsNotice": "Réglages par défaut (part de l'agent 80 %, classe 1, mutualité 0,23 %, facteur 1) : enregistrez la page de réglages pour les adapter.",
     "agent": "Agent",
     "periodText": "Période du {from} au {to} ({months, plural, one {# mois} other {# mois}}).",
