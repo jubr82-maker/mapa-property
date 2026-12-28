@@ -62,7 +62,7 @@ export function ComparableControl({
         return;
       }
       router.refresh();
-    } catch (e) {
+    } catch {
       setCurrent(prev);
       window.alert(t("comparable.updateFailed", { reason: t("errors.network") }));
     } finally {

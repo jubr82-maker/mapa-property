@@ -90,29 +90,31 @@ const STATUS_OPTIONS = ["draft", "published"] as const;
 /** Etage : liste fermee (sous-sol 2 a 30e etage) ; 0 = rez-de-chaussee. */
 const FLOOR_OPTIONS = Array.from({ length: 33 }, (_, i) => String(i - 2));
 
-const NUMERIC_KEYS = [
-  "surface",
-  "living_surface",
-  "usable_surface",
-  "land_surface",
-  "terrace_surface",
-  "balcony_surface",
-  "garden_surface",
-  "kitchen_surface",
-  "area_total",
-  "bedrooms",
-  "bathrooms",
-  "douches",
-  "wc",
-  "bureaux",
-  "locaux_stockage",
-  "parking",
-  "year",
-  "year_built",
-  "price",
-  "price_min",
-  "price_max",
-] as const satisfies readonly (keyof FormState)[];
+/** Champs du formulaire saisis en texte et enregistres en nombre. */
+type NumericKey = Extract<
+  keyof FormState,
+  | "surface"
+  | "living_surface"
+  | "usable_surface"
+  | "land_surface"
+  | "terrace_surface"
+  | "balcony_surface"
+  | "garden_surface"
+  | "kitchen_surface"
+  | "area_total"
+  | "bedrooms"
+  | "bathrooms"
+  | "douches"
+  | "wc"
+  | "bureaux"
+  | "locaux_stockage"
+  | "parking"
+  | "year"
+  | "year_built"
+  | "price"
+  | "price_min"
+  | "price_max"
+>;
 
 // Ceinture-bretelles : même si les actions sœurs (photos/vidéo) ne
 // rafraîchissent plus cette page (cf. photos/actions.ts et
@@ -535,7 +537,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
   // decimal (mission "surfaces decimales, formats de nombres..."),
   // necessaire des que les champs surface passent en saisie texte libre
   // pour accepter la virgule au clavier (type="number" natif la rejette).
-  function numOrNull(key: (typeof NUMERIC_KEYS)[number]): number | null {
+  function numOrNull(key: NumericKey): number | null {
     return parseDecimalInput(form[key]);
   }
 

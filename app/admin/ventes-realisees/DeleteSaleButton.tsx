@@ -38,7 +38,7 @@ export function DeleteSaleButton({ id, label }: { id: string; label: string }) {
         return;
       }
       router.refresh();
-    } catch (e) {
+    } catch {
       window.alert(t("delete.failed", { reason: t("errors.network") }));
     } finally {
       setPending(false);
