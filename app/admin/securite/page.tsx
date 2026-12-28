@@ -13,6 +13,8 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 import { derniersControlesFuite } from "@/lib/security/controle-fuite";
 import { formatDateTime } from "@/lib/datetime";
 import { PastilleEtat } from "@/components/admin/rapport/RapportVue";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,8 @@ export default async function AdminSecurityPage() {
   const fuite = await derniersControlesFuite();
 
   return (
+    <>
+    <AidePage route="/admin/securite" />
     <div className="space-y-8">
       <header>
         <h1 className="font-display text-4xl font-bold text-[#3D4F63]">{t("security_title")}</h1>
@@ -57,7 +61,11 @@ export default async function AdminSecurityPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="min-w-0 flex-1"><TexteEntier texte={t(`fuite_c_${c.controle}`)} /></span>
                 <span className="font-mono text-xs text-[#3D4F63]/70">{c.fait_le ? formatDateTime(c.fait_le) : t("fuite_jamais")}</span>
-                {c.etat ? <PastilleEtat etat={c.etat} libelle={t(`fuite_etat_${c.etat}`)} /> : null}
+                {c.etat ? (
+                  <StatutExplique statut={`voyant.${c.etat}`} compact>
+                    <PastilleEtat etat={c.etat} libelle={t(`fuite_etat_${c.etat}`)} />
+                  </StatutExplique>
+                ) : null}
               </div>
               {c.detail && Object.keys(c.detail).length ? (
                 <details className="mt-2">
@@ -90,5 +98,6 @@ export default async function AdminSecurityPage() {
         </Link>
       </section>
     </div>
+    </>
   );
 }

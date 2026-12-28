@@ -19,6 +19,10 @@ import { Card, Empty, PageHeader, Pill, Section, Stat, Table, Td, type Tone } fr
 
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 export const dynamic = "force-dynamic";
 
 const STATE_TONE: Record<FollowUpState, Tone> = { handled: "ok", waiting: "neutral", late24: "warning", late48: "critical" };
@@ -44,6 +48,8 @@ export default async function ActivitePage() {
   });
 
   return (
+    <>
+    <AidePage route="/admin/activite" />
     <div className="space-y-12">
       <PageHeader eyebrow={t("eyebrow")} title={t("activity_title")} intro={t("activity_intro")} />
 
@@ -61,7 +67,7 @@ export default async function ActivitePage() {
 
       <Section id="suivi" title={t("followup_title")} intro={t("followup_intro", { warn: LEAD_FOLLOWUP_WARN_HOURS, critical: LEAD_FOLLOWUP_CRITICAL_HOURS })}>
         {!control.available ? (
-          <Empty>{t("unavailable")}</Empty>
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -75,8 +81,14 @@ export default async function ActivitePage() {
               <p className="mt-3 text-xs text-ink-soft">{t("source_note")}</p>
             </Card>
             {control.requests.length === 0 ? (
-              <Empty>{t("empty_requests")}</Empty>
+              <ListeVide cle="activite.demandes" />
             ) : (
+              <>
+              <p className="flex flex-wrap gap-x-5">
+                {(["waiting", "late24", "late48", "handled"] as const).map((e) => (
+                  <StatutExplique key={e} statut={`suivi_demande.${e}`} compact><Pill tone={STATE_TONE[e]}>{t(`state_${e}`)}</Pill></StatutExplique>
+                ))}
+              </p>
               <Table head={[t("col_date"), t("col_name"), t("col_kind"), t("col_source"), t("col_followup"), t("col_delay")]}>
                 {control.requests.slice(0, FOLLOWUP_ROWS).map((r) => (
                   <tr key={`${r.kind}-${r.id}`}>
@@ -101,6 +113,7 @@ export default async function ActivitePage() {
                   </tr>
                 ))}
               </Table>
+              </>
             )}
             <p className="text-xs text-ink-soft"><TexteEntier texte={t("followup_note")} /></p>
           </>
@@ -109,7 +122,7 @@ export default async function ActivitePage() {
 
       <Section id="biens" title={t("conversion_title")} intro={t("conversion_intro")}>
         {!vi.available.views && !vi.available.events ? (
-          <Empty>{t("unavailable")}</Empty>
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -118,7 +131,7 @@ export default async function ActivitePage() {
               <Stat label={t("conversion_rate")} value={vi.conversion.globalRatePct === null ? t("none_yet") : formatPercent(vi.conversion.globalRatePct, ADMIN_LOCALE)} />
             </div>
             {vi.conversion.topProperties.length === 0 ? (
-              <Empty>{t("empty_views")}</Empty>
+              <ListeVide cle="activite.vues" />
             ) : (
               <Table head={[t("col_property"), t("col_views"), t("col_contacts"), t("col_rate")]} nums={[1, 2, 3]}>
                 {vi.conversion.topProperties.map((p) => (
@@ -170,7 +183,7 @@ export default async function ActivitePage() {
           </Card>
         </div>
         {vi.recentFeed.length === 0 ? (
-          <Empty>{t("empty_actions")}</Empty>
+          <ListeVide cle="activite.actions" />
         ) : (
           <Card title={t("recent_actions")}>
             <ul className="divide-y divide-ink/10 text-sm">
@@ -190,7 +203,7 @@ export default async function ActivitePage() {
 
       <Section title={t("searches_title", { count: vi.searchDemand.totalSearches })} intro={t("searches_intro")}>
         {vi.searchDemand.totalSearches === 0 ? (
-          <Empty>{t("empty_searches")}</Empty>
+          <ListeVide cle="activite.recherches" />
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card title={t("searches_types")}>
@@ -217,7 +230,7 @@ export default async function ActivitePage() {
 
       <Section id="estimation" title={t("demand_title")} intro={t("demand_intro")}>
         {!demand.available ? (
-          <Empty>{t("unavailable")}</Empty>
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card title={t("demand_by_commune", { count: demand.total })}>
@@ -249,7 +262,7 @@ export default async function ActivitePage() {
 
       <Section id="annonces" title={t("quality_title")} intro={t("quality_intro", { days: LISTING_STALE_DAYS })}>
         {!quality.available ? (
-          <Empty>{t("unavailable")}</Empty>
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
         ) : quality.items.length === 0 ? (
           <Empty>{t("quality_all_good", { count: quality.published })}</Empty>
         ) : (
@@ -277,5 +290,6 @@ export default async function ActivitePage() {
         )}
       </Section>
     </div>
+    </>
   );
 }

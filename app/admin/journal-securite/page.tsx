@@ -12,6 +12,8 @@ import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { Empty, PageHeader, Pill, Section, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 export const dynamic = "force-dynamic";
 
 const PAGE_ROWS = 300;
@@ -26,6 +28,8 @@ export default async function JournalSecuritePage({ searchParams }: { searchPara
   const params = { action: filters.action, actor: filters.actor, target: filters.target, days: String(filters.days) };
   const field = "mt-1 block min-h-11 w-full rounded-md border border-ink/25 bg-bg px-3 text-sm text-ink";
   return (
+    <>
+    <AidePage route="/admin/journal-securite" />
     <div className="space-y-10">
       <MassAccessBanner alerts={alerts} />
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro", { limit: MASS_ACCESS_LIMIT })} />
@@ -69,7 +73,7 @@ export default async function JournalSecuritePage({ searchParams }: { searchPara
               <ExcelExportButton exportPath="/api/admin/exports/journal-securite" params={{ ...params, format: "pdf" }} label={t("pdf_export")} />
             </p>
             {rows.length === 0 ? (
-              <Empty>{t("empty")}</Empty>
+              <ListeVide cle="journal_securite.filtre" />
             ) : (
               <Table head={[t("col_date"), t("col_actor"), t("col_action"), t("col_target"), t("col_id"), t("col_count")]} nums={[5]}>
                 {rows.map((r) => (
@@ -88,5 +92,6 @@ export default async function JournalSecuritePage({ searchParams }: { searchPara
         </>
       )}
     </div>
+    </>
   );
 }

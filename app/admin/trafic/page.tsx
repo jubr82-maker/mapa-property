@@ -12,6 +12,8 @@ import { LineChart } from "@/components/admin/analytics/LineChart";
 import { TopList } from "@/components/admin/analytics/TopList";
 import { Card, Empty, PageHeader, Section, Stat, Table, Td } from "@/components/admin/pilotage/ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,8 @@ export default async function TraficPage() {
   const scConfigured = searchConsoleConfigured();
 
   return (
+    <>
+    <AidePage route="/admin/trafic" />
     <div className="space-y-12">
       <PageHeader eyebrow={t("eyebrow")} title={t("traffic_title")} intro={t("traffic_intro")} />
 
@@ -64,7 +68,7 @@ export default async function TraficPage() {
         ) : !seo.available ? (
           <Empty>{t("seo_not_ready")}</Empty>
         ) : seo.weeks.length === 0 ? (
-          <Empty>{t("seo_no_snapshot")}</Empty>
+          <ListeVide cle="trafic.releves" />
         ) : (
           <>
             <p className="text-sm text-ink-mid">
@@ -75,7 +79,7 @@ export default async function TraficPage() {
               <LineChart data={seo.averageByWeek} label={t("seo_average")} emptyLabel={t("empty_data")} />
             </Card>
             {seo.trends.length === 0 ? (
-              <Empty>{t("seo_no_target")}</Empty>
+              <ListeVide cle="trafic.requetes" />
             ) : (
               <Table head={[t("col_query"), t("col_position"), t("col_previous"), t("col_evolution"), t("col_clicks"), t("col_impressions")]} nums={[1, 2, 4, 5]}>
                 {seo.trends.map((q) => {
@@ -97,5 +101,6 @@ export default async function TraficPage() {
         )}
       </Section>
     </div>
+    </>
   );
 }

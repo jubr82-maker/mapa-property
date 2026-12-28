@@ -24,6 +24,9 @@ import {
 import { Valeur } from "@/components/ui/Valeur";
 import { formatPrice } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 export const dynamic = "force-dynamic";
 
 const DAYS = 30;
@@ -89,8 +92,14 @@ export default async function JournalPage({
   };
 
   return (
+    <>
+    <AidePage route="/admin/journal" />
     <div className="space-y-12">
       <PageHeader eyebrow={t("eyebrow")} title={t("journal_title")} intro={t("journal_intro", { days: DAYS })} />
+      <p className="flex flex-wrap gap-x-5">
+        <StatutExplique statut="resultat.ok" compact><Pill tone="ok">{t("result_ok")}</Pill></StatutExplique>
+        <StatutExplique statut="resultat.failed" compact><Pill tone="critical">{t("result_failed")}</Pill></StatutExplique>
+      </p>
 
       <div className="space-y-5 md:hidden" data-admin-journal-mobile>
         <section aria-label={t("journal_summary_title")}>
@@ -132,7 +141,7 @@ export default async function JournalPage({
 
         {(!available.admin || !available.auth) && <Empty>{t("journal_partial")}</Empty>}
         {pageOf.items.length === 0 ? (
-          <Empty>{entries.length === 0 ? t("journal_empty") : t("jempty_filtered")}</Empty>
+          <ListeVide cle={entries.length === 0 ? "journal.vide" : "journal.filtre"} />
         ) : (
           <ol className="divide-y divide-ink/10 rounded-2xl border border-ink/15 bg-bg-soft">
             {pageOf.items.map((line, i) => {
@@ -203,7 +212,7 @@ export default async function JournalPage({
       <Section title={t("journal_entries")}>
         {(!available.admin || !available.auth) && <Empty>{t("journal_partial")}</Empty>}
         {entries.length === 0 ? (
-          <Empty>{t("journal_empty")}</Empty>
+          <ListeVide cle="journal.vide" />
         ) : (
           <Table head={[t("col_date"), t("col_category"), t("col_event"), t("col_actor"), t("col_result"), t("col_detail")]}>
             {entries.map((e, i) => (
@@ -221,5 +230,6 @@ export default async function JournalPage({
       </Section>
       </div>
     </div>
+    </>
   );
 }

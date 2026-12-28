@@ -1,4 +1,33 @@
 // Listes vides des rubriques « Aujourd'hui » et « Statistiques et reglages ».
 import type { VideAide } from "../types";
 
-export const VIDES_PILOTAGE = {} as const satisfies Record<string, VideAide>;
+export const VIDES_PILOTAGE = {
+  "journee.taches": { titre: "Rien à faire pour l'instant", normal: "C'est normal quand tout est traité.", origine: "Les demandes, les visites, les rendez-vous et les publications du jour s'ajoutent ici tout seuls. Tu peux aussi écrire ta propre tâche plus bas." },
+  "journee.points": { titre: "Aucun point à traiter", normal: "C'est normal, et c'est bon signe.", origine: "Un point s'ajoute ici quand un contrôle du site trouve quelque chose à regarder." },
+  "rapport.jour": { titre: "Aucun rapport pour ce jour", normal: "C'est normal si le jour est ancien ou si le rapport n'a pas été gardé.", origine: "Un rapport est préparé chaque matin. Choisis un autre jour dans l'historique plus bas." },
+  "rapport.historique": { titre: "Aucun rapport dans l'historique", normal: "C'est normal au début.", origine: "Un rapport s'ajoute chaque matin. Les 30 derniers jours restent ici." },
+  "suivi.historique": { titre: "Aucune note", normal: "C'est normal pour une demande qui vient d'arriver.", origine: "Tes notes et les changements de statut s'ajoutent ici." },
+  "trafic.releves": { titre: "Aucun relevé de position", normal: "C'est normal au début.", origine: "L'outil relève les positions Google une fois par semaine." },
+  "trafic.requetes": { titre: "Le site n'apparaît pas encore sur les recherches suivies", normal: "C'est possible quand le site a peu de résultats dans Google.", origine: "Une recherche s'ajoute ici dès que Google montre le site pour elle." },
+  "google.zone": { titre: "Aucune page dans cette zone", normal: "C'est normal.", origine: "Le contrôle de chaque nuit range ici les pages concernées." },
+  "google.soumettre": { titre: "Aucune page à soumettre", normal: "C'est normal quand Google connaît déjà les pages, ou quand les demandes sont déjà faites.", origine: "Le contrôle de chaque nuit ajoute ici les pages à demander." },
+  "google.suivi": { titre: "Aucune demande en cours", normal: "C'est normal quand toutes les pages demandées sont dans Google.", origine: "Chaque page que tu demandes à Google s'ajoute ici." },
+  "google.positions": { titre: "Aucune position à montrer", normal: "C'est normal au début.", origine: "Les positions viennent de Google et s'ajoutent après les contrôles." },
+  "sante.vitesse": { titre: "Aucune mesure de vitesse", normal: "C'est normal si aucune mesure n'a encore été faite.", origine: "Lance une mesure avec le bouton au-dessus, ou attends la prochaine mesure automatique." },
+  "sante.tache": { titre: "Aucun passage de la tâche automatique", normal: "Ce n'est pas normal après le premier jour. Préviens Julien si cela dure.", origine: "Une ligne s'ajoute à chaque passage de la tâche automatique." },
+  "sante.formulaires": { titre: "Aucun formulaire envoyé", normal: "C'est possible sur une période calme.", origine: "Une ligne s'ajoute quand un visiteur envoie un formulaire du site." },
+  "sante.emails": { titre: "Aucun e-mail dans le journal", normal: "C'est normal au début.", origine: "Chaque e-mail envoyé par le site s'ajoute ici. Tu peux envoyer un e-mail de test avec le bouton au-dessus." },
+  "activite.demandes": { titre: "Aucune demande sur la période", normal: "C'est possible sur une période calme.", origine: "Les demandes viennent des formulaires du site.", action: { href: "/admin/sante", texte: "Vérifier que les formulaires fonctionnent" } },
+  "activite.vues": { titre: "Aucun bien vu", normal: "C'est normal si peu de visiteurs ont accepté les statistiques.", origine: "Un bien s'ajoute ici quand un visiteur ouvre sa page." },
+  "activite.actions": { titre: "Aucune action de visiteur", normal: "C'est normal si peu de visiteurs ont accepté les statistiques.", origine: "Les actions faites sur le site s'ajoutent ici." },
+  "activite.recherches": { titre: "Aucune recherche de visiteur", normal: "C'est normal si peu de visiteurs ont accepté les statistiques.", origine: "Les recherches de biens faites sur le site s'ajoutent ici." },
+  "connexions.liste": { titre: "Aucune connexion enregistrée", normal: "C'est normal seulement au tout début.", origine: "Chaque essai de connexion ajoute une ligne, réussi ou refusé." },
+  "journal.vide": { titre: "Rien sur les 30 derniers jours", normal: "C'est rare : ta propre connexion devrait y être. Préviens Julien.", origine: "Les connexions et les changements importants s'ajoutent ici." },
+  "journal.filtre": { titre: "Aucune ligne avec ces filtres", normal: "C'est normal si rien ne correspond.", origine: "Choisis un autre type, un autre résultat, ou montre tout.", action: { href: "/admin/journal?vue=tout", texte: "Voir le journal complet" } },
+  "journal_securite.filtre": { titre: "Aucune ligne pour ce choix", normal: "C'est normal si rien ne correspond.", origine: "Choisis une période plus longue ou enlève un filtre.", action: { href: "/admin/journal-securite", texte: "Enlever les filtres" } },
+  "alertes.a_voir": { titre: "Aucune alerte à voir", normal: "C'est normal, et c'est bon signe.", origine: "Une alerte s'ajoute ici dès qu'un contrôle de sécurité trouve quelque chose." },
+  "alertes.appareils": { titre: "Aucun appareil inscrit", normal: "C'est normal tant que personne n'a activé les notifications.", origine: "Ouvre cette page sur ton téléphone, puis active les notifications avec le bouton au-dessus." },
+  "prix.imports": { titre: "Aucun fichier de prix importé", normal: "C'est normal tant que tu n'en as pas ajouté.", origine: "Choisis un fichier au-dessus, vérifie-le, puis enregistre-le." },
+  "prix.historique": { titre: "Aucun changement de réglage", normal: "C'est normal tant que personne n'a changé une valeur.", origine: "Chaque valeur enregistrée ajoute une ligne, avec l'ancienne et la nouvelle valeur." },
+  "prix.communes": { titre: "Aucune commune à ce nom", normal: "C'est normal si le nom est écrit autrement.", origine: "Efface une partie du mot, ou vide la recherche pour revoir toutes les communes." },
+} as const satisfies Record<string, VideAide>;

@@ -18,6 +18,8 @@ import { autoFixText } from "@/lib/listing/writing-autofix";
 import { WritingFixPanel, type FixLogEntry } from "@/components/admin/WritingFixPanel";
 import { generateSearch, publicBudgetRange, searchValues, type SearchTemplates, type SearchVocab } from "@/lib/searches/search";
 import { saveListingTemplate, resetListingTemplate } from "@/app/admin/settings/modeles/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 type LangModel = {
   templates: ListingTemplates;
@@ -166,24 +168,30 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
             aria-label={t(`tpl_part_${part}`)}
             className={`${inputCls} font-mono text-xs leading-relaxed`}
           />
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={save}
-              disabled={busy || !dirty}
-              className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-            >
-              {busy ? t("tpl_saving") : t("tpl_save")}
-            </button>
-            <button
-              type="button"
-              onClick={reset}
-              disabled={busy || isDefault}
-              className="rounded-full border border-[#3D4F63]/30 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
-            >
-              {t("tpl_reset")}
-            </button>
-            <span className="text-xs text-[#3D4F63]/70">{isDefault ? t("tpl_is_default") : t("tpl_is_modified")}</span>
+          <div className="flex flex-wrap items-start gap-3">
+            <BoutonFerme ferme={!dirty} cle="modeles.sans_changement" enCours={busy}>
+              <button
+                type="button"
+                onClick={save}
+                disabled={busy || !dirty}
+                className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
+              >
+                {busy ? t("tpl_saving") : t("tpl_save")}
+              </button>
+            </BoutonFerme>
+            <BoutonFerme ferme={isDefault} cle="modeles.deja_origine" enCours={busy}>
+              <button
+                type="button"
+                onClick={reset}
+                disabled={busy || isDefault}
+                className="rounded-full border border-[#3D4F63]/30 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
+              >
+                {t("tpl_reset")}
+              </button>
+            </BoutonFerme>
+            <StatutExplique statut={`modeles.${isDefault ? "origine" : "modifie"}`}>
+              <span className="text-xs text-[#3D4F63]/70">{isDefault ? t("tpl_is_default") : t("tpl_is_modified")}</span>
+            </StatutExplique>
           </div>
           {msg && (
             <p role={msg.ok ? "status" : "alert"} className={`whitespace-pre-line text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>

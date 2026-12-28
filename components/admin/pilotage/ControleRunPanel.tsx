@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { runControleStepAction, type ControleActionResult } from "@/app/admin/pilotage-actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 const MAX_CALLS = 60;
@@ -84,14 +85,16 @@ export function ControleRunPanel({
       )}
       {!keyConfigured ? <p className="text-sm text-ink-mid"><TexteEntier texte={t("no_key")} /></p> : <p className="text-xs text-ink-soft" data-controle-quota><TexteEntier texte={t("quota_used", { used: quota })} /></p>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button
-          type="button"
-          onClick={run}
-          disabled={pending}
-          className="min-h-11 rounded-md bg-ink px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {pending ? t("running") : t("run_button")}
-        </button>
+        <BoutonFerme enCours={pending}>
+          <button
+            type="button"
+            onClick={run}
+            disabled={pending}
+            className="min-h-11 rounded-md bg-ink px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {pending ? t("running") : t("run_button")}
+          </button>
+        </BoutonFerme>
         <p role="status" aria-live="polite" className="text-sm text-ink-mid empty:hidden">
           {pending ? null : msg}
         </p>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { acknowledgeOutageRequestsAction } from "@/app/admin/email-actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { Etat } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -23,14 +24,16 @@ export function AckOutageButton() {
     });
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        onClick={run}
-        disabled={pending}
-        className="kn-btn kn-btn-2"
-      >
-        {pending ? t("ack_running") : t("ack")}
-      </button>
+      <BoutonFerme enCours={pending}>
+        <button
+          type="button"
+          onClick={run}
+          disabled={pending}
+          className="kn-btn kn-btn-2"
+        >
+          {pending ? t("ack_running") : t("ack")}
+        </button>
+      </BoutonFerme>
       {failed ? <Etat ok={false} role="status" className="text-sm"><TexteEntier texte={t("ack_failed")} /></Etat> : null}
     </div>
   );

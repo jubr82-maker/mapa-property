@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { runPerformanceNowAction } from "@/app/admin/pilotage-actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function RunPerformanceButton() {
   const t = useTranslations("admin_pilotage");
@@ -23,14 +24,16 @@ export function RunPerformanceButton() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        onClick={run}
-        disabled={pending}
-        className="rounded-md bg-ink px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
-      >
-        {pending ? t("psi_running") : t("psi_run")}
-      </button>
+      <BoutonFerme enCours={pending}>
+        <button
+          type="button"
+          onClick={run}
+          disabled={pending}
+          className="rounded-md bg-ink px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {pending ? t("psi_running") : t("psi_run")}
+        </button>
+      </BoutonFerme>
       {msg ? <p role="status" className="text-sm text-ink-mid">{msg}</p> : null}
     </div>
   );

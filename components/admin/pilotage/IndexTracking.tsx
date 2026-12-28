@@ -5,7 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import type { TrackedItem } from "@/lib/pilotage/index-requests";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { STATUTS_PILOTAGE } from "@/lib/admin/aide/statuts/pilotage";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -41,6 +44,12 @@ export async function IndexTracking({ tracked }: { tracked: TrackedItem[] }) {
     <div className="mt-8" data-index-tracking>
       <h3 className="font-display text-lg font-bold text-ink">{t("track_title", { count: open.length })}</h3>
       <p className="mt-1 max-w-3xl text-sm text-ink-mid"><TexteEntier texte={t("track_intro")} /></p>
+      {/* Une explication par etape, une seule fois au-dessus de la liste. */}
+      <p className="mt-2 flex flex-wrap gap-x-5 text-sm text-ink">
+        {(["waiting", "crawled", "again", "indexed"] as const).map((e) => (
+          <StatutExplique key={e} statut={`indexation.${e}`} compact>{STATUTS_PILOTAGE[`indexation.${e}`].nom}</StatutExplique>
+        ))}
+      </p>
       {open.length ? (
         <ul className="mt-2 divide-y divide-ink/10">
           {open.map((i) => (
@@ -48,7 +57,7 @@ export async function IndexTracking({ tracked }: { tracked: TrackedItem[] }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-ink-mid">{t("track_empty")}</p>
+        <ListeVide cle="google.suivi" />
       )}
       {done.length ? (
         <details className="mt-4 border-t border-ink/10 pt-3">

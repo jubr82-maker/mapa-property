@@ -42,6 +42,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { GripVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { PAGE_PAR_ID } from "@/components/admin/admin-menu";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import {
   annulerGlisser,
   completer,
@@ -472,9 +473,11 @@ export function MenuPersonnalisation() {
           {t(etat === "session" ? "echec_session" : "echec")}
         </p>
       ) : null}
-      <button type="button" className="km-bouton km-bouton-plein km-bouton-large" onClick={terminer} disabled={etat === "envoi"} aria-busy={etat === "envoi"} data-menu-terminer>
-        {etat === "envoi" ? t("enregistrement") : t("terminer")}
-      </button>
+      <BoutonFerme enCours={etat === "envoi"} className="ka-ferme-large">
+        <button type="button" className="km-bouton km-bouton-plein km-bouton-large" onClick={terminer} disabled={etat === "envoi"} aria-busy={etat === "envoi"} data-menu-terminer>
+          {etat === "envoi" ? t("enregistrement") : t("terminer")}
+        </button>
+      </BoutonFerme>
     </div>
   );
 }

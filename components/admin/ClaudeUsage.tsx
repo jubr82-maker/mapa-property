@@ -4,7 +4,7 @@
 // bouton de traduction, et encart du tableau de bord avec la saisie du
 // credit charge. Montants en euros au taux BCE du jour, sinon en dollars.
 // Libelles : admin_claude.
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { formatCost, usdToEur } from "@/lib/claude/pricing";
 import type { ClaudeUsageSummary } from "@/lib/claude/usage";
@@ -16,6 +16,7 @@ import { formatDecimal } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
 import { Alerte, Etat } from "@/components/admin/Etat";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 /** Console Claude (solde officiel : Settings, Billing). Racine seulement : adresse sure. */
 export const CLAUDE_CONSOLE_BILLING_URL = "https://platform.claude.com/";
@@ -146,9 +147,11 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("credit_date")}</span>
           <DateField value={date} onChange={(v) => setDate(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
-          {t("credit_save")}
-        </button>
+        <BoutonFerme enCours={busy}>
+          <button type="submit" disabled={busy} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
+            {t("credit_save")}
+          </button>
+        </BoutonFerme>
         {msg && (
           <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
@@ -166,6 +169,8 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
 /** Budget mensuel en dollars (200 $ par defaut), modifiable. */
 function BudgetForm({ usage, className = "" }: { usage: ClaudeUsageSummary; className?: string }) {
   const t = useTranslations("admin_claude");
+  // Texte sous le bouton : il dit deja pourquoi le bouton est ferme (28 dec. 2026).
+  const raisonId = useId();
   const [value, setValue] = useState(String(usage.budget.usd));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
@@ -184,14 +189,14 @@ function BudgetForm({ usage, className = "" }: { usage: ClaudeUsageSummary; clas
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("budget_label")}</span>
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))} className="mt-1 w-32 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy || !usage.budget.ready} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
+        <button type="submit" disabled={busy || !usage.budget.ready} aria-describedby={raisonId} data-raison-ecrite className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
           {t("budget_save")}
         </button>
         {msg && (
           <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
       </div>
-      <p className="mt-2 text-xs text-ink-soft">{usage.budget.ready ? t("budget_hint") : t("budget_not_ready")}</p>
+      <p id={raisonId} className="mt-2 text-xs text-ink-soft">{usage.budget.ready ? t("budget_hint") : t("budget_not_ready")}</p>
     </form>
   );
 }
@@ -199,6 +204,7 @@ function BudgetForm({ usage, className = "" }: { usage: ClaudeUsageSummary; clas
 /** Date d'expiration de la cle API (31/12/2027 par defaut), modifiable. */
 function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlines; className?: string }) {
   const t = useTranslations("admin_claude");
+  const raisonId = useId();
   const [day, setDay] = useState(deadlines.apiKeyExpiresOn);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
@@ -217,14 +223,14 @@ function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlin
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"><TexteEntier texte={t("key_date")} /></span>
           <DateField value={day} onChange={(v) => setDay(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy || !deadlines.remindersReady} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
+        <button type="submit" disabled={busy || !deadlines.remindersReady} aria-describedby={raisonId} data-raison-ecrite className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
           {t("key_save")}
         </button>
         {msg && (
           <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
       </div>
-      <p className="mt-2 text-xs text-ink-soft">
+      <p id={raisonId} className="mt-2 text-xs text-ink-soft">
         {deadlines.remindersReady ? t("key_hint") : t("key_not_ready", { date: formatDateOnly(deadlines.apiKeyExpiresOn) })}
       </p>
     </form>

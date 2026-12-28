@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { Etat } from "@/components/admin/Etat";
 import { acknowledgeMassAccessAction } from "@/app/admin/journal-securite/actions";
 
@@ -20,9 +21,11 @@ export function AckMassAccessButton({ alertKey }: { alertKey: string }) {
     });
   return (
     <span className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={run} disabled={pending} className="kn-btn">
-        {pending ? t("ack_running") : t("ack")}
-      </button>
+      <BoutonFerme enCours={pending}>
+        <button type="button" onClick={run} disabled={pending} className="kn-btn">
+          {pending ? t("ack_running") : t("ack")}
+        </button>
+      </BoutonFerme>
       {failed ? <Etat ok={false} role="status" className="text-sm">{t("ack_failed")}</Etat> : null}
     </span>
   );

@@ -8,6 +8,7 @@ import { estUuid } from "@/lib/crm/contacts-outils";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { lireAlerte, type TypeAlerte } from "@/lib/security/alertes-suivi";
 import { Suivi } from "../_components/Suivi";
+import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,8 @@ export default async function AlerteSecuritePage({ params }: { params: Promise<{
   if (a.resolu_le) faits.push([t("resolu"), t("par_le", { qui: a.resolu_par ?? "", date: formatDateTime(a.resolu_le) })]);
   if (a.note) faits.push([t("note"), a.note]);
   return (
+    <>
+    <AidePage route="/admin/alertes-securite/[id]" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -62,5 +65,6 @@ export default async function AlerteSecuritePage({ params }: { params: Promise<{
       </section>
       {!a.resolu_le ? <section className="k-section"><Suivi id={a.id} vu={Boolean(a.vu_le)} /></section> : null}
     </div>
+    </>
   );
 }

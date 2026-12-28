@@ -8,6 +8,7 @@ import { MfaEnroll } from "@/components/admin/MfaPanel";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -68,9 +69,11 @@ export function ChangePasswordCard() {
             onChange={(e) => setConfirm(e.target.value)} className={authInputCls} />
         </div>
         {msg && <p role="status" className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
-        <button type="submit" disabled={busy} className={authButtonCls}>
-          {busy ? t("submitting") : t("change_submit")}
-        </button>
+        <BoutonFerme enCours={busy} className="ka-ferme-large">
+          <button type="submit" disabled={busy} className={authButtonCls}>
+            {busy ? t("submitting") : t("change_submit")}
+          </button>
+        </BoutonFerme>
       </form>
     </Card>
   );
@@ -94,9 +97,11 @@ export function SignOutEverywhereCard() {
     <Card title={t("signout_all_title")}>
       <p className="break-words text-sm text-[#3D4F63]">{t("signout_all_text")}</p>
       {failed ? <p role="alert" className={authErrorCls}><TexteEntier texte={t("signout_all_failed")} /></p> : null}
-      <button type="button" onClick={run} disabled={busy} className="min-h-11 w-full rounded-md bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-75">
-        {busy ? t("submitting") : t("signout_all_button")}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="button" onClick={run} disabled={busy} className="min-h-11 w-full rounded-md bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-75">
+          {busy ? t("submitting") : t("signout_all_button")}
+        </button>
+      </BoutonFerme>
     </Card>
   );
 }
@@ -130,12 +135,14 @@ export function FactorsCard({ factors, backupName }: { factors: FactorSummary[];
       </p>
       <ul className="divide-y divide-[#3D4F63]/10 rounded-md border border-[#3D4F63]/15">
         {verified.map((f) => (
-          <li key={f.id} className="flex items-center justify-between px-3 py-2 text-sm">
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
             <span>{f.name ?? f.id.slice(0, 8)}</span>
-            <button type="button" onClick={() => remove(f.id)} disabled={busyId === f.id || verified.length <= 1}
-              className="rounded border border-red-300 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
-              {t("remove_factor")}
-            </button>
+            <BoutonFerme ferme={verified.length <= 1} cle="compte.dernier_appareil" enCours={busyId === f.id}>
+              <button type="button" onClick={() => remove(f.id)} disabled={busyId === f.id || verified.length <= 1}
+                className="rounded border border-red-300 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                {t("remove_factor")}
+              </button>
+            </BoutonFerme>
           </li>
         ))}
       </ul>

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,8 @@ export default async function FicheFuitePage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_alertes_secu" });
   return (
+    <>
+    <AidePage route="/admin/alertes-securite/fuite" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -34,5 +37,6 @@ export default async function FicheFuitePage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

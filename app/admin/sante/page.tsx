@@ -32,6 +32,9 @@ import { EmailJournalTable } from "@/components/admin/email/EmailJournalTable";
 import { insecable } from "@/lib/format/numbers";
 import { formatDecimal, formatWithUnit } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 export const dynamic = "force-dynamic";
 // Sauvegarde a la demande (action de cette page) : jusqu'a 300 s, comme la
 // tache nocturne (formule Hobby, Fluid Compute).
@@ -88,6 +91,8 @@ export default async function SantePage() {
     .map((r) => ({ date: r.created_at, value: r.performance as number }));
 
   return (
+    <>
+    <AidePage route="/admin/sante" />
     <div className="space-y-12">
       <EmailOutageBanner state={emailOutage} />
       <TrackingSaltBanner />
@@ -157,7 +162,7 @@ export default async function SantePage() {
         {!psi.available ? (
           <Empty>{t("psi_not_ready")}</Empty>
         ) : latest.length === 0 ? (
-          <Empty>{t("psi_empty")}</Empty>
+          <ListeVide cle="sante.vitesse" />
         ) : (
           <>
             <Table head={[t("col_page"), t("col_device"), t("col_score"), t("col_lcp"), t("col_inp"), t("col_cls"), t("col_measured")]}>
@@ -204,8 +209,13 @@ export default async function SantePage() {
         {!cron.available ? (
           <Empty>{t("cron_not_ready")}</Empty>
         ) : cron.rows.length === 0 ? (
-          <Empty>{t("cron_empty")}</Empty>
+          <ListeVide cle="sante.tache" />
         ) : (
+          <>
+          <p className="flex flex-wrap gap-x-5">
+            <StatutExplique statut="resultat.ok" compact><Pill tone="ok">{t("result_ok")}</Pill></StatutExplique>
+            <StatutExplique statut="resultat.failed" compact><Pill tone="critical">{t("result_failed")}</Pill></StatutExplique>
+          </p>
           <Table head={[t("col_date"), t("col_task"), t("col_result"), t("col_detail")]}>
             {cron.rows.map((r, i) => (
               <tr key={i}>
@@ -218,6 +228,7 @@ export default async function SantePage() {
               </tr>
             ))}
           </Table>
+          </>
         )}
       </Section>
 
@@ -225,7 +236,7 @@ export default async function SantePage() {
         {!forms.available ? (
           <Empty>{t("forms_not_ready")}</Empty>
         ) : forms.rows.length === 0 ? (
-          <Empty>{t("forms_empty")}</Empty>
+          <ListeVide cle="sante.formulaires" />
         ) : (
           <Table head={[t("col_day"), t("col_form"), t("outcome_ok"), t("outcome_captcha"), t("outcome_rate_limited"), t("outcome_db_error"), t("outcome_invalid")]} nums={[2, 3, 4, 5, 6]}>
             {forms.rows.map((r) => (
@@ -248,12 +259,19 @@ export default async function SantePage() {
         {!emails.available ? (
           <Empty><TexteEntier texte={t("emails_not_ready")} /></Empty>
         ) : emails.rows.length === 0 ? (
-          <Empty><TexteEntier texte={t("emails_empty")} /></Empty>
+          <ListeVide cle="sante.emails" />
         ) : (
-          <EmailJournalTable rows={emails.rows} t={t} />
+          <>
+            <p className="flex flex-wrap gap-x-5">
+              <StatutExplique statut="resultat.ok" compact><Pill tone="ok">{t("result_ok")}</Pill></StatutExplique>
+              <StatutExplique statut="resultat.failed" compact><Pill tone="critical">{t("result_failed")}</Pill></StatutExplique>
+            </p>
+            <EmailJournalTable rows={emails.rows} t={t} />
+          </>
         )}
       </Section>
     </div>
+    </>
   );
 }
 

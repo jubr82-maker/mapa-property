@@ -16,6 +16,9 @@ import { RequestIndexButton } from "@/components/admin/pilotage/RequestIndexButt
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
 import { IndexTracking } from "@/components/admin/pilotage/IndexTracking";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const dynamic = "force-dynamic";
 // Un clic sur "Lancer le controle" avance le passage pendant 45 s au plus.
@@ -34,10 +37,11 @@ function Zone({ category, groups, count, t }: { category: Category; groups: Grou
         <span aria-hidden className={`mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full ${ZONE_ACCENT[category]}`} />
         <h2 className="font-display text-2xl font-bold text-ink">{t(`zone_${category}`)}</h2>
         <span className="font-mono text-sm text-ink-soft">{count}</span>
+        <StatutExplique statut={`controle_google.${category}`} compact />
       </header>
       <p className="mt-1 max-w-3xl text-sm text-ink-mid">{t(`zone_${category}_intro`)}</p>
       {groups.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-soft">{t("zone_empty")}</p>
+        <ListeVide cle="google.zone" />
       ) : (
         <div className="mt-4 divide-y divide-ink/10">
           {groups.map((g) => (
@@ -70,11 +74,14 @@ export default async function ControleGooglePage() {
 
   if (!v.ready) {
     return (
-      <div className="space-y-8">
-        <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
-        <p className="border-l-2 border-gold pl-4 font-display text-xl font-bold text-ink"><TexteEntier texte={t("db_not_ready")} /></p>
-        {!v.keyConfigured ? <p className="text-sm text-ink-mid"><TexteEntier texte={t("no_key")} /></p> : null}
-      </div>
+      <>
+        <AidePage route="/admin/controle-google" />
+        <div className="space-y-8">
+          <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
+          <p className="border-l-2 border-gold pl-4 font-display text-xl font-bold text-ink"><TexteEntier texte={t("db_not_ready")} /></p>
+          {!v.keyConfigured ? <p className="text-sm text-ink-mid"><TexteEntier texte={t("no_key")} /></p> : null}
+        </div>
+      </>
     );
   }
 
@@ -86,6 +93,8 @@ export default async function ControleGooglePage() {
   const nowDay = dayOf(new Date().toISOString());
   const when = (iso: string) => ({ time: luxHourMinute(iso), when: dayOf(iso) === nowDay ? "today" : "tomorrow" });
   return (
+    <>
+    <AidePage route="/admin/controle-google" />
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
 
@@ -126,7 +135,7 @@ export default async function ControleGooglePage() {
           <p className="mt-2 text-sm font-semibold text-red-700"><TexteEntier texte={t("tracking_not_ready")} /></p>
         ) : null}
         {plan.toSubmit.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-mid">{t("submit_empty")}</p>
+          <ListeVide cle="google.soumettre" />
         ) : (
           <ol className="mt-4 divide-y divide-ink/10" data-to-submit>
             {plan.toSubmit.map((s) => (
@@ -139,7 +148,7 @@ export default async function ControleGooglePage() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-2 sm:items-end">
                   <RequestIndexButton url={s.url} limitReached={blocked} />
-                  <GoogleRefusedButton url={s.url} disabled={!v.requestsReady} />
+                  <GoogleRefusedButton url={s.url} baseAbsente={!v.requestsReady} />
                 </div>
               </li>
             ))}
@@ -159,7 +168,7 @@ export default async function ControleGooglePage() {
                     <p className="text-xs text-ink-mid">{t("recent_at", when(r.requestedAt))}</p>
                     <IndexRequestedCheckbox url={r.url} checked disabled={!v.requestsReady} />
                   </div>
-                  <GoogleRefusedButton url={r.url} disabled={!v.requestsReady} />
+                  <GoogleRefusedButton url={r.url} baseAbsente={!v.requestsReady} />
                 </li>
               ))}
             </ol>
@@ -225,7 +234,7 @@ export default async function ControleGooglePage() {
             <LineChart data={v.positions.averageByDay} label={t("positions_title")} emptyLabel={t("empty_data")} />
           </div>
           {!v.positions.available || v.positions.queries.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-soft">{t("empty_data")}</p>
+            <ListeVide cle="google.positions" />
           ) : (
             <ul className="mt-3 divide-y divide-ink/10">
               {v.positions.queries.map((q) => {
@@ -247,5 +256,6 @@ export default async function ControleGooglePage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

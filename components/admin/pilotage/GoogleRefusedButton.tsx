@@ -8,8 +8,10 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { markGoogleRefused } from "@/app/admin/controle-google/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
-export function GoogleRefusedButton({ url, disabled = false }: { url: string; disabled?: boolean }) {
+/** `baseAbsente` : les demandes ne peuvent pas encore etre notees ; le bouton est ferme et dit pourquoi. */
+export function GoogleRefusedButton({ url, baseAbsente = false }: { url: string; baseAbsente?: boolean }) {
   const t = useTranslations("admin_controle");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -25,15 +27,17 @@ export function GoogleRefusedButton({ url, disabled = false }: { url: string; di
 
   return (
     <div className="flex min-w-0 flex-col gap-1 sm:items-end">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled || pending}
-        data-google-refused
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-red-700 px-4 py-2 text-center text-sm font-semibold text-red-800 transition-colors hover:bg-red-600/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {pending ? t("requested_saving") : t("refused_button")}
-      </button>
+      <BoutonFerme ferme={baseAbsente} cle="google.base" enCours={pending} className="w-full sm:w-auto">
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={baseAbsente || pending}
+          data-google-refused
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-red-700 px-4 py-2 text-center text-sm font-semibold text-red-800 transition-colors hover:bg-red-600/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        >
+          {pending ? t("requested_saving") : t("refused_button")}
+        </button>
+      </BoutonFerme>
       {error ? (
         <p role="alert" className="text-xs font-semibold text-red-700">
           {error}

@@ -9,11 +9,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Apercu } from "@/lib/ia/apercu";
 import type { RaisonSignal } from "@/lib/ia/nettoyage";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export type ChargerApercu = (masques: string[]) => Promise<Apercu | { ok: false; raison: string; error?: string }>;
 
 /** Meme regle que masqueValide (lib/ia/nettoyage.ts), sans importer ce module serveur. */
 const masqueValideEcran = (m: string) => /^[\p{L}\d][\p{L}\d'’ .-]{0,58}[\p{L}\d]$|^[\p{L}\d]{2}$/u.test(m.trim()) && m.trim() === m;
+
+/** Mot signale qui porte un bouton (les autres n'ont qu'un texte). */
+const avecBouton = (s: { raison: RaisonSignal; masque: boolean }) => s.raison === "inconnu" || s.raison === "choisi" || (s.raison !== "nom_frequent" && !s.masque);
 
 const ORDRE: RaisonSignal[] = ["choisi", "formule", "nom_frequent", "mot_aussi_nom", "inconnu"];
 
@@ -67,9 +71,11 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
           {/* Serie 4 : le mot en cause peut etre masque d'ici (il ne part pas,
               il revient au retour) ; sinon, corriger le texte de la fiche. */}
           {"blocage" in a && a.blocage && a.blocage.barriere !== "donnee" && masqueValideEcran(a.blocage.mot) && (
-            <button type="button" disabled={occupe || etat.charge} onClick={() => changer(a.blocage!.mot, true)} className="mt-2 min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-masquer-blocage>
-              {tv("masquer_blocage", { mot: a.blocage.mot })}
-            </button>
+            <BoutonFerme enCours={occupe || etat.charge}>
+              <button type="button" disabled={occupe || etat.charge} onClick={() => changer(a.blocage!.mot, true)} className="mt-2 min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-masquer-blocage>
+                {tv("masquer_blocage", { mot: a.blocage.mot })}
+              </button>
+            </BoutonFerme>
           )}
         </div>
       )}
@@ -91,22 +97,24 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
                 <li key={`${s.raison}|${s.mot}`} className="flex max-w-full flex-wrap items-center gap-2 rounded-full border border-ink/20 px-3 py-1 text-sm">
                   <span className="break-all font-medium">{s.mot}</span>
                   <span className="text-xs text-ink-mid">{t(`raison_${s.raison}`)}</span>
-                  {s.raison === "inconnu" ? (
-                    s.masque ? (
-                      <button type="button" disabled={occupe || etat.charge || !masqueValideEcran(s.mot)} onClick={() => normal(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-mot-normal>{t("mot_normal")}</button>
+                  <BoutonFerme ferme={s.raison === "inconnu" && s.masque && !masqueValideEcran(s.mot)} cle="ia.mot_garde" enCours={(occupe || etat.charge) && avecBouton(s)}>
+                    {s.raison === "inconnu" ? (
+                      s.masque ? (
+                        <button type="button" disabled={occupe || etat.charge || !masqueValideEcran(s.mot)} onClick={() => normal(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-mot-normal>{t("mot_normal")}</button>
+                      ) : (
+                        <button type="button" disabled={occupe || etat.charge} onClick={() => normal(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-remasquer>{t("remasquer")}</button>
+                      )
+                    ) : s.raison === "choisi" ? (
+                      <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("demasquer")}</button>
+                    ) : s.raison === "nom_frequent" ? (
+                      // Serie 6 : nom de la liste des noms connus, toujours masque, sans bouton.
+                      <span className="text-xs text-ink-mid" data-apercu-nom-connu>{t("nom_frequent_aide")}</span>
+                    ) : !s.masque ? (
+                      <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("masquer")}</button>
                     ) : (
-                      <button type="button" disabled={occupe || etat.charge} onClick={() => normal(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-remasquer>{t("remasquer")}</button>
-                    )
-                  ) : s.raison === "choisi" ? (
-                    <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("demasquer")}</button>
-                  ) : s.raison === "nom_frequent" ? (
-                    // Serie 6 : nom de la liste des noms connus, toujours masque, sans bouton.
-                    <span className="text-xs text-ink-mid" data-apercu-nom-connu>{t("nom_frequent_aide")}</span>
-                  ) : !s.masque ? (
-                    <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("masquer")}</button>
-                  ) : (
-                    <span className="text-xs text-ink-mid">{t("deja_masque")}</span>
-                  )}
+                      <span className="text-xs text-ink-mid">{t("deja_masque")}</span>
+                    )}
+                  </BoutonFerme>
                 </li>
               ))}
             </ul>
@@ -114,12 +122,16 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
         </>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
-        <button type="button" disabled={occupe || etat.charge || !a?.ok} onClick={() => a?.ok && onAccepter(masques, a.empreinte)} className={`${bouton} bg-ink text-bg hover:bg-gold-deep`} data-apercu-accepter>
-          {t("accepter")}
-        </button>
-        <button type="button" disabled={occupe} onClick={onAnnuler} className={`${bouton} border border-ink/30 text-ink`}>
-          {t("annuler")}
-        </button>
+        <BoutonFerme ferme={!a?.ok} cle="ia.apercu_absent" enCours={occupe || etat.charge}>
+          <button type="button" disabled={occupe || etat.charge || !a?.ok} onClick={() => a?.ok && onAccepter(masques, a.empreinte)} className={`${bouton} bg-ink text-bg hover:bg-gold-deep`} data-apercu-accepter>
+            {t("accepter")}
+          </button>
+        </BoutonFerme>
+        <BoutonFerme enCours={occupe}>
+          <button type="button" disabled={occupe} onClick={onAnnuler} className={`${bouton} border border-ink/30 text-ink`}>
+            {t("annuler")}
+          </button>
+        </BoutonFerme>
       </div>
       <p className="mt-2 text-xs text-ink-soft">{t("accord_aide")}</p>
     </section>

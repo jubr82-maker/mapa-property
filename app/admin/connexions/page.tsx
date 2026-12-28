@@ -11,6 +11,9 @@ import { Empty, GoLink, PageHeader, Pill, Section, Stat, Table, Td, type Tone } 
 
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 export const dynamic = "force-dynamic";
 
 const TONE: Record<ConnectionResult, Tone> = { ok: "ok", partial: "warning", refused: "critical", blocked: "critical" };
@@ -22,6 +25,8 @@ export default async function ConnexionsPage() {
   const week = lastWeek(rows);
   const count = (result: ConnectionResult) => week.filter((r) => r.result === result).length;
   return (
+    <>
+    <AidePage route="/admin/connexions" />
     <div className="space-y-10">
       <ConnectionAlerts alerts={alerts} />
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro", { failures: LOGIN_FAILURES_BEFORE_BLOCK, window: LOGIN_FAILURE_WINDOW_MS / 60_000, block: LOGIN_BLOCK_MS / 60_000 })} />
@@ -39,8 +44,14 @@ export default async function ConnexionsPage() {
           </Section>
           <Section title={t("list_title")} intro={t("list_intro")}>
             {rows.length === 0 ? (
-              <Empty><TexteEntier texte={t("empty")} /></Empty>
+              <ListeVide cle="connexions.liste" />
             ) : (
+              <>
+              <p className="flex flex-wrap gap-x-5">
+                {(["ok", "partial", "refused", "blocked"] as const).map((r) => (
+                  <StatutExplique key={r} statut={`connexion.${r}`} compact><Pill tone={TONE[r]}>{t(`result_${r}`)}</Pill></StatutExplique>
+                ))}
+              </p>
               <Table head={[t("col_date"), t("col_device"), t("col_country"), t("col_step"), t("col_result"), t("col_account")]}>
                 {rows.map((r) => (
                   <tr key={r.id}>
@@ -58,6 +69,7 @@ export default async function ConnexionsPage() {
                   </tr>
                 ))}
               </Table>
+              </>
             )}
           </Section>
         </>
@@ -66,5 +78,6 @@ export default async function ConnexionsPage() {
         <GoLink href="/admin/securite">{t("open_security")}</GoLink>
       </p>
     </div>
+    </>
   );
 }

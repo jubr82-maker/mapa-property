@@ -29,6 +29,9 @@ import { lireListesSiPossible } from "./conformite/_components/lecture";
 import { AlerteListesTableau } from "./conformite/_components/AlerteListesTableau";
 import { AlerteActesTableau } from "./conformite/_components/AlerteActesTableau";
 import { alertesActes, lireActesAVenir } from "@/lib/conformite/actes";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +73,8 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
+    <>
+    <AidePage route="/admin" />
     <div className="space-y-10">
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
@@ -88,7 +93,7 @@ export default async function AdminDashboardPage() {
       <Section title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(maintenant) })}>
         {items.length === 0 ? (
           <Card>
-            <p className="font-display text-2xl font-bold text-ink">{t("dashboard_nothing")}</p>
+            <ListeVide cle="journee.points" />
             <p className="mt-2 text-sm text-ink-mid">
               {t("dashboard_checked", { list: checked.map((c) => t(`checked_${c}`)).join(", ") || t("checked_none") })}
             </p>
@@ -98,7 +103,9 @@ export default async function AdminDashboardPage() {
             {items.map((i) => (
               <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/15 bg-bg-soft p-4">
                 <div className="flex items-center gap-3">
-                  <Pill tone={TONE[i.severity]}>{t(`severity_${i.severity}`)}</Pill>
+                  <StatutExplique statut={`priorite.${i.severity}`} compact>
+                    <Pill tone={TONE[i.severity]}>{t(`severity_${i.severity}`)}</Pill>
+                  </StatutExplique>
                   <span className="text-sm text-ink">{t(`action_${i.key}`, { count: i.count })}</span>
                 </div>
                 <GoLink href={i.href}>{t("open")}</GoLink>
@@ -133,5 +140,6 @@ export default async function AdminDashboardPage() {
         </div>
       </Section>
     </div>
+    </>
   );
 }

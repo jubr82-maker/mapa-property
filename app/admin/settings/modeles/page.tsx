@@ -4,6 +4,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { loadListingModels } from "@/lib/listing/model-server";
 import { ListingTemplatesEditor } from "@/components/admin/ListingTemplatesEditor";
+import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,8 @@ export default async function ListingTemplatesPage() {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
   const models = await loadListingModels();
   return (
+    <>
+    <AidePage route="/admin/settings/modeles" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/settings" />
@@ -25,5 +28,6 @@ export default async function ListingTemplatesPage() {
       </header>
       <ListingTemplatesEditor models={models} />
     </div>
+    </>
   );
 }

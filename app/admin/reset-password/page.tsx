@@ -11,6 +11,7 @@ import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { ResetPasswordForm } from "@/components/admin/ResetPasswordForm";
 import { authErrorCls, authLinkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export default async function ResetPasswordPage({
   }
 
   return (
+    <div className="flex w-full max-w-md flex-col">
+    <AidePage route="/admin/reset-password" />
     <div className="w-full max-w-md rounded-2xl border border-[#3D4F63]/20 bg-white p-10 shadow-xl shadow-[#3D4F63]/10">
       <div className="mb-8">
         <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("reset_title")}</h1>
@@ -52,6 +55,7 @@ export default async function ResetPasswordPage({
           <Link href="/admin/forgot-password" className={authLinkCls}>{t("reset_new_link")}</Link>
         </div>
       )}
+    </div>
     </div>
   );
 }

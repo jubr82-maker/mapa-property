@@ -4,6 +4,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SettingsClient } from "@/components/admin/SettingsClient";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ export default async function AdminSettingsPage() {
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
 
   return (
+    <>
+    <AidePage route="/admin/settings" />
     <div className="space-y-8">
       <header>
         <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
@@ -83,6 +86,7 @@ export default async function AdminSettingsPage() {
         </ul>
       </section>
     </div>
+    </>
   );
 }
 

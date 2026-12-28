@@ -29,6 +29,7 @@ import {
 import { formatDateTimeShort } from "@/lib/datetime";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export type PasskeySummary = { id: string; name: string | null; createdAt: string; lastUsedAt: string | null };
 
@@ -188,9 +189,11 @@ export function PasskeyLoginButton({
   return (
     <div className="space-y-2">
       <p className="text-center font-mono text-[10px] uppercase tracking-[0.3em] text-[#3D4F63]/60">{t("passkey_or")}</p>
-      <button type="button" onClick={start} disabled={busy} className={secondaryBtnCls} aria-busy={busy}>
-        {label}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="button" onClick={start} disabled={busy} className={secondaryBtnCls} aria-busy={busy}>
+          {label}
+        </button>
+      </BoutonFerme>
       {error && (
         <div role="alert" className={authErrorCls}>
           <p>{error}</p>
@@ -286,7 +289,9 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
                         <input id={`pk-${p.id}`} value={editing.name} maxLength={PASSKEY_NAME_MAX_LENGTH} required
                           onChange={(e) => setEditing({ id: p.id, name: e.target.value })}
                           className="min-w-0 flex-1 rounded-md border border-[#3D4F63]/30 px-2 py-1 text-sm" />
-                        <button type="submit" disabled={busy === p.id} className={smallBtnCls}>{t("passkey_rename_save")}</button>
+                        <BoutonFerme enCours={busy === p.id}>
+                          <button type="submit" disabled={busy === p.id} className={smallBtnCls}>{t("passkey_rename_save")}</button>
+                        </BoutonFerme>
                         <button type="button" onClick={() => setEditing(null)} className={smallBtnCls}>{t("passkey_rename_cancel")}</button>
                       </form>
                     ) : (
@@ -298,14 +303,16 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
                             {p.lastUsedAt ? ` · ${t("passkey_last_used", { date: formatDateTimeShort(p.lastUsedAt) })}` : ""}
                           </p>
                         </div>
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => setEditing({ id: p.id, name: p.name ?? "" })} disabled={busy !== null} className={smallBtnCls}>
-                            {t("passkey_rename")}
-                          </button>
-                          <button type="button" onClick={() => remove(p.id)} disabled={busy !== null} className={dangerBtnCls}>
-                            {t("passkey_remove")}
-                          </button>
-                        </div>
+                        <BoutonFerme enCours={busy !== null}>
+                          <span className="flex gap-2">
+                            <button type="button" onClick={() => setEditing({ id: p.id, name: p.name ?? "" })} disabled={busy !== null} className={smallBtnCls}>
+                              {t("passkey_rename")}
+                            </button>
+                            <button type="button" onClick={() => remove(p.id)} disabled={busy !== null} className={dangerBtnCls}>
+                              {t("passkey_remove")}
+                            </button>
+                          </span>
+                        </BoutonFerme>
                       </div>
                     )}
                   </li>
@@ -320,9 +327,11 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
                     placeholder={t("passkey_name_placeholder")}
                     onChange={(e) => setName(e.target.value)} className={authInputCls} />
                 </div>
-                <button type="submit" disabled={busy !== null} className={authButtonCls}>
-                  {busy === "register" ? t("submitting") : t("passkey_add")}
-                </button>
+                <BoutonFerme enCours={busy !== null} className="ka-ferme-large">
+                  <button type="submit" disabled={busy !== null} className={authButtonCls}>
+                    {busy === "register" ? t("submitting") : t("passkey_add")}
+                  </button>
+                </BoutonFerme>
               </form>
             ) : (
               <p className="text-sm text-[#3D4F63]/70">{t("passkey_browser_unsupported")}</p>

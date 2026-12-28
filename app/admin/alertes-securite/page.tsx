@@ -9,6 +9,9 @@ import { clesVapid, listerAppareils } from "@/lib/push/envoi";
 import { listerAlertes, relaisEmail, type Alerte } from "@/lib/security/alertes-suivi";
 import { Notifications } from "./_components/Notifications";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +35,8 @@ export default async function AlertesSecuritePage() {
     </ul>
   );
   return (
+    <>
+    <AidePage route="/admin/alertes-securite" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -43,12 +48,13 @@ export default async function AlertesSecuritePage() {
       {!disponible ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql_absent")} /></p> : null}
       {disponible && !relaisEmail() ? <p className="k-band k-band-jaune">{t("relais_absent")}</p> : null}
       <section className="k-section">
-        <h2 className="k-h2">{t("a_voir")}</h2>
-        {aVoir.length ? liste(aVoir) : <p className="k-note">{t("a_voir_vide")}</p>}
+        <div className="flex flex-wrap items-center gap-x-2"><h2 className="k-h2">{t("a_voir")}</h2><StatutExplique statut="alerte_securite.a_voir" compact /></div>
+        {aVoir.length ? liste(aVoir) : <ListeVide cle="alertes.a_voir" />}
       </section>
-      {suite.length ? <section className="k-section"><h2 className="k-h2">{t("a_resoudre")}</h2>{liste(suite)}</section> : null}
+      {suite.length ? <section className="k-section"><div className="flex flex-wrap items-center gap-x-2"><h2 className="k-h2">{t("a_resoudre")}</h2><StatutExplique statut="alerte_securite.a_resoudre" compact /></div>{liste(suite)}</section> : null}
       <Notifications cle={clesVapid()?.publique ?? null} disponible={inscrits.disponible} appareils={inscrits.appareils} />
-      {finies.length ? <section className="k-section"><h2 className="k-h2">{t("terminees")}</h2>{liste(finies)}</section> : null}
+      {finies.length ? <section className="k-section"><div className="flex flex-wrap items-center gap-x-2"><h2 className="k-h2">{t("terminees")}</h2><StatutExplique statut="alerte_securite.terminees" compact /></div>{liste(finies)}</section> : null}
     </div>
+    </>
   );
 }

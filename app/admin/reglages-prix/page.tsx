@@ -14,6 +14,8 @@ import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { ImportOfficiel } from "./_components/ImportOfficiel";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { Communes, Propositions, Valeurs, type GroupeReglages } from "./_components/Reglages";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +103,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
                 </li>
               ))}
             </ul>
-          ) : <p>{t("imports_vide")}</p>}
+          ) : <ListeVide cle="prix.imports" />}
           <p className="kn-note">{t("licence")}</p>
           <p><Link className="kn-a" href="/admin/estimations/prix-annonces">{t("lien_annonces")}</Link></p>
         </div>
@@ -124,12 +126,14 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
               );
             })}
           </ul>
-        ) : <p>{t("historique_vide")}</p>}
+        ) : <ListeVide cle="prix.historique" />}
       </div>
     );
   }
 
   return (
+    <>
+    <AidePage route="/admin/reglages-prix" />
     <div className="kn-page">
       <header className="kn-pile">
         <h1 className="kn-h1">{t("titre")}</h1>
@@ -144,5 +148,6 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
       </nav>
       {contenu}
     </div>
+    </>
   );
 }

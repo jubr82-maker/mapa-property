@@ -9,6 +9,8 @@ import { formatDateTime } from "@/lib/datetime";
 import type { Appareil } from "@/lib/push/envoi";
 import { essaiAction, inscrireAppareilAction, retirerAppareilAction } from "../actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 
 type Etat = "inconnu" | "possible" | "ecran_accueil" | "impossible" | "refuse";
 
@@ -72,6 +74,7 @@ export function Notifications({ cle, disponible, appareils }: { cle: string | nu
   };
 
   const pret = disponible && Boolean(cle);
+  const ferme = !disponible ? "alertes.base" : !cle ? "alertes.cles" : etat === "ecran_accueil" ? "alertes.accueil" : etat === "refuse" ? "alertes.refuse" : "alertes.impossible";
   return (
     <section className="k-section" id="telephone">
       <h2 className="k-h2">{t("notif_titre")}</h2>
@@ -89,15 +92,19 @@ export function Notifications({ cle, disponible, appareils }: { cle: string | nu
       ) : null}
       {etat === "impossible" || etat === "refuse" ? <p className="k-band k-band-gris">{t(`notif_${etat}`)}</p> : null}
       <div className="ks-actions">
-        <button type="button" className="k-btn" disabled={!pret || etat !== "possible" || enCours} onClick={activer}>{t("notif_activer")}</button>
-        <button
-          type="button"
-          className="k-btn k-btn-ghost"
-          disabled={!disponible || enCours}
-          onClick={() => demarrer(async () => { const r = await essaiAction().catch(() => ({ ok: false as const, erreur: "echec" as const })); dire(r.ok, r.ok ? "essai_envoye" : `erreur_${r.erreur}`); })}
-        >
-          {t("essai")}
-        </button>
+        <BoutonFerme ferme={!pret || etat !== "possible"} cle={ferme} enCours={enCours || (pret && etat === "inconnu")}>
+          <button type="button" className="k-btn" disabled={!pret || etat !== "possible" || enCours} onClick={activer}>{t("notif_activer")}</button>
+        </BoutonFerme>
+        <BoutonFerme ferme={!disponible} cle="alertes.base" enCours={enCours}>
+          <button
+            type="button"
+            className="k-btn k-btn-ghost"
+            disabled={!disponible || enCours}
+            onClick={() => demarrer(async () => { const r = await essaiAction().catch(() => ({ ok: false as const, erreur: "echec" as const })); dire(r.ok, r.ok ? "essai_envoye" : `erreur_${r.erreur}`); })}
+          >
+            {t("essai")}
+          </button>
+        </BoutonFerme>
       </div>
       {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
       {appareils.length ? (
@@ -105,11 +112,13 @@ export function Notifications({ cle, disponible, appareils }: { cle: string | nu
           {appareils.map((a) => (
             <li key={a.id}>
               <span><strong>{a.nom}</strong> <span className="k-note">{t("notif_depuis", { compte: a.compte, date: formatDateTime(a.cree_le) })}</span></span>
-              <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => demarrer(async () => { const r = await retirerAppareilAction(a.id).catch(() => ({ ok: false })); dire(r.ok, r.ok ? "notif_retiree" : "erreur_echec"); })}>{t("notif_retirer")}</button>
+              <BoutonFerme enCours={enCours}>
+                <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => demarrer(async () => { const r = await retirerAppareilAction(a.id).catch(() => ({ ok: false })); dire(r.ok, r.ok ? "notif_retiree" : "erreur_echec"); })}>{t("notif_retirer")}</button>
+              </BoutonFerme>
             </li>
           ))}
         </ul>
-      ) : disponible ? <p className="k-note">{t("notif_aucun")}</p> : null}
+      ) : disponible ? <ListeVide cle="alertes.appareils" /> : null}
     </section>
   );
 }

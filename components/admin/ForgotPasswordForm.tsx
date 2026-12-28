@@ -10,6 +10,7 @@ import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { forgotPasswordAction } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("admin_security");
@@ -52,9 +53,11 @@ export function ForgotPasswordForm() {
       </div>
       <Turnstile ref={turnstileRef} onToken={setCaptchaToken} />
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
-      <button type="submit" disabled={busy} className={authButtonCls}>
-        {busy ? t("submitting") : t("forgot_submit")}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="submit" disabled={busy} className={authButtonCls}>
+          {busy ? t("submitting") : t("forgot_submit")}
+        </button>
+      </BoutonFerme>
       <p className="text-center">
         <Link href="/admin/login" className={authLinkCls}>{t("back_to_login")}</Link>
       </p>

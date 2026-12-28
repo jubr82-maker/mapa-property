@@ -15,6 +15,7 @@ import { ADMIN_IDLE_TIMEOUT_MINUTES, ADMIN_MFA_PATH, safeAdminRedirect } from "@
 import { PasskeyLoginButton } from "@/components/admin/PasskeyClient";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function AdminLoginForm({
   searchParamsPromise,
@@ -66,9 +67,11 @@ export function AdminLoginForm({
       </div>
       <Turnstile ref={turnstileRef} onToken={setCaptchaToken} />
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
-      <button type="submit" disabled={busy} className={authButtonCls}>
-        {busy ? t("submitting") : t("login_submit")}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="submit" disabled={busy} className={authButtonCls}>
+          {busy ? t("submitting") : t("login_submit")}
+        </button>
+      </BoutonFerme>
       <PasskeyLoginButton
         captchaToken={captchaToken}
         redirectTo={from}

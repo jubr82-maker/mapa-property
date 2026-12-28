@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { resetPasswordAction, type FactorSummary } from "@/app/admin/auth-actions";
 import { MfaVerify } from "@/components/admin/MfaPanel";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 
@@ -66,9 +67,11 @@ export function ResetPasswordForm({ needsMfa, factors }: { needsMfa: boolean; fa
           value={confirm} onChange={(e) => setConfirm(e.target.value)} className={authInputCls} />
       </div>
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
-      <button type="submit" disabled={busy} className={authButtonCls}>
-        {busy ? t("submitting") : t("reset_submit")}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="submit" disabled={busy} className={authButtonCls}>
+          {busy ? t("submitting") : t("reset_submit")}
+        </button>
+      </BoutonFerme>
     </form>
   );
 }

@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CompteARebours } from "@/components/admin/CompteARebours";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { ajouterTacheAction, cocherTacheAction, retirerTacheAction } from "../journee-actions";
 
 export interface VueTache {
@@ -54,7 +56,7 @@ export function Taches({ taches, maintenant, coches }: { taches: VueTache[]; mai
         <div className="kn-barre" role="progressbar" aria-label={t("a_faire")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={faites}>
           <span style={{ width: `${(faites / total) * 100}%` }} />
         </div>
-      ) : <p>{t("rien")}</p>}
+      ) : <ListeVide cle="journee.taches" />}
       {total > 0 && faites === total ? <p className="kn-bandeau kn-fort kn-apparait" role="status">{t("fin")}</p> : null}
       {!coches ? <p className="kn-note"><TexteEntier texte={t("erreur_sql71")} /></p> : null}
       {erreur ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{t(`erreur_${erreur}`)}</p> : null}
@@ -72,7 +74,11 @@ export function Taches({ taches, maintenant, coches }: { taches: VueTache[]; mai
               {!v.faite ? v.plus : null}
             </div>
             {v.href ? <Link className="kn-btn kn-btn-2 kn-tache-lien" href={v.href} aria-label={t("ouvrir_quoi", { titre: v.titre })}>{t("ouvrir")}</Link> : null}
-            {v.manuelle ? <button type="button" className="kn-btn kn-btn-2 kn-tache-lien" disabled={enCours} aria-label={t("retirer_quoi", { titre: v.titre })} onClick={() => agir(() => retirerTacheAction(v.manuelle!))}>{t("retirer")}</button> : null}
+            {v.manuelle ? (
+              <BoutonFerme enCours={enCours} className="kn-tache-lien">
+                <button type="button" className="kn-btn kn-btn-2" disabled={enCours} aria-label={t("retirer_quoi", { titre: v.titre })} onClick={() => agir(() => retirerTacheAction(v.manuelle!))}>{t("retirer")}</button>
+              </BoutonFerme>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -81,7 +87,9 @@ export function Taches({ taches, maintenant, coches }: { taches: VueTache[]; mai
           {t("ajouter")}
           <input className="kn-saisie" value={texte} minLength={2} maxLength={200} required disabled={!coches} onChange={(e) => setTexte(e.target.value)} />
         </label>
-        <button type="submit" className="kn-btn" disabled={enCours || !coches} style={{ alignSelf: "flex-end" }}>{t("ajouter_bouton")}</button>
+        <BoutonFerme ferme={!coches} cle="journee.base" enCours={enCours} className="self-end">
+          <button type="submit" className="kn-btn" disabled={enCours || !coches}>{t("ajouter_bouton")}</button>
+        </BoutonFerme>
       </form>
     </section>
   );

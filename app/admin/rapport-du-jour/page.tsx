@@ -10,6 +10,9 @@ import { aujourdhuiLux } from "@/lib/conformite/ecrans/dossier";
 import { supabaseService } from "@/lib/supabase-service";
 import { PastilleEtat, RapportVue } from "@/components/admin/rapport/RapportVue";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const dynamic = "force-dynamic";
 
@@ -38,10 +41,18 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
   }
   const etats = { vert: t("etat_vert"), orange: t("etat_orange"), rouge: t("etat_rouge") };
   return (
+    <>
+    <AidePage route="/admin/rapport-du-jour" />
     <div className="space-y-8">
       <header className="space-y-2">
         <h1 className="font-display text-4xl font-bold text-[#3D4F63]"><TexteEntier texte={t("titre")} /></h1>
         <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_intro")} /></p>
+        {/* Une explication par couleur, une seule fois pour toute la page. */}
+        <p className="flex flex-wrap gap-x-5">
+          {(["vert", "orange", "rouge"] as const).map((e) => (
+            <StatutExplique key={e} statut={`voyant.${e}`} compact><PastilleEtat etat={e} libelle={etats[e]} /></StatutExplique>
+          ))}
+        </p>
       </header>
       {rapport ? (
         <div className="space-y-3">
@@ -49,15 +60,17 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
           {direct ? <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_direct")} /></p> : null}
           <RapportVue rapport={afficherRapport(rapport, t)} libelles={{ etat: etats, ouvrir: t("ouvrir") }} />
         </div>
+      ) : disponible ? (
+        <ListeVide cle="rapport.jour" />
       ) : (
-        <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={disponible ? t("page_aucun") : t("page_indisponible")} /></p>
+        <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_indisponible")} /></p>
       )}
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-5">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("page_historique")}</h2>
         {!disponible ? (
           <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_indisponible")} /></p>
         ) : rapports.length === 0 ? (
-          <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_aucun")} /></p>
+          <ListeVide cle="rapport.historique" />
         ) : (
           <ul className="mt-3 divide-y divide-[#3D4F63]/10">
             {rapports.map((r) => (
@@ -74,5 +87,6 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
         )}
       </section>
     </div>
+    </>
   );
 }

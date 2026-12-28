@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/numbers";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { importerPrixOfficielsAction, type RetourImport } from "../actions";
 
 export function ImportOfficiel({ disponible }: { disponible: boolean }) {
@@ -43,8 +44,12 @@ export function ImportOfficiel({ disponible }: { disponible: boolean }) {
       </div>
       {genre === "maison" ? <p className="kn-bandeau" role="status">{t("import_maison_alerte")}</p> : null}
       <div className="kn-rang">
-        <button type="submit" className="kn-btn kn-btn-2" disabled={enCours}>{t("verifier")}</button>
-        <button type="button" className="kn-btn" disabled={enCours || !disponible || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("import_enregistrer")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="kn-btn kn-btn-2" disabled={enCours}>{t("verifier")}</button>
+        </BoutonFerme>
+        <BoutonFerme ferme={!disponible || !r?.ok || r.enregistre} cle={!disponible ? "prix.base" : r?.ok ? "prix.deja_enregistre" : "prix.a_verifier"} enCours={enCours}>
+          <button type="button" className="kn-btn" disabled={enCours || !disponible || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("import_enregistrer")}</button>
+        </BoutonFerme>
       </div>
       {r && !r.ok ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{t(`erreur_${r.erreur}`)}</p> : null}
       {r?.ok ? (

@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { CouleursView } from "./_components/CouleursView";
 import "./_components/couleurs.css";
 
@@ -17,5 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CouleursPage() {
   await requireAdminPage();
-  return <CouleursView />;
+  return (
+    <>
+      <AidePage route="/admin/couleurs" />
+      <CouleursView />
+    </>
+  );
 }

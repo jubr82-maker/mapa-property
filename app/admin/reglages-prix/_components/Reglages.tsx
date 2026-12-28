@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { NomPropre } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { changerReglagesAction, repondrePropositionAction, type Changement, type Reponse } from "../actions";
 
 const nombre = (v: string) => (v.trim() === "" || !Number.isFinite(Number(v.replace(",", "."))) ? null : Number(v.replace(",", ".")));
@@ -53,7 +55,9 @@ export function Communes({ communes, disponible }: { communes: CommuneReglee[]; 
         <label className="kn-champ">{t("motif")}<input className="kn-saisie" value={motif} maxLength={300} onChange={(e) => setMotif(e.target.value)} /></label>
       </div>
       <div className="kn-rang">
-        <button type="button" className="kn-btn" disabled={enCours || !disponible || !changes.length} onClick={() => lancer(() => changerReglagesAction(changes, motif), () => { setChange({}); setMotif(""); })}>{t("enregistrer_n", { n: changes.length })}</button>
+        <BoutonFerme ferme={!disponible || !changes.length} cle={disponible ? "prix.sans_changement" : "prix.base"} enCours={enCours}>
+          <button type="button" className="kn-btn" disabled={enCours || !disponible || !changes.length} onClick={() => lancer(() => changerReglagesAction(changes, motif), () => { setChange({}); setMotif(""); })}>{t("enregistrer_n", { n: changes.length })}</button>
+        </BoutonFerme>
       </div>
       {etat}
       <div className="kn-lignes">
@@ -70,8 +74,8 @@ export function Communes({ communes, disponible }: { communes: CommuneReglee[]; 
             </div>
           </div>
         ))}
-        {!vues.length ? <p>{t("aucune_commune")}</p> : null}
       </div>
+      {!vues.length ? <ListeVide cle="prix.communes" /> : null}
     </div>
   );
 }
@@ -97,7 +101,9 @@ export function Valeurs({ groupes, disponible, titre, aide }: { groupes: GroupeR
         <label className="kn-champ">{t("motif")}<input className="kn-saisie" value={motif} maxLength={300} onChange={(e) => setMotif(e.target.value)} /></label>
       </div>
       <div className="kn-rang">
-        <button type="button" className="kn-btn" disabled={enCours || !disponible || !changes.length} onClick={() => lancer(() => changerReglagesAction(changes, motif), () => { setChange({}); setMotif(""); })}>{t("enregistrer_n", { n: changes.length })}</button>
+        <BoutonFerme ferme={!disponible || !changes.length} cle={disponible ? "prix.sans_changement" : "prix.base"} enCours={enCours}>
+          <button type="button" className="kn-btn" disabled={enCours || !disponible || !changes.length} onClick={() => lancer(() => changerReglagesAction(changes, motif), () => { setChange({}); setMotif(""); })}>{t("enregistrer_n", { n: changes.length })}</button>
+        </BoutonFerme>
       </div>
       {etat}
       <div className="kn-deux">
@@ -141,8 +147,12 @@ export function Propositions({ propositions }: { propositions: PropositionVue[] 
                 <p className="kn-note">{t("proposition_detail", { n: p.changements, sur: p.sur, actuel: formatDecimal(p.actuel, "fr") })}</p>
               </div>
               <div className="kn-valeur">
-                <button type="button" className="kn-btn kn-btn-3" disabled={enCours} onClick={() => repondre(true)}>{t("proposition_oui", { pct: formatDecimal(p.propose, "fr") })}</button>
-                <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => repondre(false)}>{t("proposition_non")}</button>
+                <BoutonFerme enCours={enCours}>
+                  <span className="kn-rang">
+                    <button type="button" className="kn-btn kn-btn-3" disabled={enCours} onClick={() => repondre(true)}>{t("proposition_oui", { pct: formatDecimal(p.propose, "fr") })}</button>
+                    <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => repondre(false)}>{t("proposition_non")}</button>
+                  </span>
+                </BoutonFerme>
               </div>
             </div>
           );

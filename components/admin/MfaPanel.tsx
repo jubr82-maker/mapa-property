@@ -14,6 +14,7 @@ import {
 } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 function CodeInput({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
@@ -74,9 +75,11 @@ export function MfaVerify({ factors, onSuccess }: { factors: FactorSummary[]; on
         <CodeInput id="mfa-code" value={code} onChange={setCode} />
       </div>
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
-      <button type="submit" disabled={busy || !factorId} className={authButtonCls}>
-        {busy ? t("submitting") : t("mfa_submit")}
-      </button>
+      <BoutonFerme ferme={!factorId} cle="compte.appareil_absent" enCours={busy} className="ka-ferme-large">
+        <button type="submit" disabled={busy || !factorId} className={authButtonCls}>
+          {busy ? t("submitting") : t("mfa_submit")}
+        </button>
+      </BoutonFerme>
     </form>
   );
 }
@@ -128,9 +131,11 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
           <input id="factor-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={authInputCls} />
         </div>
         {error && <p role="alert" className={authErrorCls}>{error}</p>}
-        <button type="button" onClick={start} disabled={busy} className={authButtonCls}>
-          {busy ? t("submitting") : t("add_factor")}
-        </button>
+        <BoutonFerme enCours={busy} className="ka-ferme-large">
+          <button type="button" onClick={start} disabled={busy} className={authButtonCls}>
+            {busy ? t("submitting") : t("add_factor")}
+          </button>
+        </BoutonFerme>
       </div>
     );
   }
@@ -149,9 +154,11 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
         <CodeInput id="enroll-code" value={code} onChange={setCode} />
       </div>
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
-      <button type="submit" disabled={busy} className={authButtonCls}>
-        {busy ? t("submitting") : t("confirm_factor")}
-      </button>
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <button type="submit" disabled={busy} className={authButtonCls}>
+          {busy ? t("submitting") : t("confirm_factor")}
+        </button>
+      </BoutonFerme>
     </form>
   );
 }

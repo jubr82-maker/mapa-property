@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { markIndexRequested } from "@/app/admin/controle-google/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { SEARCH_CONSOLE_HOME } from "@/lib/pilotage/config";
 import { copyText, legacyCopyInDocument } from "@/lib/pilotage/copy-address";
 
@@ -46,6 +47,7 @@ export function RequestIndexButton({ url, limitReached }: { url: string; limitRe
 
   return (
     <div className="flex min-w-0 flex-col gap-2 sm:max-w-80 sm:items-end">
+      <BoutonFerme ferme={limitReached} cle="google.pause" className="w-full sm:w-auto">
       {limitReached ? (
         <button type="button" disabled className={`${BUTTON} cursor-not-allowed bg-ink/10 text-ink-mid`}>
           {t("submit_button")}
@@ -55,6 +57,7 @@ export function RequestIndexButton({ url, limitReached }: { url: string; limitRe
           {t("submit_button")}
         </a>
       )}
+      </BoutonFerme>
       <p role="status" aria-live="polite" className="text-xs text-ink-mid empty:hidden sm:text-right">
         {pending ? t("requested_saving") : copy === "copied" ? t("submit_copied") : copy === "failed" ? t("submit_copy_failed") : null}
       </p>
