@@ -127,6 +127,7 @@ const ENGINE_LABEL: Record<string, string> = {
   hedonic_legacy: "Hédoniste (legacy)",
   land_zone_2026: "Prix de la zone (terrain)",
   manual_estimate: "À étudier, sans chiffre automatique",
+  manual_admin: "Saisie à la main",
 };
 export function engineLabel(value: string | null | undefined): string {
   return lookup(ENGINE_LABEL, value);

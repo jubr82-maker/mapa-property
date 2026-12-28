@@ -50,6 +50,7 @@
 // detail au bilan de l'etape 1C).
 // Table ou colonne absente, ou erreur : 0, aucun message a l'ecran.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { isFilteredListOfMain, isMissingRelation } from "@/lib/pilotage/controle-core";
 import { loadConnectionAlerts } from "@/lib/admin/connections";
@@ -80,8 +81,7 @@ export const PENDING_KEYS = [
 
 /** Jour de Luxembourg dans `n` jours, AAAA-MM-JJ. */
 export function jourLuxDans(n: number, maintenant: Date = new Date()): string {
-  const j = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant).slice(0, 10);
-  const d = new Date(`${j}T00:00:00Z`);
+  const d = new Date(`${luxembourgIsoDate(maintenant)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }

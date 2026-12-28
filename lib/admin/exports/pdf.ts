@@ -37,6 +37,7 @@ import PDFDocument from "pdfkit";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { DARK, GOLD, GOLD_DARK, CREAM, CREAM_VERY_LIGHT } from "@/lib/admin/exports/theme";
+import { formatDateNumeric } from "@/lib/datetime";
 
 const FONT_DIR = path.join(process.cwd(), "public", "fonts");
 
@@ -263,10 +264,9 @@ function fittedFontSize(
   return size;
 }
 
+/** Jour de Luxembourg, pas celui du serveur (I207). */
 function editionDateShort(): string {
-  const now = new Date();
-  const p2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  return `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()}`;
+  return formatDateNumeric(new Date());
 }
 
 function newPage(ctx: Ctx): void {
@@ -447,17 +447,43 @@ function drawTimelineSection(ctx: Ctx, section: PdfTimelineSection): void {
 }
 
 // ---------- Primitive : bloc de texte libre ----------
+/** Plus long début de `text` qui tient dans `height`, coupé entre deux mots
+ * quand c'est possible (longueur en caractères, au moins 1). */
+function fittingLength(ctx: Ctx, text: string, width: number, height: number): number {
+  const { doc, fonts } = ctx;
+  doc.font(fonts.body).fontSize(9.5);
+  const fits = (n: number) => doc.heightOfString(text.slice(0, n), { width }) <= height;
+  if (fits(text.length)) return text.length;
+  let low = 1;
+  let high = text.length;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  const space = Math.max(text.lastIndexOf(" ", low), text.lastIndexOf("\n", low));
+  return space > 0 ? space : low;
+}
+
 function drawFreeTextSection(ctx: Ctx, section: PdfFreeTextSection): void {
   const { doc, fonts } = ctx;
   const width = doc.page.width - PAGE_MARGIN * 2;
-  const text = section.text || "";
-  const textHeight = doc.font(fonts.body).fontSize(9.5).heightOfString(text, { width });
+  let rest = section.text || "";
+  const textHeight = doc.font(fonts.body).fontSize(9.5).heightOfString(rest, { width });
   const pageContentHeight = doc.page.height - FOOTER_ZONE - (BANNER_HEIGHT_CONT + 22);
 
-  ensureSpace(ctx, 24 + Math.min(textHeight, pageContentHeight));
+  // Un texte qui tient sur une page n'est pas coupé ; un texte plus long
+  // passe d'une page à l'autre, sans toucher le pied de page.
+  ensureSpace(ctx, 24 + Math.min(textHeight, pageContentHeight - 24));
   drawSectionHeading(ctx, section.heading);
 
-  doc.font(fonts.body).fontSize(9.5).fillColor(DARK).text(text, PAGE_MARGIN, doc.y, { width });
+  for (;;) {
+    const part = fittingLength(ctx, rest, width, doc.page.height - FOOTER_ZONE - doc.y);
+    doc.font(fonts.body).fontSize(9.5).fillColor(DARK).text(rest.slice(0, part), PAGE_MARGIN, doc.y, { width });
+    rest = rest.slice(part).replace(/^[ \n]/, "");
+    if (!rest) break;
+    newPage(ctx);
+  }
   doc.x = PAGE_MARGIN;
   doc.y += 14;
 }

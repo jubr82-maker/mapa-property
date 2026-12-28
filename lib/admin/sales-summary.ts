@@ -5,6 +5,7 @@
 // Ventes sans commission : comptees dans le nombre de ventes, pas dans les
 // montants, et comptees a part ("Non renseignee").
 
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { commissionAmounts, roundCents, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, saleAgentKey, type SalesAgent } from "@/lib/admin/remuneration-reglages";
 import { lastDayOfMonth as monthEnd, salariesPaid, salariesThroughMonthOf, type SalarySchedule } from "@/lib/payroll/remuneration";
@@ -29,7 +30,7 @@ function lastDayOfMonth(year: number, month: number): string {
 
 /** Jour du calendrier a Luxembourg (AAAA-MM-JJ). */
 export function luxembourgToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return luxembourgIsoDate(now);
 }
 
 /**
