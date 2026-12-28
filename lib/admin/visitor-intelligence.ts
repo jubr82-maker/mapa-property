@@ -1,6 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { toutesPages } from "@/lib/crm/pages";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 // ============================================================================
 // MAPA Property : analyses visiteurs, reprises dans Activite commerciale
@@ -154,6 +156,8 @@ export interface VisitorIntelligence {
     leads: boolean;
     events: boolean;
     views: boolean;
+    /** Titres et liens des biens (properties, properties_offmarket). */
+    biens: boolean;
   };
   topDemand: RankedItem[];
   viewedNotContacted: ViewedConversionItem[];
@@ -186,40 +190,55 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
   // rôle authenticated (cf. app/admin/leads/page.tsx). tracking_events et
   // property_views restent sur le client anon+session (fonctionnels,
   // aucune preuve d'un problème équivalent).
+  // Audit I205 : lues en entier, page par page (la base rend 1 000 lignes au
+  // plus) ; toute erreur rend la lecture « indisponible », jamais zero.
   const [leadsR, eventsR, viewsR] = await Promise.all([
-    supabaseService()
-      .from("leads")
-      .select("id,created_at,type,property_ref")
-      .gte("created_at", since(WINDOW_LEADS_DAYS))
-      .not("property_ref", "is", null)
-      .limit(5000),
-    supabase
-      .from("tracking_events")
-      .select("event_type,event_data,created_at")
-      .in("event_type", [
-        "contact_reveal",
-        "form_submit",
-        "estimation_compute",
-        "emprunt_simulate",
-        "search_query",
-      ])
-      .gte("created_at", since(WINDOW_EVENTS_DAYS))
-      .order("created_at", { ascending: false })
-      .limit(5000),
-    supabase
-      .from("property_views")
-      .select("property_id,viewed_at")
-      .gte("viewed_at", since(WINDOW_VIEWS_DAYS))
-      .limit(50_000),
+    toutesPages((de, a) =>
+      supabaseService()
+        .from("leads")
+        .select("id,created_at,type,property_ref")
+        .gte("created_at", since(WINDOW_LEADS_DAYS))
+        .not("property_ref", "is", null)
+        .order("id", { ascending: true })
+        .range(de, a),
+    ),
+    toutesPages((de, a) =>
+      supabase
+        .from("tracking_events")
+        .select("id,event_type,event_data,created_at")
+        .in("event_type", [
+          "contact_reveal",
+          "form_submit",
+          "estimation_compute",
+          "emprunt_simulate",
+          "search_query",
+        ])
+        .gte("created_at", since(WINDOW_EVENTS_DAYS))
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(de, a),
+    ),
+    toutesPages((de, a) =>
+      supabase
+        .from("property_views")
+        .select("id,property_id,viewed_at")
+        .gte("viewed_at", since(WINDOW_VIEWS_DAYS))
+        .order("id", { ascending: true })
+        .range(de, a),
+    ),
   ]);
 
-  const leadsAvailable = !isMissingTable(leadsR.error);
-  const eventsAvailable = !isMissingTable(eventsR.error);
-  const viewsAvailable = !isMissingTable(viewsR.error);
+  const lue = (quoi: string, error: { code?: string } | null | undefined): boolean => {
+    if (error && !isMissingTable(error)) console.error("[admin/activite] lecture impossible", { quoi, code: error.code });
+    return !error;
+  };
+  const leadsAvailable = lue("leads", leadsR.error);
+  const eventsAvailable = lue("tracking_events", eventsR.error);
+  const viewsAvailable = lue("property_views", viewsR.error);
 
-  const leadsRows = leadsAvailable ? ((leadsR.data ?? []) as LeadRow[]) : [];
-  const eventsRows = eventsAvailable ? ((eventsR.data ?? []) as TrackingRow[]) : [];
-  const viewsRows = viewsAvailable ? ((viewsR.data ?? []) as ViewRow[]) : [];
+  const leadsRows = leadsR.data as unknown as LeadRow[];
+  const eventsRows = eventsR.data as unknown as TrackingRow[];
+  const viewsRows = viewsR.data as unknown as ViewRow[];
 
   // --- Comptages bruts par référence (slug classique OU uuid off-market) ---
   const leadCountByRef = new Map<string, number>();
@@ -262,17 +281,22 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
           .from("properties")
           .select("id,slug,title_fr,title_en,title_de,transaction")
           .in("id", uuidRefs)
-      : Promise.resolve({ data: [] as PropertyMini[] }),
+      : Promise.resolve({ data: [] as PropertyMini[], error: null }),
     refsArr.length
       ? supabase
           .from("properties")
           .select("id,slug,title_fr,title_en,title_de,transaction")
           .in("slug", refsArr)
-      : Promise.resolve({ data: [] as PropertyMini[] }),
+      : Promise.resolve({ data: [] as PropertyMini[], error: null }),
     uuidRefs.length
       ? supabase.from("properties_offmarket").select("id,reference,title").in("id", uuidRefs)
-      : Promise.resolve({ data: [] as OffmarketMini[] }),
+      : Promise.resolve({ data: [] as OffmarketMini[], error: null }),
   ]);
+  const biensLus = [
+    lue("properties", byIdR.error),
+    lue("properties", bySlugR.error),
+    lue("properties_offmarket", offR.error),
+  ].every(Boolean);
 
   const resolved = new Map<string, ResolvedProperty>();
   for (const p of [
@@ -359,7 +383,7 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
   const dailyTotals: Record<string, number> = {};
   for (let i = RECENT_DAYS - 1; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 86400 * 1000);
-    dailyTotals[d.toISOString().slice(0, 10)] = 0;
+    dailyTotals[luxembourgIsoDate(d)] = 0;
   }
   const emptyBuckets = (): Record<Bucket, number> => ({
     contact: 0,
@@ -374,7 +398,7 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
     const b = bucketOf(e);
     if (!b) continue;
     counts90d[b] += 1;
-    const day = e.created_at.slice(0, 10);
+    const day = luxembourgIsoDate(new Date(e.created_at));
     if (day in dailyTotals) {
       dailyTotals[day] += 1;
       counts30d[b] += 1;
@@ -423,7 +447,7 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
   const searchDailyTotals: Record<string, number> = {};
   for (let i = RECENT_DAYS - 1; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 86400 * 1000);
-    searchDailyTotals[d.toISOString().slice(0, 10)] = 0;
+    searchDailyTotals[luxembourgIsoDate(d)] = 0;
   }
 
   for (const e of searchRows) {
@@ -448,7 +472,7 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
       budgetCounts[budgetBandOf(data.budget_max)] += 1;
     }
 
-    const day = e.created_at.slice(0, 10);
+    const day = luxembourgIsoDate(new Date(e.created_at));
     if (day in searchDailyTotals) searchDailyTotals[day] += 1;
   }
 
@@ -470,7 +494,7 @@ export async function loadVisitorIntelligence(): Promise<VisitorIntelligence> {
   }));
 
   return {
-    available: { leads: leadsAvailable, events: eventsAvailable, views: viewsAvailable },
+    available: { leads: leadsAvailable, events: eventsAvailable, views: viewsAvailable, biens: biensLus },
     topDemand,
     viewedNotContacted,
     conversion: {

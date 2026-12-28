@@ -135,7 +135,7 @@ export default async function ActivitePage() {
       </Section>
 
       <Section id="biens" title={t("conversion_title")} intro={t("conversion_intro")}>
-        {!vi.available.views && !vi.available.events ? (
+        {!vi.available.views || !vi.available.events || !vi.available.leads || !vi.available.biens ? (
           <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
         ) : (
           <>
@@ -180,6 +180,10 @@ export default async function ActivitePage() {
       </Section>
 
       <Section title={t("actions_title")} intro={t("actions_intro")}>
+        {!vi.available.events ? (
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
+        ) : (
+        <>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card title={t("actions_daily")}>
             <LineChart data={vi.volumeByType.dailySeries} label={t("actions_daily")} emptyLabel={t("empty_actions")} />
@@ -213,10 +217,14 @@ export default async function ActivitePage() {
             </ul>
           </Card>
         )}
+        </>
+        )}
       </Section>
 
       <Section title={t("searches_title", { count: vi.searchDemand.totalSearches })} intro={t("searches_intro")}>
-        {vi.searchDemand.totalSearches === 0 ? (
+        {!vi.available.events ? (
+          <Empty>{t("unavailable")}<ErreurExpliquee cle="commun.lecture" suite /></Empty>
+        ) : vi.searchDemand.totalSearches === 0 ? (
           <ListeVide cle="activite.recherches" />
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
