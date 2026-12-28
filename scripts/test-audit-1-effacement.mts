@@ -136,6 +136,21 @@ await test("anonymisation : formulaires de la meme personne vides, ceux d'un aut
   assert.match(JSON.stringify(ouvrirFormulaire("mandats", db.tables.mandats[1])), /Inventee1/);
   assert.equal(r.gardes, 2);
 });
+await test("telephone partage, fiche sans e-mail : la demande qui porte l'e-mail d'une autre personne reste intacte et comptee", async () => {
+  semer();
+  for (const n of [1, 2]) Object.assign(contact(n), { email: null, empreinte_email: null });
+  const autres = JSON.stringify(db.tables.leads);
+  const r = await anonymiser(REF(1));
+  assert.equal(r.ok, true, r.erreur);
+  assert.equal(JSON.stringify(db.tables.leads), autres, "la demande d'une autre personne est videe");
+  assert.ok(Number(r.gardes) >= 2, `gardes ${r.gardes}`);
+  // Meme regle quand on cherche une personne par son seul telephone.
+  semer();
+  db.tables.crm_contacts = [];
+  const l = await E.listerPersonne(svc, "agent@domaine-test.lu", TEL);
+  assert.ok(l.ok);
+  assert.deepEqual([...new Set(l.valeur.lignes.filter((x) => x.table === "leads").map((x) => x.decision))], ["a_verifier"]);
+});
 await test("une table en panne : jamais « reussi », fiche non marquee, un second essai finit le travail", async () => {
   for (const table of ["crm_demandes", "crm_historique", "crm_fusions", "crm_controles_manuels", "crm_recherche_details", "leads", "mandats", "property_search_private", "effacements"]) {
     semer();

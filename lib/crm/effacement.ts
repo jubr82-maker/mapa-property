@@ -226,7 +226,8 @@ async function lignesFormulaires(svc: SupabaseClient, emails: ReadonlySet<string
         if (vues.has(id)) continue;
         vues.add(id);
         const e = txt(l.empreinte_email);
-        const autre = !!emails.size && !!e && !emails.has(e);
+        // Meme si la fiche n'a pas d'e-mail : celui de la ligne est alors celui de quelqu'un d'autre.
+        const autre = !!e && !emails.has(e);
         const garde = table === "mandats" && MANDAT_GARDE.has(String(l.status));
         out.push({ table, id, ligne: l, decision: garde ? "a_garder" : autre ? "a_verifier" : "effacable", raison: garde ? "mandat" : autre ? "autre_email" : "formulaire" });
       }
