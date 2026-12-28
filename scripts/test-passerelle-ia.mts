@@ -4,7 +4,8 @@
 // corps envoye est intercepte. Donnees visiblement fausses.
 // Lancement : node --import tsx scripts/test-passerelle-ia.mts
 import { strict as assert } from "node:assert";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { trouverContournements, type Fichier } from "../lib/ia/contournements";
 import { appelerIA, champsJournal, familleDe, FONCTIONS_IA, preparerEnvoi, type DemandeIA } from "../lib/ia/passerelle";
@@ -32,31 +33,19 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
     console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`);
   }
 };
-function lireCode(): Fichier[] {
-  const out: Fichier[] = [];
-  const walk = (dir: string) => {
-    for (const e of readdirSync(join(root, dir))) {
-      const p = `${dir}/${e}`;
-      if (statSync(join(root, p)).isDirectory()) walk(p);
-      else if (/\.(tsx?|mts|mjs|cjs|js)$/.test(p)) out.push({ chemin: p, contenu: readFileSync(join(root, p), "utf8") });
-    }
-  };
-  for (const d of ["app", "components", "lib", "hooks", "i18n", "types"]) walk(d);
-  for (const f of ["proxy.ts", "next.config.ts"]) out.push({ chemin: f, contenu: readFileSync(join(root, f), "utf8") });
-  // Scripts lances a la main : memes regles, sauf les tests et controles (ils
-  // citent les adresses d'IA pour verifier qu'elles ne sont pas appelees).
-  const scripts: string[] = [];
-  const walkS = (dir: string) => {
-    for (const e of readdirSync(join(root, dir))) {
-      const p = `${dir}/${e}`;
-      if (statSync(join(root, p)).isDirectory()) walkS(p);
-      else if (/\.(ts|mts|mjs|cjs|js)$/.test(e) && !/^(test-|_)|\.tmp\./.test(e) && !/securite-ia|security|test-helpers/.test(p)) scripts.push(p);
-    }
-  };
-  walkS("scripts");
-  for (const p of scripts) out.push({ chemin: p, contenu: readFileSync(join(root, p), "utf8") });
-  return out;
-}
+// Audit B22 : tous les fichiers de code suivis par git, Python, shell, JSX et
+// SQL compris. Tests et controles : a part (CONTROLES), ils citent les
+// adresses d'IA pour verifier qu'elles ne sont pas appelees.
+const CONTROLES = /^(?:tests\/|scripts\/(?:.*\/)?test-|scripts\/(?:securite-ia|security|test-helpers)\/)/;
+const SUIVIS = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })
+  .split("\0")
+  .filter((p) => (p === "package.json" || /\.(?:[mc]?[jt]sx?|py|sh|sql)$/.test(p)) && existsSync(join(root, p)));
+const lire = (p: string): Fichier => ({ chemin: p, contenu: readFileSync(join(root, p), "utf8") });
+const lireCode = (): Fichier[] => {
+  // Un fichier pas encore ajoute a git est du code du site aussi.
+  const nouveaux = execFileSync("git", ["ls-files", "-z", "--others", "--exclude-standard", "app", "components", "lib", "hooks", "i18n", "types"], { cwd: root, encoding: "utf8" }).split("\0").filter((p) => /\.[mc]?[jt]sx?$/.test(p));
+  return [...SUIVIS.filter((p) => !CONTROLES.test(p)), ...nouveaux].map(lire);
+};
 
 const envoyes: string[] = [];
 let reponse: (corps: string) => string = () => '{"found": false}';
@@ -88,8 +77,34 @@ await test("PREUVE que ce test sait echouer : chaque contournement invente est t
     ["lib/x.ts", 'import OpenAI from "openai";', "bibliotheque_ia"],
     ["lib/x.ts", 'import Anthropic from "@anthropic-ai/sdk";', "bibliotheque_ia"],
     ["lib/x.ts", "const k = process.env.MISTRAL_API_KEY;", "cle_ia"],
+    // Audit B22 : detours qui passaient.
+    ["lib/elena/x.ts", 'import { callClaudeMessages as c } from "../claude/client";', "client_direct"],
+    ["lib/elena/x.ts", 'import * as c from "../claude/client.js";', "client_direct"],
+    ["app/api/x/route.ts", 'import * as c from "../../../lib/claude/client";', "client_direct"],
+    ["lib/elena/x.ts", 'export * from "../claude/client";', "client_direct"],
+    ["lib/x.ts", 'export { controlerRequeteIA } from "@/lib/claude/client";', "client_direct"],
+    ["lib/x.ts", 'const c = require("./claude/client");', "client_direct"],
+    ["lib/x.ts", "const c = await import(`@/lib/claude/client`);", "client_direct"],
+    ["lib/ia/passerelle.ts", "export { callClaudeMessages };", "client_direct"],
+    ["lib/ia/passerelle.ts", "export const appel = callClaudeMessages;", "client_direct"],
+    ["lib/x.ts", '/* essai */ await fetch("https://api.openai.com/v1/x");', "adresse_ia"],
+    ["lib/x.ts", 'class A { \n  #u = "https://api.mistral.ai/v1";\n}', "adresse_ia"],
+    ["lib/x.ts", 'fetch("https://api." + "openai.com/x")', "adresse_ia"],
+    ["lib/x.ts", 'fetch(base + "/v1/chat/completions")', "adresse_ia"],
+    ["lib/x.ts", 'fetch("https://api.deepseek.com/x")', "adresse_ia"],
+    ["lib/x.ts", 'import "openai/shims/node";', "bibliotheque_ia"],
+    ["lib/x.ts", 'import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";', "bibliotheque_ia"],
+    ["package.json", '{\n  "dependencies": {\n    "openai": "1.0.0"\n  }\n}', "bibliotheque_ia"],
+    ["package.json", '{\n  "dependencies": {\n    "ai": "7.0.0"\n  }\n}', "bibliotheque_ia"],
+    ["scripts/x.py", "from openai import OpenAI", "bibliotheque_ia"],
+    ["scripts/x.sh", "curl https://api.openai.com/v1/x", "adresse_ia"],
+    ["scripts/x.tsx", 'fetch("https://api.groq.com/x")', "adresse_ia"],
+    ["supabase/x.sql", "select net.http_post('https://api.openai.com/v1/x');", "adresse_ia"],
+    ["lib/x.ts", "const u = process.env.ANTHROPIC_BASE_URL;", "cle_ia"],
   ];
-  for (const [chemin, contenu, regle] of cas) assert.deepEqual(trouverContournements([{ chemin, contenu }]), [{ chemin, regle }], contenu);
+  const manques = cas.filter(([chemin, contenu, regle]) => !trouverContournements([{ chemin, contenu }]).some((c) => c.chemin === chemin && c.regle === regle)).map((c) => c[1]);
+  assert.deepEqual(manques, []);
+  assert.ok(SUIVIS.length > 500 && lireCode().some((f) => f.chemin.endsWith(".py")) && lireCode().some((f) => f.chemin.startsWith("scripts/") && f.chemin.endsWith(".tsx")), "fichiers non lus");
   // Le meme contournement ajoute au vrai code est trouve aussi.
   const code = lireCode();
   const i = code.findIndex((f) => f.chemin === "lib/search/claude-fallback.ts");
@@ -97,7 +112,13 @@ await test("PREUVE que ce test sait echouer : chaque contournement invente est t
   assert.equal(trouverContournements(code).length, 1);
 });
 await test("un import de type ou de lecture de reponse n'est pas un contournement", () => {
-  assert.deepEqual(trouverContournements([{ chemin: "lib/x.ts", contenu: 'import { parseJsonObject, type Fetcher } from "@/lib/claude/client";' }, { chemin: "lib/y.ts", contenu: "// https://api.openai.com" }]), []);
+  assert.deepEqual(trouverContournements([{ chemin: "lib/x.ts", contenu: 'import { parseJsonObject, type Fetcher } from "@/lib/claude/client";' }, { chemin: "lib/y.ts", contenu: "// https://api.openai.com" }, { chemin: "lib/elena/z.ts", contenu: 'import type { ClaudeCall } from "../claude/client";\nconst aide = "https://console.anthropic.com/settings/billing";' }]), []);
+});
+await test("tests et controles : aucun ne prend une bibliotheque d'IA ni n'appelle une vraie adresse d'IA (B22)", () => {
+  const vus = SUIVIS.filter((p) => CONTROLES.test(p) && p !== "scripts/test-passerelle-ia.mts").map(lire);
+  assert.ok(vus.length > 100);
+  assert.deepEqual(trouverContournements(vus).filter((c) => c.regle === "bibliotheque_ia"), []);
+  assert.deepEqual(vus.filter((f) => /\bfetch\(\s*["'`]https:\/\/api\.(?:anthropic|openai|mistral|groq|deepl)/.test(f.contenu)).map((f) => f.chemin), []);
 });
 
 // ----------------------------------------------------- 2. liste fermee

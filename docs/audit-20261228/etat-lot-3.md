@@ -31,6 +31,7 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | F27 | CORRIGÉ | Téléphone seul : plus d'adresse inventée. Un numéro sans indicatif est gardé dans la demande. Même contrôle. Les anciennes demandes gardent la fausse adresse : voir « Décisions de Julien ». |
 | F22 (chatbot) | CORRIGÉ | Trop de messages en une minute : texte juste, plus « pour aujourd'hui ». Même contrôle. |
 | J42 | CORRIGÉ | Champ de la question nommé pour les lecteurs d'écran, erreur et confirmation annoncées. Même contrôle. |
+| B22 | CORRIGÉ | La recherche d'appels à une IA hors de la passerelle lit tous les fichiers suivis par git (JSX, Python, shell, SQL, `package.json` compris), les chemins relatifs, les réexports et le code placé après un commentaire. `scripts/test-passerelle-ia.mts` : 23 détours nouveaux, tous trouvés ; aucun dans le vrai code. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1
