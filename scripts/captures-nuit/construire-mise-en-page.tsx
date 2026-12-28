@@ -19,7 +19,8 @@ import { lignesTarifs } from "../test-helpers/tarifs";
 import { feuilles } from "./feuille";
 
 const RACINE = process.cwd();
-const SORTIE = path.join(RACINE, "docs/ergonomie-estimer/captures/html");
+/** CAPTURES_DOSSIER : meme reglage que capturer.mjs (autre dossier, 28 dec. 2026). */
+const SORTIE = path.join(RACINE, process.env.CAPTURES_DOSSIER ?? "docs/ergonomie-estimer/captures", "html");
 const ESSAI = process.env.CAPTURES_ESSAI === "oui";
 const filtre = process.argv[2] ?? "";
 const rien = () => {};
@@ -164,8 +165,8 @@ async function main() {
         .replace(/(["(])https:\/\/mapaproperty\.lu\/((?:images|brand|logos|icons)\/|[\w-]+\.(?:png|jpg|webp|svg))/g, `$1${site}/$2`)
         .replace(/((?:src|href)=")\/((?:images|brand|logos|icons)\/|[\w-]+\.(?:png|jpg|webp|svg))/g, `$1${site}/$2`)
         .replaceAll(' loading="lazy"', "");
-      // Premier visiteur : theme sombre (reglage du site). Theme clair en plus pour l'estimation et les honoraires.
-      for (const jour of [false, ...(/^0[2-5]/.test(e.nom) ? [true] : [])]) {
+      // Premier visiteur : theme sombre (reglage du site). Theme clair en plus pour l'accueil (logo sapin), l'estimation et les honoraires.
+      for (const jour of [false, ...(/^0[1-5]/.test(e.nom) ? [true] : [])]) {
         const nom = `${e.nom}${jour ? "-jour" : ""}`;
         const complet = `<!doctype html><html lang="fr" class="${jour ? "" : "dark"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${nom}</title><style>${feuille.publique}</style></head><body class="min-h-dvh bg-bg text-ink antialiased" style="background-color:var(--ambient-bg)">${corps}</body></html>`;
         if (!ESSAI) writeFileSync(path.join(SORTIE, `${nom}.html`), complet);
