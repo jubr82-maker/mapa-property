@@ -7,7 +7,7 @@
  *
  * Stratégie clés :
  * - On extrait les clés des composants pivots refactorés (Hero,
- *   StatsBand, ContactCTA) sous un mapping explicite. Ainsi le
+ *   StatsBand) sous un mapping explicite. Ainsi le
  *   namespace next-intl `hero.title_line_1` devient la clé CMS
  *   `home.hero.title_line_1`.
  * - Les autres composants continuent d'utiliser next-intl directement
@@ -41,16 +41,11 @@ import { createClient } from "@supabase/supabase-js";
 // AJOUTER ici au fil du refactor des composants home.
 const MAPPING: Record<string, { section: string; description: string }> = {
   // Hero
-  "home.hero.pill": { section: "home", description: "Pastille au-dessus du titre" },
   "home.hero.eyebrow": { section: "home", description: "Eyebrow Hero" },
   "home.hero.title_line_1": { section: "home", description: "Titre Hero ligne 1" },
   "home.hero.title_line_2": { section: "home", description: "Titre Hero ligne 2" },
   "home.hero.title_line_3": { section: "home", description: "Titre Hero ligne 3" },
   "home.hero.subtitle": { section: "home", description: "Sous-titre Hero" },
-  "home.hero.meta_catalog": { section: "home", description: "Meta Hero — Catalogue" },
-  "home.hero.meta_segments": { section: "home", description: "Meta Hero — Segments" },
-  "home.hero.meta_coverage": { section: "home", description: "Meta Hero — Couverture" },
-  "home.hero.meta_status": { section: "home", description: "Meta Hero — Statut" },
   "home.hero.scroll": { section: "home", description: "Lien Hero scroll" },
   // Stats
   "home.stats.eyebrow": { section: "home", description: "Stats — eyebrow" },
@@ -62,11 +57,6 @@ const MAPPING: Record<string, { section: string; description: string }> = {
   "home.stats.cities_text": { section: "home", description: "Stats — Cities texte" },
   "home.stats.transactions_label": { section: "home", description: "Stats — Transactions label" },
   "home.stats.transactions_text": { section: "home", description: "Stats — Transactions texte" },
-  // Contact CTA
-  "home.contact_cta.eyebrow": { section: "home", description: "Contact CTA — eyebrow" },
-  "home.contact_cta.title": { section: "home", description: "Contact CTA — titre" },
-  "home.contact_cta.description": { section: "home", description: "Contact CTA — description" },
-  "home.contact_cta.cta": { section: "home", description: "Contact CTA — bouton" },
 };
 
 // -----------------------------------------------------------------
@@ -89,7 +79,6 @@ function getByPath(obj: unknown, path: string): string | undefined {
 function cmsKeyToIntlPath(cmsKey: string): string {
   // home.hero.title_line_1 → hero.title_line_1
   // home.stats.eyebrow → stats.eyebrow
-  // home.contact_cta.title → contact_cta.title
   return cmsKey.replace(/^home\./, "");
 }
 
