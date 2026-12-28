@@ -13,7 +13,7 @@ import { typeFichier } from "@/lib/conformite/ecrans/dossier";
 import { TAILLE_MAX_SIGNE } from "@/lib/conformite/ecrans/signatures";
 import { BUCKET_CONFORMITE, chiffrerFichier } from "@/lib/conformite/fichiers";
 import { journaliser } from "@/lib/conformite/journal";
-import { enregistrerContact, lireContactParReference } from "@/lib/crm/contacts";
+import { enregistrerContact, lireContactOuPanne } from "@/lib/crm/contacts";
 import { estRefContact, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { apresModification, enregistrerManuel, lancerControles, revoirSanction, validerClient, type ResultatControles } from "@/lib/crm/controles";
 import { MOTIFS_PAS_LUI, type MotifPasLui } from "@/lib/crm/controles-regles";
@@ -101,8 +101,9 @@ export async function deposerRbeAction(form: FormData) {
   const type = typeFichier(contenu);
   if (!type) return { ok: false as const, erreur: "fichier" };
   const svc = supabaseService();
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false as const, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return { ok: false as const, erreur: lecture.erreur };
+  const lu = lecture.valeur;
   if (lu.contact.type_contact !== "societe") return { ok: false as const, erreur: "saisie" };
   if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "piece", action: "creation", cible_id: lu.contact.id, cible_reference: ref, detail: "extrait_rbe" }))) return { ok: false as const, erreur: "journal" };
   const ch = `contacts/${ref}/rbe/${randomUUID()}.enc`;
@@ -118,7 +119,13 @@ export async function deposerRbeAction(form: FormData) {
     return { ok: false as const, erreur: "stockage" };
   }
   const { error } = await svc.from("crm_contacts").update({ rbe_fichier_chemin: ch, rbe_fichier_type: type.mime, rbe_depose_le: new Date().toISOString() }).eq("id", lu.contact.id);
-  if (error) return { ok: false as const, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };
+  if (error) {
+    // Aucune fiche ne cite ce fichier : retire, avec sa trace (le chemin ne porte aucun nom).
+    const retire = !(await svc.storage.from(BUCKET_CONFORMITE).remove([ch])).error;
+    if (!retire) console.error("[crm/rbe] fichier sans fiche, retrait impossible");
+    await journaliser(svc, { qui: qui(admin.user.email), objet: "piece", action: "modification", cible_id: lu.contact.id, cible_reference: ref, detail: `${retire ? "fichier_retire" : "fichier_non_retire"}:${ch}` });
+    return { ok: false as const, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };
+  }
   return apres(ref, await lancerControles(svc, qui(admin.user.email), ref, "bouton"));
 }
 
@@ -141,8 +148,10 @@ export async function lierPersonneAction(input: {
   if (pct !== null && (!Number.isFinite(pct) || pct < 0 || pct > 100)) return { ok: false as const, erreur: "pourcentage" };
   const svc = supabaseService();
   const q = qui(admin.user.email);
-  const soc = await lireContactParReference(svc, input.societe);
-  if (!soc || soc.contact.type_contact !== "societe") return { ok: false as const, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, input.societe);
+  if (!lecture.ok) return { ok: false as const, erreur: lecture.erreur };
+  const soc = lecture.valeur;
+  if (soc.contact.type_contact !== "societe") return { ok: false as const, erreur: "introuvable" };
   if (!soc.sql54) return { ok: false as const, erreur: "sql54" };
   if (soc.contact.illisibles.length) return { ok: false as const, erreur: "illisible" };
   let ref = typeof input.reference === "string" && input.reference ? input.reference : null;
@@ -156,7 +165,10 @@ export async function lierPersonneAction(input: {
     const r = await enregistrerContact(svc, q, { type_contact: "personne_physique", nom: n.nom.slice(0, 200), prenom: n.prenom.slice(0, 200), telephone: tel, email, langue: (soc.contact.langue as "fr") ?? "fr", roles: [] });
     if (!r.ok) return { ok: false as const, erreur: r.erreur };
     ref = r.valeur.reference;
-  } else if (!(await lireContactParReference(svc, ref))) return { ok: false as const, erreur: "introuvable" };
+  } else {
+    const personne = await lireContactOuPanne(svc, ref);
+    if (!personne.ok) return { ok: false as const, erreur: personne.erreur };
+  }
   if (ref === input.societe) return { ok: false as const, erreur: "saisie" };
   const f = soc.contact.fiche;
   const fiche =
