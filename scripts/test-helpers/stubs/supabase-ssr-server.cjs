@@ -6,6 +6,13 @@ const s = () => globalThis.__fakeSession;
 exports.createSupabaseServerClient = async () => {
   const c = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, "fake-anon", { auth: { persistSession: false, autoRefreshToken: false } });
   const note = (x) => s().auth.push(x);
+  const ouvrir = async (type) => {
+    note(`lien:${type}`);
+    if (!s().lien) return { data: { user: null, session: null }, error: { code: "otp_expired" } };
+    s().user = s().lien;
+    s().aal = "aal1";
+    return { data: { user: s().lien, session: {} }, error: null };
+  };
   const auth = {
     getUser: async () => ({ data: { user: s().user }, error: null }),
     getSession: async () => ({ data: { session: s().user ? { user: s().user, access_token: "jeton-de-test" } : null }, error: null }),
@@ -26,6 +33,9 @@ exports.createSupabaseServerClient = async () => {
       note(`reset:${o?.redirectTo ?? ""}`);
       return { error: null };
     },
+    // Lien recu par e-mail : ouvre la session de session.lien, sinon refuse.
+    exchangeCodeForSession: async () => ouvrir("code"),
+    verifyOtp: async ({ type }) => ouvrir(type),
     updateUser: async () => {
       note("updateUser");
       return { error: null };

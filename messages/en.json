@@ -3104,6 +3104,10 @@
     "phrase_de": "Short description in German",
     "atouts_en": "Highlights in English",
     "atouts_de": "Highlights in German",
+    "facteurs_non_lus": "Your sign-in devices could not be read. Nothing has changed on your account. Wait a moment, then reload the page.",
+    "listes_non_lues": "The sanctions lists could not be checked. Reload the page, or open Compliance to see their date.",
+    "actes_non_lus": "The upcoming deeds could not be checked. Reload the page before concluding that no client is waiting.",
+    "connexions_non_lues": "Recent sign-ins could not be read. No alert does not mean that all is well. Reload the page.",
     "mandat_signe_adresse": "The link to the signed mandate must be a full address starting with https://."
   },
   "admin_estimations": {

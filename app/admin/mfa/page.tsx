@@ -7,6 +7,7 @@ import { requireAdminPendingMfa } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeAdminRedirect } from "@/lib/admin/security-config";
 import { MfaGate } from "@/components/admin/MfaGate";
+import { authErrorCls } from "@/components/admin/auth-ui";
 import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,18 @@ export default async function AdminMfaPage({
 }) {
   const { supabase } = await requireAdminPendingMfa();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_security" });
-  const { data } = await supabase.auth.mfa.listFactors();
-  const factors = (data?.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? null, status: f.status }));
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  // Panne : jamais l'ecran de premiere inscription, qui serait faux (IA61).
+  if (error || !data) {
+    const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
+    return (
+      <div className="flex w-full max-w-md flex-col">
+        <AidePage route="/admin/mfa" />
+        <p role="alert" className={authErrorCls}>{tc("facteurs_non_lus")}</p>
+      </div>
+    );
+  }
+  const factors = (data.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? null, status: f.status }));
   const hasVerified = factors.some((f) => f.status === "verified");
   const from = safeAdminRedirect((await searchParams).from);
 

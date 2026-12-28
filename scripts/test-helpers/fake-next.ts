@@ -52,6 +52,8 @@ export type FakeSession = {
   mfaCodeOk: boolean;
   /** Reponse de Supabase a une Passkey (refusee par defaut). */
   passkey?: { user: { id: string; email: string }; aal: "aal1" | "aal2" } | { error: string };
+  /** Compte ouvert par un lien recu par e-mail ; absent : lien refuse. */
+  lien?: { id: string; email: string };
   /** Reponse de listFactors : facteurs verifies, ou null (panne). */
   factors: { id: string; status: string; factor_type: string }[] | null;
 };

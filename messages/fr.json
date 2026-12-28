@@ -3104,6 +3104,10 @@
     "phrase_de": "Description courte en allemand",
     "atouts_en": "Atouts en anglais",
     "atouts_de": "Atouts en allemand",
+    "facteurs_non_lus": "Vos appareils de connexion n'ont pas pu être lus. Rien n'a changé sur votre compte. Attendez un instant, puis rechargez la page.",
+    "listes_non_lues": "Les listes de sanctions n'ont pas pu être vérifiées. Rechargez la page, ou ouvrez Conformité pour voir leur date.",
+    "actes_non_lus": "Les prochains actes n'ont pas pu être vérifiés. Rechargez la page avant de conclure qu'aucun client n'attend.",
+    "connexions_non_lues": "Les connexions récentes n'ont pas pu être lues. L'absence d'alerte ne veut pas dire que tout va bien. Rechargez la page.",
     "mandat_signe_adresse": "Le lien du mandat signé doit être une adresse complète qui commence par https://."
   },
   "admin_estimations": {

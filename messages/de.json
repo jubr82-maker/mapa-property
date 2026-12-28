@@ -3104,6 +3104,10 @@
     "phrase_de": "Kurzbeschreibung auf Deutsch",
     "atouts_en": "Vorzüge auf Englisch",
     "atouts_de": "Vorzüge auf Deutsch",
+    "facteurs_non_lus": "Ihre Anmeldegeräte konnten nicht gelesen werden. An Ihrem Konto hat sich nichts geändert. Warten Sie einen Moment und laden Sie die Seite neu.",
+    "listes_non_lues": "Die Sanktionslisten konnten nicht geprüft werden. Laden Sie die Seite neu oder öffnen Sie Compliance, um ihr Datum zu sehen.",
+    "actes_non_lus": "Die nächsten Notartermine konnten nicht geprüft werden. Laden Sie die Seite neu, bevor Sie davon ausgehen, dass kein Kunde wartet.",
+    "connexions_non_lues": "Die letzten Anmeldungen konnten nicht gelesen werden. Kein Hinweis bedeutet nicht, dass alles in Ordnung ist. Laden Sie die Seite neu.",
     "mandat_signe_adresse": "Der Link zum unterschriebenen Mandat muss eine vollständige Adresse sein, die mit https:// beginnt."
   },
   "admin_estimations": {

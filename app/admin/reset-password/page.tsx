@@ -30,8 +30,13 @@ export default async function ResetPasswordPage({
   let factors: { id: string; name: string | null; status: string }[] = [];
   let needsMfa = false;
   if (valid) {
-    const { data } = await supabase.auth.mfa.listFactors();
-    factors = (data?.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? null, status: f.status }));
+    const { data, error } = await supabase.auth.mfa.listFactors();
+    // Panne : le formulaire serait refuse plus tard, sans que la page dise pourquoi (IA89).
+    if (error || !data) {
+      const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
+      return <p role="alert" className={`${authErrorCls} w-full max-w-md`}>{tc("facteurs_non_lus")}</p>;
+    }
+    factors = (data.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? null, status: f.status }));
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     needsMfa = factors.some((f) => f.status === "verified") && aal?.currentLevel !== "aal2";
   }
