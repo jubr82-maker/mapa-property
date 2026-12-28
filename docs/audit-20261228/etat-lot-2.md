@@ -17,6 +17,8 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | IA21 | CORRIGÉ | Pièces et preuves : 4 Mo au plus, dit avant l'envoi (l'hébergeur coupe à 4,5 Mo). Même contrôle. |
 | E10, I174, E26 | CORRIGÉ | Écriture en panne après un dépôt : le nouveau fichier est retiré (pièces, preuve PPE, documents signés). Pièce remplacée : l'ancien chemin est noté au journal. Dépôt RBE de la fiche contact : demande au lot 1. |
 | IA20 | CORRIGÉ | Résumé goAML et fiche d'alerte : une lecture en panne ou un nom illisible les refuse, jamais une personne en moins ; registre en panne sans « 0 alerte ». `scripts/test-audit-2-alertes.mts` : 5 échecs avant, 6 réussites après. |
+| E17 | CORRIGÉ | Pièce introuvable ou table absente : « COPIE INCOMPLETE », code 1, date non notée, le rappel mensuel continue ; le fichier reste. `scripts/test-audit-2-copie-kyc.mts` : 9 échecs avant pour ce groupe, 10 réussites après ; `scripts/test-copie-hors-ligne-kyc.mts` rendu plus strict. |
+| E18 | CORRIGÉ | `scripts/relire-copie-kyc.mts --reprise-reelle` : nouveau projet vide seulement, base du site refusée, phrase à taper, pièces déposées, lignes dans un SQL qui garde les références et annule tout en cas d'erreur. Même contrôle. Le SQL produit n'a pas pu être exécuté sur une vraie base Postgres (aucune ici) : à essayer une fois sur un projet vide. |
 
 ## Mineurs
 
@@ -27,4 +29,6 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | H35 | CORRIGÉ | Textes ajoutés pour les codes modèle d'e-mail, accord et refus des envois, anonymisation. `scripts/test-chantier2b-dossier.mts` échouait, passe après. |
 | C11, C13 | CORRIGÉ | Changement de statut d'une affaire noté au journal avant l'écriture ; affaire absente : « introuvable ». Même contrôle. |
 | IA22 | CORRIGÉ | Veille : seul « Intégré(e)(s) » compte comme fait, « Intégrer la règle » reste à faire. `lib/conformite/ecrans/espace.ts`, `etatVeille`. |
+| A40, I175 | CORRIGÉ | Copie hors ligne : demandes, historique, fusions, doublons écartés, lots d'import, questions en attente et liste des effacements ajoutés ; ce qui n'est pas copié est écrit en tête du fichier. Même contrôle que E17. |
+| A32 (copie KYC) | CORRIGÉ | Reprise : une personne effacée depuis la copie revient vide, une personne tenue par une opération est comptée à l'écran. Reconnue par son e-mail ou son téléphone. Même contrôle. La part « sauvegarde de nuit » est au lot 6. |
 | IA24 | CORRIGÉ | Registres, réglages et journal : panne affichée « Lecture impossible », jamais une liste vide. La liste des dossiers et le registre des alertes sont suivis avec I168 et IA20. |

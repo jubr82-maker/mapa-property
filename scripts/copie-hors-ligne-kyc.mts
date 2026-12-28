@@ -8,7 +8,9 @@
 // Ecrit mapa-kyc-AAAA-MM-JJ.hl1 (chiffre avec KYC_OFFLINE_KEY) et
 // mapa-kyc-AAAA-MM-JJ.hl1.sha256 (verifiable par « shasum -a 256 -c »),
 // relit le fichier ecrit pour verifier qu'il se dechiffre, puis note la date
-// dans public.kyc_copies_hors_ligne (des nombres seulement).
+// dans public.kyc_copies_hors_ligne (des nombres seulement). Une piece
+// introuvable ou une table absente : « COPIE INCOMPLETE », code 1, date pas
+// notee.
 // N'affiche que des nombres et le nom du fichier ecrit, jamais une valeur.
 // Tables copiees : TABLES_COPIE dans lib/conformite/copie-hors-ligne.ts.
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -27,6 +29,7 @@ import {
   ligneSha256,
   lignesComptes,
   nomCopie,
+  tablesManquantes,
 } from "../lib/conformite/copie-hors-ligne";
 
 export type Sortie = { info: (l: string) => void; erreur: (l: string) => void };
@@ -120,6 +123,8 @@ export async function principal(
     sortie.info(essai ? "Copie hors ligne KYC, essai (rien n'est ecrit) :" : "Copie hors ligne KYC :");
     for (const l of lignesComptes(comptes)) sortie.info(l);
     if (comptes.pieces_introuvables > 0) sortie.info(`ATTENTION : ${comptes.pieces_introuvables} piece(s) introuvable(s) dans l'espace conformite.`);
+    const manquantesBase = tablesManquantes(comptes);
+    if (manquantesBase.length) sortie.info(`ATTENTION : table(s) absente(s) de la base : ${manquantesBase.join(", ")}.`);
 
     if (essai || !dossier) {
       sortie.info(`Taille de la copie : ${fichier.length} octets. Essai termine, aucun fichier ecrit.`);
@@ -146,6 +151,16 @@ export async function principal(
     sortie.info(`Fichier ecrit : ${chemin} (${fichier.length} octets)`);
     sortie.info(`Empreinte de controle : ${basename(chemin)}.sha256`);
     sortie.info("Relecture : la copie se dechiffre et contient les memes nombres.");
+
+    // Copie incomplete : le fichier reste (mieux que rien), mais elle n'est pas
+    // notee comme faite, et le rappel mensuel continue (audit, E17).
+    if (comptes.pieces_introuvables > 0 || manquantesBase.length) {
+      sortie.erreur("COPIE INCOMPLETE : la date n'est PAS notee dans la base, le rappel mensuel continue.");
+      if (comptes.pieces_introuvables > 0) sortie.erreur(`  ${comptes.pieces_introuvables} piece(s) citee(s) par un dossier et introuvable(s) dans l'espace conformite.`);
+      if (manquantesBase.length) sortie.erreur(`  Table(s) absente(s) : ${manquantesBase.join(", ")}. Passer d'abord les SQL du projet qui les creent.`);
+      sortie.erreur("  Garder ce fichier, corriger, puis relancer la copie.");
+      return 1;
+    }
 
     const { error } = await svc.from("kyc_copies_hors_ligne").insert({
       faite_le: archive.manifeste.faite_le,

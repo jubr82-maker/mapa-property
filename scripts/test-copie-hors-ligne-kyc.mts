@@ -102,6 +102,14 @@ const TABLES: Record<string, Ligne[]> = {
     sceller("kyc_dossiers", { id: d1, reference: "KYC-2026-0001", partie_id: p1, piece_numero: "EX000001", ppe_controle_fait: true, ppe_preuve_chemin: cheminPpe }, { key: CLE_CHAMPS }),
     sceller("kyc_dossiers", { id: d2, reference: "KYC-2026-0002", partie_id: p2, piece_numero: "EX000002", ppe_controle_fait: false, ppe_preuve_chemin: null }, { key: CLE_CHAMPS }),
   ],
+  effacements: [{ empreinte: "h1:exemple", efface_le: "2026-12-02T10:00:00Z" }],
+  crm_imports: [],
+  crm_historique: [sceller("crm_historique", { id: id(), contact_id: c1, type_echange: "note", texte: "Client Exemple 1 rappele", par: "exemple93@domaine-test.lu" }, { key: CLE_CHAMPS })],
+  crm_fusions: [],
+  crm_doublons_ecartes: [],
+  crm_demandes_valeurs: [],
+  crm_demandes: [sceller("crm_demandes", { id: id(), contact_id: c2, source: "apimo", reference_source: "1", message: "Client Exemple 2 cherche", demande: null }, { key: CLE_CHAMPS })],
+  kyc_parcours_attentes: [{ id: id(), dossier_id: d1, question: "rencontre", par: "exemple93@domaine-test.lu", levee_le: null }],
   kyc_beneficiaires: [{ id: id(), societe_id: c2, personne_id: c1, pourcentage: 50, type_controle: "propriete" }],
   kyc_pieces: [
     { id: id(), dossier_id: d1, type_piece: "identite", fichier_chemin: cheminPiece1, statut: "recue", date_reception: "2026-12-01" },
@@ -167,7 +175,7 @@ const sansSecret = (texte: string, ou: string) => {
 };
 const DATE = new Date(2026, 11, 15, 9, 0, 0);
 // Ordre stable pour comparer : la copie lit dans l'ordre de la cle primaire.
-const cleLigne = (l: Ligne) => (l.prefixe !== undefined ? `${l.prefixe}-${l.annee}` : String(l.id));
+const cleLigne = (l: Ligne) => (l.prefixe !== undefined ? `${l.prefixe}-${l.annee}` : String(l.empreinte ?? l.id));
 const trier = (l: Ligne[]) => [...l].sort((a, b) => cleLigne(a).localeCompare(cleLigne(b)));
 const attenduTables = Object.fromEntries(TABLES_COPIE.filter(({ table }) => table !== ABSENTE).map(({ table }) => [table, TABLES[table].length]));
 
@@ -179,11 +187,13 @@ const dossier = nouveauDossier("disque");
 let fichier = "";
 let sortieCopie = "";
 
-await test("la copie s'ecrit : fichier date, droits 600, empreinte .sha256 juste", async () => {
+// Une piece introuvable et une table absente : copie ecrite, mais dite
+// incomplete (code 1) et pas notee dans la base (audit du 28 dec. 2026, E17).
+await test("la copie s'ecrit : fichier date, droits 600, empreinte .sha256 juste ; incomplete : code 1", async () => {
   const c = capture();
   const code = await copier(["--vers", dossier], envBase(), c.sortie, { maintenant: () => DATE, taillePage: 2 });
   sortieCopie = garder(c);
-  assert.equal(code, 0, sortieCopie);
+  assert.equal(code, 1, sortieCopie);
   fichier = join(dossier, "mapa-kyc-2026-12-15.hl1");
   assert.ok(existsSync(fichier), "fichier date absent");
   assert.equal(statSync(fichier).mode & 0o777, 0o600);
@@ -218,7 +228,7 @@ await test("la sortie de la copie ne montre que des nombres et le nom du fichier
   assert.ok(sortieCopie.includes("pieces : 5"));
   assert.ok(sortieCopie.includes("pieces introuvables : 1") && sortieCopie.includes("ATTENTION"));
   assert.ok(sortieCopie.includes("mapa-kyc-2026-12-15.hl1"));
-  assert.ok(sortieCopie.includes("Date de la copie notee dans la base."));
+  assert.ok(sortieCopie.includes("COPIE INCOMPLETE") && sortieCopie.includes(ABSENTE) && !sortieCopie.includes("Date de la copie notee"));
   sansSecret(sortieCopie, "la sortie de la copie");
   assert.ok(!/f1:|MAPAF1|KYC-2026-|C-2026-/.test(sortieCopie), "aucune valeur ni reference affichee");
 });
@@ -234,18 +244,37 @@ await test("aucune valeur inventee en clair dans le fichier ecrit, ni dans l'arc
   assert.ok(String(archive.manifeste.tables.crm_contacts[0].nom).startsWith("f1:"));
 });
 
-await test("la date est notee dans kyc_copies_hors_ligne avec seulement des nombres", () => {
+/** Base complete : la piece manquante et la table absente sont la. */
+const completer = () => {
+  db.missing.delete(ABSENTE);
+  db.storage[`conformite/${cheminPieceManquante}`] = chiffrerFichier(Buffer.from("justificatif factice"), cheminPieceManquante, { key: CLE_CHAMPS });
+};
+const incompleter = () => {
+  db.missing.add(ABSENTE);
+  delete db.storage[`conformite/${cheminPieceManquante}`];
+};
+await test("copie complete : code 0, date notee dans kyc_copies_hors_ligne avec seulement des nombres ; rien pour l'incomplete", async () => {
+  assert.equal((db.tables.kyc_copies_hors_ligne ?? []).length, 0, "la copie incomplete ne doit pas etre notee");
+  completer();
+  const autre = nouveauDossier("disque-complet");
+  const cap = capture();
+  const code = await copier(["--vers", autre], envBase(), cap.sortie, { maintenant: () => DATE });
+  incompleter();
+  assert.equal(code, 0, garder(cap));
+  assert.ok(cap.lignes.includes("Date de la copie notee dans la base."));
+  const complet = join(autre, "mapa-kyc-2026-12-15.hl1");
   const lignes = db.tables.kyc_copies_hors_ligne ?? [];
   assert.equal(lignes.length, 1);
   const l = lignes[0];
   assert.equal(l.faite_le, DATE.toISOString());
-  assert.equal(l.taille_octets, statSync(fichier).size);
-  assert.equal(l.empreinte_sha256, empreinteSha256(readFileSync(fichier)));
+  assert.equal(l.taille_octets, statSync(complet).size);
+  assert.equal(l.empreinte_sha256, empreinteSha256(readFileSync(complet)));
   const compteurs = l.compteurs as Record<string, unknown>;
   assert.ok(compteurs && typeof compteurs === "object" && !Array.isArray(compteurs));
   for (const v of Object.values(compteurs)) assert.equal(typeof v, "number", "compteur non numerique");
   assert.equal(compteurs.kyc_dossiers, 2);
-  assert.equal(compteurs.pieces, 5);
+  assert.equal(compteurs.pieces, 6);
+  assert.equal(compteurs.pieces_introuvables, 0);
   assert.deepEqual(Object.keys(l).filter((k) => !["faite_le", "taille_octets", "empreinte_sha256", "compteurs", "id", "created_at"].includes(k)), []);
 });
 
@@ -322,9 +351,11 @@ await test("--essai compte sans rien ecrire ni noter", async () => {
 
 await test("table kyc_copies_hors_ligne absente : une ligne, la copie reste valable, nouveau nom", async () => {
   db.missing.add("kyc_copies_hors_ligne");
+  completer();
   const c = capture();
   const code = await copier(["--vers", dossier], envBase(), c.sortie, { maintenant: () => DATE });
   const s = garder(c);
+  incompleter();
   db.missing.delete("kyc_copies_hors_ligne");
   assert.equal(code, 0, s);
   assert.ok(s.includes("Date non notee dans la base"));
