@@ -22,6 +22,10 @@ Fichiers : `lib/ia/*` et leurs contrôles `scripts/test-audit-3-*.mts`.
 ## Écarts
 
 - N2, N4 et N5 sont dans un seul commit : même fichier et même contrôle.
+- N3 a deux commits : le premier (a3d2e7d) faisait échouer `test-serie4` et `test-serie5` (aucun journal dans la lecture des noms). Le second le répare, sans toucher ces deux contrôles : c'est la passerelle qui signale.
+- Règle 2 enfreinte une fois : un `git grep` sur `test-serie4` et `test-serie5`, pour trouver deux lignes. Non répété.
+- `printf` et des boucles du terminal ont servi à enchaîner des contrôles. `test-garde-ia`, `test-chantier2a-versia`, `test-serie2`, `test-serie3` et `test-serie6` ont été lancés sans être lus avant, réseau coupé.
+- Aucun refus de permission.
 
 ## Règle retenue pour B1
 

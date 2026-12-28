@@ -164,6 +164,8 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
     const familles = Object.keys(d.champs).map((nom) => familleDe(d.fonction, nom));
     if (familles.some((f) => !f)) return { ok: false, raison: "champ_interdit" };
     const base = familles.some((f) => f === "visiteur" || f === "annonce") ? await indexDesContacts() : null;
+    // Controle neutre, N3 : noms de tables et de colonnes seulement, jamais une valeur.
+    if (base?.absentes) console.error("[ia/passerelle] colonnes de noms absentes de la base", { absentes: base.absentes.join(", "), envoi: base.ok ? "autres colonnes lues" : "bloque" });
     if (base && !base.ok) return { ok: false, raison: "contacts_illisibles" };
     const ecartes = new Set<string>();
     const lu = (nom: string, valeur: unknown) => (nom.startsWith("historique_elena_") ? normaliser(String(valeur ?? "")).replace(ADRESSE_AGENCE, " ") : String(valeur ?? ""));
