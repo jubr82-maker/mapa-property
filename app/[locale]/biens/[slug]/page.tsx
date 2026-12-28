@@ -425,7 +425,12 @@ async function PropertyPage({
             title: tf("location_title"),
             env: tf("location_env"),
             na: tf("location_na"),
-            mapMore: tf("location_map_more"),
+            map: (lieu) => ({
+              show: tf("location_map_show"),
+              notice: tf("location_map_notice"),
+              more: tf("location_map_more"),
+              aria: tf("location_map_aria", { lieu }),
+            }),
           }}
           city={property.city}
           country={property.country}

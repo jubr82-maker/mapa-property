@@ -21,9 +21,11 @@ type LeafletModule = typeof import("leaflet");
 export default function FicheLocationMap({
   geo,
   expandLabel,
+  ariaLabel,
 }: {
   geo: GeoResolution;
   expandLabel: string;
+  ariaLabel: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
@@ -122,7 +124,7 @@ export default function FicheLocationMap({
           ref={containerRef}
           data-fiche-map
           data-level={geo.level}
-          aria-label={`Carte : ${geo.label}`}
+          aria-label={ariaLabel}
           role="img"
           className="size-full"
         />

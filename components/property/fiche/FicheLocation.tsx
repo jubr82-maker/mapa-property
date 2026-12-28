@@ -9,7 +9,7 @@
 
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { resolveGeo } from "@/lib/communes-lu-centroids";
-import FicheLocationMapLoader from "./FicheLocationMapLoader";
+import FicheLocationMapLoader, { type LibellesCarte } from "./FicheLocationMapLoader";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function FicheLocation({
@@ -18,7 +18,7 @@ export function FicheLocation({
   country,
   environment,
 }: {
-  labels: { title: string; env: string; na: string; mapMore?: string };
+  labels: { title: string; env: string; na: string; map: (lieu: string) => LibellesCarte };
   city?: string | null;
   country?: string | null;
   environment?: string | null;
@@ -36,10 +36,7 @@ export function FicheLocation({
         </p>
         <SignatureLine width="w-8" />
         {geo ? (
-          <FicheLocationMapLoader
-            geo={geo}
-            expandLabel={labels.mapMore ?? "Voir plus"}
-          />
+          <FicheLocationMapLoader geo={geo} labels={labels.map(geo.label)} />
         ) : (
           <p className="text-sm leading-relaxed text-ink-mid">{labels.na}</p>
         )}
