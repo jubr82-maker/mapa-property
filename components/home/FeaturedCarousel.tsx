@@ -9,12 +9,13 @@
  *    INCHANGÉ.
  *  - mobile-B / tablet-A-light : FeaturedMobileEmbla = Embla pleine
  *    largeur 1 card + peek 8% du suivant, swipe natif, autoplay 4000ms,
- *    dots crème #F0E6CC inactif / cuivre citron #e0af6e actif.
+ *    points et bouton pour arreter le defilement.
  *
  * FeaturedCard + ViewAllCTA partages entre les deux rendus.
  */
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PauseDefilement, optionsLecture } from "@/components/home/PauseDefilement";
 import { Valeur } from "@/components/ui/Valeur";
 import { useTranslations, useLocale } from "next-intl";
 import Image from "next/image";
@@ -120,12 +121,16 @@ function FeaturedDesktop({ items }: Props) {
       }
     };
 
+    // Une image calculee par defilement ou changement de taille, jamais en
+    // continu quand la page ne bouge pas.
+    const demander = () => {
+      if (!raf) raf = window.requestAnimationFrame(tick);
+    };
+
     const tick = () => {
+      raf = 0;
       const y = window.scrollY;
-      if (y === lastY) {
-        raf = window.requestAnimationFrame(tick);
-        return;
-      }
+      if (y === lastY) return;
       lastY = y;
 
       const outerRect = outer.getBoundingClientRect();
@@ -152,8 +157,6 @@ function FeaturedDesktop({ items }: Props) {
           : 0;
       const maxX = Math.max(0, track.scrollWidth - window.innerWidth);
       track.style.transform = `translate3d(${-progress * maxX}px, 0, 0)`;
-
-      raf = window.requestAnimationFrame(tick);
     };
 
     const epingler = () => {
@@ -167,11 +170,13 @@ function FeaturedDesktop({ items }: Props) {
       track.style.willChange = "transform";
       lastY = -1;
       lastState = null;
-      raf = window.requestAnimationFrame(tick);
+      window.addEventListener("scroll", demander, { passive: true });
+      demander();
     };
 
     const desepingler = () => {
       epingle = false;
+      window.removeEventListener("scroll", demander);
       window.cancelAnimationFrame(raf);
       raf = 0;
       outer.style.position = "";
@@ -225,7 +230,10 @@ function FeaturedDesktop({ items }: Props) {
       const tient = hauteurContenu() <= window.innerHeight;
       if (tient && !epingle) basculer(true);
       else if (!tient && epingle) basculer(false);
-      else lastY = -1; // force recompute au prochain tick
+      else if (epingle) {
+        lastY = -1; // force le recalcul
+        demander();
+      }
     };
 
     const onResize = () => {
@@ -300,12 +308,13 @@ function FeaturedDesktop({ items }: Props) {
 
 function FeaturedMobileEmbla({ items }: Props) {
   const t = useTranslations("featured");
+  const [pause, setPause] = useState(false);
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, align: "center", containScroll: false },
     // Autoplay 4s — stopOnInteraction false : le swipe interrompt
     // momentanement, l'autoplay reprend au tick suivant (~equivalent
-    // "pause au touch, reprend").
-    [Autoplay({ delay: 4000, stopOnInteraction: false, stopOnMouseEnter: false })],
+    // "pause au touch, reprend"). Bouton pour l'arreter sous le carrousel.
+    [Autoplay({ ...optionsLecture(4000, pause), stopOnMouseEnter: false })],
   );
   // Position et nombre de points lus dans Embla, a chaque changement.
   const abonner = useCallback(
@@ -345,9 +354,9 @@ function FeaturedMobileEmbla({ items }: Props) {
         </div>
       </div>
 
-      {/* Dots — crème inactif / cuivre citron actif */}
+      {/* Points : zone a toucher de 24 px, point visible sur le fond. */}
       {nbPoints > 1 && (
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-center">
           {Array.from({ length: nbPoints }, (_, i) => (
             <button
               key={i}
@@ -355,13 +364,12 @@ function FeaturedMobileEmbla({ items }: Props) {
               aria-label={t("go_to", { n: i + 1 })}
               aria-current={i === selectedIndex ? "true" : undefined}
               onClick={() => emblaApi?.scrollTo(i)}
-              className="size-2 rounded-full transition-colors"
-              style={{
-                backgroundColor: i === selectedIndex ? "#e0af6e" : "#F0E6CC",
-                opacity: i === selectedIndex ? 1 : 0.5,
-              }}
-            />
+              className="inline-flex size-6 items-center justify-center"
+            >
+              <span aria-hidden className={`size-2 rounded-full border transition-colors ${i === selectedIndex ? "border-gold-text bg-gold-text" : "border-line-strong"}`} />
+            </button>
           ))}
+          <PauseDefilement pause={pause} onChange={setPause} libelle={t(pause ? "resume" : "pause")} />
         </div>
       )}
 

@@ -34,20 +34,13 @@ export function AnimatedStat({
 }) {
   const { number, extra } = parseStatValue(value);
   const ref = useRef<HTMLParagraphElement>(null);
-  const [display, setDisplay] = useState<string>(
-    number === null ? value : `0${extra}`,
-  );
+  // Valeur en cours d'animation ; sinon la vraie valeur, des le rendu serveur
+  // (jamais « 0 » pour un moteur de recherche ou sans JavaScript).
+  const [anime, setAnime] = useState<string | null>(null);
 
   useEffect(() => {
-    if (number === null) {
-      setDisplay(value);
-      return;
-    }
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplay(value);
-      return;
-    }
+    if (number === null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!ref.current) return;
 
     const el = ref.current;
@@ -60,12 +53,8 @@ export function AnimatedStat({
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(`${Math.floor(eased * number)}${extra}`);
-      if (t < 1) {
-        raf = window.requestAnimationFrame(animate);
-      } else {
-        setDisplay(value);
-      }
+      setAnime(t < 1 ? `${Math.floor(eased * number)}${extra}` : null);
+      if (t < 1) raf = window.requestAnimationFrame(animate);
     };
 
     const observer = new IntersectionObserver(
@@ -85,7 +74,7 @@ export function AnimatedStat({
       observer.disconnect();
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [number, extra, value]);
+  }, [number, extra]);
 
   return (
     <div className="border-t border-text-contrast/15 pt-4 md:pt-6">
@@ -96,7 +85,7 @@ export function AnimatedStat({
         ref={ref}
         className="mt-2 font-display text-2xl font-black leading-none tracking-tight md:mt-3 md:text-3xl"
       >
-        <span className="gold-text">{display}</span>
+        <span className="gold-text">{anime ?? value}</span>
         {suffix && (
           <span className="ml-2 font-mono text-xs font-medium text-text-contrast/60 md:text-base">
             {suffix}

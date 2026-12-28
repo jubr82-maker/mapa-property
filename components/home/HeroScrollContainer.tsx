@@ -53,7 +53,9 @@ export function HeroScrollContainer({
     if (!mounted) return;
     if (!outerRef.current || !wrapperRef.current) return;
 
-    if (useSticky) {
+    // Moins d'animations demandees : aucune hauteur ajoutee, sinon le
+    // visiteur ferait defiler plusieurs ecrans ou rien ne change.
+    if (useSticky && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       outerRef.current.style.height = `${divisor * 100}vh`;
       outerRef.current.style.position = "relative";
       wrapperRef.current.style.position = "sticky";
@@ -82,15 +84,11 @@ export function HeroScrollContainer({
     if (textEl) textEl.style.willChange = "transform";
 
     let raf = 0;
-    let lastY = -1;
 
+    // Une image par defilement, jamais en continu quand la page ne bouge pas.
     const tick = () => {
+      raf = 0;
       const y = window.scrollY;
-      if (y === lastY) {
-        raf = window.requestAnimationFrame(tick);
-        return;
-      }
-      lastY = y;
       const h = window.innerHeight;
       const progress = Math.min(1, Math.max(0, y / (h * divisor)));
 
@@ -115,13 +113,16 @@ export function HeroScrollContainer({
       if (videoEl) {
         videoEl.style.transform = `scale(${1 - progress * 0.08})`;
       }
-
-      raf = window.requestAnimationFrame(tick);
+    };
+    const demander = () => {
+      if (!raf) raf = window.requestAnimationFrame(tick);
     };
 
-    raf = window.requestAnimationFrame(tick);
+    window.addEventListener("scroll", demander, { passive: true });
+    demander();
 
     return () => {
+      window.removeEventListener("scroll", demander);
       window.cancelAnimationFrame(raf);
       wrapper.style.willChange = "";
       if (videoEl) videoEl.style.willChange = "";

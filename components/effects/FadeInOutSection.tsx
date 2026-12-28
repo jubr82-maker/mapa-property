@@ -33,10 +33,7 @@ export function FadeInOutSection({ children, className = "" }: Props) {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (prefersReduced) {
-      setOpacity(1);
-      return;
-    }
+    if (prefersReduced) return; // reste a 1
     const el = ref.current;
     if (!el) return;
 

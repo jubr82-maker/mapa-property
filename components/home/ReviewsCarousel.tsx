@@ -6,7 +6,8 @@
  * Embla loop:true, autoplay 5000ms forward continu (plus lent que
  * Featured 4s pour differencier). Pause au hover desktop / touch
  * mobile, reprend (stopOnInteraction false + stopOnMouseEnter true).
- * AUCUN dot, AUCUNE fleche : passif. Transition adoucie (duration 30).
+ * AUCUN dot, AUCUNE fleche : un seul bouton pour arreter ou reprendre.
+ * Transition adoucie (duration 30).
  *
  * Cards palette Forêt :
  *  - bordure cuivre citron #e0af6e 1px
@@ -19,7 +20,8 @@
  * manuelle au swipe possible).
  */
 
-import { useEffect } from "react";
+import { useState } from "react";
+import { PauseDefilement, optionsLecture } from "@/components/home/PauseDefilement";
 import { Valeur } from "@/components/ui/Valeur";
 import { useLocale, useTranslations } from "next-intl";
 import { reviewTextFor } from "@/lib/reviews";
@@ -37,25 +39,11 @@ export function ReviewsCarousel({ reviews }: Props) {
   // Texte dans la langue de la page si traduit, sinon le texte d'origine
   // (comment, comment_en ou comment_de selon source_lang).
   const locale = useLocale();
-  const reduced =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+  const [pause, setPause] = useState(false);
   const [emblaRef] = useEmblaCarousel(
     { loop: true, align: "start", duration: 30, dragFree: false },
-    reduced
-      ? []
-      : [
-          Autoplay({
-            delay: 5000,
-            stopOnInteraction: false,
-            stopOnMouseEnter: true,
-          }),
-        ],
+    [Autoplay({ ...optionsLecture(5000, pause), stopOnMouseEnter: true })],
   );
-
-  // Re-init au changement de reviews (rare, mais evite track fige).
-  useEffect(() => {}, [reviews.length]);
 
   if (reviews.length === 0) return null;
 
@@ -80,10 +68,10 @@ export function ReviewsCarousel({ reviews }: Props) {
                 className="min-w-0 shrink-0 grow-0 basis-[80%] sm:basis-[420px]"
               >
                 <article
-                  className="flex h-full flex-col gap-2.5 rounded-xl bg-bg p-4 md:gap-5 md:p-6"
-                  style={{ border: "1px solid #e0af6e" }}
+                  className="flex h-full flex-col gap-2.5 rounded-xl border border-gold bg-bg p-4 md:gap-5 md:p-6"
                 >
-                  <Stars rating={r.rating ?? 5} />
+                  {/* Note absente : aucune etoile (jamais une note inventee). */}
+                  {r.rating != null && <Stars rating={r.rating} label={t("rating", { note: r.rating })} />}
                   {/* Texte lisible (oct. 2026) : encre foncee sur fond clair
                       (contraste 4,5:1 au moins, verifie par le test), or
                       seulement en mode sombre ; les etoiles restent or. */}
@@ -111,20 +99,18 @@ export function ReviewsCarousel({ reviews }: Props) {
             ))}
           </ul>
         </div>
+        {reviews.length > 1 && <PauseDefilement pause={pause} onChange={setPause} libelle={t(pause ? "resume" : "pause")} />}
       </div>
     </section>
   );
 }
 
-function Stars({ rating }: { rating: number }) {
+function Stars({ rating, label }: { rating: number; label: string }) {
   return (
-    <div className="flex items-center gap-1">
+    <div role="img" aria-label={label} className="flex items-center gap-1">
       {Array.from({ length: 5 }).map((_, i) => (
-        <span
-          key={i}
-          style={{ color: i < rating ? "#e0af6e" : "rgba(224, 175, 110,0.25)" }}
-        >
-          <svg viewBox="0 0 20 20" fill="currentColor" className="size-4">
+        <span key={i} className={i < rating ? "text-gold" : "text-gold/25"}>
+          <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
             <path d="M10 1.5l2.6 5.4 5.9.6-4.4 4.1 1.2 5.9L10 14.6 4.7 17.5l1.2-5.9-4.4-4.1 5.9-.6L10 1.5z" />
           </svg>
         </span>

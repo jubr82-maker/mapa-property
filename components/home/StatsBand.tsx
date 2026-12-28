@@ -19,7 +19,7 @@ export async function StatsBand({ locale }: { locale: string }) {
     },
     { key: "communes", value: t("communes_value"), suffix: "" },
     { key: "cities", value: t("cities_value"), suffix: "" },
-    { key: "transactions", value: "100s", suffix: "" },
+    { key: "transactions", value: t("transactions_value"), suffix: "" },
   ] as const;
 
   // CMS overlay (site_content) — fallback sur next-intl.

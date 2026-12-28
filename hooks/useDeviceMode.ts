@@ -8,49 +8,35 @@
  *  - tablet-A-light : >= 1024px + pointer fine ou any-pointer fine
  *  - mobile-B      : tout le reste (defaut)
  *
- * Premier render SSR/CSR initial → 'mobile-B' (safe defaut). Apres
- * mount + detect, mode reel applique. `mounted` flag pour les
- * composants qui veulent attendre la stabilisation avant d'appliquer
- * un layout dependant du mode (eviter hydration mismatch).
+ * Rendu serveur et hydratation : 'mobile-B' et `mounted` faux (safe
+ * defaut). Ensuite, mode reel. `mounted` sert aux composants qui veulent
+ * attendre avant d'appliquer un layout dependant du mode (eviter
+ * hydration mismatch).
  *
  * Re-detect au resize (orientation change, fenetre redimensionnee).
- *
- * Utilise en STEP3c-1 par HeroScrollContainer (divisor scroll), prevu
- * pour STEP3c-2 (Featured horizontal desktop / swipe mobile) et
- * STEP3c-3 (narratif sections).
  */
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 export type DeviceMode = "desktop-A" | "tablet-A-light" | "mobile-B";
 
+function detecter(): DeviceMode {
+  const width = window.innerWidth;
+  const pointerFine = window.matchMedia("(pointer: fine)").matches;
+  const anyPointerFine = window.matchMedia("(any-pointer: fine)").matches;
+  if (width >= 1280 && pointerFine && !(navigator.maxTouchPoints > 0)) return "desktop-A";
+  if (width >= 1024 && (pointerFine || anyPointerFine)) return "tablet-A-light";
+  return "mobile-B";
+}
+
+const surTaille = (prevenir: () => void) => {
+  window.addEventListener("resize", prevenir);
+  return () => window.removeEventListener("resize", prevenir);
+};
+const jamais = () => () => {};
+
 export function useDeviceMode() {
-  const [mode, setMode] = useState<DeviceMode>("mobile-B");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const detect = () => {
-      const width = window.innerWidth;
-      const pointerFine = window.matchMedia("(pointer: fine)").matches;
-      const anyPointerFine = window.matchMedia("(any-pointer: fine)").matches;
-      const hasTouch = navigator.maxTouchPoints > 0;
-
-      if (width >= 1280 && pointerFine && !hasTouch) {
-        setMode("desktop-A");
-      } else if (width >= 1024 && (pointerFine || anyPointerFine)) {
-        setMode("tablet-A-light");
-      } else {
-        setMode("mobile-B");
-      }
-    };
-
-    detect();
-    setMounted(true);
-    window.addEventListener("resize", detect);
-    return () => window.removeEventListener("resize", detect);
-  }, []);
-
+  const mode = useSyncExternalStore<DeviceMode>(surTaille, detecter, () => "mobile-B");
+  const mounted = useSyncExternalStore(jamais, () => true, () => false);
   return { mode, mounted };
 }
