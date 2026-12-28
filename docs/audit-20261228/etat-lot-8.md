@@ -21,7 +21,7 @@ Tenu à jour à chaque commit.
 | IA69 | CORRIGÉ | même contrôle |
 | IA70 | CORRIGÉ | même contrôle |
 | IA71 | CORRIGÉ | même contrôle |
-| IA72 | RESTANT en partie | l'écran suit les photos ajoutées (même contrôle) ; l'action `alt-actions.ts` est au lot 3 (demande plus bas) |
+| IA72 | CORRIGÉ | l'écran suit les photos ajoutées (même contrôle) ; l'action `alt-actions.ts` par le lot 3, 966513e |
 | IA73 | CORRIGÉ | même contrôle (avertissement à la fermeture pendant l'envoi) |
 | IA74 | CORRIGÉ | même contrôle |
 | IA75 | CORRIGÉ | même contrôle |
@@ -76,18 +76,60 @@ Tenu à jour à chaque commit.
 | E13 | CORRIGÉ | même contrôle : photo retirée, fichiers effacés par le serveur ; un fichier resté en ligne est dit |
 | D32 (photos), C13 (photos et vidéo d'un bien), C20 | CORRIGÉ | même contrôle |
 | E33 | CORRIGÉ pour la trace | même contrôle : l'ancienne adresse de la vidéo est gardée au journal ; effacer l'ancien fichier : décision 3 |
+| IA8, IA15, IA16, IA93, IA96, D32 (blog et notes) | CORRIGÉ | 8d3b7da |
+| I14 | CORRIGÉ | ef9a2df : deux variables déclarées fixes, 440 prix identiques (`scripts/test-vendeurs.mts`) |
+| Textes d'aide de la conformité (demande du lot 2) | CORRIGÉ | 3322370, `scripts/test-aide-bo.mts` |
+| Console de `lib/admin/connections.ts` (demande du lot 2) | CORRIGÉ | ccaecf6, `scripts/test-etape0-securite.mts` |
+| 17 lignes de console avec une erreur brute (demande du lot 6) | CORRIGÉ | 46cc4e7, puis 357b82b pour le contrôle de la FAQ |
+| C23 | CORRIGÉ | 803898b |
+| `luxDayKey` (demande du lot 6) | CORRIGÉ | 9023933 : appelé nulle part, retiré |
+| F38, IA61, IA89 (nouveau mot de passe) | CORRIGÉ | 85208b1, `scripts/test-audit-8-connexion.mts`. Le temps de réponse n'est pas allongé : la page ne donne aucune adresse et demande déjà un lien secret |
+| `preparerFetes` (demande du lot 6) | CORRIGÉ | 05f20d8 |
+| `biensPubliesAvecContacts` (demande du lot 1) | CORRIGÉ | 4095698 : la panne est dite dans le rapport du matin et sur la page E-mails. L'accueil de l'admin n'appelle pas cette fonction, rien à y montrer |
+| Aide du quiz, bouton fermé, distance, H33 (demandes du lot 1) | CORRIGÉ | 638e7d2 |
+| B13 | CORRIGÉ | 594536f, `scripts/test-audit-8-pages.mts` |
+| I203 (accueil) | CORRIGÉ | fd4b0d7, même contrôle |
+| IA48, IA89, I206 (pages) | CORRIGÉ | a577ddb, même contrôle |
+| IA57, IA77, E26 (pages villes), D32 (questions, pages villes) | CORRIGÉ | 9987b80, même contrôle |
+| D15 | CORRIGÉ | 61e7ebc, même contrôle |
+| IA47 (journal) | CORRIGÉ | 26f733f, même contrôle |
+| C13 (avis, articles) | CORRIGÉ | 482e745, même contrôle |
+| IA11, IA79, IA93, IA97, I124 | CORRIGÉ | 54b03f6, même contrôle |
+| E36, C11, A49, D34, I206, IA47, IA48, IA62 (off-market) | CORRIGÉ | 80e7f9f, `scripts/test-audit-8-offmarket-demandes.mts` : 17 échecs avant, 17 réussites après |
+| C13 (off-market) | FAUX DÉFAUT en partie | les traces sont déjà dans `offmarket_audit_log` et `workflow_history` ; seule la date de relance n'en laisse pas |
+| IA46, IA55, IA78, IA95, IA96 (listes), D32 (off-market) | CORRIGÉ | ecf18ac |
+| I207, I208, I209 | CORRIGÉ | c0c3107, `scripts/test-audit-8-documents-dates.mts` : 6 échecs avant, 7 réussites après |
+| I205, I98 (activité commerciale) | CORRIGÉ | 2e49654, `scripts/test-audit-8-restes.mts` : 12 échecs avant, 12 réussites après pour tout le groupe |
+| IA9, I12 (`Retour.tsx`) | CORRIGÉ | 6e21b32, même contrôle et `scripts/test-retour-admin.mts` ; la règle est contrôlée, pas un vrai navigateur |
+| IA2 (page de panne), IA40, IA96 (cartes), I135 | CORRIGÉ | 2645471, même contrôle |
+| IA2 (écran d'attente `loading.tsx`) | RESTANT | la page commencerait à partir avant la garde : une session absente recevrait une réponse 200 au lieu d'une redirection |
+| I212, I213, I214 | CORRIGÉ | 85ae1cb, même contrôle |
+| I215 | CORRIGÉ en partie | 85ae1cb : mandats, contrôles et pièces d'affaire, réseaux, visites et vendeurs suivent le type du code (tsc échoue si une valeur change). RESTANT pour les autres listes : leurs valeurs n'ont pas de type exporté |
+| I103, I20 | CORRIGÉ | b5f0e6c : commentaire et table jamais utilisée seulement ; 440 prix identiques, `pnpm test:engine` 16 sur 16 |
+| I17 (biens, ventes) | CORRIGÉ | 77d6e1c, eslint. Autres fichiers (`BienSection.tsx`) : lot 1 |
+| I122, I177, I179, I188, I193, IA10, IA27, IA41, IA76, IA82, IA94, IA103, IA104, A9, A37, H35, H36, D16 | DOUBLON DE | faits par leur lot : 5e90366, 0af5118, 7d49c34, d66770f, d6ffcf7, 23625f8, 761f15f, 217e83e, d796233 et leurs états |
+| I80 | PRÉPARÉ POUR JULIEN | ancien calcul remis par le lot 7 (e2b367d) ; question dans son état |
+| C6 | RESTANT | attend l'accord de Julien et un essai réel de la Passkey : un mauvais réglage fermerait tous les exports. Ensuite, remplacer `ExcelExportButton.tsx` par un formulaire avec le code, comme `ExportContacts` |
+| E27 | RESTANT | la règle écrite du projet est « photo jamais effacée » (`46_etape1b.sql`) et aucun droit d'effacer n'existe : décision 4 |
+| E26 (blog) | RESTANT | l'image d'un article supprimé ou d'une couverture remplacée reste en ligne : décision 5 |
+| I211 | RESTANT | rangement de fichiers sans effet visible ; `test-security.ts`, réservé à Julien, lit ces composants et ne peut pas être relancé ici |
+| IA105, I27, I210 | RESTANT | couleurs en dur dans environ 60 fichiers, déjà adaptées par `admin-theme.css` ; les changer demande une vérification à l'œil sur chaque thème |
+| D8 | RESTANT | `server-only` lève une erreur dans les contrôles, qui chargent ces fichiers hors de Next (même raison qu'aux lots 3, 4 et 5) |
+| IA106 | RESTANT | textes d'aide hors de next-intl : exception à écrire dans `AGENTS.md`, à demander à Julien |
+| I107 | RESTANT | textes de `tarifs-visite.ts` utilisés aussi par les e-mails et la base |
+| I90, I76, I102, I136 | RESTANT | calcul de l'estimation : aucun changement sans l'accord de Julien (décisions 6 à 9) |
+| I110 | RESTANT | listes de lieux partagées entre plusieurs lots, à réunir en une fois |
+| Textes `import_sum_country_default`, `import_sum_tx_default` | RESTANT | ne servent plus, encore dans les trois fichiers de textes ; sans effet |
 
 ## Demandes à un autre lot
 
-- Lot 3, `app/admin/properties/alt-actions.ts` (IA72) : compter les lignes modifiées, aussi pour l'autre version de la photo, enregistrer le reste et rendre le texte `admin_complements.photos_absentes` avec `n`. Sa copie de `companionUrl` peut être remplacée par celle de `lib/admin/property-photos-save.ts`.
-- Lot 1, `app/admin/recherches/actions.ts` : `scripts/test-listing.mts` échoue, il cherche encore `from("property_search_private").upsert(` dans ce fichier.
-- Lot des routes publiques (`app/api/contact`, `lead`, `nda-request`) : `scripts/test-gardes-actions.mts` échoue sur la règle L (clé du serveur prise dans le fichier avant `insertLeadWithConsent`).
-- Lot 3, `lib/listing/model-server.ts` (I133) : `loadListingModels` devrait rendre un vrai indicateur « illisible » ; en attendant, l'écran passe par `lib/admin/modeles-lisibles.ts`.
-- Lot 1, `app/admin/leads/[id]/page.tsx:99` et `app/admin/mandats/[id]/page.tsx:125` : `scripts/test-aide-bo.mts` échoue, `<AidePage route="..." />` manque dans l'écran de panne.
-- Lot 5, `app/admin/estimations/avis-actions.ts` : `scripts/test-avis-actions.mts` échoue, le code d'erreur « lecture » n'a pas de texte `erreur_lecture`.
-- Lot 4 (F30) : dans chaque route qui répond 200 à un robot (champ piège) ou à une adresse d'essai (`shouldDropTestLead`), rendre `marquerReponse(reponse, "robot")` ou `marquerReponse(reponse, "essai")` (`lib/pilotage/form-events.ts`). Envelopper aussi `app/api/contact-reveal/route.ts` avec `withFormEvents("contact_reveal", ...)`.
-- Lot 4 (I193) : `lib/pilotage/parcours-estimation.ts` prend une logique dans `components/forms/estimate-questionnaire-logic` ; déplacer cette logique dans `lib/`.
-- Lots 1, 2, 5 et 9 : `scripts/test-etape0-securite.mts` a trois échecs sur leurs fichiers : listes fermées des fichiers qui chiffrent à mettre à jour (`lib/email/preferences.ts`, `refus.ts`, `smtp.ts`, `app/admin/emails/outlook-actions.ts`, `alertes/_components/serveur.ts`, `lib/crm/affaires.ts`), et console de `lib/acquisition/__tests__/country-rules.test.ts`.
+- Coordinateur : espaces insécables de `messages/*.json` et mot « Gutachten ». Le lot 8 ne touche plus à ces fichiers depuis 2645471.
+- Lot 7, `messages/en.json` : « Market insights,taxation », espace manquant après la virgule.
+- Lot 6 : `admin-nav.ts` n'a pas été modifié, `menu-admin-checks.ts` le lit.
+- Lot 1, `app/admin/affaires/_components/BienSection.tsx:56` : une désactivation ESLint ne sert plus (seul avertissement restant de l'admin).
+- Réglées : IA72 et I133 (966513e), `test-listing` (18a8dc2), règle L des routes publiques, aide des pages leads et mandats (1d24619), I193 (d6ffcf7), `test-etape0-securite`.
+- Réglée aussi : texte `erreur_lecture` du lot 5, `scripts/test-avis-actions.mts` 18 sur 18 à la fin.
+- Lot 4 (F30) : appeler `marquerReponse(reponse, "robot")` ou `marquerReponse(reponse, "essai")` (`lib/pilotage/form-events.ts`) dans les routes qui répondent 200 à un robot ou à une adresse d'essai, et envelopper `app/api/contact-reveal/route.ts` avec `withFormEvents("contact_reveal", ...)`.
 
 ## Décisions de Julien
 
@@ -98,6 +140,13 @@ Tenu à jour à chaque commit.
    - Question : garder ce refus pendant une panne, ou revenir au calcul avec les valeurs d'origine en le disant à l'écran ? Proposition : garder.
 2. **Fourchette saisie à la main (I68, f06f724).** Une fourchette à l'envers (bas plus grand que haut) est maintenant refusée à l'enregistrement. Ce n'est pas un calcul du moteur. Proposition : garder.
 3. **Vidéo remplacée (E33).** L'ancien fichier reste en ligne ; son adresse est au journal. Question : l'effacer automatiquement quand aucun autre bien ne l'utilise ? Proposition : oui, une fois votre accord donné.
+4. **Photos des pages villes (E27).** Une photo retirée reste en ligne, car la règle écrite est « photo jamais effacée ». Question : autoriser l'effacement ? Proposition : oui, le SQL 86 serait alors écrit.
+5. **Images du blog (E26).** Même question pour l'image d'un article supprimé ou remplacée. Même proposition.
+6. **Poids de l'estimation (I103).** 70 % Observatoire et 30 % ventes comparables sont en service, mais le code les marque encore « à valider ». Les validez-vous ? Rien n'a été changé.
+7. **Page interne des méthodes (I102).** Elle montre d'autres chiffres que le calcul, une confiance fixe de 75 et la date « mai 2026 ». Proposition : montrer les vraies valeurs du calcul.
+8. **Confiance affichée (I76).** Elle ne baisse pas quand une lecture (loyers, ventes) échoue. Proposition : la baisser.
+9. **Barèmes à revoir ou à confirmer (I90, I136).** Le prix du parking, et le taux de 9 % appliqué d'un coup au-delà de 150 000. Rien n'a été changé.
+10. **Aide de l'admin (IA106).** Garder ses textes français dans `lib/admin/aide` et écrire l'exception dans `AGENTS.md` ? Proposition : oui.
 
 ## Refus et écarts
 
@@ -107,3 +156,8 @@ Tenu à jour à chaque commit.
 - Une commande contenait un `git grep`, interdit par la consigne. Il visait un fichier inexistant et n'a rien rendu.
 - `scripts/test-etape1-connexions.mts` a été lancé avant d'être lu. Relu ensuite : fausse base, sans réseau ni clés.
 - Sept contrôles existants ont été lancés avant d'être lus. Relus ensuite : aucun n'ouvre le réseau ni un fichier de clés.
+- Autres commandes inutiles, sans effet : `git grep --version` et `--help`, un `git status` relié à `git stripspace`, un `git check-ignore`, des contrôles enchaînés dans une boucle avec leurs sorties dans le dossier temporaire.
+- 638e7d2 et le rapport du matin n'ont pas eu d'essai écrit avant la correction.
+- Le commit 2e49654 contient l'essai de tout le dernier groupe : il ne passe en entier qu'à partir de 85ae1cb.
+- Aucun refus de permission. `pnpm` affiche « EPERM » sur `.npmrc` : lecture interdite, non réessayée, sans effet.
+- Aucun serveur, aucun build, aucun navigateur ouvert.
