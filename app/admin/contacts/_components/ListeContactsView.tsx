@@ -12,7 +12,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { dateCourte, heureDe, montant } from "@/lib/crm/contacts-outils";
-import { ACCORDS_LISTE, ETAPES_LISTE, LANGUES_LISTE, PROJETS_LISTE, VUES_LISTE, versQuery, type ColonneTri, type EtapeListe, type FiltresListe, type KycListe, type ProjetListe, type VueListe } from "@/lib/crm/liste-filtres";
+import { ACCORDS_LISTE, ETAPES_LISTE, LANGUES_LISTE, PROJETS_LISTE, VUES_LISTE, filtresSansVue, versQuery, type ColonneTri, type EtapeListe, type FiltresListe, type KycListe, type ProjetListe, type VueListe } from "@/lib/crm/liste-filtres";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
 import { formatDecimal } from "@/lib/format/numbers";
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -186,7 +186,8 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
         </div>
       ) : null}
 
-      <form method="get" action="/admin/contacts" className="kl-filtres" role="search">
+      {/* key : « Effacer » change l'adresse sans recharger la page, tous les choix suivent. */}
+      <form key={versQuery(filtresSansVue(filtres))} method="get" action="/admin/contacts" className="kl-filtres" role="search">
         <label className="kl-q">
           <span className="kc-sr">{t("rechercher")}</span>
           <input type="search" name="q" defaultValue={filtres.q} placeholder={t("recherche_placeholder")} maxLength={120} />
@@ -220,7 +221,6 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
           <option value="oui">{t("filtre.compatibles_oui")}</option>
           <option value="non">{t("filtre.compatibles_non")}</option>
         </select>
-        {/* key : « Effacer » change l'adresse sans recharger la page, les cases suivent. */}
         <div className="kl-date">
           <span aria-hidden="true">{t("filtre.du")}</span>
           <DateField key={`du-${filtres.du ?? ""}`} name="du" defaultValue={filtres.du} ariaLabel={t("filtre.du")} />

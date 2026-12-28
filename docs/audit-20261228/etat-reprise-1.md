@@ -11,6 +11,8 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 | DE E10 | CORRIGÉ | `controles-actions.ts`, `deposerRbeAction` : l'ancien chemin est lu avant tout dépôt et noté au journal (« extrait_rbe, remplace ... »), l'ancien fichier est gardé. Lecture en panne : rien n'est déposé. `test-audit-1-rbe`, essai « extrait remplace » vu en échec avant |
 | DE E11 | CORRIGÉ | `lib/crm/effacement.ts` : le dossier `contacts/<référence>/rbe/` de chaque société effacée (extraits remplacés et fiches absorbées compris) est effacé puis relu, les trois colonnes sont vidées, avant la date d'anonymisation. Stockage en panne ou muet : erreur, fiche non marquée. Fiche liée à une affaire, un KYC, un filtrage ou une validation : extrait gardé, et l'écran le dit. `test-audit-1-effacement`, trois essais « E11 » vus en échec avant |
 | I2 N3 | CORRIGÉ dans `lib/crm/pack.ts` et `app/admin/conformite/actions.ts` : la ligne « envoi » est écrite juste avant l'envoi, après la création des documents. Journal en panne : rien ne part. RESTANT dans `app/admin/affaires/actions.ts`, voir « Demandes » | `test-audit-p5-textes-provisoires`, essai « journal » vu en échec avant |
+| IA N3 | CORRIGÉ | `lib/crm/liste-filtres.ts`, `appliquer` : les filtres « du » et « au » comparent le jour de Luxembourg de la demande. `test-audit-r1-liste`, essai « IA N3 » (hiver et été) vu en échec avant |
+| IA N4 | CORRIGÉ | `ListeContactsView.tsx` : le formulaire des filtres se refait quand les filtres de l'adresse changent, donc « Effacer » vide aussi les listes, les cases et les montants. `test-audit-r1-liste`, essai « IA N4 » vu en échec avant. Il lit le code ; pas d'essai dans un navigateur |
 
 ## Demandes à un autre lot
 

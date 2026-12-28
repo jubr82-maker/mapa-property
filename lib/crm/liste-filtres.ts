@@ -6,6 +6,7 @@
 // d'ecran ici : seulement des codes.
 import { correspondRecherche } from "@/lib/crm/contacts-outils";
 import { sansAccents } from "@/lib/conformite/noms";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { CRM_SEARCH_TYPES, type CrmSearchType } from "@/lib/taxonomy/property-types";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
 
@@ -227,9 +228,11 @@ export function passeFiltres(l: LigneListe, f: FiltresListe, o: OutilsRecherche 
   if (f.langue && l.langue !== f.langue) return false;
   if (f.commune && !l.recherche.communes.includes(f.commune) && l.vend.commune !== f.commune) return false;
   if (f.origine && l.demande?.origine !== f.origine) return false;
-  const jour = l.demande?.le?.slice(0, 10) ?? null;
-  if (f.du && (!jour || jour < f.du)) return false;
-  if (f.au && (!jour || jour > f.au)) return false;
+  if (f.du || f.au) {
+    // Jour de Luxembourg, comme la date affichee.
+    const jour = luxembourgIsoDate(l.demande?.le ?? null);
+    if (!jour || (f.du && jour < f.du) || (f.au && jour > f.au)) return false;
+  }
   if (f.compatibles === "oui" && !l.compatibles.length) return false;
   if (f.compatibles === "non" && l.compatibles.length) return false;
   if (f.bien && !l.compatibles.includes(f.bien)) return false;
