@@ -13,6 +13,7 @@ import { cookies, headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseService } from "@/lib/supabase-service";
 import { securityKey } from "@/lib/security/fingerprint";
+import { safeError } from "@/lib/security/safe-log";
 import { hitLimit } from "@/lib/rate-limit";
 import { sendAdminAlert } from "@/lib/pilotage/alerts";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
@@ -332,7 +333,7 @@ async function pendingAlerts(): Promise<{ lu: boolean; rows: ConnectionRow[] }> 
     const base = () => svc.from("admin_connections").select(COLUMNS).gte("created_at", since).order("created_at", { ascending: false }).limit(20);
     const [fresh, blocked] = await Promise.all([base().eq("new_device", true), base().eq("result", "blocked")]);
     const lu = !fresh.error && !blocked.error;
-    if (!lu) console.error("[admin-connexions] alertes illisibles", { code: (fresh.error ?? blocked.error)?.code });
+    if (!lu) console.error("[admin-connexions] alertes illisibles", safeError(fresh.error ?? blocked.error));
     const rows = [...((fresh.data ?? []) as ConnectionRow[]), ...((blocked.data ?? []) as ConnectionRow[])];
     if (rows.length === 0) return { lu, rows };
     // Confirmations illisibles : toutes les alertes restent affichees.
