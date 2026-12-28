@@ -456,6 +456,48 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour git et les quatr
 | D29 | MINEUR | scripts/test-etape1-documents.mts:29, 41 | Le test ouvre le fichier de clés du Mac, et ne cherche les variables que dans deux scripts. | Lignes citées. | Phase 3 : motifs de D1 à la place des vraies valeurs, et tous les scripts suivis. |
 | D30 | MINEUR | docs/chantier2b/maquettes/5-affaire.html:82 | Un nom de famille reste dans une maquette alors que les autres personnes y sont « Client Exemple ». | Lecture. Rien ne prouve qu'il s'agit d'un vrai client. | Remplacer par « Client Exemple 2 ». |
 | D31 | MINEUR | scripts/seed-cms.ts:193 | L'erreur complète est écrite dans le terminal. | `console.error(..., e)`. | Message court. |
+| D32 | MINEUR | app/admin : blog/actions.ts:232 ; faq/actions.ts:58-59 ; pages-villes/actions.ts:39 ; leads/actions.ts:386 ; mandats/actions.ts:303 ; recherches/actions.ts:203-206 ; properties/[id]/photos/actions.ts:126, 323 ; lib/admin/property-photos-save.ts:90 (rendu par app/api/admin/properties/[id]/photos/route.ts:32-33) | Le texte brut d'une erreur inattendue revient à l'écran de l'admin. | Lecture. Texte non coupé pour leads:386, mandats:303, photos:323 et property-photos-save:90. Ces écrans demandent un administrateur connecté avec double authentification. | `safeError` : code court et phrase traduite. |
+| D33 | MINEUR | app/admin/pilotage-actions.ts:26, 29, 47, 49 | Le détail brut d'un échec de sauvegarde ou de mesure de vitesse va à l'écran et dans le journal de l'admin. | `r.detail` vient de D11 (sauvegarde, PageSpeed). | Même correction que D11. |
+| D34 | MINEUR | app/admin/properties/actions.ts:118 ; app/admin/offmarket/actions.ts:227-229 | Deux messages d'erreur bruts écrits dans la console du serveur. | `error.message` dans un fichier exempté par D5 ; `msg.slice(0, 60)` d'une erreur de Claude, forme que D5 ne reconnaît pas. Aucune donnée client. | `safeError`. |
+| D35 | MINEUR | scripts/seo/test-host-redirect.mts:11-14 ; scripts/seo/test-legacy.mts:12-15 ; scripts/seo/test-rendu-build.mjs:147 | Trois contrôles SEO ouvrent le fichier de clés du Mac. Les deux premiers chargent toutes les clés. | Oubliés dans ma première liste, vus grâce au domaine H. | Valeurs inventées à la place : ces contrôles n'ont besoin d'aucune vraie clé. |
+| D36 | MINEUR | scripts/restore-backup.mjs:27-30 | Le fichier de clés est ouvert dès que ce script est importé, donc aussi par deux tests. | Importé par test-etape1-sauvegarde.mts:9-10 et test-backup.mts:151. verifier-sauvegarde.mjs, lui, n'ouvre le fichier que s'il est lancé directement (:66-68, :83). | Charger le fichier seulement en lancement direct, comme verifier-sauvegarde. |
+| D37 | MINEUR | scripts/proof-bug5.mjs:51-56 ; proof-bug7.mjs:42-43, 80 ; proof-t3.mjs:41-63 ; proof-t4.mjs ; proof-pol2-6.mjs ; proof-etape1c.mjs:29, 187 | D'anciens scripts d'essai envoient de vrais formulaires (personnes inventées) dans la base réglée pour le serveur local, donc la vraie base. | Lecture. proof-etape1c copie aussi des captures de l'admin hors du dépôt. proof-etape0 et proof-etape1c lisent un fichier de session admin donné par variable. | Les retirer, ou refuser de partir si la base n'est pas une fausse base. |
+
+### Corrections précises de D1, D2, D5, D6 et D7
+
+Chaque essai doit échouer avant la correction et réussir après. Toutes les valeurs sont inventées et écrites en morceaux assemblés, pour que la recherche de clés ne signale pas l'essai lui-même.
+
+**D1, lib/security/motifs-cles.mjs:36-46 (liste `MOTIFS_CLES`)**
+- Ligne 41 : ajouter `R2_BACKUP_SECRET_ACCESS_KEY` et `R2_BACKUP_ACCESS_KEY_ID` aux noms cherchés. Ligne 42 : ajouter `IONOS_IMAP_PASSWORD`.
+- Nouveau motif `affectation`, même forme que les autres, valeur de 16 caractères ou plus, pour : `CRON_SECRET`, `ALERTES_CRON_SECRET`, `REVALIDATE_SECRET`, `TURNSTILE_SECRET_KEY`, `TRACKING_IP_SALT`, `VAPID_PRIVATE_KEY`, `APIMO_TOKEN`, `PAGESPEED_API_KEY`, `CLOUDFLARE_API_TOKEN`, `VERCEL_API_TOKEN`.
+- Nouveau motif `affectation`, base64 de 40 caractères ou plus, pour `GA4_SERVICE_ACCOUNT_KEY` et `GOOGLE_SERVICE_ACCOUNT_KEY`.
+- Deux motifs `valeur` : `/postgres(?:ql)?:\/\/[^:\s@/]+:([^@\s]{8,})@/g` et `/\bsbp_[A-Za-z0-9]{20,}/g`. Le filtre `factice()` écarte déjà les exemples.
+- `INDEXNOW_KEY` reste hors liste : elle est publique.
+- Essai : pour chaque nom, `chercherCles(nom + "=" + valeurInventee)` doit rendre un résultat (vide aujourd'hui). Puis liste fermée : tout nom de .env.example en KEY, SECRET, TOKEN, PASSWORD ou SALT, sans NEXT_PUBLIC_, plus `SUPABASE_DB_URL`, a un motif ou une raison écrite. Place : test-barriere-ia.mts.
+
+**D2, scripts/securite-ia/cherche-cles.mjs**
+- Ligne 24 : interdire par le nom `/(^|\/)\.env(\.|$)/` sauf `.env.example`, plus `mapa.env`, toute copie `.bak` de ces fichiers et `Coffre-MAPA`.
+- Lignes 28-29 : contrôler le nom avant de sauter un fichier binaire.
+- Lignes 33-38 : un fichier illisible fait échouer (code 2). Ligne 39 : compter et afficher les fichiers de plus de 2 Mo.
+- Lignes 53-55 et 66 : garder tous les noms d'un même contenu, contrôler chaque nom avant les filtres de type et de taille, et n'ajouter « (historique) » qu'à l'affichage.
+- Essai, dans un dépôt git temporaire : (1) un `.env` inventé, commité puis supprimé : `--historique` doit sortir en code 1 avec `fichier_de_cles_suivi_par_git` (0 aujourd'hui) ; (2) un `.env.development` suivi doit être signalé ; (3) un fichier suivi illisible doit donner un code différent de 0.
+
+**D5, scripts/test-etape0-securite.mts:307-324**
+- Sortir la recherche dans une fonction `lignesConsoleInterdites(source)`.
+- Ligne 310 : refuser aussi, dans un appel console, `\b\w+\??\.message\b` et une variable remplie avec un message (`msg`, `message`).
+- Ligne 322 : remplacer la liste de fichiers par des couples fichier et extrait exact, avec une raison. Une exemption qui ne correspond plus à rien fait échouer le contrôle.
+- Essai : refusés, `console.error("x", err.message)`, `console.warn(msg.slice(0, 60))`, `console.error("x", e)` ; acceptés, `console.error("x", safeError(e))`, `console.error("x", error.code)`. Aujourd'hui les deux premiers passent. Le contrôle signalera alors D12, D13 et D34, à corriger dans le même temps.
+
+**D6, scripts/test-tout.mjs:10-14 (liste `SKIP`)**
+- Ajouter, avec une raison affichée (« SAUTÉ, réservé à Julien ») : `scripts/security/test-security.ts`, `scripts/test-fuites.mjs`, `scripts/test-etape1-documents.mts`, `scripts/seo/test-host-redirect.mts`, `scripts/seo/test-legacy.mts`, `scripts/test-etape1-sauvegarde.mts`, `scripts/test-backup.mts`. Les cinq derniers sortent de la liste quand D29, D35 et D36 sont corrigés.
+- Corriger l'en-tête (lignes 1-4). Exporter la fonction qui choisit les scripts, sans rien lancer à l'import.
+- Essai : la liste choisie ne contient aucun de ces noms ; et tout script choisi dont le texte ouvre le fichier de clés, ou importe un script qui l'ouvre, fait échouer. Aujourd'hui les sept sont choisis.
+
+**D7, tests/seo/in-process-server.ts:126 (même chose dans scripts/seo/test-rendu-build.mjs:77 et tests/seo/server-client.ts:15-19)**
+- Avant `next({ ... })`, donner une valeur inventée ou vide à chaque variable serveur : tous les noms de .env.example sans NEXT_PUBLIC_, plus `KYC_OFFLINE_KEY` et `GOOGLE_SERVICE_ACCOUNT_KEY`. L'adresse et la clé publique Supabase viennent d'une fausse base pour les tests qui n'ont pas besoin des vrais biens.
+- Effacer la variable ne suffit pas : Next la relirait. Une valeur posée avant, même vide, n'est jamais remplacée (lu dans node_modules/@next/env/dist/index.js, fonctions `processEnv` et `replaceProcessEnv`).
+- Essai : dossier temporaire avec un fichier de clés inventé ; après chargement par `loadEnvConfig`, `SUPABASE_SERVICE_ROLE_KEY` doit garder la valeur fermée. Aujourd'hui elle prend celle du fichier. Le vrai fichier n'est jamais touché.
+- À savoir : le contrôle de sécurité de Julien (test-security, partie I) compte peut-être sur la vraie base pour certaines pages. À relancer par lui après la correction.
 
 ### Les six variables à documenter (D3)
 
@@ -477,7 +519,13 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour git et les quatr
 | scripts/securite/test-attaque-exterieure.mjs:334 | direct | deux valeurs publiques | oui, Julien seulement |
 | scripts/backup-supabase-to-r2.mjs:34 | dotenv | base, R2 sauvegardes, clé de chiffrement | oui, mais charge toutes les clés |
 | scripts/restore-backup.mjs:30 | dotenv | R2 sauvegardes, clé de chiffrement | oui, même remarque |
-| scripts/restauration/verifier-sauvegarde.mjs:67-68 | dotenv | idem | oui, même remarque |
+| scripts/restauration/verifier-sauvegarde.mjs:67-68 | dotenv, en lancement direct seulement | idem | oui, même remarque |
+| scripts/test-etape1-sauvegarde.mts:9-10 | indirect, importe restore-backup | teste ses fonctions | non (D36) |
+| scripts/test-backup.mts:151 | indirect, importe restore-backup | teste ses fonctions | non (D36) |
+| scripts/seo/test-host-redirect.mts:11-14 | direct, toutes les clés | appelle proxy.ts | non (D35) |
+| scripts/seo/test-legacy.mts:12-15 | direct, toutes les clés | appelle proxy.ts | non (D35) |
+| scripts/seo/test-rendu-build.mjs:147, et :77-78 par Next sans --url | direct, garde seulement l'adresse publique Supabase | compare les images | non (D35, D7) |
+| scripts/test-tout.mjs | lance les tests ci-dessus | tout relancer | non (D6) |
 | scripts/purge-offmarket-isr.mjs:28 | dotenv | REVALIDATE_SECRET | non, la variable seule suffit |
 | scripts/clear-contacts-from-descriptions.mjs:41 | dotenv | clé service | non (D23) |
 | scripts/migrate-videos-supabase-to-r2.mjs:31 | dotenv | clés R2 | non (D24) |
