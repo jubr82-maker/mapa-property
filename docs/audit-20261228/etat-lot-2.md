@@ -19,6 +19,7 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | IA20 | CORRIGÉ | Résumé goAML et fiche d'alerte : une lecture en panne ou un nom illisible les refuse, jamais une personne en moins ; registre en panne sans « 0 alerte ». `scripts/test-audit-2-alertes.mts` : 5 échecs avant, 6 réussites après. |
 | E17 | CORRIGÉ | Pièce introuvable ou table absente : « COPIE INCOMPLETE », code 1, date non notée, le rappel mensuel continue ; le fichier reste. `scripts/test-audit-2-copie-kyc.mts` : 9 échecs avant pour ce groupe, 10 réussites après ; `scripts/test-copie-hors-ligne-kyc.mts` rendu plus strict. |
 | E18 | CORRIGÉ | `scripts/relire-copie-kyc.mts --reprise-reelle` : nouveau projet vide seulement, base du site refusée, phrase à taper, pièces déposées, lignes dans un SQL qui garde les références et annule tout en cas d'erreur. Même contrôle. Le SQL produit n'a pas pu être exécuté sur une vraie base Postgres (aucune ici) : à essayer une fois sur un projet vide. |
+| G38 | CORRIGÉ | L'e-mail des documents d'une affaire est écrit dans la langue du client (français, anglais, allemand). `scripts/test-audit-2-mail.mts` : 3 échecs avant, 4 réussites après. L'aperçu de l'écran d'envoi est au lot 1 (demande plus bas). |
 
 ## Mineurs
 
