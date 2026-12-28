@@ -1,13 +1,7 @@
-import type { LegalSection } from "@/components/legal/LegalLayout";
+import type { LegalContent as ContenuLegal } from "./types";
 
-interface LegalContent {
-  eyebrow: string;
-  title: string;
-  updatedAt: string;
-  intro?: string[];
-  sections: LegalSection[];
-  copyright: string;
-}
+// Page sans PDF officiel.
+type LegalContent = Omit<ContenuLegal, "pdfLabel">;
 
 const COPYRIGHT_FR =
   "© 2026 MAPA Synergy Sàrl, MAPA Property. Page d'information sur l'usage de l'intelligence artificielle.";

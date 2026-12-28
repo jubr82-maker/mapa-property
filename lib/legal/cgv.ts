@@ -1,15 +1,7 @@
 import type { LegalSection } from "@/components/legal/LegalLayout";
+import type { LegalContent as ContenuLegal } from "./types";
 
-interface LegalContent {
-  eyebrow: string;
-  title: string;
-  updatedAt: string;
-  pdfLabel: string;
-  disclaimer: string;
-  intro?: string[];
-  sections: LegalSection[];
-  copyright: string;
-}
+type LegalContent = ContenuLegal & { disclaimer: string };
 
 const COPYRIGHT_FR =
   "© 2026 MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Toute reproduction interdite. Document susceptible d'évolution, version en vigueur consultable sur mapaproperty.lu.";

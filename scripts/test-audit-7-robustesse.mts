@@ -89,6 +89,23 @@ await test("I108 : nombre saisi avec des espaces", async () => {
   for (const s of ["1 234,5", "1\u00a0234,5", "1\u202f234.5", " 1234,5 "]) assert.equal(parseDecimalInput(s), 1234.5, s);
   for (const s of ["", "  ", "abc", "1,2,3"]) assert.equal(parseDecimalInput(s), null, s);
 });
+await test("I97 : chaque commune officielle a sa carte, jamais tout le pays", async () => {
+  const { resolveGeo } = await import("../lib/communes-lu-centroids");
+  const { LU_COMMUNES } = await import("../lib/geo/lu-localities");
+  assert.ok(LU_COMMUNES.length >= 100, `${LU_COMMUNES.length} communes`);
+  const sans = LU_COMMUNES.filter((c) => resolveGeo(c.name, "LU")?.level !== "commune").map((c) => c.name);
+  assert.deepEqual(sans, []);
+  // Une ville etrangere ne devient jamais un lieu du Luxembourg.
+  assert.equal(resolveGeo("Metz", "FR")?.level, "country");
+  assert.equal(resolveGeo("Lieu inconnu", "LU")?.level, "country");
+});
+await test("I129 : une traduction vide laisse la place au francais", async () => {
+  const { pickLang } = await import("../lib/types");
+  const r = { title_fr: "Maison", title_en: "", title_de: "  ", note_fr: null, note_en: null, note_de: null };
+  assert.equal(pickLang(r, "title", "en"), "Maison");
+  assert.equal(pickLang(r, "title", "de"), "Maison");
+  assert.equal(pickLang(r, "note", "de"), "");
+});
 await test("I123 : code de caractere impossible, la page ne tombe pas", async () => {
   const { decodeEntities } = await import("../lib/meta-text");
   assert.equal(decodeEntities("a&#99999999;b&#xFFFFFFF;c"), "a b c");

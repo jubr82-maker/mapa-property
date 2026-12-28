@@ -24,8 +24,8 @@
  *   2. Priorité 2 : estimated_*_m2_from_ann (prix annoncé décoté) si pas de réel.
  *   3. Fallback : moyenne nationale (à calculer dynamiquement).
  *
- * Régénération : pnpm exec tsx scripts/refresh-lux-prices.ts (à créer en V2)
- *   OU script /tmp/parse_lux_v2.py + copier ce fichier.
+ * Mise à jour : à la main, depuis les fichiers cités plus haut. Le script qui a
+ * produit ce fichier n'est pas dans le projet.
  *
  * Renouvellement officiel : trimestriel (Observatoire publie chaque mars/juin/sept/déc).
  */

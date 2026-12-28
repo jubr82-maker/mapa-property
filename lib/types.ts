@@ -1,4 +1,6 @@
+import { getLocalizedField } from "./i18n-field";
 import type { RatesJson } from "./rates";
+
 export type Transaction = "sale" | "rent" | "offmarket";
 export type Locale = "fr" | "en" | "de";
 
@@ -65,8 +67,7 @@ export interface Property {
   property_type?: string | null;
   // Note : la table public.properties n'a PAS de colonne cover_image_url
   // (les photos sont dans la table séparée property_images via property_id
-  // + sort). Voir lib/properties.ts pour les helpers getCoverImage /
-  // getAllImages.
+  // + sort).
 }
 
 export interface PropertyImage {
@@ -198,11 +199,6 @@ export const pickLang = <
   key: K,
   locale: Locale,
 ): string => {
-  const keyed = `${key}_${locale}` as WithLangColumns<K>;
-  const fallback = `${key}_fr` as WithLangColumns<K>;
-  return (
-    (record[keyed] as string | null | undefined) ??
-    (record[fallback] as string | null | undefined) ??
-    ""
-  );
+  // Une seule regle dans tout le site : lib/i18n-field.ts (texte vide = francais).
+  return getLocalizedField(record as Record<string, unknown>, key, locale);
 };

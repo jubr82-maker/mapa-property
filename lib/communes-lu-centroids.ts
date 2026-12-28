@@ -4,10 +4,13 @@
 // (pas une géoloc exacte du bien — la carte n'affiche qu'un cercle de
 // 600 m, jamais de pin précis : POL3-3 / confidentialité).
 //
-// Aucune dépendance runtime ; utilisable serveur ou client. Le résolveur
-// est tolérant (normalisation accents/casse/variantes) et renvoie aussi
-// le niveau de zoom recommandé : commune LU = 13, ville intl = 11,
+// Serveur seulement (28 dec. 2026) : les listes completes de lib/geo servent
+// pour les lieux absents d'ici. Un composant client n'importe que les types.
+// Le résolveur est tolérant (normalisation accents/casse/variantes) et renvoie
+// aussi le niveau de zoom recommandé : commune LU = 13, ville intl = 11,
 // pays seul = 5.
+import { LU_LOCALITIES } from "./geo/lu-localities";
+import { LOCALITIES } from "./geo/luxembourg-communes";
 
 export type LatLon = { lat: number; lon: number };
 export type GeoResolution = {
@@ -228,6 +231,27 @@ function stripAccents(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
+const sansTirets = (s: string) => stripAccents(norm(s)).replace(/[-_'’]/g, " ").replace(/\s+/g, " ");
+
+/**
+ * Lieu absent de la liste courte : localite GeoNames du meme nom (nom entier
+ * seulement), sinon, pour une commune fusionnee (Habscht, Helperknapp...), la
+ * localite la plus peuplee de cette commune. Aucune coordonnee ecrite ici.
+ */
+function lieuLuxembourg(nom: string): LatLon | null {
+  const q = sansTirets(nom);
+  const plusPeuplee = (noms: Set<string>): LatLon | null => {
+    const trouvees = LOCALITIES.filter((l) => noms.has(sansTirets(l.name)) || noms.has(sansTirets(l.asciiname)));
+    if (!trouvees.length) return null;
+    const l = trouvees.reduce((a, b) => (b.population > a.population ? b : a));
+    return { lat: l.lat, lon: l.lng };
+  };
+  return (
+    plusPeuplee(new Set([q])) ??
+    plusPeuplee(new Set(LU_LOCALITIES.filter((l) => sansTirets(l.commune) === q).map((l) => sansTirets(l.name))))
+  );
+}
+
 /**
  * Résout une localisation (ville/commune + pays) en centre + zoom.
  * Retourne null si rien n'est exploitable (l'appelant affiche alors le
@@ -281,6 +305,9 @@ export function resolveGeo(
         label: city as string,
       };
     }
+    // Toute autre localite ou commune du pays (I97), jamais pour un bien a l'etranger.
+    const autre = !ctry || ctry === "lu" || ctry === "luxembourg" ? lieuLuxembourg(c) : null;
+    if (autre) return { center: autre, zoom: 13, level: "commune", label: city as string };
   }
 
   if (ctry && COUNTRY_CENTROIDS[ctry]) {
