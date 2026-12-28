@@ -51,6 +51,17 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | I188 (reste), I190 | CORRIGÉ | Même contrôle. Toutes les lignes sont lues, page par page ; chaque panne laisse un code au journal technique. |
 | IA94, IA104 | CORRIGÉ | L'atelier ne garde plus le message ni le film d'une autre langue ; style inutilisé retiré. |
 | Images sans `next/image` (réseaux, quiz) | FAUX DÉFAUT | Images fabriquées à la demande par nos routes privées ou rendues dans un fichier image : `next/image` ne peut pas les optimiser. |
+| A38 (avis, brouillon Outlook, rapport) | CORRIGÉ | `scripts/test-audit-5-accord.mts` : 1 échec avant, 4 réussis après. Accord inconnu : rien ne part. L'accord gardé dans les réponses compte aussi, un refus l'emporte toujours. Une demande saisie par Julien dans l'admin part comme avant. |
+| G41 | CORRIGÉ | `scripts/test-audit-5-modeles.mts`. Sans commune connue, la relance dit « votre bien », sans « à votre commune ». |
+| Avant-première d'un bien non publié (trouvé pendant la correction, hors inventaire) | CORRIGÉ | `scripts/test-audit-5-campagnes.mts` : 1 échec avant, 16 réussis après. L'envoi était vide et retardait la publication de 24 h pour rien ; il est maintenant refusé avec un message clair. |
+| G7 | PRÉPARÉ POUR JULIEN | Voir « Décisions de Julien ». Rien n'a été changé. |
+| G17 | PRÉPARÉ POUR JULIEN | Pièces jointes en clair : choix à faire par Julien. Envoi du pack : lot 1 ; envoi des documents : lot 2. |
+| G28 (e-mails internes) | PRÉPARÉ POUR JULIEN | Les données du client restent dans le corps de l'e-mail reçu par l'agence. Voir « Décisions de Julien ». |
+| G39 | PRÉPARÉ POUR JULIEN | Textes luxembourgeois à relire par une personne qui parle la langue. |
+| I192 (`lib/email`) | PRÉPARÉ POUR JULIEN | Les textes des e-mails sont dans le code, en plusieurs langues vérifiées par le type, et non dans next-intl. Exception à écrire dans `AGENTS.md`, ou déplacement à décider. |
+| D8 (`lib/email`, `lib/vendeur`) | RESTANT | `server-only` lève une erreur hors de Next, donc dans les contrôles qui chargent ces fichiers. Même raison qu'aux lots 3 et 4. |
+
+Défauts du domaine G hors de mes fichiers, suivis par leur lot : G5, G16, G23, G36, G37, I153, I179 (lot 1) ; G10 et G38 (faits par le lot 2) ; G18 (lot 8, avec Julien) ; G19 (faits par les lots 3 et 8) ; G32 et G33 (faits par le lot 4) ; J47 et J62 (lot 7).
 
 ## Demandes à un autre lot
 
@@ -59,7 +70,8 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 
 - Lot 7 : `app/[locale]/espace-vendeur/[jeton]/page.tsx`, montrer `lecture_indisponible` quand `ouvrirEspace` rend `etat: "panne"` (et quand la lecture lève une erreur), au lieu de « lien invalide ».
 - Lots 1 et 8 : les bandeaux qui utilisent `liensCoupes` et `demandesOuvertes` reçoivent une liste vide pendant une panne. La trace est au journal technique ; un bandeau « lecture impossible » serait plus clair.
-- Lot 1, AVANT le SQL 81b : `lib/crm/vendeurs.ts` (`aRefuse`), `lib/crm/avant-premiere.ts` (`contactDepuisInscription`) et `lib/crm/effacement.ts` cherchent `email_preferences` par l'adresse en clair. Lire par `lirePreference(svc, email)` de `lib/email/preferences.ts` (rend `{ desinscrit, sujets }` ou « illisible ») ; pour l'effacement, chercher aussi par `email_empreinte`. `reporterRefus` d'`avant-premiere.ts` n'est plus utilisé par le site (remplacé par `lib/email/refus.ts`) : à retirer avec son essai.
+- Lot 1, AVANT le SQL 81b : `lib/crm/vendeurs.ts`, `lib/crm/avant-premiere.ts` et `lib/crm/effacement.ts` doivent lire `email_preferences` par `lirePreference` ou par l'empreinte. Fait dans les fichiers, PAS ENCORE COMMITÉ le 28/12 au soir : vérifier ce commit avant de lancer le SQL 81b.
+- Lots 1 et 9 : `scripts/test-vendeurs.mts`, essai « envoi : une seule fois », rend « echec » avec cette nouvelle lecture, car il ne pose pas de clé de chiffrement. Poser une clé tirée au hasard au début du contrôle. `scripts/test-acquereurs.mts` lignes 128 et 129 : `reporterRefus` n'existe plus, deux erreurs de types.
 - Lots 1, 6 et 9 : nouvelles tables à classer : `email_preferences_jetons`, `email_preferences_sauvegarde_81`, `email_preferences_sauvegarde_81b` (listes de fuite, sauvegarde, tables de personnes).
 - Lot 6 : appeler `reprendreRefus(supabaseService())` (`lib/email/refus.ts`) dans la tâche du jour.
 - Lots 8 et 9 : `scripts/test-vendeurs.mts`, contrôle « moteur et coefficients inchangés », échoue : les prix de l'estimateur ne sont plus ceux de la production. Cause probable, à confirmer : commit 3746ea1 (I80, commune sans zone de terrain). Dire à Julien quels prix changent, puis mettre à jour l'empreinte attendue. Rien ne vient du lot 5.
@@ -71,6 +83,18 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 
 - G4, sujets des e-mails. Proposition appliquée : « biens » = recherche achat, recherche location, sélection, « Proposer » ; « hors marché » = avant-première ; « marché » = avis de valeur, acquéreurs du secteur, bailleur. Suivi d'une demande, anniversaire, avis Google et fêtes : aucun sujet, seule la désinscription totale les arrête. « Journal » : aucun e-mail aujourd'hui.
 
+- G7, e-mails de service sans lien de désinscription. Proposition : laisser sans lien l'espace vendeur, la relance d'une pièce, le pack, les documents et l'avis préparé dans Outlook, car ils répondent à une demande ou à un dossier en cours. Continuer d'envoyer accusés de réception, estimation, avis et rapport même aux personnes désinscrites, et l'écrire sur la page de préférences.
+- G17 et G18, pièces jointes personnelles envoyées en clair : garder ainsi, ou remplacer par un lien protégé ? Proposition : un lien protégé pour les documents d'identité et de conformité.
+- G26, prénom et commune du client dans l'objet de certains e-mails qui lui sont envoyés : les garder ? Proposition : retirer la commune, garder le prénom.
+- G28, nom, téléphone et message du client en clair dans les e-mails internes : les garder (pratique pour rappeler vite), ou envoyer seulement un lien vers l'admin ? Proposition : garder tant que tous les destinataires sont de l'agence.
+- G37, deux accords que le client donne sans qu'aucun e-mail n'existe : préparer ces e-mails, ou retirer les cases ?
+- G39, « Joyeux Noël » en luxembourgeois et bandeau des vœux (« E gudde Rutsch ») : à faire écrire par une personne qui parle la langue.
+- G40, phrase exacte du bas de page des e-mails du CRM, version luxembourgeoise comprise.
+- I186, public des modèles : la règle du code laisse envoyer tous les modèles, sauf le suivi d'une demande, à un client de l'agence, alors que l'écran dit « Contacts ayant accepté les envois ». Garder la règle et changer la phrase, ou l'inverse ?
+- Avant-première d'un bien pas encore publié : l'e-mail porte le lien d'une page qui n'existe pas encore, donc il est refusé. Veux-tu un e-mail sans lien, ou une page privée ? Sans réponse, l'avant-première ne sert que pour un bien qui a déjà sa page publique.
+- I192, textes des e-mails dans le code : proposition, garder et écrire l'exception dans `AGENTS.md`.
+- A12, G35 : lancer après la mise en ligne, dans l'ordre, le SQL 81, `scripts/chiffrer-preferences.mts`, puis le SQL 81b (après la demande au lot 1).
+
 ## Refus et écarts
 
 - Aucun refus de permission.
@@ -79,6 +103,9 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 - `messages/*.json` est partagé : le commit 99c8bb4 et les suivants de la vague 3 ont emporté des textes en cours d'autres lots (surtout le lot 7).
 - Écart : la toute première commande de lecture a utilisé `cat`, `ls`, `grep` et `head` dans le terminal, avant la lecture de l'interdiction. Aucun fichier interdit n'a été ouvert. Plus tard, `printf` a servi une fois à séparer des résultats de contrôles.
 - Écarts de la fin de la vague 3 : un `git blame -L` avec un motif sur `messages/fr.json`, proche d'une recherche interdite, non refait ; un tube `git ls-files` vers `git check-ignore`, sans rien lire ; plusieurs contrôles enchaînés dans une même commande.
+- Écart : `git grep --help` lancé une fois par erreur, sortie jetée, rien lu, non refait.
+- Deux phrases corrigées de G41 sont parties dans le commit 8d3b7da d'un autre lot. Le commit 03765e6 a pu emporter des textes d'autres lots en cours.
+- L'essai de l'accord inconnu (A38) avait un seul échec avant la correction : les trois autres cas passaient déjà.
 - `scripts/test-etape0-securite.mts` (lot 9) : la liste fermée a été complétée pour quatre fichiers du lot 5, avec les lignes exigées, donc aussi stricte.
 - Un contact sans adresse mais avec accord : le bien est noté dans l'historique, aucun message n'est préparé (comme avant).
 - Un bien retiré du site ne peut plus être proposé.
