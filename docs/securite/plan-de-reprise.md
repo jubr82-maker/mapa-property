@@ -53,14 +53,14 @@ La sauvegarde de la nuit contient toutes les tables. Au pire, une journée de do
 2. Changer `SUPABASE_SERVICE_ROLE_KEY` et le mot de passe de la base si l'effacement n'est pas une erreur de votre part.
 3. Vérifier la dernière sauvegarde saine : `node --import tsx scripts/restauration/verifier-sauvegarde.mjs` (ajouter `--key` pour choisir une autre nuit).
 4. Créer un **nouveau projet Supabase vide**, région Stockholm (eu-north-1). Ne jamais restaurer par dessus la base abîmée : elle sert encore de preuve.
-5. Suivre `docs/sauvegarde.md`, « Restaurer une sauvegarde ».
-6. Exécuter les fichiers SQL du dépôt qui créent les fonctions : `supabase/manual/execution/` puis `supabase/sql/`, dans l'ordre des numéros. Finir par `45_securite.sql` : son tableau de contrôle doit afficher OK partout.
-7. Recréer le compte admin et la double authentification (les comptes de connexion ne sont pas dans la sauvegarde).
-8. Remettre les photos et documents depuis la copie mensuelle (ils ne sont pas dans la sauvegarde de nuit).
+5. **Avant** de restaurer, recréer dans ce projet chaque compte de l'admin avec la même adresse e-mail (Authentication, Users). Les mots de passe ne sont pas dans la sauvegarde.
+6. Suivre `docs/sauvegarde.md`, « Restaurer une sauvegarde », cas « Dans un projet vide ». Une sauvegarde qui finit par `structure=complete` ramène tables, lignes, fonctions, vues, déclencheurs, droits et règles : aucun autre SQL à lancer. Sinon, suivre « Ancienne sauvegarde ».
+7. Remettre les photos et documents depuis la copie de nuit : même page, « Remettre les photos et documents ». Les vidéos viennent de la copie mensuelle sur disque.
+8. Contrôler : relancer `45_securite.sql` et `80_fermer_lecture_documents.sql`, OK partout. Se connecter à l'admin et remettre la double authentification.
 9. Vercel : changer `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, puis redéployer. L'adresse Supabase est aussi écrite dans `lib/image-hosts.ts` : la changer dans le code.
 10. Vérifier le site, l'admin, un formulaire, puis réactiver les tâches de nuit.
 
-Si une seule table est touchée : ne pas tout restaurer. Produire le SQL dans un fichier (`--sql-out`), reprendre seulement la table, supprimer le fichier ensuite.
+Si une seule table est touchée : ne pas tout restaurer. Produire le SQL dans un fichier hors du projet (`--sql-out ~/restauration.sql`), reprendre seulement la table, supprimer le fichier ensuite.
 
 ## Cas 3 : un compte est volé
 
@@ -120,7 +120,8 @@ Commun à tous : depuis un appareil sain, changer le mot de passe, remettre la d
 - [ ] `BACKUP_ENCRYPTION_KEY` et `FIELD_ENCRYPTION_KEY` dans le gestionnaire et sur papier au coffre.
 - [ ] FileVault actif sur chaque Mac.
 - [ ] Une capture des lignes DNS du domaine (chez Gandi, ou là où Gandi renvoie le DNS).
-- [ ] Copie mensuelle des photos et documents sur un disque externe.
-- [ ] Le 1er de chaque mois : `verifier-sauvegarde.mjs`.
-- [ ] Une fois par an : restaurer une sauvegarde dans un projet Supabase vide, pour de vrai.
+- [ ] SQL 80b lancé, et une sauvegarde qui finit par `structure=complete`.
+- [ ] Copie mensuelle des vidéos (bucket R2 public) sur un disque externe.
+- [ ] Le 1er de chaque mois : `verifier-sauvegarde.mjs`, puis `restaurer-fichiers.mts --verifier` (docs/sauvegarde.md).
+- [ ] Tout de suite, puis une fois par an : restaurer une sauvegarde et les fichiers dans un projet Supabase vide, pour de vrai, puis supprimer ce projet. Tant que cet essai n'est pas fait, la restauration n'est pas prouvée.
 - [ ] Les deux lignes à remplir à la main dans « Qui appeler ».

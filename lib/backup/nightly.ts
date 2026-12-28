@@ -7,7 +7,7 @@
 // (tache "backup"). Dependances injectees : testable sans reseau.
 import { gzipSync } from "node:zlib";
 import { encryptBackup, parseBackupKey } from "@/lib/backup/crypto";
-import { rowCounts, type BackupPayload } from "@/lib/backup/export";
+import { rowCounts, structureDe, type BackupPayload } from "@/lib/backup/export";
 import { KEEP_BACKUPS, NIGHTLY_PREFIX, keysToDelete, listStamps, stampOf, type StoredObject } from "@/lib/backup/rotation";
 
 export type NightlyDeps = {
@@ -43,7 +43,7 @@ export async function runNightlyBackup(deps: NightlyDeps): Promise<NightlyResult
     for (const k of toDelete) await deps.remove(k);
     const kept = Math.min(listStamps(objects).length, KEEP_BACKUPS);
     const rows = Object.values(counts).reduce((a, b) => a + b, 0);
-    result = { ok: true, key: fileKey, sizeBytes: encrypted.length, counts, kept, deleted: toDelete.length, detail: `ok taille=${encrypted.length} tables=${Object.keys(counts).length} lignes=${rows} gardees=${kept} supprimees=${toDelete.length}` };
+    result = { ok: true, key: fileKey, sizeBytes: encrypted.length, counts, kept, deleted: toDelete.length, detail: `ok taille=${encrypted.length} tables=${Object.keys(counts).length} lignes=${rows} gardees=${kept} supprimees=${toDelete.length} structure=${structureDe(payload.catalog)}` };
   } catch (e) {
     const cause = e instanceof Error ? e.message : String(e);
     result = { ok: false, detail: `echec ${cause}`.slice(0, 300) };

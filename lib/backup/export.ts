@@ -8,13 +8,28 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type CatalogTable = {
   name: string;
   rls: boolean;
-  columns: { name: string; type: string; not_null: boolean; default: string | null; identity: string | null }[];
+  /** Presents a partir du SQL 80b (catalogue version 2). */
+  force_rls?: boolean;
+  columns: { name: string; type: string; not_null: boolean; default: string | null; identity: string | null; generated?: boolean }[];
   primary_key: string[] | null;
   constraints: { name: string; type: string; def: string }[];
   indexes: string[];
   policies: { name: string; permissive: string; cmd: string; roles: string[]; using: string | null; check: string | null }[];
 };
-export type Catalog = { tables: CatalogTable[]; sequences: { name: string; last_value: number | null }[]; generated_at: string };
+export type Catalog = {
+  tables: CatalogTable[];
+  sequences: { name: string; last_value: number | null }[];
+  generated_at: string;
+  /** 2 : fonctions, vues, declencheurs, droits, types et stockage inclus (SQL 80b). Lus par scripts/restore-backup.mjs. */
+  version?: number;
+  /** Elements de la base que la sauvegarde ne sait pas recreer. */
+  not_covered?: string[];
+};
+
+/** "complete" : la sauvegarde suffit pour recreer la structure ; "partielle" : SQL 80b pas lance, ou un element non pris. */
+export function structureDe(c: Catalog): "complete" | "partielle" {
+  return c.version === 2 && !c.not_covered?.length ? "complete" : "partielle";
+}
 
 export type BackupPayload = {
   format: "mapa-backup-v1";

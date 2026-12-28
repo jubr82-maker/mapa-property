@@ -6,6 +6,8 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 |---|---|---|
 | E1 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80_fermer_lecture_documents.sql`, à lancer tout de suite. `scripts/test-audit-6-stockage.mts` relit tous les SQL dans l'ordre : en échec sans le SQL 80 (« documents_storage_public_read : documents »), réussi avec. Aucun écran ne casse : la page Documents et l'effacement passent par la clé du serveur, l'ajout par la règle de l'admin, gardée |
 | E2 | CORRIGÉ | `lib/backup/fichiers.ts`, lancé chaque nuit après la base : tous les espaces Supabase, chiffrés, seulement ce qui change, reprise la nuit suivante, arrêt à 180 s, alerte avec la cause, variable absente = alerte sans panne. Remise en place : `scripts/restauration/restaurer-fichiers.mts`. Onze essais « E2 » dans `scripts/test-audit-6-stockage.mts` (avant : aucun code de copie n'existait). La vraie copie et la vraie remise en place restent à prouver par Julien |
+| E3 | PRÉPARÉ POUR JULIEN | Code corrigé : `scripts/restore-backup.mjs` (base vide, ou base préparée avec `--donnees-seulement` ; une erreur annule tout). SQL à lancer : `supabase/manual/80b_catalogue_de_sauvegarde_complet.sql`, sans lui les fonctions, vues, déclencheurs, types et droits ne sont pas sauvegardés. `scripts/test-audit-6-restauration.mts` exécute le SQL produit sur une fausse base : 15 échecs sur 16 avec l'ancien code (« type "etat_bien" does not exist »), 16 réussis après. Mode d'emploi : `docs/sauvegarde.md` et `docs/securite/plan-de-reprise.md`. NON PROUVÉ : le SQL 80b lui-même et une vraie restauration, jamais exécutés ; seul l'essai de Julien dans un projet Supabase vide le prouvera |
+| D36 | CORRIGÉ | `scripts/restore-backup.mjs` n'ouvre plus de fichier de clés à l'import. Même contrôle, en échec avant. Chaîne d'imports relue, puis `test-backup` (13 réussis) et `test-etape1-sauvegarde` (8 réussis) relancés |
 | E4 | CORRIGÉ en partie | `lib/security/controle-fuite.ts` regarde chaque jour `conformite`, `documents` et `offmarket-photos`. Même contrôle, en échec avant. Reste pour la vague 3 : compléter la liste des tables |
 | E5 | CORRIGÉ | `supabase/manual/execution/02_bloc_A.sql` : une lecture ouverte d'un espace privé, ou sans espace, donne « A FAIRE » et plus « INFO ». Même contrôle |
 | E8 | CORRIGÉ | `lib/storage-signed-url.ts` rend `null` si la signature échoue, l'écran affiche « indisponible ». Même contrôle |
@@ -20,6 +22,8 @@ Aucune pour l'instant.
 - Alerte sans copie complète depuis : 7 jours posés (`AGE_MAX_COPIE_JOURS`).
 - Vidéos du bucket R2 public : non copiées. Les copier aussi, ou garder la copie mensuelle à la main ?
 - La copie agrandit le bucket R2 des sauvegardes, et la première copie compte dans le volume de sortie de Supabase. Regarder les deux compteurs après la première semaine.
+- Le SQL 80b ajoute à la sauvegarde chiffrée l'identifiant et l'e-mail des comptes de l'admin, pour les relier après une restauration. Jamais de mot de passe.
+- Date du premier essai réel de restauration (projet Supabase vide, à supprimer ensuite : il contient les vraies données).
 
 ## Refus et écarts
 

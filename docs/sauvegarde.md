@@ -23,9 +23,18 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
 
 - Les vidéos du bucket R2 public. Pour elles : une fois par mois, depuis le
   Mac, copier ce bucket avec rclone (`rclone sync`) vers un disque externe.
-- Les comptes de connexion (schéma `auth`), les fonctions SQL, les
-  déclencheurs et les vues : ils se recréent depuis les fichiers SQL du
-  dossier `supabase/` du dépôt.
+- Les mots de passe et la double authentification des comptes de l'admin : les
+  comptes se recréent à la main. La sauvegarde garde seulement leur adresse
+  e-mail, pour les relier (après le SQL 80b).
+- Les réglages de Supabase hors de la base (adresses de connexion autorisées,
+  modèles d'e-mails, clés) et ceux de Vercel : à garder en captures d'écran.
+
+**À lancer une fois par Julien** : le SQL
+`supabase/manual/80b_catalogue_de_sauvegarde_complet.sql`. Avant lui, les
+fonctions, vues, déclencheurs, types et droits ne sont pas sauvegardés non
+plus. Après lui, le résultat d'une sauvegarde finit par `structure=complete`.
+S'il finit par `structure=partielle`, le SQL 80b n'est pas lancé, ou son
+tableau de fin (ligne 5) dit quel élément n'est pas pris.
 
 ## La copie des photos et documents (28/12/2026)
 
@@ -122,37 +131,105 @@ Ne jamais écrire la clé dans un fichier du dépôt, un e-mail ou un message.
 
 ## Restaurer une sauvegarde
 
-La restauration se fait dans une base VIDE (par exemple un nouveau projet
-Supabase gratuit), jamais dans la base de production sans confirmation
-tapée.
+**Ce qui est prouvé, et ce qui ne l'est pas (28/12/2026).** Le SQL de
+restauration est exécuté à chaque contrôle sur une fausse base en mémoire
+(`scripts/test-audit-6-restauration.mts`) : base vide, base déjà préparée,
+ancienne sauvegarde. Aucune vraie restauration n'a encore été faite. Seul
+l'essai de Julien, dans un projet Supabase vide, prouvera que la vraie base
+revient, avec les vrais droits de Supabase. À faire une première fois après le
+SQL 80b, puis une fois par an.
 
-1. Installer psql une fois : `brew install libpq`.
-2. Vérifier `.env.local` : `BACKUP_ENCRYPTION_KEY` et les variables
-   `R2_BACKUP_*`.
-3. Créer la base cible et noter son adresse de connexion
-   (`postgresql://...`). Y exécuter d'abord, si besoin, les fichiers SQL des
-   fonctions utilisées par les règles d'accès (par exemple
-   `is_mapa_admin`).
-4. Produire le SQL sans rien toucher, pour vérifier :
+La cible doit être un projet **Supabase** (une autre base Postgres n'a ni les
+comptes de connexion ni le stockage). Jamais le site en ligne, sauf décision et
+confirmation tapée.
+
+### Dans un projet vide (cas normal)
+
+1. Sur le Mac, une fois : `brew install libpq`. Vérifier dans `.env.local` la
+   présence de `BACKUP_ENCRYPTION_KEY` et des variables `R2_BACKUP_*`.
+2. Créer le projet Supabase, région Stockholm. **Ne lancer aucun SQL dedans.**
+3. Authentication, Users, « Add user » : recréer chaque compte de l'admin avec
+   **la même adresse e-mail** qu'avant. Sans cela, le script s'arrête et le dit.
+4. Bouton « Connect » du projet : copier l'adresse « Session pooler »
+   (`postgresql://...`, port 5432) et y mettre le mot de passe de la base.
+5. Restaurer :
 
    ```
-   node --import tsx scripts/restore-backup.mjs --latest --sql-out restauration.sql
+   cd ~/Projects-Claude/mapa-property-nextjs
+   node --import tsx scripts/restore-backup.mjs --latest --nouvelle-adresse "https://NOUVEAU.supabase.co" --target "postgresql://..."
    ```
 
-5. Restaurer dans la base cible :
+   `--nouvelle-adresse` change l'adresse de l'ancien projet dans les liens des
+   photos. Autre nuit : `--key backups/nightly/<date>.json.gz.enc` à la place
+   de `--latest`.
+6. Lire la fin. « restauration terminee » : tout est en place, chaque table a
+   ses lignes. Les lignes « A VERIFIER » disent ce qui est à regarder à la
+   main. « ECHEC » : **rien n'a été écrit**, la base est comme avant ; corriger
+   la cause citée, puis relancer la même commande.
+7. Si le script dit « sauvegarde faite avant le SQL 80b » : suivre d'abord
+   « Ancienne sauvegarde » ci-dessous.
+8. Remettre les photos et documents (partie suivante).
+9. Dans l'éditeur SQL du nouveau projet, contrôler : relancer
+   `supabase/sql/45_securite.sql` (aucune ligne « À CORRIGER ») et
+   `supabase/manual/80_fermer_lecture_documents.sql` (que des « OK »).
 
-   ```
-   node --import tsx scripts/restore-backup.mjs --latest --target "postgresql://..."
-   ```
+### Remettre les photos et documents
 
-   Autres choix : `--key backups/nightly/<date>.json.gz.enc` ou
-   `--file <fichier local>`.
-6. Si la cible n'est pas vide, le script demande de taper
-   `RESTAURER DANS UNE BASE NON VIDE`. Si la cible est la base de
-   production, il demande de taper `RESTAURER EN PRODUCTION
-   dutfkblygfvhhwpzxmfz`. Toute autre réponse annule.
-7. Supprimer `restauration.sql` après usage : il contient les données en
-   clair.
+Après la base, dans la même fenêtre de Terminal. La clé se tape sans
+s'afficher : elle n'est ni dans la commande ni dans un fichier.
+
+```
+export MAPA_CIBLE_URL="https://NOUVEAU.supabase.co"
+read -s "MAPA_CIBLE_CLE_SERVICE?Cle service du nouveau projet : " && export MAPA_CIBLE_CLE_SERVICE
+node --import tsx scripts/restauration/restaurer-fichiers.mts --restaurer
+unset MAPA_CIBLE_URL MAPA_CIBLE_CLE_SERVICE
+```
+
+Le script crée les espaces manquants, jamais en public pour les espaces privés,
+et ne remplace aucun fichier déjà là. Interrompu, il se relance et finit. Un
+seul espace : `--espace documents`.
+
+### Dans une base déjà préparée
+
+Quand les tables existent déjà (projet préparé avec les SQL, ou structure
+copiée) : ajouter `--donnees-seulement`. La structure n'est pas touchée, seules
+les lignes reviennent. Le script fait taper `RESTAURER DANS UNE BASE NON VIDE`,
+et refuse si une table contient déjà une ligne.
+
+Pour vider d'abord ces tables, ajouter aussi `--vider-avant` (il fait taper
+`VIDER PUIS RESTAURER`). C'est interdit sur la base du site en ligne.
+
+### Ancienne sauvegarde (faite avant le SQL 80b)
+
+Elle n'a ni les fonctions, ni les vues, ni les déclencheurs, ni les droits. La
+restauration remet les tables et les lignes, et **garde tout fermé au
+public**. Les avertissements « regle ... non recreee » sont normaux.
+
+1. Si le script s'arrête sur un « compte de connexion absent », ajouter
+   `--compte ancien=nouveau` : l'ancien identifiant est dans la table citée
+   (SQL produit par `--sql-out`), le nouveau dans Authentication, Users.
+2. S'il s'arrête sur une fonction ou un type absent, le créer d'abord depuis le
+   fichier SQL du projet qui le contient, puis relancer.
+3. Ensuite, relancer les SQL du projet dans l'ordre des numéros :
+   `supabase/manual/execution/`, `supabase/sql/` (23 à 60), puis
+   `supabase/manual/` (62 à 80b). Lire l'en-tête de chacun avant : ne pas
+   relancer ceux qui corrigent des textes, nettoient, effacent ou servent de
+   test. Leur effet est déjà dans les lignes restaurées.
+4. Finir par les contrôles du point 9 ci-dessus.
+
+C'est long et incertain : lancer le SQL 80b dès maintenant évite ce cas.
+
+### Règles communes
+
+- Pour lire le SQL sans rien toucher : `--sql-out ~/restauration.sql`, sans
+  `--target`. Écrire ce fichier **hors du projet**, et le supprimer après : il
+  contient toutes les données en clair.
+- Si la cible est la base du site en ligne, le script fait taper
+  `RESTAURER EN PRODUCTION dutfkblygfvhhwpzxmfz`. Toute autre réponse annule.
+- L'adresse `postgresql://...` contient un mot de passe et reste dans
+  l'historique du Terminal : le changer après l'essai.
+- Après un essai, supprimer le projet d'essai : il contient les vraies données
+  des clients.
 
 ## Sauvegarde manuelle (existante)
 
