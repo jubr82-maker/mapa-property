@@ -71,7 +71,15 @@ export function ReviewForm({
   };
 
   return (
-    <form action={submit} className="space-y-6">
+    // onSubmit et non action : React remet a zero les champs libres (note,
+    // langue, texte) apres une action de formulaire, meme refusee (IA N2).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(new FormData(e.currentTarget));
+      }}
+      className="space-y-6"
+    >
       <Section title={t("section")}>
         <Field label={t("field_name")}>
           <input

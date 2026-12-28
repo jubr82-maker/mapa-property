@@ -63,7 +63,16 @@ export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[
   }
 
   return (
-    <form action={envoyer} className="k-stack" style={{ gap: 28 }}>
+    // onSubmit et non action : React remet a zero les champs libres (bien, date,
+    // notaire) apres une action de formulaire, meme refusee (IA N2).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        envoyer(new FormData(e.currentTarget));
+      }}
+      className="k-stack"
+      style={{ gap: 28 }}
+    >
       {!cle ? <p className="k-error">{t("erreurs.cle_absente")}</p> : null}
       {contact ? (
         <fieldset className="k-field" style={{ border: 0, padding: 0, margin: 0 }}>

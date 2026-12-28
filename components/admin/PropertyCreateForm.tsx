@@ -4,7 +4,7 @@
  * PropertyCreateForm : creation d'un bien saisi a la main (socle).
  *
  * Formulaire minimal de création d'un bien classique, calqué sur la
- * structure d'OffmarketForm.tsx (form action + FormData + Server Action
+ * structure d'OffmarketForm.tsx (onSubmit + FormData + Server Action
  * qui redirige, gestion des erreurs NEXT_REDIRECT). Champs de base
  * seulement (transaction, type, état, statut fixe brouillon, pays/ville,
  * titres, prix, référence interne). Le reste de la fiche se complete
@@ -126,7 +126,15 @@ export function PropertyCreateForm({
   };
 
   return (
-    <form action={submit} className="space-y-8">
+    // onSubmit et non action : React remet a zero les champs libres (titre,
+    // type, prix) apres une action de formulaire, meme refusee (IA N2).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(new FormData(e.currentTarget));
+      }}
+      className="space-y-8"
+    >
       <Section title={t("section_identification")}>
         {/* Etape 0 (dec. 2026) : champ grise retire, la phrase reste ; Reference
             interne et Etat du bien retires (lus nulle part), titres anglais et

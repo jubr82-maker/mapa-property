@@ -43,12 +43,16 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const onUpload = (formData: FormData) => {
+  // onSubmit et non action : React viderait le formulaire meme apres un refus
+  // (IA N2). Il est vide ici, seulement une fois le document enregistre.
+  const onUpload = (form: HTMLFormElement) => {
+    const formData = new FormData(form);
     setError(null);
     startTransition(async () => {
       try {
         const r = await uploadDocument(formData);
-        if (!r.ok) setError(r.error);
+        if (r.ok) form.reset();
+        else setError(r.error);
       } catch {
         setError(tn("err_network"));
       }
@@ -57,7 +61,13 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
 
   return (
     <div className="space-y-6">
-      <form action={onUpload} className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onUpload(e.currentTarget);
+        }}
+        className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6"
+      >
         <h2 className="mb-5 font-display text-xl font-bold text-[#3D4F63]">
           {t("add_title")}
         </h2>
