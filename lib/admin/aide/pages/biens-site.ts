@@ -449,9 +449,9 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     route: "/admin/reviews/[id]/edit",
     titre: "Modifier un avis",
     rubrique: "rub.site",
-    but: "Corriger un avis, le publier ou le retirer de l'accueil.",
+    but: "Publier un avis ou le retirer de l'accueil du site.",
     etapes: [
-      "Vérifie le nom, la note, la date et la langue.",
+      "Vérifie le nom, la date et la langue. Ne modifie jamais le texte ni la note.",
       "Coche la publication pour le montrer, ou décoche-la pour le cacher.",
       "Enregistre l'avis.",
     ],

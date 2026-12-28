@@ -68,7 +68,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
         <div>
           <p className="k-lbl" style={{ marginBottom: 10 }}>{t(`origine.${envoi.origine}`)}</p>
           <h1 className="k-h1">{m?.nom ?? envoi.modele}</h1>
-          <p className="k-sub"><StatutExplique statut={`emails_envoi.${envoi.statut}`}>{t(`statut.${envoi.statut}`)}</StatutExplique> ·{t("cree_le", { date: dateCourte(envoi.cree_le) })}</p>
+          <p className="k-sub"><StatutExplique statut={`emails_envoi.${envoi.statut}`}>{t(`statut.${envoi.statut}`)}</StatutExplique> · {t("cree_le", { date: dateCourte(envoi.cree_le) })}</p>
         </div>
       </header>
 

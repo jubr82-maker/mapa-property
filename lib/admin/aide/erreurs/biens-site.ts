@@ -11,6 +11,6 @@ export const ERREURS_BIENS_SITE = {
   "ordre.enregistrement": { passe: "Le nouvel ordre n'a pas été enregistré.", faire: "La liste est revenue au dernier ordre enregistré. Déplace le bien à nouveau. Si le message revient, préviens Julien." },
   "vendeur.enregistrement": { passe: "L'action n'a pas été faite.", faire: "Corrige le point indiqué s'il y en a un, puis recommence. Si le message revient, préviens Julien." },
   "ventes.enregistrement": { passe: "La vente n'a pas été enregistrée.", faire: "Corrige le point indiqué, puis enregistre à nouveau sans fermer la page : ta saisie est toujours là." },
-  "documents.envoi": { passe: "Le document n'a pas été envoyé.", faire: "Vérifie que le titre est rempli et que le fichier est un PDF ou une image de 20\u00a0Mo au plus, puis recommence." },
+  "documents.envoi": { passe: "Le document n'a pas été envoyé.", faire: "Vérifie que le titre est rempli et que le fichier est un PDF, une image, un fichier Word ou Excel de 20\u00a0Mo au plus, puis recommence." },
   "site.table_absente": { passe: "Cette partie n'est pas encore activée dans la base.", faire: "Préviens Julien, lui seul peut l'activer. Tu n'as rien à refaire." },
 } as const satisfies Record<string, ErreurAide>;

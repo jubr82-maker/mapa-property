@@ -15,7 +15,7 @@ export const STATUTS_BIENS_SITE = {
   "visite_vendeur.annulee": { nom: "Annulée", veutDire: "La visite n'aura pas lieu.", change: "Toi, à la main, si elle est de nouveau prévue." },
 
   "offmarket.draft": { nom: "Brouillon", veutDire: "La fiche est cachée. Seule l'équipe la voit ici.", change: "Toi, en choisissant « Publié », une fois le titre, le type, le pays et le prix remplis." },
-  "offmarket.published": { nom: "Publié", veutDire: "La fiche se voit sur la page off-market du site, sans photo.", change: "Toi, dans la fiche. Attention : enregistrer un onglet où le statut n'est pas affiché remet la fiche en brouillon." },
+  "offmarket.published": { nom: "Publié", veutDire: "La fiche se voit sur la page off-market du site, sans photo.", change: "Toi, dans l'onglet 4 de la fiche. Enregistrer un autre onglet ne change pas le statut." },
   "offmarket.sold": { nom: "Vendu", veutDire: "Le bien est vendu. La fiche n'est plus sur le site.", change: "Toi, dans la fiche, si la vente ne se fait pas." },
   "offmarket.withdrawn": { nom: "Retiré", veutDire: "Le bien n'est plus proposé. La fiche n'est plus sur le site, mais elle est gardée ici.", change: "Toi, dans la fiche, pour le proposer de nouveau." },
 
