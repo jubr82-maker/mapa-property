@@ -31,3 +31,8 @@ Un seul défaut temporaire à la fois, annulé tout de suite. « Oui, vide » = 
 | seo/test-property-lookup | lib/published-property-keys.ts:103, recherche en minuscules retirée | Adresse en majuscules retrouvée (:35) | VU | Oui, vide, 3 / 0 |
 | seo/test-psi-modeles | lib/pilotage/config.ts:37, modèle « city » retiré | Liste des modèles mesurés (:9) | VU | Oui, vide, 1 / 0 |
 | seo/test-sale-commission | lib/admin/sale-commission.ts:33, `toPrecision(12)` retiré de l'arrondi | Arrondi au centime : « 1 !== 1.01 » (:41) | VU | Oui, vide, 7 / 0 |
+| seo/test-sales-summary | lib/admin/sales-summary.ts:92, la TVA n'est plus additionnée | Totaux HT, TVA, TTC : 0.01 au lieu de 2648.77 (:74) | VU | Oui, vide, 7 / 0 |
+| seo/test-sales-types | lib/estimation/comparable-type.ts:35, `a === b` devient `b !== null` | Jamais une vente non résidentielle pour un logement : appartement et local commercial (:83) | VU | Oui, vide, 7 / 0 |
+| seo/test-sitemap-biens | lib/sitemaps.ts:232, `paths[locale]` devient `paths.fr` | Adresse du sitemap = canonical de la fiche : « b1 en absent » | VU | Oui, vide, 7 / 0 |
+| seo/test-sitemaps | 1) lib/sitemaps.ts:64, `/contact` retiré de STATIC_PATHS. 2) lib/sitemaps.ts:64, `/liste-attente` ajouté | 1) aucune, 6 / 0 : le nombre de pages est comparé à la liste elle-même (:59). 2) liste d'attente hors du sitemap (:62) | 1) NON VU. 2) VU | Oui, vide deux fois, 6 / 0 |
+| seo/test-social-meta | 1) app/[locale]/blog/[slug]/page.tsx:58, type « article » et image de partage retirés. 2) même fichier:54, `withSocial` retiré | 1) aucune, 1 / 0 : seul l'appel de la fonction est cherché. 2) page sans balises de partage propres (:31) | 1) NON VU. 2) VU | Oui, vide deux fois, 1 / 0 |
