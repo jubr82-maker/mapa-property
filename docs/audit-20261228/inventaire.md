@@ -263,7 +263,8 @@ Règle de lecture réelle à vérifier en priorité : `nda_requests` et `mandate
 ### Refus et commandes hors règle
 
 - Aucun refus. Terminal utilisé seulement pour git. Aucun contrôle lancé dans ce domaine.
-- Erreur corrigée : la première version de A20 disait à tort que l'adresse IP des administrateurs était en clair.
+- Erreurs corrigées : A20 disait à tort que l'adresse IP des administrateurs était en clair ; A5 qu'aucun SQL ne retirait l'ajout anonyme, alors que le bloc A le fait pour cinq tables ; A9 et A37 que rien ne prévenait, alors qu'un compte existe à l'écran ; quatre lignes citaient `supabase/manual` au lieu de `supabase/sql`.
+- Deuxième lecture : aucun refus, aucun contrôle lancé, terminal utilisé seulement pour git. Une commande `git ls-files` a échoué pour un nom sans résultat, sans effet.
 - Le commit 2541407 contient aussi des lignes que d'autres agents avaient écrites dans ce fichier sans les avoir encore commitées. Rien n'est perdu.
 
 ## B. Envois vers une IA
