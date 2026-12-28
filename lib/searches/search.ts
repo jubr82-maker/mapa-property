@@ -86,26 +86,23 @@ export function versionPrivee(ligne: unknown): string {
 
 // --- Budget publie -----------------------------------------------------------
 
-function step(n: number): number {
-  if (n < 500_000) return 25_000;
-  if (n < 1_500_000) return 50_000;
-  if (n < 5_000_000) return 100_000;
-  return 250_000;
-}
+// Paliers fixes, les memes pour toutes les puissances de dix : 100 000,
+// 120 000... 900 000, 1 000 000, 1 200 000. Chacun couvre 10 % ou plus.
+const PALIERS = [0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.25, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10];
 
 /**
- * Fourchette publiee a partir du budget exact (jamais publie) : arrondie au
- * palier inferieur sous 90 % du budget et au palier superieur au-dela de
- * 105 %, pour que le budget exact ne se deduise pas des bornes.
- * Location : paliers de 250 EUR.
+ * Fourchette publiee a partir du budget exact (jamais publie) : du palier
+ * d'avant au palier d'apres celui du budget. Tous les budgets d'un meme
+ * palier donnent la meme fourchette, et aucune borne n'est le budget : il ne
+ * se deduit pas des bornes a mieux que 10 % (audit du 28 dec. 2026, I115).
+ * Vente et location : memes paliers.
  */
 export function publicBudgetRange(exact: number | null | undefined, transaction: "sale" | "rent"): { min: number; max: number } | null {
-  if (typeof exact !== "number" || !Number.isFinite(exact) || exact <= 0) return null;
-  const s = transaction === "rent" ? 250 : step(exact);
-  const min = Math.max(s, Math.floor((exact * 0.9) / s) * s);
-  let max = Math.ceil((exact * 1.05) / s) * s;
-  if (max <= exact) max += s;
-  return { min, max };
+  void transaction;
+  if (typeof exact !== "number" || !Number.isFinite(exact) || exact < 1) return null;
+  const unite = 10 ** (String(Math.floor(exact)).length - 1);
+  const i = PALIERS.findLastIndex((p) => p * unite <= exact);
+  return { min: Math.round(PALIERS[i - 1] * unite), max: Math.round(PALIERS[i + 1] * unite) };
 }
 
 // --- Donnees du modele --------------------------------------------------------
