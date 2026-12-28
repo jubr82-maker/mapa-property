@@ -190,7 +190,8 @@ export function formatInputDecimal(value: number, decimals = 2): string {
  * surface de l'administration (mission "surfaces décimales").
  */
 export function parseDecimalInput(raw: string): number | null {
-  const trimmed = raw.trim();
+  // \s comprend les espaces insecables (« 1 234,5 » copie d'une page).
+  const trimmed = raw.replace(/\s/g, "");
   if (!trimmed) return null;
   const normalized = trimmed.replace(",", ".");
   const n = Number(normalized);

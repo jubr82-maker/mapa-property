@@ -37,11 +37,14 @@ const NAMED_ENTITIES: Record<string, string> = {
   sup2: "²",
 };
 
+/** Caractere d'un code ; espace si le code n'existe pas (fromCodePoint leverait une erreur). */
+const caractere = (code: number) => (code <= 0x10ffff ? String.fromCodePoint(code) : " ");
+
 /** Decode les entites HTML (numeriques et nommees courantes). */
 export function decodeEntities(s: string): string {
   return s
-    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d: string) => caractere(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => caractere(parseInt(h, 16)))
     .replace(/&([a-z0-9]+);/gi, (m, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? " ");
 }
 

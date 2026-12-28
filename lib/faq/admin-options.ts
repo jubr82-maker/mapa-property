@@ -6,12 +6,14 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { cities } from "@/lib/cities";
 import { ELENA_FAQ_KEY, FAQ_FIXED_KEYS, blogFaqKey, cityFaqKey } from "@/lib/faq/keys";
+import { safeError } from "@/lib/security/safe-log";
 
 export type FaqPageOption = { value: string; label: string; group: "pages" | "elena" | "cities" | "blog" };
 
 export async function faqPageOptions(supabase: SupabaseClient): Promise<FaqPageOption[]> {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_faq" });
-  const { data } = await supabase.from("blog_posts").select("slug, title_fr").order("published_at", { ascending: false });
+  const { data, error } = await supabase.from("blog_posts").select("slug, title_fr").order("published_at", { ascending: false });
+  if (error) console.error("[faq] articles illisibles, absents de la liste des pages", safeError(error));
   const posts = ((data as { slug: string | null; title_fr: string | null }[] | null) ?? []).filter((p) => p.slug);
   return [
     ...FAQ_FIXED_KEYS.map((k) => ({ value: k, label: t(`key_${k.replace(/-/g, "_")}`), group: "pages" as const })),

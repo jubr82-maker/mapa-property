@@ -19,7 +19,11 @@ const read = (): string[] => {
 
 const write = (ids: string[]) => {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, JSON.stringify(ids));
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(ids));
+  } catch {
+    return; // Stockage plein ou refuse : le coeur change, le choix n'est pas garde.
+  }
   window.dispatchEvent(new CustomEvent(EVENT));
 };
 

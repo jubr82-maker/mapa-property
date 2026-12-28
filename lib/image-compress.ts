@@ -31,6 +31,9 @@ export async function compressImageFile(file: File): Promise<File> {
       bitmap.close();
       return file;
     }
+    // Le JPEG n'a pas de transparence : sans fond, elle deviendrait noire.
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
 

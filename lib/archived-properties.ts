@@ -8,6 +8,7 @@
 // cle manquante) -> ensemble vide : le site se comporte comme avant.
 
 import { createClient } from "@supabase/supabase-js";
+import { safeError } from "@/lib/security/safe-log";
 
 const TTL_MS = 60_000;
 let cache: { at: number; keys: Set<string> } | null = null;
@@ -24,15 +25,21 @@ export async function getArchivedPropertyKeys(): Promise<Set<string>> {
         .from("properties")
         .select("id,slug,apimo_id")
         .not("archived_at", "is", null);
-      if (!error && data) {
+      if (data) {
         for (const r of data as { id: string; slug: string | null; apimo_id: string | number | null }[]) {
           keys.add(r.id);
           if (r.slug) keys.add(r.slug);
           if (r.apimo_id !== null && r.apimo_id !== undefined) keys.add(String(r.apimo_id));
         }
       }
-    } catch {
-      // Silencieux : aucun bien considere comme archive.
+      // Echec : une trace, et rien en memoire. La demande suivante reessaie.
+      if (error) {
+        console.error("[archives] lecture", safeError(error));
+        return keys;
+      }
+    } catch (e) {
+      console.error("[archives] lecture", safeError(e));
+      return keys;
     }
   }
   cache = { at: Date.now(), keys };

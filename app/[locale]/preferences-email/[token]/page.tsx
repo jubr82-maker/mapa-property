@@ -19,15 +19,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: `${t("title")}, MAPA Property`, robots: { index: false, follow: false }, openGraph: null, twitter: null };
 }
 
-async function loadPreferences(token: string): Promise<PreferenceView | null> {
+/** null = lien invalide ; "panne" = base injoignable, le lien peut etre bon (audit J47). */
+async function loadPreferences(token: string): Promise<PreferenceView | "panne" | null> {
   if (!isPreferenceToken(token)) return null;
   try {
     const { data, error } = await supabaseServer().rpc("email_preferences_get", { p_token: token });
+    if (error) return "panne";
     const row = (Array.isArray(data) ? data[0] : data) as { email?: string; topics?: string[]; unsubscribed_all?: boolean; unsubscribed_at?: string | null } | null;
-    if (error || !row?.email) return null;
+    if (!row?.email) return null;
     return { emailMasked: maskEmail(row.email), topics: cleanTopics(row.topics), unsubscribedAll: row.unsubscribed_all === true, unsubscribedAt: row.unsubscribed_at ?? null };
   } catch {
-    return null;
+    return "panne";
   }
 }
 
@@ -40,14 +42,14 @@ async function EmailPreferencesPage({ params }: { params: Promise<{ locale: stri
     <div className="page-marges pt-28 pb-20 lg:pt-36">
       <div className="page-large [&>*]:max-w-4xl">
         <h1 className="t-h1">{t("title")}</h1>
-        {prefs ? (
+        {prefs && prefs !== "panne" ? (
           <>
             <p className="mt-4 break-words text-base text-ink-mid">{t("intro", { email: prefs.emailMasked })}</p>
             <EmailPreferencesForm token={token} initial={prefs} />
           </>
         ) : (
           <p className="mt-6 rounded-xl border-2 border-erreur bg-bg-soft p-4 text-base font-semibold text-erreur" role="alert">
-            {t("invalid")}
+            {prefs === "panne" ? (await getTranslations({ locale, namespace: "contact" }))("error") : t("invalid")}
           </p>
         )}
       </div>
