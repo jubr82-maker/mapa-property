@@ -1016,5 +1016,97 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 | J48 | MINEUR | components/property/PropertyVideo.tsx:136-174 ; components/property/PropertyLightbox.tsx:177-201 ; components/property/PropertyGallery.tsx:96-103 | Vidéo et photos en plein écran : le clavier peut sortir vers la page cachée. La fenêtre vidéo n'est pas annoncée. Une vidéo avec commandes est placée dans un bouton. | Pas de `role="dialog"` ni de focus dans PropertyVideo ; aucun piège à focus dans PropertyLightbox. | Élément `dialog` natif ; sortir la vidéo du bouton. |
 | J49 | MINEUR | components/property/fiche/FicheAccordion.tsx:77, 126-139 | Un panneau refermé garde ses liens atteignables au clavier, alors qu'il est annoncé comme caché. | `aria-hidden` et hauteur zéro, sans `inert`. | Ajouter `inert`. |
 | J50 | MINEUR | lib/legal/rgpd.ts:109, 202, 294 | Une copie de pièce d'identité est demandée pour toute demande RGPD, même sans doute sur la personne. | Section 8 dans les 3 langues ; l'article 12.6 du RGPD ne le prévoit qu'en cas de doute raisonnable. | « En cas de doute sur votre identité ». Texte à valider. |
+| J51 | MINEUR | components/forms/EstimateQuestionnaire.tsx:1210 ; scripts/seo/compte-liens-internes.mts:99-110 | La page « immeuble de rapport » ne reçoit qu'un lien, depuis la page d'estimation. Le contrôle test-etape1b-liens échoue pour cela dans les 3 langues (minimum : 3). | Le contrôle annonce 0 lien, ce qui est inexact : il ne lit pas `href={PAGE_IMMEUBLE}`, écrit avec une constante. Avec le bon compte, 1 lien, il échouerait quand même. | Ajouter au moins deux vrais liens (pages Vendre et Services, par exemple) et faire lire les constantes au contrôle. |
+| J52 | IMPORTANT | lib/legal/mentions.ts:42-43, 116, 186 | Les mentions légales ne donnent ni e-mail ni téléphone : elles renvoient à un bouton « Nous contacter ». Elles ne nomment pas non plus l'autorité qui surveille l'activité. | Texte des 3 langues. La loi luxembourgeoise du 14 août 2000 sur le commerce électronique demande un e-mail et, pour une activité soumise à autorisation, l'autorité compétente. Point à confirmer par un avocat. | Écrire au moins l'e-mail de l'agence en clair, et l'autorité. Texte de Julien. |
+| J53 | MINEUR | components/home/MarketsSection.tsx:36-41 | Une longue liste de communes et de villes est cachée à l'écran mais donnée aux moteurs de recherche. Google peut y voir du texte caché, et un lecteur d'écran la lit en entier. | Classe `sr-only` et commentaire « pour crawlers/LLM ». | La retirer : le bouton mène déjà à la page qui montre cette liste. |
+| J54 | MINEUR | components/home/ReviewsCarousel.tsx:44-55, 119-133 | Les avis défilent seuls toutes les 5 secondes sans bouton pause, et la note en étoiles n'a pas de texte. | `stopOnInteraction: false` ; aucun `aria-label` sur les étoiles. « Réduire les animations » est bien respecté. | Bouton pause ; « 5 sur 5 » pour les lecteurs d'écran. |
+| J55 | MINEUR | app/[locale]/page.tsx:59-122 ; components/layout/CtaBand.tsx:29-44 | Il n'y a pas un seul appel à l'action principal par page. | Accueil : recherche, liste d'attente, mandats, off-market, puis deux boutons dans le bandeau final. Ce bandeau à deux boutons s'ajoute à toutes les pages, sauf estimation et mandats. | Julien choisit une action par page ; les autres deviennent de simples liens. |
+| J56 | MINEUR | components/home/HeroScrollContainer.tsx:46-69, 87-122 ; components/home/FeaturedCarousel.tsx | Accueil sur ordinateur : il faut faire défiler environ 2,5 écrans pour quitter l'image du haut, puis environ 9 écrans pour les biens. Un calcul tourne en continu tant que la page est ouverte. | Hauteurs de 250vh et 900vh ; `requestAnimationFrame` relancé même sans mouvement. La hauteur reste allongée avec « réduire les animations ». | Réduire ces hauteurs, calculer seulement au défilement, hauteur normale en mouvement réduit. |
+| J57 | MINEUR | components/home/StatsBand.tsx:22 ; components/home/AnimatedStat.tsx:37-39 | Le nombre de transactions s'affiche « 100s » dans les 3 langues, et la page envoyée contient « 0s » avant l'animation. | Valeur écrite en dur ; état de départ `0${extra}`, lu tel quel par un moteur de recherche ou sans JavaScript. | Texte traduit (« plusieurs centaines »), vraie valeur dans la page dès le départ. Chiffre à confirmer par Julien. |
+| J58 | MINEUR | components/home/MandatesGrid.tsx:160-168 ; components/property/FilterBar.tsx:221 ; components/property/PropertyCard.tsx:126-127 ; components/property/fiche/FicheSpecs.tsx:33 | Textes de 8 à 10 px, difficiles à lire. | Tailles écrites dans les classes ; beaucoup d'autres étiquettes sont à 10 px. | 12 px au moins. |
+| J59 | MINEUR | components/forms/EstimateQuestionnaire.tsx:584-597, 1163-1183, 1282-1302 | Les choix de l'estimation sont annoncés comme des boutons radio, mais les flèches du clavier ne marchent pas. | `role="radio"` sur des boutons, sans gestion des flèches. La touche Tab, elle, fonctionne. | Gérer les flèches, ou utiliser de vrais boutons radio. |
+| J60 | MINEUR | components/consent/CookieConsentBanner.tsx:132-137 ; components/consent/ConsentGatedMarketing.tsx:28-31 | La bannière demande un accord « marketing » alors qu'aucun outil marketing n'existe. | Le composant ne rend jamais rien. | Retirer cette catégorie jusqu'au jour où un outil est branché, puis redemander l'accord. |
+| J61 | MINEUR | components/layout/ThemeToggle.tsx:66-67 | Le bouton jour/nuit est en français dans les 3 langues. | « Mode jour », « Passer en mode nuit » écrits en dur. Complète J32. | Clés next-intl. |
+| J62 | MINEUR | components/chatbot/ChatbotBubble.tsx:23, 161 ; public/email/fetes ; public | Images trop lourdes ou en double. | Portrait d'Eléna : 48 Ko sur chaque page pour un rond de 64 px, optimisation coupée. E-mails de fête : 244 à 960 Ko (noel.gif, nouvel-an.gif, fete-nationale.gif). `pwa-*.png` et `apple-touch-icon.png` identiques à des fichiers de `public/icons`. | Laisser Next réduire le portrait ; alléger les GIF ; supprimer les doublons après contrôle. |
+| J63 | MINEUR | public/site.webmanifest:4, 7-8 ; components/home/ReviewsCarousel.tsx:84, 125 | Couleurs hors de la palette dans le manifeste, et couleurs écrites en dur dans des composants. | `#F5F2EA` et `#3D4F63` au lieu de crème et sapin ; `#e0af6e` en dur, contre la règle du projet. Description du manifeste en français seulement. | Couleurs de la palette ; variables CSS dans les composants. |
+| J64 | MINEUR | app/[locale]/layout.tsx:126 ; lib/legal/mentions.ts:14, 16, 18, 24 | L'année 2026 est écrite en dur : elle sera dépassée le 1er janvier 2027. | « © 2026 ». | Année calculée, sauf si Julien veut garder la date du texte. |
+| J65 | MINEUR | scripts/seo/test-host-redirect.mts:11-14 ; scripts/seo/test-legacy.mts:12-15 | Ces deux contrôles ouvrent le fichier de clés du Mac. Ils manquent dans la liste du domaine D. | `readFileSync(".env.local")`, copié dans l'environnement. | Valeurs inventées à la place, comme dans les autres contrôles. |
+| J66 | MINEUR | lib/legal/honoraires.ts:188 | Mot français dans la page anglaise des honoraires. | « Costs payable by the Mandant ». | « by the client ». Texte à valider. |
 
-<!-- PARTIE J SUITE -->
+Doublons avec d'autres domaines, à corriger une seule fois : J26 = F8 ; J27 = B16 ; J28 = B18 ; J44 = F6 et F10 ; J6 = B15 ; J29 = A9 ; J31 et J36 = F42 en partie.
+
+### Les 22 points de la liste de lancement
+
+Le verdict vaut pour fr, en et de, sauf mention contraire. « Défaut » ne veut pas dire que tout le point est mauvais.
+
+| Point | Verdict | Preuve |
+|---|---|---|
+| 1. RGPD | Défaut | Page présente dans les 3 langues (lib/legal/rgpd.ts), mais J2, J3, J13, J27 à J30, J50 |
+| 2. CGU | Défaut | Page présente (lib/legal/cgu.ts), mais contredit la politique RGPD : J4. CGV : J5 |
+| 3. Mentions légales | Défaut | Page présente avec RCS, TVA et autorisation (lib/legal/mentions.ts:27-35), mais J15, J52 |
+| 4. Désinscription | Défaut | Marche : lien et désinscription en un clic (lib/email/smtp.ts:186-219), lien aussi dans les campagnes (lib/email/campagnes.ts:616-625). Mais bouton illisible en mode nuit (J34), J47 et F7 |
+| 5. Appels API hors du navigateur | Bon | Les clés restent sur le serveur (domaine D) ; les formulaires appellent seulement `/api/...`. Appels directs du navigateur, sans clé secrète : Turnstile, mesure d'audience après accord, OpenStreetMap (J28) |
+| 6. HTTPS | Bon pour le code | HSTS de 2 ans (next.config.ts:49-51), www redirigé (proxy.ts:46-49). Le passage de http à https dépend de Vercel ou Cloudflare : non vérifiable par le code |
+| 7. Bannière cookies | Défaut | Accord demandé avant toute mesure, refus en un clic au premier écran (CookieConsentBanner.tsx:152-165), mais J9 à J12 et J60 |
+| 8. Titres et descriptions | Bon | 276 pages mesurées dans les 3 langues : titres de 30 à 60 caractères, descriptions de 79 à 155. Descriptions courtes pour `/biens` et `/mentions-acquisition`. Biens et articles : non vérifiable, ils sont dans la base |
+| 9. Image de partage | Bon | public/brand/partage.png, 1200 x 630, 51 Ko, texte alternatif traduit (app/[locale]/layout.tsx:92, 98) |
+| 10. Favicon | Bon | app/[locale]/layout.tsx:111-119, fichiers présents |
+| 11. Sitemap et robots | Bon | test-sitemaps : 6 réussis. Beta fermée. Une page vide y figure : J45 |
+| 12. Textes alternatifs | Bon pour les images | Les images lues ont un texte. Le contrôle test-alts échoue pour une autre raison (J21). Boutons mal nommés : J9, J32, J61 |
+| 13. Images compressées | Défaut | Photos servies par next/image, image du haut en avif et webp de 18 à 211 Ko. Mais J62 |
+| 14. Vitesse | Non vérifiable par le code | Bon dans le code : image du haut prioritaire, vidéo après la page (VideoR2.tsx:98-118), polices `swap`, chatbot chargé au clic. Défauts : J56, J62. Vraie mesure à faire par Julien |
+| 15. Contraste | Défaut | Bon : sapin sur crème 12,98:1, texte secondaire de 4,55 à 4,90:1. Mauvais : J18, J24, J25, J34, J35, J42 |
+| 16. Responsive | Non vérifiable par le code | Largeurs souples et boutons de 44 px dans l'estimation. Défauts vus : J7 sur grande tablette, J37, J58. À regarder sur un vrai téléphone |
+| 17. Page 404 | Bon | Dans la langue du visiteur, avec recherche et liens (composant PageIntrouvable et page 404 globale) |
+| 18. Liens cassés | Bon pour le code | Tous les liens lus mènent à une page qui existe ; test-liens-internes : 4 réussis. Défauts : J16, J43, J51. Liens des articles et ancres `#` : non vérifiés |
+| 19. Validation des formulaires | Défaut | Contrôle dans le navigateur et sur le serveur, mais J26, J40, J44, F10, F12, F22 |
+| 20. Anti-spam | Défaut | Turnstile, limite de débit et champ piège présents, mais F3 (clé absente) et F24 (pas de piège sur le formulaire principal) |
+| 21. Mesure d'audience | Défaut | Rien avant l'accord (lib/tracking/track.ts:136), mais J1 (Vercel continue après un retrait), J30 et B14 |
+| 22. Un seul appel à l'action | Défaut | J55 |
+
+### Autres vérifications demandées
+
+- Domaine : `mapaproperty.lu` partout dans les fichiers lus ; seul écart, `www.` dans le copyright (J15).
+- Adresse : seul Dudelange est publié dans les fichiers lus. L'adresse du bureau de Luxembourg-Ville n'y apparaît pas.
+- hreflang et canonical : fr, en, de et x-default (app/[locale]/layout.tsx:76-84, contrôle test-sitemaps).
+- Données structurées : 10 contrôles réussis (test-jsonld), même établissement dans les 3 langues (test-agency-data).
+- Langue mélangée : J22, J23, J31, J32, J61, J66.
+- Règle des numéros RCS et TVA : J33.
+
+### Contrôles lancés, sans réseau
+
+| Contrôle | Résultat |
+|---|---|
+| test-titles, test-liens-internes, test-sitemaps, test-social-meta, test-client-messages, test-jsonld | 26 réussis, 0 échec |
+| test-correctifs-controle, test-agency-data, test-person, test-description, test-ga4 | 24 réussis, 0 échec |
+| scripts/test-cookie-suivi | 14 réussis, 0 échec |
+| measure-meta | 0 à corriger sur 276 |
+| test-alts | ÉCHEC (J21) |
+| scripts/test-etape1b-liens | 4 réussis, 3 ÉCHECS (J51) |
+
+Limites : test-ga4 est au vert malgré J1 et B14. La partie « build » de test-person lit un ancien build, pas le code du jour. Le titre de test-sitemaps parle de 28 pages, il y en a 30. Non lancés : test-host-redirect et test-legacy (J65).
+
+### Vérifié et bon
+
+- Pages à jeton et liste d'attente : jamais proposées à Google. Pages de test fermées en production.
+- Cookie de suivi posé seulement après l'accord ; GA4 ne reçoit du code que le nom de l'événement et la langue, plus l'adresse de la page (B14).
+- Coordonnées de l'agence absentes de la page avant Turnstile.
+- Estimation : coordonnées, adresse et prix d'achat jamais gardés dans le navigateur (EstimateQuestionnaire.tsx:113) ; aucun prix affiché ; erreurs annoncées ; envoi possible si Turnstile ne charge pas.
+- E-mails commerciaux : seulement avec un accord ou à un client, et un refus l'emporte jusqu'au moment de l'envoi (lib/email/campagnes.ts:602-607).
+- Attribut de langue de la page correct dans les 3 langues.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Textes légaux J2 à J6, J27, J50 et J52 : à valider, avec un avocat pour J5 et J52. La durée de « 7 ans » (rgpd.ts:64) est à comparer aux 5 ans utilisés pour les dossiers KYC (A9).
+- Les PDF des mentions légales et des honoraires sont-ils à jour ? Le lien du médiateur (cgv.ts:167, 348, 529) est-il encore bon ?
+- http est-il bien redirigé vers https ?
+- Vitesse réelle (PageSpeed) et affichage sur un vrai téléphone, en mode jour et en mode nuit.
+- Titres, textes, liens et photos des biens et des articles, qui sont dans la base.
+- Réglage « mesure améliorée » de Google Analytics : il peut compter deux fois les pages.
+- Le cookie de langue posé par next-intl est-il cité dans la politique ?
+
+### Refus et commandes hors règle
+
+- Aucun refus de permission ni de bac à sable. `fr.json` a été lu en partie seulement, car il est trop gros pour l'outil.
+- Une lecture sur un fichier au nom mal écrit (`compte-liens-internes.mjs`), sans effet.
+- Commandes : `git ls-files`, `git ls-tree`, `git status`, `git log`, `git commit`, et les contrôles cités.
