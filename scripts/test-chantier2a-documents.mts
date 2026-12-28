@@ -12,6 +12,11 @@ import { piecesPour } from "../lib/conformite/documents/pieces";
 import { questionnairePersonne, questionnaireSociete } from "../lib/conformite/documents/questionnaires";
 import { FR } from "../lib/conformite/documents/textes-fr";
 import { OBJETS_OPERATION, TYPES_CONTROLE, TYPES_PIECE, codes as codesListe } from "../lib/conformite/listes";
+import { HEBERGEMENT_REEL, poserHebergementFictif, remettreHebergementReel } from "./test-helpers/hebergement-fictif";
+
+// Audit A44 (28 dec. 2026) : la vraie notice est refusee tant que sa phrase
+// d'hebergement est a valider. Phrase inventee ici ; le refus est controle plus bas.
+poserHebergementFictif();
 
 let ok = 0;
 let ko = 0;
@@ -166,7 +171,11 @@ await test("notice : nom du client, date de remise, phrase d'hebergement a valid
   const form = (await PDFDocument.load(notice.contenu)).getForm();
   assert.equal((form.getField("nom_client") as PDFTextField).getText(), "Client Exemple");
   assert.equal((form.getField("date_remise") as PDFTextField).getText(), "09/12/2026");
-  assert.ok(FR.notice.hebergement === "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]");
+  assert.ok(HEBERGEMENT_REEL.fr === "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]");
+  remettreHebergementReel();
+  const refus = await genererDocumentsClient(affaire(), "p1", { reglages: null });
+  poserHebergementFictif();
+  assert.deepEqual(refus, { ok: false, erreur: "texte_provisoire", texte: HEBERGEMENT_REEL.fr }, "vrai texte a valider : aucun document");
   assert.ok(!tousTextes(FR.notice).some((s) => /Espace économique européen|EEE/.test(s) && !s.startsWith("[")), "phrase EEE remplacee");
 });
 

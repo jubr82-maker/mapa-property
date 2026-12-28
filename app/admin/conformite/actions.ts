@@ -24,8 +24,10 @@ export type RaisonRefusEnvoi =
   | "champs_manquants"
   | "journal"
   | "destinataire_refuse"
-  | "envoi_echoue";
-export type ResultatEnvoiDocuments = { ok: true; documents: string[] } | { ok: false; raison: RaisonRefusEnvoi };
+  | "envoi_echoue"
+  | "texte_provisoire";
+/** `texte` : texte a valider trouve dans un document (audit A44). */
+export type ResultatEnvoiDocuments = { ok: true; documents: string[] } | { ok: false; raison: RaisonRefusEnvoi; texte?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,7 +49,7 @@ export async function envoyerDocumentsClientAction(input: { affaireId: string; p
   if (!tracee) return { ok: false, raison: "journal" };
 
   const docs = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc) });
-  if (!docs.ok) return { ok: false, raison: docs.erreur };
+  if (!docs.ok) return docs.erreur === "texte_provisoire" ? { ok: false, raison: docs.erreur, texte: docs.texte } : { ok: false, raison: docs.erreur };
 
   const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: docs.langue, fichiers: docs.fichiers, envoyePar: qui });
   if (!r.ok) return { ok: false, raison: r.erreur === "destinataire_refuse" || r.erreur === "partie_introuvable" ? r.erreur : "envoi_echoue" };

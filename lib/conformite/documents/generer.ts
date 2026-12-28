@@ -16,6 +16,7 @@ import { DE } from "@/lib/conformite/documents/textes-de";
 import { adresseCompleteBien, champsManquants, DETAILS_VIDES, ligneActe, ligneCompromis, type ChampUtile } from "@/lib/crm/affaire-details";
 import { EN } from "@/lib/conformite/documents/textes-en";
 import { FR, type Textes } from "@/lib/conformite/documents/textes-fr";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 
 export type LangueDoc = "fr" | "en" | "de";
 /** Langues des documents (16 dec. 2026 : le luxembourgeois des contacts n'a pas de documents valides, francais). */
@@ -107,17 +108,24 @@ export function prerempliDepuis(a: AffaireComplete, partieId: string, langue: La
 
 export type FichierGenere = { nom: string; type: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; contenu: Uint8Array };
 
-export type ResultatDocuments = { ok: true; langue: LangueDoc; fichiers: FichierGenere[] } | { ok: false; erreur: "partie_introuvable" | "traduction_non_validee" | "champs_manquants" };
+export type ResultatDocuments =
+  | { ok: true; langue: LangueDoc; fichiers: FichierGenere[] }
+  | { ok: false; erreur: "partie_introuvable" | "traduction_non_validee" | "champs_manquants" }
+  /** Audit A44 : un document contient encore un texte a valider, cite dans `texte`. */
+  | { ok: false; erreur: "texte_provisoire"; texte: string };
+
+type OptionsDocuments = { langue?: LangueDoc; reglages: ReglagesTraduction | null; maintenant?: Date; /** Noms des fichiers voulus ; absent : tous. */ seulement?: readonly string[] };
 
 /**
  * Documents a remettre a une partie. `reglages` vient de conformite_reglages :
  * sans validation, une demande en anglais ou en allemand est refusee.
  */
-export async function genererDocumentsClient(
-  a: AffaireComplete,
-  partieId: string,
-  opts: { langue?: LangueDoc; reglages: ReglagesTraduction | null; maintenant?: Date },
-): Promise<ResultatDocuments> {
+export async function genererDocumentsClient(a: AffaireComplete, partieId: string, opts: OptionsDocuments): Promise<ResultatDocuments> {
+  const r = await siDefinitif(() => produireDocuments(a, partieId, opts));
+  return r.ok ? r.valeur : r;
+}
+
+async function produireDocuments(a: AffaireComplete, partieId: string, opts: OptionsDocuments): Promise<ResultatDocuments> {
   const p = a.parties.find((x) => x.id === partieId);
   if (!p) return { ok: false, erreur: "partie_introuvable" };
   const langue: LangueDoc = langueDoc(opts.langue ?? p.contact.langue);
@@ -132,14 +140,15 @@ export async function genererDocumentsClient(
   const estSociete = p.societe !== null || p.contact.type_contact === "societe";
   const noms = nomsFichiers(a.affaire.reference, p.role);
   const fichiers: FichierGenere[] = [];
+  const voulu = (nom: string) => !opts.seulement || opts.seulement.includes(nom);
 
   if (p.role !== "mandataire") {
     const soc = p.societe ?? (p.contact.type_contact === "societe" ? p.contact : null);
     const q = estSociete
       ? questionnaireSociete(t, { ...pre, societe: { denomination: soc?.nom ?? null, siege: soc?.adresse ?? null, telephone: soc?.telephone ?? null, email: soc?.email ?? null } })
       : questionnairePersonne(t, pre);
-    fichiers.push({ nom: noms.questionnairePdf, type: "application/pdf", contenu: await rendrePdf(q, { date: maintenant }) });
-    fichiers.push({ nom: noms.questionnaireDocx, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", contenu: new Uint8Array(await rendreDocx(q)) });
+    if (voulu(noms.questionnairePdf)) fichiers.push({ nom: noms.questionnairePdf, type: "application/pdf", contenu: await rendrePdf(q, { date: maintenant }) });
+    if (voulu(noms.questionnaireDocx)) fichiers.push({ nom: noms.questionnaireDocx, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", contenu: new Uint8Array(await rendreDocx(q)) });
   }
 
   const situation: SituationPieces = {
@@ -151,8 +160,8 @@ export async function genererDocumentsClient(
     typeAffaire: a.affaire.type_affaire,
     referenceAffaire: a.affaire.reference,
   };
-  fichiers.push({ nom: noms.pieces, type: "application/pdf", contenu: await rendrePdf(listePieces(t, situation), { date: maintenant }) });
-  fichiers.push({
+  if (voulu(noms.pieces)) fichiers.push({ nom: noms.pieces, type: "application/pdf", contenu: await rendrePdf(listePieces(t, situation), { date: maintenant }) });
+  if (voulu(noms.notice)) fichiers.push({
     nom: noms.notice,
     type: "application/pdf",
     contenu: await rendrePdf(noticeDonnees(t, { langue, nomClient: nomComplet(p.contact), dateRemise: dateCourte(maintenant) ?? "" }), { date: maintenant }),

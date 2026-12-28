@@ -9,6 +9,7 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 | IA58 (en partie) : statut, note ou relance sur un mandat supprimé, dit réussi | CORRIGÉ avec IA81 pour ces trois actions. Modifier et supprimer un mandat restent à la vague 3 | même contrôle |
 | IA30 : confirmer l'anonymisation d'un contact pouvait effacer un autre contact | CORRIGÉ | `scripts/test-audit-p3-anonymisation.mts` : 8 échecs sur 9 avant, 9 réussis après |
 | IA64 : enregistrer la fiche d'un bien dépublié le remettait en ligne | CORRIGÉ | `scripts/test-audit-p4-republication.mts` : 12 échecs sur 13 avant, 13 réussis après |
+| A44 (I196) : un document avec un texte à valider pouvait partir chez un client | CORRIGÉ : blocage en place. Les phrases définitives restent à donner par Julien | `scripts/test-audit-p5-textes-provisoires.mts` : 13 échecs sur 15 avant, 15 réussis après |
 
 ## IA80 : ce qui change
 
@@ -63,3 +64,39 @@ Autres confirmations définitives relues :
 Sans perte de données, mais écran trompeur : photos d'un bien (`app/admin/properties/[id]/page.tsx:114-118`, IA71), questions d'un article (`app/admin/blog/[id]/edit`).
 
 Vérifiés par lecture du code, le formulaire reste fermé en cas de panne : rémunération, réglages des prix, pages de villes, fin d'article standard, fiche contact, avis, questions fréquentes, mandats, off-market, bien.
+
+## A44 : ce qui change
+
+- Une seule règle, `lib/documents/texte-provisoire.ts`, appelée au moment où le document est fabriqué (PDF et Word). Elle vaut donc pour l'envoi, le brouillon, le pack et le téléchargement, dans chaque langue.
+- Un texte à valider est trouvé : aucun document n'est créé, rien ne part, et l'écran cite le texte qui manque.
+- Conséquence aujourd'hui : la notice « Vos données personnelles » est bloquée dans les trois langues. Le pack d'un contact est donc bloqué en entier. Depuis une affaire, le questionnaire et la liste des pièces partent en décochant la notice.
+- Liste exacte des textes, avec fichier et ligne : `docs/audit-20261228/textes-provisoires.md`.
+- Limite : les fichiers déposés par Julien lui-même ne sont pas lus. `messages/*.json` n'a pas été relu en entier.
+- Cinq contrôles existants mis à jour, plus stricts : ils vérifient le refus avec le vrai texte, puis la création avec une phrase fictive.
+
+## Demandes à un autre lot
+
+- Vague 3 : IA82, le reste de IA58, et les formulaires du tableau « IA80, suite ».
+- Vague 3 : `anonymiserContact` efface le contact, puis les textes de ses demandes et de son historique. Si cette seconde partie échoue, l'écran dit quand même « réussi » (seul le journal technique le note). Non corrigé.
+
+## Décisions de Julien
+
+- La phrase sur l'hébergement de la notice, en français, en anglais et en allemand. Le modèle d'origine (`docs/conformite/modeles/03-notice-donnees-personnelles.txt`, lignes 65 à 72) contient une phrase sur l'Espace économique européen, à relire avant de choisir.
+- Les conditions générales de vente en ligne disent elles-mêmes « base de travail », à valider par un avocat (`lib/legal/cgv.ts:22, 24, 26`).
+
+## Contrôles qui échouent encore
+
+| Contrôle | Résultat | Cause |
+|---|---|---|
+| `test-chantier2b-affaires` | 22 réussis, 2 échecs | mêmes échecs avant A44 |
+| `test-chantier2b-contacts` | 24 réussis, 1 échec | même échec avant (traductions). Une fois sur deux lancements, un second échec : le contrôle cherche « 621 » dans une ligne chiffrée au hasard |
+| `test-chantier2b-conformite` | 22 réussis, 1 échec | texte de l'écran « 1 point sur 9 », absent de mes changements ; pas de lancement avant pour comparer |
+| `test-documents-exacts-kyc` | 17 réussis, 1 échec | lien de `DossierView.tsx`, fichier non touché ; pas de lancement avant pour comparer |
+| `test-etape1c-fiche` | 8 réussis, 1 échec | empreinte figée de fichiers, déjà dépassée avant ; IA64 y ajoute un fichier |
+| `test-etape1d-fiche` | 8 réussis, 2 échecs | même empreinte, et `available_from`, déjà là avant |
+
+## Refus et écarts
+
+- Aucun refus de permission.
+- Écarts de ma part aux règles du terminal : des contrôles lancés dans une boucle ou enchaînés ; deux `git ls-files` suivis de `cat`, sans contenu de fichier lu ; un `git log -L` pour situer trois passages de `messages/fr.json`, trop proche d'une recherche interdite. Non répétés.
+- Non lancés, réservés à Julien : les contrôles de sécurité de la liste des consignes. `test-security.ts` peut contenir des règles sur ces fichiers.

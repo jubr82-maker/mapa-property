@@ -4,7 +4,7 @@
 // Lancement : node --import tsx scripts/rendus-documents-20261211.mts
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { AffaireComplete } from "../lib/conformite/donnees";
-import { genererDocumentsClient } from "../lib/conformite/documents/generer";
+import { genererDocumentsClient, nomsFichiers } from "../lib/conformite/documents/generer";
 
 const contact = (id: string, reference: string, prenom: string, nom: string) => ({
   id, reference, type_contact: "personne_physique" as const, nom, prenom, telephone: "+352 600 000 000", email: `${prenom.toLowerCase()}@example.test`,
@@ -32,9 +32,11 @@ const dossier = "docs/documents-20261211";
 mkdirSync(dossier, { recursive: true });
 const maintenant = new Date("2026-12-11T10:00:00Z");
 for (const [partie, nom] of [["p1", "vendeur"], ["p2", "acquereur"]] as const) {
-  const r = await genererDocumentsClient(affaire, partie, { reglages: null, maintenant });
+  // Seulement les questionnaires : la notice est refusee tant qu'elle contient un texte a valider (A44).
+  const n = nomsFichiers(affaire.affaire.reference, nom);
+  const r = await genererDocumentsClient(affaire, partie, { reglages: null, maintenant, seulement: [n.questionnairePdf, n.questionnaireDocx] });
   if (!r.ok) throw new Error(r.erreur);
-  for (const f of r.fichiers.filter((x) => x.nom.includes("Questionnaire"))) {
+  for (const f of r.fichiers) {
     const ext = f.nom.endsWith(".pdf") ? "pdf" : "docx";
     const chemin = `${dossier}/questionnaire-${nom}-fr.${ext}`;
     writeFileSync(chemin, f.contenu);

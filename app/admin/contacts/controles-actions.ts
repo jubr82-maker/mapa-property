@@ -83,7 +83,7 @@ export async function creerPackAction(input: { reference: string; bien?: unknown
   if (!admin.ok) return { ok: false as const, erreur: "interdit" };
   if (!input || !estRefContact(input.reference)) return { ok: false as const, erreur: "saisie" };
   const r = await creerEtEnvoyerPack(supabaseService(), qui(admin.user.email), input.reference, { bien: input.bien });
-  if (!r.ok) return { ok: false as const, erreur: r.erreur };
+  if (!r.ok) return { ok: false as const, erreur: r.erreur, texte: r.texte };
   revalidatePath(chemin(input.reference));
   return { ok: true as const, documents: r.valeur.documents, langueMail: r.valeur.langueMail, langueDocuments: r.valeur.langueDocuments };
 }

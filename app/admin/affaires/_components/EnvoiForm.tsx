@@ -49,7 +49,7 @@ export function EnvoiForm(p: EnvoiFormProps) {
       const r = tous
         ? await envoyerDocumentsClientAction({ affaireId: p.affaireId, partieId: p.partieId, langue })
         : await envoyerDocumentsChoisisAction({ affaireId: p.affaireId, partieId: p.partieId, langue, documents: coches });
-      setResultat(r.ok ? { ok: true, texte: t("envoi.resultat_ok", { n: r.documents.length }) } : { ok: false, texte: t(`erreurs.${r.raison}`) });
+      setResultat(r.ok ? { ok: true, texte: t("envoi.resultat_ok", { n: r.documents.length }) } : { ok: false, texte: t(`erreurs.${r.raison}`, { texte: r.texte ?? "" }) });
     });
   };
 

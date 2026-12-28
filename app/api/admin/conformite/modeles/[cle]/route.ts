@@ -20,6 +20,8 @@ import { FR } from "@/lib/conformite/documents/textes-fr";
 import { jourLux } from "@/lib/conformite/ecrans/espace";
 import { FORMATS_MODELE, MODELES_TELECHARGEABLES, type CleModele, type FormatModele } from "@/lib/conformite/ecrans/signatures";
 import { journaliser } from "@/lib/conformite/journal";
+import { reponseTexteProvisoire } from "@/lib/documents/reponse-texte-provisoire";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 import { supabaseService } from "@/lib/supabase-service";
 import { dateCourte, montantCourt, nombre } from "@/app/admin/conformite/_components/format";
 import { formatPercent } from "@/lib/format/numbers";
@@ -82,8 +84,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ cle: str
     nom = FICHIERS_VIERGES[modele];
   }
 
-  const contenu = fmt === "pdf" ? await rendrePdf(doc, { date: maintenant }) : new Uint8Array(await rendreDocx(doc));
-  return new Response(new Uint8Array(contenu), {
+  const cree = await siDefinitif(async () => (fmt === "pdf" ? await rendrePdf(doc, { date: maintenant }) : new Uint8Array(await rendreDocx(doc))));
+  if (!cree.ok) return reponseTexteProvisoire(cree.texte);
+  return new Response(new Uint8Array(cree.valeur), {
     status: 200,
     headers: {
       ...NO_STORE,

@@ -8,6 +8,11 @@ import type { AffaireComplete } from "../lib/conformite/donnees";
 import { genererDocumentsClient } from "../lib/conformite/documents/generer";
 import { corpsMail, dateRetourIdeale, DESTINATAIRE_DOCUMENTS, destinataireAutorise, envoyerDocumentsAJulien, sujetMail } from "../lib/conformite/mail";
 import type { SendMailArgs } from "../lib/email/smtp";
+import { poserHebergementFictif, remettreHebergementReel } from "./test-helpers/hebergement-fictif";
+
+// Audit A44 (28 dec. 2026) : la vraie notice est refusee tant que sa phrase
+// d'hebergement est a valider. Phrase inventee ici ; le refus est controle plus bas.
+poserHebergementFictif();
 
 let ok = 0;
 let ko = 0;
@@ -73,6 +78,10 @@ await test("envoi : Julien seulement, sujet, 4 pieces jointes, ligne dans envois
   assert.equal(lignes[0].destinataire, DESTINATAIRE_DOCUMENTS);
   assert.equal(lignes[0].resultat, "envoye");
   assert.deepEqual(lignes[0].documents, docs.fichiers.map((f) => f.nom));
+  remettreHebergementReel();
+  const refus = await genererDocumentsClient(affaire(), "p1", { reglages: null });
+  poserHebergementFictif();
+  assert.ok(!refus.ok && refus.erreur === "texte_provisoire", "vrai texte a valider : aucun fichier a envoyer");
 });
 
 await test("echec d'envoi : inscrit comme echec", async () => {

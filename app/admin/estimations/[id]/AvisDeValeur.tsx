@@ -101,7 +101,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
       // Reponse perdue en route : l'e-mail est peut-etre parti. La page rechargee dit l'etat exact.
       const x: ReponseAvis = await action(p.id, changements()).catch(() => ({ ok: false, erreur: "reponse" }));
       setConfirmer(false);
-      setMessage(x.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t.has(`erreur_${x.erreur}`) ? t(`erreur_${x.erreur}`, x.quand ?? sansDate) : t("erreur_enregistrement") });
+      setMessage(x.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t.has(`erreur_${x.erreur}`) ? t(`erreur_${x.erreur}`, { ...(x.quand ?? sansDate), texte: x.texte ?? "" }) : t("erreur_enregistrement") });
       router.refresh();
     });
 

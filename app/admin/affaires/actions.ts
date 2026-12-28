@@ -383,8 +383,8 @@ export async function envoyerDocumentsChoisisAction(input: { affaireId: string; 
   const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId, detail: `documents : ${choisis.map((d) => d.code as CodeDoc).join(", ")}` });
   if (!tracee) return { ok: false, raison: "journal" };
 
-  const g = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc) });
-  if (!g.ok) return { ok: false, raison: g.erreur };
+  const g = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc), seulement: [...noms] });
+  if (!g.ok) return g.erreur === "texte_provisoire" ? { ok: false, raison: g.erreur, texte: g.texte } : { ok: false, raison: g.erreur };
   const fichiers = g.fichiers.filter((f) => noms.has(f.nom));
   if (!fichiers.length) return { ok: false, raison: "saisie" };
 

@@ -23,11 +23,13 @@ import { lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
 import { choisirPack, type ContenuPack } from "@/lib/crm/pack-choix";
 import { lignesBienSansAffaire, lireSaisieBienPack, type LignesBien, type SaisieBienPack } from "@/lib/crm/pack-bien";
 import { luxembourgIsoDate } from "@/lib/datetime";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 import { nomPays } from "@/lib/geo/pays";
 import { sendMail, type SendMailArgs, type SendMailResult } from "@/lib/email/smtp";
 import { emailClient } from "@/lib/email/layout";
 
-export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
+/** `texte` : texte a valider trouve dans un document du pack (audit A44). */
+export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string; texte?: string };
 
 const NOM_ROLE_FICHIER: Record<string, string> = { acquereur: "Acquereur", vendeur: "Vendeur", bailleur: "Bailleur", locataire: "Locataire" };
 
@@ -195,7 +197,10 @@ export async function creerEtEnvoyerPack(
   // Documents : la langue du contact si sa traduction est validee, sinon le francais.
   const langueDocuments: LangueDoc = langueAutorisee(langueMail, await chargerReglagesTraduction(svc)) ? langueMail : "fr";
   const bien = (await aUneAffaire(svc, c.id)) ? null : lignesBienSansAffaire(TEXTES[langueDocuments].operation, saisie.valeur, langueDocuments, luxembourgIsoDate(opts.maintenant ?? new Date()));
-  const g = await genererPack(c, langueDocuments, opts.maintenant, bien);
+  // Audit A44 : un document du pack contient un texte a valider, rien ne part.
+  const cree = await siDefinitif(() => genererPack(c, langueDocuments, opts.maintenant, bien));
+  if (!cree.ok) return cree;
+  const g = cree.valeur;
   if (!g.ok) return g;
   const noms = g.valeur.fichiers.map((f) => f.nom);
   const args: SendMailArgs = {

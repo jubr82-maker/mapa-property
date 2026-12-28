@@ -38,7 +38,8 @@ export interface Envoi {
   disponible: boolean;
 }
 export type Quand = { date: string; heure: string };
-export type Refus = { ok: false; erreur: string; quand?: Quand };
+/** `texte` : texte a valider trouve dans le PDF (audit A44). */
+export type Refus = { ok: false; erreur: string; quand?: Quand; texte?: string };
 /** Ce que les ecrans montrent d'un envoi ; null : SQL 74 pas encore lance. */
 export type VueEnvoi = { etat: EtatEnvoi; quand: Quand | null; interrompu?: boolean; rouvert?: boolean } | null;
 

@@ -62,6 +62,7 @@ const isHeic = (f: File) => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name
 export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimationId: string; defaultLang: Lang }) {
   const t = useTranslations("admin_estimations");
   const tn = useTranslations("admin_notices");
+  const tp = useTranslations("admin_protection");
   const [lang, setLang] = useState<Lang>(defaultLang);
   const [items, setItems] = useState<Item[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -148,7 +149,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
         body: JSON.stringify({ lang, annexes: annexMetaOf(input) }),
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        const body = (await res.json().catch(() => ({}))) as { error?: string; texte?: string };
         setResult({
           ok: false,
           text:
@@ -158,6 +159,8 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
                 ? t("annex.err_rate")
                 : body.error === "not_found"
                   ? t("errors.notFound")
+                  : body.error === "texte_provisoire"
+                    ? tp("provisional_text", { texte: body.texte ?? "" })
                   : tn("err_http", { status: res.status }),
         });
         return;

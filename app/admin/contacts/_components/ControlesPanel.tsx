@@ -100,7 +100,7 @@ export function ControlesPanel(p: ControlesProps) {
   const actif = p.sql54 && p.cle;
   const lignes = p.controle?.lignes ?? [];
   const peutValider = actif && validationPossible(lignes) && !!par;
-  const err = (code: string) => (tc.has(`erreurs.${code}`) ? tc(`erreurs.${code}`) : tc("erreurs.inconnue"));
+  const err = (code: string, texte = "") => (tc.has(`erreurs.${code}`) ? tc(`erreurs.${code}`, { texte }) : tc("erreurs.inconnue"));
 
   const agir = (f: () => Promise<{ ok: boolean; erreur?: string }>, succes: string, apres?: () => void) =>
     demarrer(async () => {
@@ -540,9 +540,9 @@ export function ControlesPanel(p: ControlesProps) {
             }
             demarrer(async () => {
               setMessage(null);
-              const r = await creerPackAction({ reference: p.reference }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+              const r = await creerPackAction({ reference: p.reference }).catch(() => ({ ok: false as const, erreur: "inconnue", texte: undefined }));
               if (!r.ok) {
-                setMessage({ ok: false, texte: err(r.erreur) });
+                setMessage({ ok: false, texte: err(r.erreur, r.texte) });
                 return;
               }
               setPack({ documents: r.documents, langueMail: r.langueMail, langueDocuments: r.langueDocuments });
@@ -579,8 +579,8 @@ export function ControlesPanel(p: ControlesProps) {
                   dateActe: sauf("date_acte") ? null : v.dateActe || null,
                   prix: sauf("prix") ? null : v.prix || null,
                 };
-                const r = await creerPackAction({ reference: p.reference, bien }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
-                if (!r.ok) return err(r.erreur);
+                const r = await creerPackAction({ reference: p.reference, bien }).catch(() => ({ ok: false as const, erreur: "inconnue", texte: undefined }));
+                if (!r.ok) return err(r.erreur, r.texte);
                 setPack({ documents: r.documents, langueMail: r.langueMail, langueDocuments: r.langueDocuments });
                 return null;
               }}

@@ -16,6 +16,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { pdfResponse } from "@/lib/admin/exports/http";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
 import { EMPTY_ANNEXES, sanitizeAnnexMeta, type AnnexMeta } from "@/lib/estimation/value-opinion-annex-layout";
 import {
@@ -40,7 +41,9 @@ async function handle(actorEmail: string | null | undefined, id: string, langRaw
   if (!row) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   // Point d'entree unique, le meme que les PDF d'essai.
-  const buffer = await generateValueOpinionPdf(ouvrirFormulaire("estimation_requests", row) as unknown as ValueOpinionEstimation, lang, { annexes });
+  const cree = await siDefinitif(() => generateValueOpinionPdf(ouvrirFormulaire("estimation_requests", row) as unknown as ValueOpinionEstimation, lang, { annexes }));
+  if (!cree.ok) return NextResponse.json({ error: cree.erreur, texte: cree.texte }, { status: 409 });
+  const buffer = cree.valeur;
 
   await logAdminAction({
     actorEmail,

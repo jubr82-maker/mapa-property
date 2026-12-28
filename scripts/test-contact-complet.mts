@@ -86,6 +86,10 @@ const A = await charger<typeof import("../app/admin/contacts/controles-actions")
 const { supabaseService } = await charger<typeof import("../lib/supabase-service")>("lib/supabase-service.ts");
 const svc = supabaseService();
 const QUI = "exemple154@domaine-test.lu";
+// Audit A44 (28 dec. 2026) : la vraie notice est refusee tant que sa phrase
+// d'hebergement est a valider. Phrase inventee ici ; le refus est controle plus bas.
+const H = await charger<typeof import("./test-helpers/hebergement-fictif")>("scripts/test-helpers/hebergement-fictif.ts");
+H.poserHebergementFictif();
 
 // ---------------------------------------------------------------------------
 // 1. Sanctions : classement automatique
@@ -242,6 +246,11 @@ await test("pack : envoye a J.Brebion@mapagroup.org seulement, dans la langue du
   assert.ok(String(h[0].texte).startsWith("f1:"));
   const refus = await PK.creerEtEnvoyerPack(svc, QUI, ref, { to: "exemple155@domaine-test.lu", envoyer: async () => ({ ok: true }) as never });
   assert.deepEqual(refus, { ok: false, erreur: "destinataire_refuse" });
+  H.remettreHebergementReel();
+  const provisoire = await PK.creerEtEnvoyerPack(svc, QUI, ref, { envoyer: async (a) => { envois.push(a as never); return { ok: true } as never; } });
+  H.poserHebergementFictif();
+  assert.ok(!provisoire.ok && provisoire.erreur === "texte_provisoire", "vrai texte a valider : pack refuse");
+  assert.equal(envois.length, 1, "rien de plus n'est parti");
 });
 
 // ---------------------------------------------------------------------------

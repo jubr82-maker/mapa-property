@@ -5624,7 +5624,8 @@
     "publish_archived": "Nothing has been put online: this property is archived. Restore it first, from the archived properties tab.",
     "publish_unreadable": "Nothing has been put online: the state of the property could not be checked. Try again in a moment.",
     "status_kept_draft": "Saved. The property was taken off the site after you opened this page: it stays a draft.",
-    "status_kept_published": "Saved. The property was published after you opened this page: it stays online."
+    "status_kept_published": "Saved. The property was published after you opened this page: it stays online.",
+    "provisional_text": "Document not created: it still contains a text to be approved. Nothing was sent. Text to replace with the final wording: {texte}"
   },
   "backup_report": {
     "subject_success": "Database backup succeeded, {date}",
@@ -7323,7 +7324,8 @@
       "destinataire_refuse": "Recipient refused: the email only goes to Julien's address.",
       "envoi_echoue": "The email was not sent (mail server unavailable). The attempt is recorded in the log.",
       "champs_manquants": "Some property information is missing (address, agreement, deed, price or notary): fill it in under “The property”.",
-      "contact": "Contact not found: open the contact record again."
+      "contact": "Contact not found: open the contact record again.",
+      "texte_provisoire": "Nothing was sent: one of the documents still contains a text to be approved. Untick that document to send the others. Text to replace with the final wording: {texte}"
     },
     "nouvelle": {
       "fil": "New deal",
@@ -9287,7 +9289,8 @@
       "date": "Invalid date.",
       "prix": "Invalid amount: digits only.",
       "mode_paiement": "Invalid payment method.",
-      "piece_expiration": "This expiry date does not exist (for example 31 February, or 29 February in a year that is not a leap year). Please check it."
+      "piece_expiration": "This expiry date does not exist (for example 31 February, or 29 February in a year that is not a leap year). Please check it.",
+      "texte_provisoire": "Pack not created, nothing was sent: one of the documents still contains a text to be approved. Text to replace with the final wording: {texte}"
     },
     "ppe_ouvrir_recherche": "Open the search",
     "ppe_consigne": "Open the search and look at the first page. The result and its PDF proof are recorded in the client's compliance file, line “Politically exposed persons”.",
@@ -11968,6 +11971,7 @@
     "erreur_sans_valeur": "The property value is not calculated yet.",
     "erreur_enregistrement": "Nothing was saved. Check your internet connection, then try once more.",
     "erreur_pdf": "The PDF could not be prepared.",
+    "erreur_texte_provisoire": "The draft was not created: the PDF still contains a text to be approved. Text to replace with the final wording: {texte}",
     "erreur_biens_manquants": "No published property to show in this template.",
     "erreur_modele": "This template needs missing information. Fill in the fields and try again.",
     "erreur_sql74": "The database update is not done yet (SQL file 74).",
@@ -12458,6 +12462,7 @@
     "erreur_tarifs": "Sending on hold: this email contains a price and the visit prices cannot be read. Check them in Pilotage, price settings. The valuation stays in Today.",
     "erreur_envoi_en_cours": "A sending started at {heure}. Wait until it is finished, then reload the page. Do not send anything until then.",
     "erreur_pdf": "The PDF could not be prepared. Nothing was sent.",
+    "erreur_texte_provisoire": "Nothing was sent: the PDF still contains a text to be approved. Text to replace with the final wording: {texte}",
     "erreur_envoi": "The email was not sent. Try again or use Outlook.",
     "erreur_reponse": "The site's answer did not arrive. The page is refreshing. Read the status shown before trying again.",
     "erreur_incertain": "Outlook did not confirm the draft. Check your drafts before trying again.",

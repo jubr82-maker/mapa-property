@@ -17,6 +17,11 @@ import { alertesActes, echeanceActes } from "../lib/conformite/actes";
 import { corpsMail, signaturePourMail } from "../lib/conformite/mail";
 import { adresseCompleteBien, champsManquants, DETAILS_VIDES, ligneActe, ligneCompromis, type DetailsAffaire } from "../lib/crm/affaire-details";
 import { ROLE_DOCUMENT } from "../lib/crm/pack-choix";
+import { poserHebergementFictif, remettreHebergementReel } from "./test-helpers/hebergement-fictif";
+
+// Audit A44 (28 dec. 2026) : la vraie notice est refusee tant que sa phrase
+// d'hebergement est a valider. Phrase inventee ici ; le refus est controle plus bas.
+poserHebergementFictif();
 
 let ok = 0;
 let ko = 0;
@@ -235,6 +240,10 @@ await test("document refuse tant qu'un champ manque ; « inconnu pour l'instant 
   // SQL 55 pas encore lance : aucun controle possible, comportement d'avant.
   const sans = await genererDocumentsClient(affaire({ details: DETAILS_VIDES }), "p1", { reglages: null, maintenant: MAINTENANT });
   assert.ok(sans.ok);
+  remettreHebergementReel();
+  const refus = await genererDocumentsClient(affaire(), "p1", { reglages: null, maintenant: MAINTENANT });
+  poserHebergementFictif();
+  assert.ok(!refus.ok && refus.erreur === "texte_provisoire", "vrai texte a valider : refuse meme si tous les champs sont remplis");
 });
 
 await test("ecrans : fenetre des champs manquants sur chaque bouton qui cree un document", () => {

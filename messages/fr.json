@@ -5617,7 +5617,8 @@
     "publish_archived": "Rien n'est mis en ligne : ce bien est archivé. Restaure-le d'abord, depuis l'onglet des biens archivés.",
     "publish_unreadable": "Rien n'est mis en ligne : l'état du bien n'a pas pu être vérifié. Réessaie dans un instant.",
     "status_kept_draft": "Enregistré. Le bien a été retiré du site depuis l'ouverture de cette fiche : il reste en brouillon.",
-    "status_kept_published": "Enregistré. Le bien a été publié depuis l'ouverture de cette fiche : il reste en ligne."
+    "status_kept_published": "Enregistré. Le bien a été publié depuis l'ouverture de cette fiche : il reste en ligne.",
+    "provisional_text": "Document non créé : il contient encore un texte à valider. Rien n'est parti. Texte à remplacer par la phrase définitive : {texte}"
   },
   "backup_report": {
     "subject_success": "Sauvegarde de la base réussie, {date}",
@@ -7316,7 +7317,8 @@
       "destinataire_refuse": "Destinataire refusé : le mail part uniquement vers l'adresse de Julien.",
       "envoi_echoue": "Le mail n'est pas parti (serveur d'envoi indisponible). L'essai est noté dans le journal.",
       "champs_manquants": "Il manque des informations sur le bien (adresse, compromis, acte, prix ou notaire) : remplis-les dans la section « Le bien ».",
-      "contact": "Contact introuvable : ouvrez de nouveau la fiche du contact."
+      "contact": "Contact introuvable : ouvrez de nouveau la fiche du contact.",
+      "texte_provisoire": "Rien n'est parti : un des documents contient encore un texte à valider. Décoche ce document pour envoyer les autres. Texte à remplacer par la phrase définitive : {texte}"
     },
     "nouvelle": {
       "fil": "Nouvelle affaire",
@@ -9280,7 +9282,8 @@
       "date": "Date invalide.",
       "prix": "Montant invalide : chiffres seulement.",
       "mode_paiement": "Mode de paiement invalide.",
-      "piece_expiration": "Cette date d'expiration n'existe pas (par exemple un 31 février ou un 29 février d'une année non bissextile). Merci de la vérifier."
+      "piece_expiration": "Cette date d'expiration n'existe pas (par exemple un 31 février ou un 29 février d'une année non bissextile). Merci de la vérifier.",
+      "texte_provisoire": "Pack non créé, rien n'est parti : un des documents contient encore un texte à valider. Texte à remplacer par la phrase définitive : {texte}"
     },
     "ppe_ouvrir_recherche": "Ouvrir la recherche",
     "ppe_consigne": "Ouvre la recherche et regarde la première page. Le résultat et sa preuve en PDF s'enregistrent dans le dossier de conformité du client, ligne « Personnes exposées ».",
@@ -11961,6 +11964,7 @@
     "erreur_sans_valeur": "La valeur du bien n'est pas encore calculée.",
     "erreur_enregistrement": "L'enregistrement n'a pas abouti. Réessayez.",
     "erreur_pdf": "Le PDF n'a pas pu être préparé.",
+    "erreur_texte_provisoire": "Le brouillon n'est pas créé : le PDF contient encore un texte à valider. Texte à remplacer par la phrase définitive : {texte}",
     "erreur_biens_manquants": "Aucun bien publié à présenter dans ce modèle.",
     "erreur_modele": "Ce modèle demande une information qui manque. Complétez les champs puis réessayez.",
     "erreur_sql74": "La mise à jour de la base n'est pas encore faite (fichier SQL 74).",
@@ -12451,6 +12455,7 @@
     "erreur_tarifs": "Envoi en attente\u00a0: cet e-mail contient un prix et les tarifs de visite ne peuvent pas être lus. Vérifiez-les dans Pilotage, Réglages des prix. L'avis reste dans Aujourd'hui.",
     "erreur_envoi_en_cours": "Un envoi a commencé à {heure}. Attendez qu'il soit terminé, puis rechargez la page. N'envoyez rien d'ici là.",
     "erreur_pdf": "Le PDF n'a pas pu être préparé. Rien n'est parti.",
+    "erreur_texte_provisoire": "Rien n'est parti : le PDF contient encore un texte à valider. Texte à remplacer par la phrase définitive : {texte}",
     "erreur_envoi": "L'e-mail n'est pas parti. Réessayez ou passez par Outlook.",
     "erreur_reponse": "La réponse du site n'est pas arrivée. La page se met à jour. Lisez l'état affiché avant de recommencer.",
     "erreur_incertain": "Outlook n'a pas confirmé le dépôt. Regardez dans vos brouillons avant de recommencer.",

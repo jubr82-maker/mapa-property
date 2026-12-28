@@ -8,6 +8,7 @@ import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, langueDoc, nomsFichiers, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
+import { reponseTexteProvisoire } from "@/lib/documents/reponse-texte-provisoire";
 import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +44,8 @@ export async function GET(req: NextRequest) {
   const reglages = await chargerReglagesTraduction(svc);
   const langueClient: LangueDoc = langueDoc(partie.contact.langue);
   const langue: LangueDoc = langueAutorisee(langueClient, reglages) ? langueClient : "fr";
-  const g = await genererDocumentsClient(a.valeur, partieId, { langue, reglages });
-  if (!g.ok) return refus(g.erreur, 409);
+  const g = await genererDocumentsClient(a.valeur, partieId, { langue, reglages, seulement: [nom] });
+  if (!g.ok) return g.erreur === "texte_provisoire" ? reponseTexteProvisoire(g.texte) : refus(g.erreur, 409);
   const f = g.fichiers.find((x) => x.nom === nom);
   if (!f) return refus("sans_objet", 404);
   return new NextResponse(Buffer.from(f.contenu), {

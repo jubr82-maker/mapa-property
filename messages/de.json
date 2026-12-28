@@ -5622,7 +5622,8 @@
     "publish_archived": "Nichts wurde veröffentlicht: Diese Immobilie ist archiviert. Zuerst im Reiter der archivierten Immobilien wiederherstellen.",
     "publish_unreadable": "Nichts wurde veröffentlicht: Der Status der Immobilie konnte nicht geprüft werden. In einem Moment erneut versuchen.",
     "status_kept_draft": "Gespeichert. Die Immobilie wurde nach dem Öffnen dieser Seite von der Website genommen: Sie bleibt ein Entwurf.",
-    "status_kept_published": "Gespeichert. Die Immobilie wurde nach dem Öffnen dieser Seite veröffentlicht: Sie bleibt online."
+    "status_kept_published": "Gespeichert. Die Immobilie wurde nach dem Öffnen dieser Seite veröffentlicht: Sie bleibt online.",
+    "provisional_text": "Dokument nicht erstellt: Es enthält noch einen Text, der freigegeben werden muss. Es wurde nichts gesendet. Durch den endgültigen Wortlaut zu ersetzen: {texte}"
   },
   "backup_report": {
     "subject_success": "Datenbanksicherung erfolgreich, {date}",
@@ -7321,7 +7322,8 @@
       "destinataire_refuse": "Empfänger abgelehnt: die E-Mail geht nur an die Adresse von Julien.",
       "envoi_echoue": "Die E-Mail wurde nicht versendet (Mailserver nicht erreichbar). Der Versuch steht im Protokoll.",
       "champs_manquants": "Es fehlen Angaben zur Immobilie (Anschrift, Vorvertrag, Urkunde, Preis oder Notar): unter „Die Immobilie“ ausfüllen.",
-      "contact": "Kontakt nicht gefunden: öffnen Sie die Kontaktkarte erneut."
+      "contact": "Kontakt nicht gefunden: öffnen Sie die Kontaktkarte erneut.",
+      "texte_provisoire": "Es wurde nichts gesendet: Eines der Dokumente enthält noch einen Text, der freigegeben werden muss. Dieses Dokument abwählen, um die anderen zu senden. Durch den endgültigen Wortlaut zu ersetzen: {texte}"
     },
     "nouvelle": {
       "fil": "Neues Geschäft",
@@ -9285,7 +9287,8 @@
       "date": "Ungültiges Datum.",
       "prix": "Ungültiger Betrag: nur Ziffern.",
       "mode_paiement": "Ungültige Zahlungsart.",
-      "piece_expiration": "Dieses Ablaufdatum gibt es nicht (zum Beispiel 31. Februar oder 29. Februar in einem Jahr ohne Schalttag). Bitte prüfen."
+      "piece_expiration": "Dieses Ablaufdatum gibt es nicht (zum Beispiel 31. Februar oder 29. Februar in einem Jahr ohne Schalttag). Bitte prüfen.",
+      "texte_provisoire": "Paket nicht erstellt, es wurde nichts gesendet: Eines der Dokumente enthält noch einen Text, der freigegeben werden muss. Durch den endgültigen Wortlaut zu ersetzen: {texte}"
     },
     "ppe_ouvrir_recherche": "Suche öffnen",
     "ppe_consigne": "Öffne die Suche und sieh dir die erste Seite an. Das Ergebnis und sein PDF-Nachweis werden in der Compliance-Akte des Kunden gespeichert, Zeile „Politisch exponierte Personen“.",
@@ -11966,6 +11969,7 @@
     "erreur_sans_valeur": "Der Wert der Immobilie ist noch nicht berechnet.",
     "erreur_enregistrement": "Nichts wurde gespeichert. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.",
     "erreur_pdf": "Das PDF konnte nicht erstellt werden.",
+    "erreur_texte_provisoire": "Der Entwurf wurde nicht erstellt: Das PDF enthält noch einen Text, der freigegeben werden muss. Durch den endgültigen Wortlaut zu ersetzen: {texte}",
     "erreur_biens_manquants": "Keine veröffentlichte Immobilie für diese Vorlage.",
     "erreur_modele": "Für diese Vorlage fehlt eine Angabe. Füllen Sie die Felder aus und versuchen Sie es erneut.",
     "erreur_sql74": "Die Datenbank ist noch nicht aktualisiert (SQL-Datei 74).",
@@ -12456,6 +12460,7 @@
     "erreur_tarifs": "Versand wartet: Diese E-Mail enthält einen Preis und die Besichtigungspreise können nicht gelesen werden. Prüfen Sie sie in Pilotage, Preiseinstellungen. Die Wertermittlung bleibt in Heute.",
     "erreur_envoi_en_cours": "Ein Versand hat um {heure} begonnen. Warten Sie, bis er beendet ist, und laden Sie die Seite neu. Senden Sie bis dahin nichts.",
     "erreur_pdf": "Das PDF konnte nicht erstellt werden. Es wurde nichts gesendet.",
+    "erreur_texte_provisoire": "Es wurde nichts gesendet: Das PDF enthält noch einen Text, der freigegeben werden muss. Durch den endgültigen Wortlaut zu ersetzen: {texte}",
     "erreur_envoi": "Die E-Mail wurde nicht gesendet. Versuchen Sie es erneut oder nutzen Sie Outlook.",
     "erreur_reponse": "Die Antwort der Website ist nicht angekommen. Die Seite wird aktualisiert. Lesen Sie den angezeigten Stand, bevor Sie es erneut versuchen.",
     "erreur_incertain": "Outlook hat den Entwurf nicht bestätigt. Prüfen Sie Ihre Entwürfe, bevor Sie es erneut versuchen.",

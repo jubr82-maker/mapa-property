@@ -26,6 +26,7 @@ import { VO_BLACK, VO_GOLD, VO_GREY, VO_LINE } from "@/lib/admin/exports/theme";
 import { estimationInputEntries, formatInputNumber, realMethodShares, type NumberFormatters } from "@/lib/estimation/display";
 import { CHAMPS_VISITE } from "@/lib/estimation/tarifs-visite";
 import { advisorContactLines } from "@/lib/contact/reveal-lines";
+import { exigerTexteDefinitif } from "@/lib/documents/texte-provisoire";
 import { annexLayout, EMPTY_ANNEXES, type AnnexLayout, type AnnexMeta } from "@/lib/estimation/value-opinion-annex-layout";
 import { calculerAvis, montantDe, type Avis } from "@/lib/estimation/avis";
 import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libellePeriode, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
@@ -172,6 +173,16 @@ function logoPath(): string | null {
   }
 }
 
+/** Audit A44 : chaque texte ecrit est controle ; un texte a valider arrete le document. */
+function garderTexteDefinitif(doc: PDFKit.PDFDocument, ...proprietes: string[]) {
+  exigerTexteDefinitif(...proprietes);
+  const ecrire = doc.text.bind(doc) as (...a: unknown[]) => PDFKit.PDFDocument;
+  (doc as unknown as { text: (...a: unknown[]) => PDFKit.PDFDocument }).text = (...a: unknown[]) => {
+    exigerTexteDefinitif(a[0]);
+    return ecrire(...a);
+  };
+}
+
 function pageHeader(ctx: Ctx) {
   const { doc } = ctx;
   if (ctx.logo) doc.image(ctx.logo, PAGE.m, 26, { height: 20 });
@@ -190,6 +201,7 @@ function ensureSpace(ctx: Ctx, needed: number) {
  */
 export function creerDocument(o: { titre: string; sujet: string; trace?: TraceEvent[]; entete?: boolean }): { ctx: Ctx; fini: Promise<Buffer> } {
   const doc = new PDFDocument({ size: "A4", margins: { top: TOP, bottom: BOTTOM_MARGIN, left: PAGE.m, right: PAGE.m }, bufferPages: true, info: { Title: o.titre, Author: "MAPA Property", Subject: o.sujet } });
+  garderTexteDefinitif(doc, o.titre, o.sujet);
   const fini = new Promise<Buffer>((resolve, reject) => {
     const morceaux: Buffer[] = [];
     doc.on("data", (c: Buffer) => morceaux.push(c));
@@ -453,6 +465,7 @@ export function buildValueOpinionPdf(
       bufferPages: true,
       info: { Title: titre, Author: "MAPA Property", Subject: sousTitre },
     });
+    garderTexteDefinitif(doc, titre, sousTitre);
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));

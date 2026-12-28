@@ -4,6 +4,8 @@
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { pdfResponse } from "@/lib/admin/exports/http";
+import { reponseTexteProvisoire } from "@/lib/documents/reponse-texte-provisoire";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 import { chargerDossier, nomPdfAvis, pdfAvis } from "@/lib/estimation/avis-serveur";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { rateLimit } from "@/lib/rate-limit";
@@ -22,7 +24,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const d = await chargerDossier(supabaseService(), id);
   if (!d?.avis) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const pdf = await pdfAvis(d);
+  const cree = await siDefinitif(() => pdfAvis(d));
+  if (!cree.ok) return reponseTexteProvisoire(cree.texte);
+  const pdf = cree.valeur;
   await logAdminAction({ actorEmail: admin.user.email, action: "estimation_value_opinion", targetTable: "estimation_requests", targetId: id, diff: { lang: d.langue, indicatif: true } });
   await alerteExport({ quoi: "estimation_requests", format: "avis_de_valeur_pdf", lignes: 1, qui: admin.user.email });
   return pdfResponse(pdf, nomPdfAvis(d.langue));

@@ -8,6 +8,7 @@
 // Demande sans raison (« A qualifier ») : rien ne part, rien n'est prepare.
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
+import { siDefinitif } from "@/lib/documents/texte-provisoire";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
@@ -47,6 +48,10 @@ function manqueA(d: DossierAvis): Refus | null {
     : null;
   return manque ? { ok: false, erreur: manque } : null;
 }
+/** PDF de l'avis, ou la raison : texte a valider (cite), sinon PDF impossible. */
+async function creerPdf(d: DossierAvis): Promise<{ ok: true; valeur: Buffer } | Refus> {
+  return siDefinitif(() => pdfAvis(d)).catch(() => ({ ok: false as const, erreur: "pdf" }));
+}
 const rafraichir = (id: string) => {
   revalidatePath(`/admin/estimations/${id}`);
   revalidatePath("/admin");
@@ -74,8 +79,9 @@ export async function envoyerAvisAction(id: string, changements: unknown): Promi
   const refus = manqueA(p.d) ?? (p.envoi.etat === "en_cours" ? null : refusEnvoi(p.envoi));
   if (refus) return refus;
   const sb = supabaseService();
-  const pdf = await pdfAvis(p.d).catch(() => null);
-  if (!pdf) return { ok: false, erreur: "pdf" };
+  const cree = await creerPdf(p.d);
+  if (!cree.ok) return cree;
+  const pdf = cree.valeur;
   const place = await reserverEnvoi(sb, id, "avis");
   if (!place.ok) return place;
   // Enregistre d'abord : ce qui part est toujours ce qui est garde.
@@ -103,8 +109,9 @@ export async function brouillonAvisAction(id: string, changements: unknown): Pro
   const refus = manqueA(p.d) ?? refusEnvoi(p.envoi);
   if (refus) return refus;
   const sb = supabaseService();
-  const pdf = await pdfAvis(p.d).catch(() => null);
-  if (!pdf) return { ok: false, erreur: "pdf" };
+  const cree = await creerPdf(p.d);
+  if (!cree.ok) return cree;
+  const pdf = cree.valeur;
   // Meme reservation que l'envoi : jamais deux brouillons, jamais un brouillon et un envoi.
   const place = await reserverEnvoi(sb, id, "avis");
   if (!place.ok) return place;

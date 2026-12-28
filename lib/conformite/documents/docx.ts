@@ -12,6 +12,7 @@ import {
 import { LIGNE_LEGALE_DOCUMENTS, MARQUE_DOCUMENTS } from "@/lib/legal/ligne-legale";
 import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, hexDocx, LOGO_RATIO } from "@/lib/conformite/documents/theme";
 import type { Bloc, Champ, Document } from "@/lib/conformite/documents/modele";
+import { exigerTexteDefinitif } from "@/lib/documents/texte-provisoire";
 
 const POLICE = "Arial";
 const CUIVRE = hexDocx(CUIVRE_HEX);
@@ -134,6 +135,7 @@ function pied(langue: Document["langue"]): Footer {
 }
 
 export async function rendreDocx(doc: Document): Promise<Buffer> {
+  exigerTexteDefinitif(doc, MARQUE_DOCUMENTS[doc.langue], LIGNE_LEGALE_DOCUMENTS[doc.langue]);
   const d = new DocxDocument({
     title: doc.titre,
     creator: "MAPA Property",

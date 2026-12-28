@@ -14,6 +14,11 @@ import { raisonsBlocage, typeLocationPour } from "../lib/conformite/regles";
 import { chargerFicheAffaire, chargerListeAffaires } from "../lib/crm/affaires";
 import { cleCombinaison, combinaisons, communeElidee, controlesAvantEngagement, dateValide, documentsPrevus, matricePieces, signaturePour, typeBienDepuis } from "../lib/crm/affaires-calculs";
 import type { SendMailArgs } from "../lib/email/smtp";
+import { poserHebergementFictif, remettreHebergementReel } from "./test-helpers/hebergement-fictif";
+
+// Audit A44 (28 dec. 2026) : la vraie notice est refusee tant que sa phrase
+// d'hebergement est a valider. Phrase inventee ici ; le refus est controle plus bas.
+poserHebergementFictif();
 
 let ok = 0;
 let ko = 0;
@@ -360,6 +365,10 @@ await test("destinataire : toujours J.Brebion@mapagroup.org, jamais le client", 
   const svc = { from: () => ({ insert: async (row: Record<string, unknown>) => (lignes.push(row), { error: null }) }) } as unknown as SupabaseClient;
   const g = await genererDocumentsClient(a, "p2", { reglages: null });
   assert.ok(g.ok);
+  remettreHebergementReel();
+  const refus = await genererDocumentsClient(a, "p2", { reglages: null });
+  poserHebergementFictif();
+  assert.ok(!refus.ok && refus.erreur === "texte_provisoire", "vrai texte a valider : rien a envoyer");
   const r = await envoyerDocumentsAJulien(svc, { affaire: a, partieId: "p2", langue: "fr", fichiers: g.fichiers.slice(0, 1), envoyePar: "admin@mapagroup.org", envoyer: async (x) => (envoyes.push(x), { ok: true }) });
   assert.ok(r.ok);
   assert.equal(envoyes[0].to, DESTINATAIRE_DOCUMENTS);
@@ -407,7 +416,7 @@ await test("traductions : chaque t(...) des ecrans existe en fr, en et de (admin
   }
   // Modeles : chaque variante possible.
   const variantes: Record<string, string[]> = {
-    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "champs_manquants", "destinataire_refuse", "envoi_echoue"],
+    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "champs_manquants", "destinataire_refuse", "envoi_echoue", "texte_provisoire"],
     "erreurs.${code}": ["journal", "schema"],
     "liste.filtre.${f}": ["toutes", "en_cours", "bloquees", "signees", "abandonnees", "vente", "location_10000_plus", "location_inferieure"],
     "titre.action.${ti.type === \"vente\" ? \"vente\" : \"location\"}": ["vente", "location"],

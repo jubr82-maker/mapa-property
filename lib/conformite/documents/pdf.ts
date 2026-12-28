@@ -12,6 +12,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFP
 import { LIGNE_LEGALE_DOCUMENTS, MARQUE_DOCUMENTS } from "@/lib/legal/ligne-legale";
 import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, LOGO_RATIO, rgb01 } from "@/lib/conformite/documents/theme";
 import { idCase, type Bloc, type Champ, type Document } from "@/lib/conformite/documents/modele";
+import { exigerTexteDefinitif } from "@/lib/documents/texte-provisoire";
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGE = 50;
@@ -289,6 +290,7 @@ class Rendu {
 
 /** Proprietes du fichier : titre, langue, auteur neutre (la marque). */
 export async function rendrePdf(doc: Document, opts: { date?: Date } = {}): Promise<Uint8Array> {
+  exigerTexteDefinitif(doc, MARQUE_DOCUMENTS[doc.langue], LIGNE_LEGALE_DOCUMENTS[doc.langue]);
   const pdf = await PDFDocument.create();
   const f = await pdf.embedFont(StandardFonts.Helvetica);
   const fb = await pdf.embedFont(StandardFonts.HelveticaBold);

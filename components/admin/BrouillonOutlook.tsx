@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 /** `quand` : date de l'envoi ou du brouillon qui empeche d'en faire un autre. */
-type Echec = { ok: false; erreur: string; quand?: { date: string; heure: string } };
+type Echec = { ok: false; erreur: string; quand?: { date: string; heure: string }; /** Texte a valider trouve dans le PDF. */ texte?: string };
 export type EmailACopier = { ok: true; to: string; objet: string; html: string; text: string } | Echec;
 export type ReponseDepot = { ok: true } | Echec;
 
@@ -30,7 +30,7 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
   const idEteint = useId();
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
-  const erreur = (e: Echec) => (t.has(`erreur_${e.erreur}`) ? t(`erreur_${e.erreur}`, e.quand ?? { date: "?", heure: "?" }) : t("erreur_depot"));
+  const erreur = (e: Echec) => (t.has(`erreur_${e.erreur}`) ? t(`erreur_${e.erreur}`, { ...(e.quand ?? { date: "?", heure: "?" }), texte: e.texte ?? "" }) : t("erreur_depot"));
   const lancer = (f: () => Promise<string>) =>
     demarrer(async () => {
       setMessage(null);
