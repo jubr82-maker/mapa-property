@@ -24,6 +24,7 @@ import { FicheConditions } from "@/components/property/fiche/FicheConditions";
 import { FicheAdvisorColumn } from "@/components/property/fiche/FicheAdvisorColumn";
 import { PropertyMagazineDescription } from "@/components/property/PropertyMagazineDescription";
 import { highlightTitles } from "@/lib/formatting/highlightTitles";
+import { safeError } from "@/lib/security/safe-log";
 
 // POL2-9 : le prix off-market est désormais pilotable depuis le BO via
 // le drapeau `price_on_demand`. Par DÉFAUT (false ou colonne absente) le
@@ -67,7 +68,7 @@ export async function generateStaticParams() {
       ids.map((id) => ({ locale, id })),
     );
   } catch (e) {
-    console.warn("[off-market/[id]] generateStaticParams failed:", e);
+    console.warn("[off-market/[id]] generateStaticParams failed:", safeError(e));
     return [];
   }
 }

@@ -7,6 +7,7 @@ import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { cityForPlace } from "@/lib/internal-links";
 import { placeKey } from "@/lib/geo/lu-place-match";
+import { safeError } from "@/lib/security/safe-log";
 import { PUBLIC_SEARCH_COLUMNS, PUBLIC_SEARCH_STATUSES, type PublicSearch } from "@/lib/searches/search";
 
 export const SEARCHES_TAG = "property-searches";
@@ -21,7 +22,7 @@ const fetchSearchesCached = unstable_cache(
       .select(PUBLIC_SEARCH_COLUMNS)
       .in("status", PUBLIC_SEARCH_STATUSES as string[])
       .order("published_at", { ascending: false, nullsFirst: false });
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return ((data as unknown as PublicSearch[] | null) ?? []).filter((s) => Array.isArray(s.communes));
   },
   ["property-searches-public-v2"],
@@ -33,7 +34,7 @@ async function fetchSearches(): Promise<PublicSearch[]> {
   try {
     return await fetchSearchesCached();
   } catch (e) {
-    console.error("[searches] lecture publique", e instanceof Error ? e.message : String(e));
+    console.error("[searches] lecture publique", safeError(e));
     return [];
   }
 }
@@ -97,14 +98,14 @@ export async function fetchSearchesForPlace(places: (string | null | undefined)[
           .select(PUBLIC_SEARCH_COLUMNS)
           .eq("status", "published")
           .order("published_at", { ascending: false, nullsFirst: false });
-        if (error) throw new Error(error.message);
+        if (error) throw Object.assign(new Error(error.message), { code: error.code });
         return ((data as unknown as PublicSearch[] | null) ?? []).filter((s) => searchPlaceKeys(s.communes).some((k) => keys.includes(k)));
       },
       ["property-searches-place-v1", ...keys],
       { revalidate: 2592000, tags: keys.map(searchesCityTag) },
     )();
   } catch (e) {
-    console.error("[searches] lecture publique (localite)", e instanceof Error ? e.message : String(e));
+    console.error("[searches] lecture publique (localite)", safeError(e));
     return [];
   }
 }
@@ -124,14 +125,14 @@ export async function fetchSearchesForCity(citySlug: string): Promise<PublicSear
           .select(PUBLIC_SEARCH_COLUMNS)
           .eq("status", "published")
           .order("published_at", { ascending: false, nullsFirst: false });
-        if (error) throw new Error(error.message);
+        if (error) throw Object.assign(new Error(error.message), { code: error.code });
         return ((data as unknown as PublicSearch[] | null) ?? []).filter((s) => Array.isArray(s.communes) && s.communes.some((c) => cityForPlace(c)?.slug === citySlug));
       },
       ["property-searches-city-v1", citySlug],
       { revalidate: 2592000, tags: [searchesCityTag(citySlug)] }, // secours 30 jours ; etiquette revalidee a chaque enregistrement
     )();
   } catch (e) {
-    console.error("[searches] lecture publique (commune)", e instanceof Error ? e.message : String(e));
+    console.error("[searches] lecture publique (commune)", safeError(e));
     return [];
   }
 }

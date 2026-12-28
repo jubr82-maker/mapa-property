@@ -10,6 +10,7 @@ import { faqTag } from "@/lib/faq/data";
 import { remplirTarifs, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import qaFile from "@/lib/elena/elena-qa.json";
+import { safeError } from "@/lib/security/safe-log";
 
 export type ElenaLang = "fr" | "en" | "de";
 export type Tri = Record<ElenaLang, string>;
@@ -105,7 +106,7 @@ const readTable = unstable_cache(
       .order("position", { ascending: true });
     // Colonnes absentes (SQL 37 non execute) ou autre erreur : exception,
     // rien n'est mis en cache, repli sur le fichier.
-    if (error) throw new Error(error.code ?? error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return ((data as Row[] | null) ?? []).filter((r) => r.question_fr && r.answer_fr).map(entryFromRow);
   },
   ["elena-entries-v1"],
@@ -122,7 +123,7 @@ export async function loadElenaEntries(): Promise<{ entries: ElenaEntry[]; from:
   } catch (e) {
     // Table illisible (panne, SQL 37 non execute) : reponses du fichier, et une
     // ligne au journal technique, car elles peuvent etre plus anciennes.
-    console.error("[elena] reponses illisibles, celles du fichier servent", { code: e instanceof Error ? e.message.slice(0, 80) : "inconnu" });
+    console.error("[elena] reponses illisibles, celles du fichier servent", safeError(e));
   }
   return { entries: avecTarifs(entries, await tarifsPublics()), from };
 }

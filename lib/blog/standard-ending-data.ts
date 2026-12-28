@@ -4,6 +4,7 @@
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { StandardEnding } from "@/lib/blog/standard-ending";
+import { safeError } from "@/lib/security/safe-log";
 
 export const BLOG_ENDING_TAG = "blog-standard-ending";
 const COLUMNS =
@@ -12,7 +13,7 @@ const COLUMNS =
 const fetchEndingCached = unstable_cache(
   async (): Promise<StandardEnding | null> => {
     const { data, error } = await supabaseServer().from("blog_standard_ending").select(COLUMNS).eq("id", 1).maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return (data as StandardEnding | null) ?? null;
   },
   ["blog-standard-ending-v2"],
@@ -23,7 +24,7 @@ export async function fetchStandardEnding(): Promise<StandardEnding | null> {
   try {
     return await fetchEndingCached();
   } catch (e) {
-    console.error("[blog] fin standard", e instanceof Error ? e.message : String(e));
+    console.error("[blog] fin standard", safeError(e));
     return null;
   }
 }

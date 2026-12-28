@@ -11,6 +11,7 @@ import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import type { ListingTemplates, ListingVocab } from "@/lib/listing/generate";
 import type { SearchTemplates, SearchVocab } from "@/lib/searches/search";
 import { isMissingRelation } from "@/lib/pilotage/controle-core";
+import { safeError } from "@/lib/security/safe-log";
 
 export type ListingSample = { city: string; qualifier: string; ambiance: string; highlights: string; rooms_ground: string; rooms_floor: string; search_communes: string; search_criteria: string };
 
@@ -60,7 +61,7 @@ export async function loadListingModels(): Promise<ListingModels> {
     } else rows = (data as typeof rows | null) ?? [];
   } catch (e) {
     illisible = true;
-    console.error("[listing] modeles : lecture impossible", e instanceof Error ? e.message : String(e));
+    console.error("[listing] modeles : lecture impossible", safeError(e));
   }
   const out = {} as ListingModels;
   LISTING_LANGS.forEach((lang, i) => {

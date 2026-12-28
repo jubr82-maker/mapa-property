@@ -14,6 +14,7 @@ import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
 import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/property-types";
 import { getTypeGroup, matchesTypeQuery } from "@/lib/property-types";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { safeError } from "@/lib/security/safe-log";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,7 @@ export default async function AdminPropertiesPage({
     if (archivedTab) data = [];
   }
   if (error) {
-    console.error("[admin/properties] query error:", error);
+    console.error("[admin/properties] query error:", safeError(error));
   }
   type ListRow = {
     id: string; slug: string | null; transaction: string | null; country: string | null; city: string | null;

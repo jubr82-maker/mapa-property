@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import type { FaqLang } from "@/lib/faq/keys";
+import { safeError } from "@/lib/security/safe-log";
 
 export const FAQS_TAG = "faqs";
 /** Toutes les questions publiees (contexte d'Elena), sans page associee. */
@@ -48,7 +49,7 @@ function fetchPageCached(pageKey: string): Promise<FaqRow[]> {
         .eq("page_key", pageKey)
         .order("position", { ascending: true })
         .order("created_at", { ascending: true });
-      if (error) throw new Error(error.message);
+      if (error) throw Object.assign(new Error(error.message), { code: error.code });
       return (data as FaqRow[] | null) ?? [];
     },
     ["faqs-page-v3", pageKey],
@@ -61,7 +62,7 @@ async function fetchPublished(pageKey: string): Promise<FaqRow[]> {
   try {
     return await fetchPageCached(pageKey);
   } catch (e) {
-    console.error("[faq] lecture publique", e instanceof Error ? e.message : String(e));
+    console.error("[faq] lecture publique", safeError(e));
     return [];
   }
 }
@@ -100,7 +101,7 @@ const fetchAllCached = unstable_cache(
       .neq("page_key", "elena")
       .order("page_key", { ascending: true })
       .order("position", { ascending: true });
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return (data as FaqRow[] | null) ?? [];
   },
   ["faqs-all-v1"],
@@ -111,8 +112,8 @@ const fetchAllCached = unstable_cache(
 export async function fetchAllFaqItems(lang: FaqLang): Promise<FaqItem[]> {
   try {
     return await traduites(await fetchAllCached(), lang);
-  } catch {
-    console.error("[faq] lecture de toutes les questions impossible");
+  } catch (e) {
+    console.error("[faq] lecture de toutes les questions impossible", safeError(e));
     return [];
   }
 }

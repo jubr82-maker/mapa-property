@@ -58,6 +58,7 @@ import { withSocial } from "@/lib/seo-page-meta";
 import type { Property } from "@/lib/types";
 import { availableFirst, bannerOf, isClosed } from "@/lib/property-banner";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { safeError } from "@/lib/security/safe-log";
 
 const langOf = (locale: string): ListingLang => (locale === "en" || locale === "de" ? locale : "fr");
 
@@ -143,7 +144,7 @@ export async function generateStaticParams() {
         .map((p) => ({ locale, slug: (canonicalPropertyPaths(p as Property & PathSource) as Record<ListingLang, string>)[langOf(locale)].replace(/^\/biens\//, "") })),
     );
   } catch (e) {
-    console.warn("[biens/[slug]] generateStaticParams failed:", e);
+    console.warn("[biens/[slug]] generateStaticParams failed:", safeError(e));
     return [];
   }
 }

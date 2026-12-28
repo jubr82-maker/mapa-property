@@ -10,6 +10,7 @@ import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { safeError } from "@/lib/security/safe-log";
 
 export const dynamic = "force-dynamic";
 
@@ -40,11 +41,7 @@ async function loadData(supabase: SupabaseClient): Promise<{
   // Si la table n'existe pas (migration non appliquée), Supabase renvoie
   // une erreur sur le code "42P01". On dégrade gracieusement.
   if (contentRes.error || tokensRes.error) {
-    console.error(
-      "[admin/contenu] erreur lecture",
-      contentRes.error?.message,
-      tokensRes.error?.message,
-    );
+    console.error("[admin/contenu] erreur lecture", safeError(contentRes.error ?? tokensRes.error));
     return {
       content: [],
       tokens: [],

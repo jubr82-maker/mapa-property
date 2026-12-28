@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import type { OffmarketRow } from "@/lib/admin/offmarket";
+import { safeError } from "@/lib/security/safe-log";
 
 export async function fetchOffmarketAdminList(): Promise<OffmarketRow[]> {
   const supabase = await createSupabaseServerClient();
@@ -11,7 +12,7 @@ export async function fetchOffmarketAdminList(): Promise<OffmarketRow[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("[admin] fetchOffmarketAdminList", error.message);
+    console.error("[admin] fetchOffmarketAdminList", safeError(error));
     return [];
   }
   return (data ?? []) as unknown as OffmarketRow[];
@@ -27,7 +28,7 @@ export async function fetchOffmarketAdminById(
     .eq("id", id)
     .maybeSingle();
   if (error) {
-    console.error("[admin] fetchOffmarketAdminById", error.message);
+    console.error("[admin] fetchOffmarketAdminById", safeError(error));
     return null;
   }
   return (data as unknown as OffmarketRow) ?? null;

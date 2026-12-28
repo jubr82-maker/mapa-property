@@ -14,6 +14,7 @@ import de from "@/messages/de.json";
 import type { ListingLang } from "@/lib/listing/listing-data";
 import type { ListingTemplates } from "@/lib/listing/generate";
 import type { TemplateBlock } from "@/lib/listing/families";
+import { safeError } from "@/lib/security/safe-log";
 
 export const LISTING_TEMPLATES_TAG = "listing-templates";
 
@@ -26,7 +27,7 @@ const fetchTroncCached = unstable_cache(
     if (error) {
       // 42501 : lecture non autorisee pour le site (SQL 29 pas encore execute).
       if (error.code === "42501") return {};
-      throw new Error(error.message);
+      throw Object.assign(new Error(error.message), { code: error.code });
     }
     const out: Partial<Record<ListingLang, string>> = {};
     for (const r of (data as { lang: string; body: string }[] | null) ?? []) {
@@ -45,7 +46,7 @@ export async function publicListingTemplates(lang: ListingLang): Promise<Listing
   try {
     tronc = (await fetchTroncCached())[lang] ?? m.tronc;
   } catch (e) {
-    console.error("[listing] tronc public : lecture impossible, modele par defaut", e instanceof Error ? e.message : String(e));
+    console.error("[listing] tronc public : lecture impossible, modele par defaut", safeError(e));
   }
   return { title: m.title, tronc, blocks: { ...m.blocks } };
 }

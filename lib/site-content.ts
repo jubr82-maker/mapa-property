@@ -16,6 +16,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
+import { safeError } from "@/lib/security/safe-log";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,7 +51,7 @@ const fetchContent = unstable_cache(
       .maybeSingle();
     // Table absente, regle d'acces ou reseau : exception, rien n'est mis en
     // cache (siteContent renvoie le texte par defaut et logge).
-    if (error) throw new Error(`site_content ${key}/${locale} : ${error.message}`);
+    if (error) throw Object.assign(new Error(`site_content ${key}/${locale} : ${error.message}`), { code: error.code });
     return data?.content ?? null;
   },
   ["site-content-v2"],
@@ -79,7 +80,7 @@ export async function siteContent(
     const v = await fetchContent(key, locale);
     return v ?? fallback;
   } catch (e) {
-    console.error("[site-content] unexpected error", { key, locale, e });
+    console.error("[site-content] unexpected error", { key, locale, ...safeError(e) });
     return fallback;
   }
 }
@@ -100,7 +101,7 @@ const fetchDesignTokens = unstable_cache(
     const { data, error } = await supabase
       .from("site_design_tokens")
       .select("category,token_key,token_value");
-    if (error) throw new Error(`site_design_tokens : ${error.message}`);
+    if (error) throw Object.assign(new Error(`site_design_tokens : ${error.message}`), { code: error.code });
     const out: DesignTokensMap = {};
     for (const row of data ?? []) {
       const cat = row.category as string;
@@ -128,7 +129,7 @@ export async function siteDesignTokens(): Promise<DesignTokensMap> {
   try {
     return await fetchDesignTokens();
   } catch (e) {
-    console.error("[site-design-tokens] unexpected error", e);
+    console.error("[site-design-tokens] unexpected error", safeError(e));
     return {};
   }
 }

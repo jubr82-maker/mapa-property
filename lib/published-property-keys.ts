@@ -14,6 +14,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { canonicalPropertyPaths } from "@/lib/listing/property-paths-core";
 import type { ListingLang } from "@/lib/listing/listing-data";
+import { safeError } from "@/lib/security/safe-log";
 
 export type PropertyPathsByLang = Record<ListingLang, string>;
 
@@ -65,7 +66,7 @@ export async function getPublishedPropertyPathsByKey(): Promise<Map<string, Prop
         }
       }
     } catch (e) {
-      console.error("[legacy] biens publies : lecture impossible", e instanceof Error ? e.message : String(e));
+      console.error("[legacy] biens publies : lecture impossible", safeError(e));
     }
   }
   // Echec : pas de cache, nouvel essai a la requete suivante.
@@ -147,7 +148,7 @@ async function loadOffmarketIds(): Promise<Set<string> | null> {
     offCache = { at: Date.now(), ids: new Set(((data as { id: string }[] | null) ?? []).map((r) => r.id)) };
     return offCache.ids;
   } catch (e) {
-    console.error("[legacy] biens off-market : lecture impossible", e instanceof Error ? e.message : String(e));
+    console.error("[legacy] biens off-market : lecture impossible", safeError(e));
     return null;
   }
 }
