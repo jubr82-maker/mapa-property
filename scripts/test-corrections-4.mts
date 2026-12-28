@@ -383,6 +383,44 @@ await test("7. SQL 74 rejouable : colonnes une par une, contraintes, declencheur
   assert.ok(/FOR UPDATE/.test(actif) && /SET search_path = ''/.test(actif));
   assert.ok(!/GRANT[^;]*TO[^;]*(anon|authenticated|PUBLIC)/i.test(actif));
 });
+await test("7. la doublure en memoire (sql74.ts) suit le vrai SQL : memes listes, memes refus dans le meme ordre, meme format de facture, meme delai", () => {
+  // Les controles ne lancent jamais PostgreSQL (H23). Sans cette comparaison, un
+  // changement du SQL 74 laisserait la doublure repondre comme avant.
+  const doublure = lire("scripts/test-helpers/sql74.ts");
+  const corps = (nom: string) => {
+    const debut = actif.indexOf(`CREATE OR REPLACE FUNCTION public.${nom}(`);
+    assert.ok(debut >= 0, nom);
+    const [, dedans] = actif.slice(debut).split("$$");
+    return dedans;
+  };
+  const enTs = (nom: string, suivant: string) => doublure.slice(doublure.indexOf(nom), doublure.indexOf(suivant));
+  const mots = (s: string) => [...s.matchAll(/["']([a-z0-9_]+)["']/g)].map((m) => m[1]);
+  // Deux « ok » de suite (CRM, puis estimation) n'en font qu'un dans la doublure.
+  const suite = (s: string, re: RegExp) => [...s.matchAll(re)].map((m) => m[1]).filter((x, i, t) => !(x === "ok" && t[i - 1] === "ok"));
+  const RETOUR = /RETURN '(\w+)'/g;
+  const RENVOI = /return "(\w+)"/g;
+  const changer = corps("estimation_changer");
+  const trancher = corps("envoi_trancher");
+  assert.deepEqual(suite(enTs("db.rpc.estimation_changer", "db.rpc.envoi_trancher"), RENVOI), suite(changer, RETOUR));
+  assert.deepEqual(suite(enTs("db.rpc.envoi_trancher", "return etat;"), RENVOI), suite(trancher, RETOUR));
+  assert.ok(suite(changer, RETOUR).length > 15 && suite(trancher, RETOUR).length > 10, "refus bien lus dans le SQL");
+  const listeTs = (nom: string) => mots(new RegExp(`const ${nom} = \\[([^\\]]*)\\]`).exec(doublure)?.[1] ?? "");
+  const listeSql = (nom: string) => mots(new RegExp(`${nom} constant text\\[\\] := ARRAY\\[([^\\]]*)\\]`).exec(changer)?.[1] ?? "");
+  assert.ok(listeSql("c_ventes").length > 0 && listeSql("c_convenances").length > 0);
+  assert.deepEqual([listeTs("VENTES"), listeTs("CONVENANCES")], [listeSql("c_ventes"), listeSql("c_convenances")]);
+  assert.deepEqual(listeTs("CRM"), mots(/IN \(([^)]*)\)/.exec(trancher)?.[1] ?? ""));
+  for (const f of ["estimation_facture_sans_vente", "estimation_vente_sans_facture"]) {
+    assert.deepEqual(mots(/IN \(([^)]*'plus_tard')\)/.exec(corps(f))?.[1] ?? ""), listeTs("VENTES"), f);
+  }
+  // Refus des deux declencheurs, dans l'ordre.
+  assert.deepEqual([...actif.matchAll(/RAISE EXCEPTION '(\w+)'/g)].map((m) => m[1]), ["vente_facturee", "facturation_ordre", "facture_numero", "vente_facturee"]);
+  assert.deepEqual([...enTs("const journal = (", "etat.ajouterAuJournal").matchAll(/refus(Vente\(\)|\("(\w+)"\))/g)].map((m) => m[2] ?? "vente_facturee"), ["vente_facturee", "facturation_ordre", "facture_numero"]);
+  // Numero de facture et delai de 15 minutes.
+  const formats = [...changer.matchAll(/!~ '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(formats.length, 2);
+  for (const f of formats) assert.ok(doublure.includes(`!/${f}/.test(num)`), f);
+  assert.ok(/interval '15 minutes'/.test(trancher) && doublure.includes("15 * 60_000"));
+});
 await test("7. controle final : apres COMMIT, lecture seule, to_regclass et information_schema, « absent » au lieu d'une erreur", () => {
   const fin = actif.slice(actif.indexOf("COMMIT;") + 7);
   assert.ok(/to_regclass/.test(fin) && /information_schema\.columns/.test(fin) && /'absent'/.test(fin));
