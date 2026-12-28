@@ -216,7 +216,20 @@ await test("code : chaque fichier admin qui supprime ecrit une suppression dans 
     const s = read(f);
     return f.startsWith("app/admin/conformite/") && !/\.delete\(/.test(s) && (s.match(/\.remove\(/g) ?? []).length === (s.match(/await journaliser\([^\n]*detail: `fichier_retire:\$\{chemin\}`/g) ?? []).length;
   };
-  assert.deepEqual(files.filter((f) => !conformite(f) && !/action: "delete"|_deleted"|"offmarket\.delete"|listing_template_changed/.test(read(f))), []);
+  // Deux fichiers ne retirent que le fichier qu'ils viennent d'envoyer eux-memes
+  // (nom tire au sort dans la meme fonction), quand l'enregistrement echoue :
+  // rien d'existant n'est supprime. Un seul retrait chacun, forme exacte.
+  const retour: Record<string, RegExp> = {
+    "app/admin/contacts/controles-actions.ts":
+      /const ch = `contacts\/\$\{ref\}\/rbe\/\$\{randomUUID\(\)\}\.enc`;(?:(?!\nexport )[\s\S])*\n  if \(error\) \{\n[^\n]*\n    const retire = !\(await svc\.storage\.from\(BUCKET_CONFORMITE\)\.remove\(\[ch\]\)\)\.error;\n[^\n]*\n    await journaliser\([^\n]*detail: `\$\{retire \? "fichier_retire" : "fichier_non_retire"\}:\$\{ch\}`/,
+    "app/admin/pages-villes/actions.ts":
+      /const path = `villes\/\$\{city\.slug\}\/\$\{randomUUID\(\)\}\.\$\{image\.extension\}`;(?:(?!\nexport )[\s\S])*\n    if \(error\) \{\n[^\n]*\n      const \{ error: reste \} = await supabase\.storage\.from\(BUCKET\)\.remove\(\[path\]\);/,
+  };
+  const retourArriere = (f: string) => {
+    const s = read(f);
+    return !!retour[f]?.test(s) && (s.match(/\.(remove|delete)\(/g) ?? []).length === 1;
+  };
+  assert.deepEqual(files.filter((f) => !conformite(f) && !retourArriere(f) && !/action: "delete"|_deleted"|"offmarket\.delete"|listing_template_changed/.test(read(f))), []);
 });
 await test("code : le journal n'est jamais modifie ni ecrit autrement que par sa fonction", () => {
   const all = [...walk("app", (p) => /\.tsx?$/.test(p)), ...walk("lib", (p) => /\.tsx?$/.test(p)), ...walk("components", (p) => /\.tsx?$/.test(p))];

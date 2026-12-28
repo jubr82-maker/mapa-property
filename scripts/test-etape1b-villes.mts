@@ -1,9 +1,12 @@
 // Etape 1B, phase 4 : unicite des pages villes, prix de l'Observatoire,
 // « Notre expérience ici ». Sans reseau.
 // Lancement : node --import tsx scripts/test-etape1b-villes.mts
+import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import sharp from "sharp";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
 import { cities, getCityBySlug } from "../lib/cities";
 import { cityExperienceIn, CITY_ALT_MAX, CITY_TEXT_MAX } from "../lib/city-experience";
 import { cityPageText } from "../lib/city-page-text";
@@ -14,9 +17,9 @@ import { observatoirePrices } from "../lib/observatoire-city";
 const read = (f: string) => readFileSync(join(import.meta.dirname, "..", f), "utf8");
 let ok = 0;
 let ko = 0;
-const test = (name: string, fn: () => void) => {
+const test = async (name: string, fn: () => void | Promise<void>) => {
   try {
-    fn();
+    await fn();
     ok++;
     console.log(`OK   ${name}`);
   } catch (e) {
@@ -93,11 +96,37 @@ test("enregistrement : seules les pages de la commune sont rafraichies", () => {
   assert.ok(a.includes("revalidateTag(cityExperienceTag(slug)") && a.includes("revalidatePath(`/${l}/villes/${slug}`)"));
   assert.ok(!a.includes("[ville]") && !a.includes('"layout"'));
 });
-test("aucune photo effacee : seulement retiree du site", () => {
+await test("aucune photo effacee : seulement retiree du site ; seul le fichier d'un envoi non enregistre est retire", async () => {
   const a = read("app/admin/pages-villes/actions.ts");
-  assert.ok(!a.includes(".delete(") && !a.includes(".remove("));
+  assert.ok(!a.includes(".delete(") && (a.match(/\.remove\(/g) ?? []).length === 1);
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const ancienne = "property-images/villes/cents/ancienne.webp";
+  const db = installFakeSupabase({ city_photos: [{ id: ID, city_slug: "cents", path: "villes/cents/ancienne.webp", url: "https://example.org/a.webp", width: 10, height: 5, position: 1, hidden: false }], bo_audit_log: [] });
+  db.storage[ancienne] = Buffer.from("ancienne");
+  as("admin");
+  const { setCityPhotoHidden, uploadCityPhoto } = await import("../app/admin/pages-villes/actions");
+  const image = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#808080" } }).jpeg().toBuffer();
+  const envoyer = () => {
+    const f = new FormData();
+    f.set("file", new File([new Uint8Array(image)], "a.jpg", { type: "image/jpeg" }));
+    return uploadCityPhoto("cents", f);
+  };
+  // Enregistrement refuse par la base : le fichier envoye repart, l'ancienne photo reste.
+  db.unique.city_photos = "city_slug";
+  assert.equal((await envoyer()).ok, false);
+  assert.ok(db.calls.includes("storage:POST") && db.calls.includes("storage:DELETE"), "envoye puis retire");
+  assert.deepEqual([Object.keys(db.storage), db.tables.city_photos.length], [[ancienne], 1]);
+  // Enregistrement reussi : rien n'est retire.
+  delete db.unique.city_photos;
+  db.calls.length = 0;
+  assert.deepEqual(await envoyer(), { ok: true });
+  assert.deepEqual([Object.keys(db.storage).length, db.tables.city_photos.length], [2, 2]);
+  // Photo retiree du site : ligne et fichier restent.
+  assert.deepEqual(await setCityPhotoHidden(ID, true), { ok: true });
+  assert.deepEqual([db.tables.city_photos[0].hidden, Object.keys(db.storage).length, db.tables.city_photos.length], [true, 2, 2]);
+  assert.ok(!db.calls.some((c) => c.endsWith(":DELETE")));
 });
-test("limites de saisie identiques a l'ecran et au serveur", () => {
+await test("limites de saisie identiques a l'ecran et au serveur", () => {
   assert.ok(read("components/admin/cities/CityExperienceForm.tsx").includes(`const MAX = ${CITY_TEXT_MAX};`));
   assert.ok(read("components/admin/cities/CityPhotos.tsx").includes(`maxLength={${CITY_ALT_MAX}}`));
 });

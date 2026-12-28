@@ -182,11 +182,19 @@ await test("leads : formulaire de contact chiffre en base, puis export admin en 
   as("admin");
   const { exportLead } = await import("../app/admin/leads/actions");
   saved.id = "00000000-0000-4000-8000-0000000000b1";
+  // Audit du 28 dec. 2026 (A31) : sans journal, rien ne sort ; avec lui, une ligne par export, sans donnee.
+  const sansTrace = (await exportLead(String(saved.id))) as { ok: boolean; data?: unknown };
+  assert.deepEqual([sansTrace.ok, "data" in sansTrace], [false, false], "aucun export sans trace");
+  const traces: Record<string, unknown>[] = [];
+  db.rpc.security_journal_add = (a) => (traces.push(a), null);
   const out = (await exportLead(String(saved.id))) as { ok: boolean; data?: { lead: Record<string, unknown> } };
   assert.equal(out.ok, true);
   assert.equal(out.data?.lead.phone, "+352 621 000 001");
   const old = (await exportLead("00000000-0000-4000-8000-0000000000b2")) as { data?: { lead: Record<string, unknown> } };
   assert.equal(old.data?.lead.message, "Ancien en clair");
+  assert.deepEqual(traces.map((a) => [a.p_action, a.p_detail, a.p_target_type, a.p_target_id]), ["b1", "b2"].map((n) => ["export", "file_json", "leads", `00000000-0000-4000-8000-0000000000${n}`]));
+  assert.ok(!/621 000 001|Clientine|Ancien|exemple16/.test(JSON.stringify(traces)));
+  delete db.rpc.security_journal_add;
   setEnv("FIELD_ENCRYPTION_KEY", undefined);
 });
 await test("purges : les fonctions SQL sont appelees par la tache de nuit, absentes sans erreur", async () => {

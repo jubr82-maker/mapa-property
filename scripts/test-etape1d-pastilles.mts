@@ -1,12 +1,37 @@
 // Etape 1D (dec. 2026) : nouvelles pastilles (Biens, Avis, Liste d'attente,
 // ARCOVA), filtre « A completer », avis relus, inscriptions vues. Sans reseau.
 // Lancement : node --import tsx scripts/test-etape1d-pastilles.mts
+import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
+// Base configuree et joignable : la pastille Connexions lit la sienne, hors du faux client.
+const db = installFakeSupabase({});
+db.rpc.security_journal_add = () => null;
+
+type Element = { type?: unknown; props?: Record<string, unknown> };
+/** Tous les elements rendus par une page (sans executer ses composants). */
+function elements(n: unknown, out: Element[] = []): Element[] {
+  if (Array.isArray(n)) n.forEach((x) => elements(x, out));
+  else if (n && typeof n === "object" && "props" in n) {
+    out.push(n as Element);
+    elements((n as Element).props?.children, out);
+  }
+  return out;
+}
+/** Page de l'admin ouverte par Julien : ses elements, retrouves par leur propriete. */
+async function ouvrir(route: string, searchParams: Record<string, string>) {
+  as("admin");
+  const Page = (await import(`../app/admin/${route}/page`)).default as (p: unknown) => Promise<unknown>;
+  const tous = elements(await Page({ searchParams: Promise.resolve(searchParams) }));
+  return (prop: string) => tous.find((e) => e.props && prop in e.props)?.props?.[prop];
+}
+const inscriptions = (n: number, plus: Record<string, unknown> = {}) =>
+  Array.from({ length: n }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, created_at: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(), email: "exemple171@domaine-test.lu", first_name: i % 2 ? "Fictive" : "Autre", last_name: null, message: null, workflow_status: "new", seen_at: null, ...plus }));
 const gapsMod = await import("../lib/admin/property-gaps");
 const marks = await import("../lib/admin/seen-marks");
 const pending = await import("../lib/admin/pending-counts");
@@ -129,12 +154,24 @@ await test("pastilles : colonne absente (SQL 48 pas execute) = pas de pastille, 
   assert.equal(errors, 0, "aucun console.error");
   assert.ok(marks.isMissingColumn("PGRST204") && marks.isMissingColumn("42703") && !marks.isMissingColumn("42501"));
 });
-await test("pastille Biens : memes biens que le filtre « A completer » de la page", () => {
+await test("pastille Biens : memes biens que le filtre « A completer » de la page", async () => {
+  // Vraie page, 1 300 biens : 520 publies a completer, dont 500 affiches ; les autres publies,
+  // les brouillons et les archives incomplets n'y sont pas.
+  const bien = (i: number, plus: Record<string, unknown>) => ({ id: `b${String(i).padStart(4, "0")}`, slug: `bien-${i}`, title_fr: "Bien fictif", created_at: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(), property_type: TYPE_OK, price: 1, price_on_demand: false, is_published: true, archived_at: null, property_images: photo, ...plus });
+  db.tables.properties = Array.from({ length: 1300 }, (_, i) =>
+    bien(i, i < 520 ? (i % 2 ? { property_images: [] } : { price: null }) : i < 900 ? {} : i < 1100 ? { is_published: false, price: null } : { archived_at: "2026-02-01T00:00:00Z", price: null }));
+  const { supabaseService } = await import("../lib/supabase-service");
+  const vu = await ouvrir("properties", { todo: "1" });
+  assert.equal(await pending.propertiesToComplete(supabaseService()), 520);
+  assert.equal(vu("total"), 520, "meme nombre que la pastille");
+  const rows = vu("rows") as { id: string; gaps_label: string | null }[];
+  assert.deepEqual(rows.map((r) => r.id), Array.from({ length: 500 }, (_, i) => `b${String(519 - i).padStart(4, "0")}`));
+  assert.ok(rows.every((r) => r.gaps_label));
+  db.tables.properties = [];
   const page = read("app/admin/properties/page.tsx");
   assert.ok(page.includes('todo: raw.todo === "1"'));
   assert.ok(page.includes("if (sp.todo && !isPropertyToComplete(p)) return false;"));
   assert.ok(page.includes('if (sp.todo) q = q.eq("is_published", true);'));
-  assert.ok(page.includes(".limit(sp.todo ? 5000 : 500)"), "meme borne que la pastille");
   assert.match(page, /SELECT_BASE =\s*"[^"]*property_images\(url,sort\),property_type,price_on_demand"/);
   assert.ok(page.includes('tArchive("gaps_label", { list: propertyGaps(p).map((g) => tArchive(`gap_${g}`)).join(", ") })'), "manques ecrits en clair");
   assert.ok(page.includes('href="/admin/properties?todo=1"') && page.includes('tArchive("filter_to_complete")'));
@@ -173,15 +210,29 @@ await test("inscriptions vues : colonne absente = rien, aucun message, aucune ex
   const boom = { from: () => { throw new Error("x"); } } as never;
   assert.equal(await errorsDuring(async () => assert.equal(await marks.markArcovaSeen(boom, ["a"]), 0)), 1);
 });
-await test("pages Liste d'attente et ARCOVA : marquent exactement les lignes affichees a l'ouverture", () => {
+await test("pages Liste d'attente et ARCOVA : marquent exactement les lignes affichees a l'ouverture", async () => {
   const w = read("app/admin/liste-attente/page.tsx");
-  assert.ok(w.includes("const markedSeen = await markWaitlistSeen(supabase, filtered.map((r) => r.id));"));
-  assert.ok(w.indexOf("filtered = filtered.filter") < w.indexOf("markWaitlistSeen(supabase"), "apres onglet et recherche");
-  assert.ok(w.includes("<WaitlistTable items={filtered} />"), "la table affiche toute la liste filtree");
-  assert.ok(!/slice\(/.test(read("components/admin/WaitlistTable.tsx")));
+  const vus = (t: string) => db.tables[t].filter((r) => r.seen_at).map((r) => String(r.id)).sort();
+  // Vraies pages, 1 100 inscriptions dont 550 trouvees par la recherche : les 500 plus recentes
+  // sont affichees et marquees, les 50 suivantes et les autres restent a voir.
+  db.tables.leads = [...inscriptions(1100, { type: "waitlist" }), { ...inscriptions(1)[0], id: "contact", first_name: "Fictive", type: "contact" }];
+  db.tables.arcova_waitlist = inscriptions(1100);
+  const attendus = inscriptions(1100).filter((r) => r.first_name === "Fictive").reverse().slice(0, 500).map((r) => r.id);
+  const affichees = (await ouvrir("liste-attente", { q: "fictive" }))("items") as { id: string }[];
+  assert.deepEqual(affichees.map((r) => r.id), attendus);
+  assert.deepEqual(vus("leads"), [...attendus].sort());
+  as("admin");
+  const Arcova = (await import("../app/admin/arcova/page")).default as (p: unknown) => Promise<unknown>;
+  const lignes = elements(await Arcova({ searchParams: Promise.resolve({ q: "fictive" }) })).map((e) => String((e as { key?: unknown }).key ?? "")).filter((k) => k.startsWith("arcova-"));
+  assert.deepEqual(lignes, attendus.map((id) => `arcova-${id}`));
+  assert.deepEqual(vus("arcova_waitlist"), [...attendus].sort());
+  // Rien de trouve : rien de marque.
+  db.tables.leads = inscriptions(3, { type: "waitlist" });
+  await ouvrir("liste-attente", { q: "introuvable" });
+  assert.deepEqual(vus("leads"), []);
+  assert.ok(!/slice\(/.test(read("components/admin/WaitlistTable.tsx")), "la table affiche toutes les lignes recues");
   assert.ok(w.includes('.eq("type", "waitlist")'), "la liste d'attente lit la table leads (type waitlist)");
   const a = read("app/admin/arcova/page.tsx");
-  assert.ok(a.includes("const shown = filtered.slice(0, 100);") && a.includes("markArcovaSeen(supabase, shown.map((i) => i.id))") && a.includes("{shown.map((i) => {"));
   assert.ok(a.includes('.from("arcova_waitlist")'));
   for (const p of [w, a]) assert.ok(p.includes("{markedSeen > 0 && <PendingCountsRefresh />}"), "pastille relue tout de suite");
   // Avant le SQL 48 : lecture inchangee (aucune colonne seen_at lue).
