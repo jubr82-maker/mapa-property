@@ -8,17 +8,17 @@
 // scripts/test-emails-clients.mts). 16 dec. 2026 : emailClient suit la
 // maquette validee par Julien (docs/emails/maquette-emails.html).
 
-
+import { baseSite } from "@/lib/email/adresse-site";
 import { remplirNumerosLegaux } from "@/lib/legal/ligne-legale";
 import { langueEmailDe, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
 
 export type { LangueEmail } from "@/lib/email/modeles-clients";
 
 export const EMAIL_COLORS = { cream: "#F0E6CC", fir: "#1F221A", copper: "#E0AF6E", paper: "#FBF7EC" } as const;
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://mapaproperty.lu").replace(/\/+$/, "");
-export const EMAIL_LOGO_URL = `${SITE_URL}/logo_mapa_jour.png`;
+export const EMAIL_LOGO_URL = `${baseSite()}/logo_mapa_jour.png`;
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Seule protection HTML des e-mails (I195). */
+export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Texte -> HTML : paragraphes (ligne vide), retours a la ligne, liens cliquables. */
 export function textToHtml(text: string): string {
@@ -287,7 +287,7 @@ export function emailClient(args: ArgsEmailClient): { text: string; html: string
     `${TEXTES_EMAIL.avis[lang].replace(/\s*→\s*$/, "")} : ${TEXTES_EMAIL.avis_google}`,
     "",
     ...mentions,
-    ...(p ? ["", p.note, `${p.label} : ${p.url}`] : []),
+    ...(p ? ["", ...(p.note ? [p.note] : []), `${p.label} : ${p.url}`] : []),
   ].join("\n");
 
   const bandeauH = bandeau

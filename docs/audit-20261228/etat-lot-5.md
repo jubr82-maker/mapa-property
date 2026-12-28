@@ -39,6 +39,11 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | C13 (espace vendeur), IA103 | CORRIGÉ | Même contrôle. Chaque action laisse une ligne au journal, sans le texte saisi. |
 | I188 (lib/vendeur) | CORRIGÉ | Même contrôle. Une panne n'est plus un « lien invalide » ni une liste vide ; la confirmation répond 503 et le lien reste bon. |
 | IA76, I195 (espace vendeur), I17 | CORRIGÉ | Couper un lien demande une confirmation, la copie dit si elle a marché, les dates utilisent `DateField`, variable inutile retirée. |
+| G27, I183 | CORRIGÉ | `scripts/test-audit-5-modeles.mts`. L'année des vœux suit la date (texte et description du bandeau). Reste à la main : une année peinte dans l'image `nouvel-an.gif`, et un texte réécrit dans l'admin avec l'année tapée. |
+| G31 | CORRIGÉ | Même contrôle. Mail de test avec ses accents. |
+| G40 | CORRIGÉ en partie | Même contrôle. Une relance ne dit plus « suite à votre demande », le lien reste. La phrase exacte est à décider par Julien. |
+| I186 | CORRIGÉ | Même contrôle. Le public d'un modèle est écrit dans le code, jamais déduit de la phrase affichée. La règle elle-même n'a pas changé (voir « Décisions de Julien »). |
+| I189 (reste), I191 (fêtes), I195 (publipostage) | CORRIGÉ | Une seule adresse du site (`lib/email/adresse-site.ts`), un seul jour de Luxembourg, une seule fonction de protection du HTML. |
 
 ## Demandes à un autre lot
 
@@ -47,6 +52,7 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 - Lot 1, AVANT le SQL 81b : `lib/crm/vendeurs.ts` (`aRefuse`), `lib/crm/avant-premiere.ts` (`contactDepuisInscription`) et `lib/crm/effacement.ts` cherchent `email_preferences` par l'adresse en clair. Lire par `lirePreference(svc, email)` de `lib/email/preferences.ts` (rend `{ desinscrit, sujets }` ou « illisible ») ; pour l'effacement, chercher aussi par `email_empreinte`. `reporterRefus` d'`avant-premiere.ts` n'est plus utilisé par le site (remplacé par `lib/email/refus.ts`) : à retirer avec son essai.
 - Lots 1, 6 et 9 : nouvelles tables à classer : `email_preferences_jetons`, `email_preferences_sauvegarde_81`, `email_preferences_sauvegarde_81b` (listes de fuite, sauvegarde, tables de personnes).
 - Lot 6 : appeler `reprendreRefus(supabaseService())` (`lib/email/refus.ts`) dans la tâche du jour.
+- Lots 8 et 9 : `scripts/test-vendeurs.mts`, contrôle « moteur et coefficients inchangés », échoue : les prix de l'estimateur ne sont plus ceux de la production. Cause probable, à confirmer : commit 3746ea1 (I80, commune sans zone de terrain). Dire à Julien quels prix changent, puis mettre à jour l'empreinte attendue. Rien ne vient du lot 5.
 - Propriétaire de `scripts/test-chantier2b-contacts.mts` : le contrôle « traductions » échoue. Il cherche dans `admin_contacts` des clés d'autres écrans (`filtre.projet`, `client_mapa`, `saluer_prenom`...). Aucune des clés signalées ne vient de G1 ou G2. Les 24 autres contrôles de ce fichier passent.
 
 ## Décisions de Julien

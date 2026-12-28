@@ -11,8 +11,8 @@
 // general des textes valides (bien, property, Immobilie, Immobilie).
 // Donnee manquante pour un passage obligatoire : le contact est ecarte avec
 // la raison (jamais de texte invente).
-import { CHAMP_CROCHETS, estChampLibre, modele, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
-import { EMAIL_CLIENT_COLORS as C, emailClient, type BlocCorps, type ChoixContact } from "@/lib/email/layout";
+import { avecAnnee, CHAMP_CROCHETS, estChampLibre, modele,TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
+import { EMAIL_CLIENT_COLORS as C, emailClient, escapeHtml as esc, type BlocCorps, type ChoixContact } from "@/lib/email/layout";
 
 // ---------------------------------------------------------------------------
 // Salutation
@@ -321,8 +321,6 @@ export function remplirModele(id: string, l: LangueEmail, texteBrut: { objet: st
   return { ok: true, email: { objet, paragraphes, salutation: saluer } };
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 /** Paragraphe avec le lien de l'avis : texte du passage en lien dore (HTML), adresse a la place (texte). */
 function paragrapheAvecLien(brut: string, passage: string, url: string, valeur: (p: string) => string): BlocCorps {
   const [avant, apres] = brut.split(`[${passage}]`);
@@ -372,7 +370,7 @@ export function composerEmail(
   if (!m) return { ok: false, raison: "champ_inconnu" };
   const r = remplirModele(id, l, texte, d, opts);
   if (!r.ok) return r;
-  const bandeau = m.bandeau_gif ? { chemin: m.bandeau_gif, alt: m.bandeau_alt?.[l] ?? "" } : null;
+  const bandeau = m.bandeau_gif ? { chemin: m.bandeau_gif, alt: avecAnnee(id, m.bandeau_alt?.[l] ?? "") } : null;
   const e = emailClient({
     lang: l,
     salutation: r.email.salutation,

@@ -25,7 +25,7 @@ export async function sendTestEmailAction(): Promise<TestEmailResult> {
   const r = await sendMail({
     to,
     subject: "Test d'envoi du site",
-    text: `Ceci est un e-mail de test envoye depuis l'admin le ${sentAt}.\n\nS'il est arrive, les e-mails du site partent normalement.`,
+    text: `Ceci est un e-mail de test envoyé depuis l'admin le ${sentAt}.\n\nS'il est arrivé, les e-mails du site partent normalement.`,
     kind: "test",
   });
   await logAdminAction({ actorEmail: user.email, action: "email_test_sent", diff: { ok: r.ok, code: r.error ?? null } });

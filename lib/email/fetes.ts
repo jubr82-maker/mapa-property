@@ -60,7 +60,5 @@ export function fetesDuJour(jour: string): FeteAnnee[] {
   return fetesDe(annee).filter((x) => x.du <= jour && jour <= x.au);
 }
 
-/** Jour de Luxembourg (AAAA-MM-JJ) d'un instant. */
-export function jourLux(d: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-}
+/** Jour de Luxembourg (AAAA-MM-JJ) d'un instant : la fonction unique de lib/datetime.ts (I191). */
+export { luxembourgIsoDate as jourLux } from "@/lib/datetime";

@@ -3,6 +3,7 @@
 // Ce fichier ne fait que lire le JSON et l'exposer avec des types. Les
 // passages entre crochets sont remplis par le code (lib/email/publipostage.ts),
 // jamais par une IA. Aucun import serveur : lisible par un composant client.
+import { luxembourgIsoDate } from "@/lib/datetime";
 import SOURCE from "@/lib/email/modeles-emails.json";
 import type { EmailTopic } from "@/lib/email/preference-topics";
 
@@ -85,10 +86,24 @@ export function sujetDuModele(id: string, origine?: string): EmailTopic | null |
 
 /** Qui peut recevoir le modele (B3) : « demande » (suivi-demande), « accord » ou « client ou accord ». */
 export type PublicModele = "demande" | "accord" | "client_ou_accord";
+/** Ecrit ici par modele, jamais deduit du texte affiche (I186) ; un modele nouveau demande l'accord. */
 export function publicDu(m: ModeleBrut): PublicModele {
   if (m.id === "suivi-demande") return "demande";
-  return /^Clients/.test(m.public) ? "client_ou_accord" : "accord";
+  return estFete(m) || m.id === "anniversaire" || m.id === "avis-google" ? "client_ou_accord" : "accord";
 }
+
+/**
+ * Annee des voeux (G27, I183). Le JSON valide porte ANNEE_DU_JSON ; elle est
+ * remplacee par la bonne annee : de juillet a decembre, l'annee qui vient ;
+ * ensuite, l'annee en cours. Jour de Luxembourg.
+ */
+export const ANNEE_DU_JSON = "2027";
+export const MODELES_AVEC_ANNEE: readonly string[] = ["voeux", "fin-annee"];
+export function anneeDesVoeux(maintenant = new Date()): string {
+  const [annee, mois] = luxembourgIsoDate(maintenant).split("-").map(Number);
+  return String(mois >= 7 ? annee + 1 : annee);
+}
+export const avecAnnee = (id: string, t: string, maintenant = new Date()): string => (MODELES_AVEC_ANNEE.includes(id) ? t.replaceAll(ANNEE_DU_JSON, anneeDesVoeux(maintenant)) : t);
 
 /** Texte du modele (valide, ou modifie par Julien dans l'admin). */
 export type TexteModele = { objet: string; paragraphes: string[] };
@@ -104,15 +119,16 @@ export const estVersionEmail = (v: unknown): v is VersionEmail => v === "personn
 export const versionDuContact = (connuPerso: boolean, choix: VersionEmail | null | undefined): VersionEmail => choix ?? (connuPerso ? "personnel" : "general");
 
 /** Texte valide d'une version ; « personnel » : null s'il n'est pas rempli. */
-export function texteValide(id: string, l: LangueEmail, version: VersionEmail = "general"): TexteModele | null {
+export function texteValide(id: string, l: LangueEmail, version: VersionEmail = "general", maintenant = new Date()): TexteModele | null {
   const m = modele(id);
   if (!m) return null;
+  const a = (t: string) => avecAnnee(id, t, maintenant);
   if (version === "personnel") {
     const objet = m.personnel?.objet?.[l] ?? "";
     const paragraphes = (m.personnel?.paragraphes?.[l] ?? []).filter((x) => x.trim());
-    return objet.trim() && paragraphes.length ? { objet, paragraphes: [...paragraphes] } : null;
+    return objet.trim() && paragraphes.length ? { objet: a(objet), paragraphes: paragraphes.map(a) } : null;
   }
-  return { objet: m.objet[l], paragraphes: [...m.paragraphes[l]] };
+  return { objet: a(m.objet[l]), paragraphes: m.paragraphes[l].map(a) };
 }
 
 /** Texte general modifie en base avant le remplacement du texte valide : il ne vaut plus. */

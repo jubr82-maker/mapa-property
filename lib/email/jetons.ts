@@ -9,6 +9,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { LangueEmail } from "@/lib/email/modeles-clients";
 
+export { baseSite } from "@/lib/email/adresse-site";
+
 export const MOIS_VALIDITE_JETON = 12;
 export const JETON = /^[A-Za-z0-9_-]{43}$/;
 export const estJeton = (v: unknown): v is string => typeof v === "string" && JETON.test(v);
@@ -34,10 +36,4 @@ export function liensChoix(base: string, l: LangueEmail, jeton: string): LiensCh
   const b = base.replace(/\/+$/, "");
   const page = `${b}/${localePage(l)}/garder-contact/${jeton}`;
   return { oui: `${page}?choix=oui`, non: `${page}?choix=non`, unClic: `${b}/api/garder-contact/un-clic/${jeton}` };
-}
-
-/** Adresse du site (liens des e-mails), jamais un domaine .com. */
-export function baseSite(): string {
-  const v = process.env.NEXT_PUBLIC_SITE_URL;
-  return v && /^https?:\/\//.test(v) ? v.replace(/\/+$/, "") : "https://mapaproperty.lu";
 }

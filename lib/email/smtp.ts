@@ -212,8 +212,10 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
     const token = await ensurePreferenceToken(String(to[0]));
     if (token) {
       const f = PREFERENCES_FOOTER[lang];
-      preferences = { url: preferencesUrl(token, lang), label: f.label, note: f.note };
-      text = `${text}\n\n${f.note}\n${f.label} : ${preferences.url}`;
+      // Relance : la personne vient parfois du CRM, sans demande sur le site. Le lien seul, sans la phrase « suite a votre demande » (G40).
+      const note = PROSPECTION.includes(args.kind) ? "" : f.note;
+      preferences = { url: preferencesUrl(token, lang), label: f.label, note };
+      text = `${text}\n\n${note ? `${note}\n` : ""}${f.label} : ${preferences.url}`;
     } else {
       // Suite dans sendMail : prospection arretee, service envoye et signale.
       console.warn("[email/smtp] lien de preferences indisponible (SQL 44 a executer ?)");
