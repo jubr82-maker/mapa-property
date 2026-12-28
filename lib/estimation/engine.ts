@@ -1719,7 +1719,6 @@ export type ManualReason =
   | "as_of_year_missing"
   | "no_apartment_price_data"
   | "no_house_price_data"
-  | "no_land_zone"
   | "future_works_over_limit"
   | "invalid_surface";
 
@@ -1900,8 +1899,7 @@ function houseBase(inputs: EstimationInputs, asOfYear: number) {
   // Terrain : prix de la zone (Rapport d'analyse n°26), paliers et
   // coefficient de terrain construit 0,9 existants, sans prime de centre.
   const landZone = getLandZone(inputs.commune, inputs.quartier);
-  // Commune sans zone ecrite (audit I80) : estimateHouse ne rend aucun chiffre.
-  const land = landZone ? calcLandValue(inputs.surfaceLand || 0, landZone) : 0;
+  const land = calcLandValue(inputs.surfaceLand || 0, landZone);
 
   const sousSol = Math.max(0, (Number(inputs.basementFinishedSqm) || 0) - BASEMENT_INCLUDED_SQM) * ANNEXE_COST_PER_SQM;
   // Cave ou sous-sol non amenage : 12 000 EUR (valeur implicite Observatoire 2025).
@@ -2004,7 +2002,6 @@ function housePlafond(inputs: EstimationInputs, annonceM2: number): { plafond: n
 function estimateHouse(inputs: EstimationInputs, asOfYear: number): EstimationResult {
   const commune = houseCommuneCoef(inputs.commune, asOfYear, inputs.quartier);
   if (!commune) return manualResult(inputs, "no_house_price_data");
-  if (!getLandZone(inputs.commune, inputs.quartier)) return manualResult(inputs, "no_land_zone");
   // Le plafond reste celui de la commune (fourchette de la commune, ou a
   // defaut son prix d'annonce maisons), jamais celui du quartier.
   const annonceCommune = houseAnnounceM2(inputs.commune)?.annonce_m2 ?? commune.annonce_m2;

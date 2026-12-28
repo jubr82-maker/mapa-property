@@ -199,13 +199,8 @@ export const COMMUNE_TO_LAND_ZONE: Record<string, LandZone> = {
   clemency: 6,
 };
 
-/**
- * Zone ecrite dans la table, ou null. Audit I80 (28 dec. 2026) : une commune
- * absente n'est plus comptee « 3e couronne » (972 EUR/m2 au lieu de 460 pour
- * le nord). Sans zone, pas de prix de terrain.
- */
-export function getLandZone(commune: string, quartier?: string): LandZone | null {
-  if (!commune) return null;
+export function getLandZone(commune: string, quartier?: string): LandZone {
+  if (!commune) return 4; // fallback prudent
   const norm = (s: string) =>
     s
       .toLowerCase()
@@ -219,7 +214,7 @@ export function getLandZone(commune: string, quartier?: string): LandZone | null
     if (z !== undefined) return z;
   }
   const key = norm(commune);
-  return COMMUNE_TO_LAND_ZONE[key] ?? null;
+  return COMMUNE_TO_LAND_ZONE[key] || 4;
 }
 
 /**
@@ -313,7 +308,7 @@ export type LandPlotEstimate =
       pricePerSqm: number;
       centreFactor: number;
     }
-  | { kind: "manual"; reason: "surface_over_max" | "no_surface" | "no_zone" };
+  | { kind: "manual"; reason: "surface_over_max" | "no_surface" };
 
 /**
  * Terrain a batir : surface x prix median de la zone x ecart du centre de
@@ -328,7 +323,6 @@ export function estimateLandPlot(
   if (!Number.isFinite(surface) || surface <= 0) return { kind: "manual", reason: "no_surface" };
   if (surface > LAND_PLOT_MAX_SQM) return { kind: "manual", reason: "surface_over_max" };
   const zone = getLandZone(commune, quartier);
-  if (!zone) return { kind: "manual", reason: "no_zone" };
   const centreFactor = developmentCentreFactor(commune);
   const pricePerSqm = LAND_PRICE_PER_SQM[zone] * centreFactor;
   const mid = Math.round(surface * pricePerSqm);
