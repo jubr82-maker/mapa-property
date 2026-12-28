@@ -272,7 +272,33 @@ export async function enregistrerControleAction(input: { affaireId: string; cham
   return majAffaire(svc, admin.user.email ?? "inconnu", input.affaireId, { [input.champ]: input.valeur }, `${input.champ} : ${input.valeur === null ? "vide" : input.valeur ? "oui" : "non"}`);
 }
 
-/** Date de l'acte et fin de la relation (la conservation se calcule seule). */
+/**
+ * Reporte la fin de relation saisie sur les dossiers de l'affaire (audit A9,
+ * E9) : la base en deduit elle-meme la fin de conservation. Un dossier qui
+ * porte deja une autre date la garde. Journal avant chaque ecriture.
+ */
+async function reporterFinRelation(svc: ReturnType<typeof supabaseService>, qui: string, affaireId: string, fin: string | null): Promise<RefusModif | null> {
+  const { data: a, error: eA } = await svc.from("crm_affaires").select("fin_relation").eq("id", affaireId).maybeSingle();
+  if (eA) return erreurSchema(eA.code) ? "sql50" : "echec";
+  if (!a) return "introuvable";
+  const { data: parties, error: eP } = await svc.from("crm_parties").select("id").eq("affaire_id", affaireId);
+  if (eP) return "echec";
+  if (!parties?.length) return null;
+  const { data: dossiers, error: eD } = await svc.from("kyc_dossiers").select("id,reference,fin_relation").in("partie_id", parties.map((p) => String(p.id)));
+  if (eD) return "echec";
+  for (const d of dossiers ?? []) {
+    const actuelle = d.fin_relation ?? null;
+    if (actuelle === fin || (actuelle !== null && actuelle !== a.fin_relation)) continue;
+    if (!(await journaliser(svc, { qui, objet: "dossier", action: "modification", cible_id: String(d.id), cible_reference: String(d.reference), detail: `fin de relation : ${fin ?? "vide"}` }))) return "journal";
+    if ((await svc.from("kyc_dossiers").update({ fin_relation: fin }).eq("id", d.id)).error) return "echec";
+  }
+  return null;
+}
+
+/**
+ * Date de l'acte et fin de la relation (la conservation se calcule seule).
+ * Dossiers d'abord, affaire ensuite : apres un echec, un second essai termine.
+ */
 export async function enregistrerClotureAction(input: { affaireId: string; dateActe: string | null; finRelation: string | null }): Promise<{ ok: true } | { ok: false; raison: RefusModif }> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
@@ -281,6 +307,8 @@ export async function enregistrerClotureAction(input: { affaireId: string; dateA
   const finRelation = input.finRelation ? String(input.finRelation) : null;
   if ((dateActe && !dateValide(dateActe)) || (finRelation && !dateValide(finRelation))) return { ok: false, raison: "saisie" };
   const svc = supabaseService();
+  const refus = await reporterFinRelation(svc, admin.user.email ?? "inconnu", input.affaireId, finRelation);
+  if (refus) return { ok: false, raison: refus };
   return majAffaire(svc, admin.user.email ?? "inconnu", input.affaireId, { date_acte: dateActe, fin_relation: finRelation }, `cloture : acte ${dateActe ?? "vide"}, fin ${finRelation ?? "vide"}`);
 }
 

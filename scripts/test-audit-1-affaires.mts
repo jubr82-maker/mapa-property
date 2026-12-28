@@ -199,6 +199,31 @@ await test("A33 : journal en panne, aucune ecriture dans les affaires", async ()
   assert.equal((await A.ouvrirDossierPartieAction({ partieId: PARTIE })).ok, false);
   assert.equal(db.tables.kyc_dossiers.length, 0);
 });
+await test("A9, E9 (demande du lot 2) : la fin de relation saisie est reportee sur les dossiers de l'affaire, et sur eux seuls", async () => {
+  const cloture = (fin: string | null) => A.enregistrerClotureAction({ affaireId: AFFAIRE, dateActe: null, finRelation: fin });
+  const dossiers = () => db.tables.kyc_dossiers.map((d) => d.fin_relation ?? null);
+  const preparer = () => {
+    remettre();
+    db.tables.crm_parties.push({ id: uuid(21), affaire_id: AFFAIRE, role: "vendeur" }, { id: uuid(22), affaire_id: uuid(99), role: "vendeur" });
+    // Le deuxieme dossier porte deja sa propre date ; le troisieme est celui d'une autre affaire.
+    db.tables.kyc_dossiers.push({ id: uuid(31), reference: "KYC-2026-0002", partie_id: uuid(21), fin_relation: "2027-05-01" }, { id: uuid(32), reference: "KYC-2026-0003", partie_id: uuid(22) });
+  };
+  preparer();
+  assert.deepEqual(await cloture("2026-12-20"), { ok: true });
+  assert.deepEqual(dossiers(), ["2026-12-20", "2027-05-01", null]);
+  assert.equal(db.tables.crm_affaires[0].fin_relation, "2026-12-20");
+  assert.ok(journal().some((l) => l.objet === "dossier" && l.cible_reference === "KYC-2026-0001"));
+  // Date corrigee, puis retiree : le dossier suit, la date propre au deuxieme reste.
+  await cloture("2026-12-22");
+  assert.deepEqual(dossiers(), ["2026-12-22", "2027-05-01", null]);
+  await cloture(null);
+  assert.deepEqual(dossiers(), [null, "2027-05-01", null]);
+  // Dossiers illisibles : echec dit, rien n'est ecrit.
+  preparer();
+  panne.tables.add("kyc_dossiers");
+  assert.deepEqual(await cloture("2026-12-20"), { ok: false, raison: "echec" });
+  assert.equal(db.tables.crm_affaires[0].fin_relation, null);
+});
 await test("IA5 : la partie ne peut pas etre ajoutee, l'affaire creee est rendue avec un avertissement, pas un echec", async () => {
   remettre();
   db.missing.add("crm_parties");
