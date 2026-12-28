@@ -1405,6 +1405,7 @@ async function valueOpinionChecks() {
       (regles.match(IMAGE) ?? []).join() === "/logo_mapa_nuit.png,/logos/mapa-logo-sapin.png" && !IMAGE.test(code) &&
       code.includes('{image(logoPourFond("creme"), "dark:hidden", "lazy")}') && code.includes('{image(logoPourFond("sapin"), "hidden dark:block", loading)}') &&
       [...code.matchAll(/logoPourFond\(([^)]*)\)/g)].map((m) => m[1]).join() === '"creme","sapin",fond,fond' &&
+      !/LOGO_(CUIVRE|SAPIN)/.test(code) && (code.match(/\bimage\(/g) ?? []).length === 4 && (code.match(/\bimage\(logoPourFond\(/g) ?? []).length === 4 &&
       (code.match(/<Image\b/g) ?? []).length === 1 && !/<img\b|<svg\b|url\(/.test(code) && (code.match(/\bsrc=\S+/g) ?? []).join() === "src={logo.src}" &&
       /\n\s*unoptimized\n/.test(code) && fs.existsSync(path.join(ROOT, "public/logos/mapa-logo-sapin.png")) && fs.existsSync(path.join(ROOT, "public/logo_mapa_nuit.png")) &&
       /STATIC_ASSET_CACHE = "public, max-age=31536000, immutable"/.test(cfg) && /source: "\/:dir\([^)]*\blogos\b[^)]*\)\/:path\*",\s*headers: \[\{ key: "Cache-Control", value: STATIC_ASSET_CACHE \}\]/.test(cfg) &&
