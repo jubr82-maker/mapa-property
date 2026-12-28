@@ -55,6 +55,8 @@ let panne: (url: string, methode: string, corps: string) => boolean = () => fals
 globalThis.fetch = (async (u: string | URL | Request, i?: RequestInit) => {
   const url = String(u instanceof Request ? u.url : u);
   if (panne(url, (i?.method ?? "GET").toUpperCase(), String(i?.body ?? ""))) return new Response(JSON.stringify({ code: "57014", message: "panne simulee" }), { status: 500, headers: { "content-type": "application/json" } });
+  // La vraie base donne un UUID a un nouvel envoi ; la fausse, un simple numero.
+  if (i?.method === "POST" && url.includes("/email_envois?")) return base(u, { ...i, body: JSON.stringify({ id: randomUUID(), statut: "brouillon", cree_le: "2026-12-28T08:00:00Z", ...JSON.parse(String(i.body)) }) });
   return base(u, i);
 }) as typeof fetch;
 
@@ -268,6 +270,28 @@ await test("G11 : ecran : deux boutons par e-mail non confirme, textes en trois 
   }
 });
 
+await test("avant-premiere d'un bien sans page publique : dit clairement, rien n'est prepare ni bloque ; bien publie : prepare", async () => {
+  const { avantPremiereAction } = await import("../app/admin/emails/actions");
+  const BIEN = "22222222-2222-4222-8222-222222222222";
+  const bien = { id: BIEN, reference: "MAPA-0001", slug: "maison-exemple", title_fr: "Maison exemple", city: "Mamer", city_commune: "Mamer", country: "LU", price: 900000, bedrooms: 3, property_type: "maison", transaction: "sale", property_images: [] };
+  for (const publie of [false, true]) {
+    depart();
+    db.tables.email_envois = [];
+    db.tables.bien_avant_premiere = [];
+    await creer({ email: "exemple.dix@domaine-test.lu", types_bien: ["maison"], budget_max: 1000000 });
+    db.tables.properties = [{ ...bien, is_published: publie }];
+    const r = await avantPremiereAction(BIEN);
+    if (publie) {
+      assert.ok(r.ok, JSON.stringify(r));
+      assert.equal(db.tables.bien_avant_premiere.length, 1);
+    } else {
+      assert.deepEqual(r, { ok: false, erreur: "bien_non_publie" });
+      assert.equal(db.tables.bien_avant_premiere.length, 0, "la publication n'attend pas 24 h pour rien");
+      assert.ok(db.tables.email_envois.every((e) => e.statut === "annule"), "aucun brouillon ne reste");
+    }
+  }
+  for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(lire(`messages/${l}.json`)).admin_emails.erreur.bien_non_publie, l);
+});
 await test("aucun appel reseau exterieur", () => assert.deepEqual(db.blocked, []));
 
 vraiLog(`\n${ok} OK, ${ko} ECHEC`);

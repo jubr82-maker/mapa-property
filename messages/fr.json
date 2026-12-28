@@ -8827,6 +8827,7 @@
     "historique_vide": "Aucun échange noté.",
     "historique_bien_propose": "Bien proposé : {ref}",
     "historique_fusion_titre": "Fusion avec la fiche",
+    "historique_annulation_titre": "Fusion défaite. Valeurs changées depuis la fusion, remises comme avant :",
     "echange_ajouter": "Ajouter un échange",
     "echange_type": "Type d'échange",
     "echange_texte": "Texte de l'échange",
@@ -8854,7 +8855,19 @@
     "piece_absente": "Pas encore reçue",
     "consentement_emails": "Consentement e-mails",
     "consentement_oui_depuis": "Oui, depuis le {date}",
+    "consentement_non_depuis": "Refus noté le {date}",
     "consentement_inconnu": "Pas demandé",
+    "consentement_choix": {
+      "oui": "Oui, il accepte",
+      "non": "Non, il refuse",
+      "a_demander": "À demander"
+    },
+    "accord_confirme": "Cette personne avait refusé nos e-mails. Confirmer qu'elle a changé d'avis ? Le changement sera noté au journal.",
+    "non_lu": {
+      "historique": "L'historique n'a pas pu être lu : il n'est pas vide pour autant. Rechargez la page.",
+      "conformite": "Le dossier de conformité n'a pas pu être lu. Rechargez la page.",
+      "demandes": "Les demandes n'ont pas pu être lues : la liste peut être incomplète. Rechargez la page."
+    },
     "oui": "Oui",
     "non": "Non",
     "conservation": "Conservation jusqu'au",
@@ -8864,6 +8877,7 @@
     "fusion_annulable": "Fiche {ref} fusionnée dans celle-ci. Annulable jusqu'au {date}.",
     "defaire_fusion": "Défaire la fusion",
     "defaire_confirmer": "Défaire la fusion et remettre les deux fiches comme avant ?",
+    "defaire_confirmer_modifiee": "Cette fiche a changé depuis la fusion. La remettre comme avant ? Les valeurs changées seront gardées dans l'historique.",
     "message_titre": "Fiche indisponible",
     "retour_liste": "Retour à la liste des contacts",
     "titre_nouveau": "Nouveau contact",
@@ -8991,6 +9005,10 @@
       "deja_annulee": "Cette fusion a déjà été défaite.",
       "delai_depasse": "Les 30 jours sont passés : cette fusion ne se défait plus.",
       "fusionne": "Cette fiche a été fusionnée dans une autre.",
+      "accord_a_confirmer": "Cette personne avait refusé nos e-mails : confirmez le changement.",
+      "adresse_desinscrite": "Cette adresse s'est désinscrite sur le site : son accord ne peut pas être noté ici.",
+      "fusion_modifiee": "La fiche a changé depuis la fusion : confirmez pour la défaire.",
+      "fusion_partielle": "La fusion n'est pas terminée : une partie des données n'a pas pu être écrite. Réessayez.",
       "roles": "Rôle invalide.",
       "projet": "Projet invalide.",
       "types_bien": "Type de bien invalide.",
@@ -10370,7 +10388,8 @@
       "lecture": "Lecture de la base impossible : rien n'est parti. Réessayez plus tard.",
       "lecture_partiel": "Lecture interrompue en cours : rechargez la page.",
       "cle": "Clé de chiffrement absente : les contacts sont illisibles, rien n'est parti.",
-      "preversion": "Version d'essai du site : aucun e-mail ne part vers un client."
+      "preversion": "Version d'essai du site : aucun e-mail ne part vers un client.",
+      "bien_non_publie": "L'avant-première n'est pas possible : l'e-mail montre la page du bien, et ce bien n'a pas encore de page publique. Rien n'est préparé, et la publication n'est pas retardée."
     },
     "lecture_impossible": "Lecture de la base impossible : des informations manquent ici. Rechargez la page dans un instant.",
     "envoi_resume_illisible": "créé le {date} · nombres illisibles pour l'instant",

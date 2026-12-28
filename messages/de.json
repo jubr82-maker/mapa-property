@@ -8832,6 +8832,7 @@
     "historique_vide": "Kein Austausch notiert.",
     "historique_bien_propose": "Objekt vorgeschlagen: {ref}",
     "historique_fusion_titre": "Zusammengeführt mit der Karteikarte",
+    "historique_annulation_titre": "Zusammenführung rückgängig gemacht. Seit der Zusammenführung geänderte Werte, wieder wie vorher:",
     "echange_ajouter": "Austausch hinzufügen",
     "echange_type": "Art des Austauschs",
     "echange_texte": "Text des Austauschs",
@@ -8859,7 +8860,19 @@
     "piece_absente": "Noch nicht erhalten",
     "consentement_emails": "Einwilligung E-Mails",
     "consentement_oui_depuis": "Ja, seit {date}",
+    "consentement_non_depuis": "Ablehnung notiert am {date}",
     "consentement_inconnu": "Nicht gefragt",
+    "consentement_choix": {
+      "oui": "Ja, stimmt zu",
+      "non": "Nein, lehnt ab",
+      "a_demander": "Noch zu fragen"
+    },
+    "accord_confirme": "Diese Person hatte unsere E-Mails abgelehnt. Bestätigen, dass sie ihre Meinung geändert hat? Die Änderung wird im Protokoll vermerkt.",
+    "non_lu": {
+      "historique": "Der Verlauf konnte nicht gelesen werden: Er ist deshalb nicht leer. Laden Sie die Seite neu.",
+      "conformite": "Die Compliance-Akte konnte nicht gelesen werden. Laden Sie die Seite neu.",
+      "demandes": "Die Anfragen konnten nicht gelesen werden: Die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu."
+    },
     "oui": "Ja",
     "non": "Nein",
     "conservation": "Aufbewahrung bis",
@@ -8869,6 +8882,7 @@
     "fusion_annulable": "Karteikarte {ref} wurde in diese zusammengeführt. Rückgängig bis {date}.",
     "defaire_fusion": "Zusammenführung rückgängig machen",
     "defaire_confirmer": "Zusammenführung rückgängig machen und beide Karteikarten wiederherstellen?",
+    "defaire_confirmer_modifiee": "Diese Karteikarte wurde seit der Zusammenführung geändert. Wieder wie vorher herstellen? Die geänderten Werte bleiben im Verlauf.",
     "message_titre": "Karteikarte nicht verfügbar",
     "retour_liste": "Zurück zur Kontaktliste",
     "titre_nouveau": "Neuer Kontakt",
@@ -8996,6 +9010,10 @@
       "deja_annulee": "Diese Zusammenführung wurde bereits rückgängig gemacht.",
       "delai_depasse": "Die 30 Tage sind vorbei: Diese Zusammenführung lässt sich nicht mehr rückgängig machen.",
       "fusionne": "Diese Karteikarte wurde in eine andere zusammengeführt.",
+      "accord_a_confirmer": "Diese Person hatte unsere E-Mails abgelehnt: Bitte bestätigen Sie die Änderung.",
+      "adresse_desinscrite": "Diese Adresse wurde auf der Website abgemeldet: Ihre Einwilligung kann hier nicht vermerkt werden.",
+      "fusion_modifiee": "Die Karteikarte wurde seit der Zusammenführung geändert: Bitte bestätigen, um sie rückgängig zu machen.",
+      "fusion_partielle": "Die Zusammenführung ist nicht abgeschlossen: Ein Teil der Daten konnte nicht geschrieben werden. Bitte erneut versuchen.",
       "roles": "Ungültige Rolle.",
       "projet": "Ungültiges Vorhaben.",
       "types_bien": "Ungültige Objektart.",
@@ -10375,7 +10393,8 @@
       "lecture": "Datenbank nicht lesbar: nichts wurde gesendet. Bitte später erneut versuchen.",
       "lecture_partiel": "Lesen unterwegs unterbrochen: Seite neu laden.",
       "cle": "Schlüssel fehlt: Kontakte sind nicht lesbar, nichts wurde gesendet.",
-      "preversion": "Testversion der Website: Es geht keine E-Mail an Kunden."
+      "preversion": "Testversion der Website: Es geht keine E-Mail an Kunden.",
+      "bien_non_publie": "Die Vorpremiere ist nicht möglich: Die E-Mail zeigt die Seite der Immobilie, und diese Immobilie hat noch keine öffentliche Seite. Nichts wird vorbereitet, und die Veröffentlichung wird nicht verzögert."
     },
     "lecture_impossible": "Datenbank nicht lesbar: Hier fehlen Informationen. Bitte die Seite gleich neu laden.",
     "envoi_resume_illisible":"erstellt am {date} · Zahlen derzeit nicht lesbar",

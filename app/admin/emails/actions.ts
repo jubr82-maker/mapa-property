@@ -214,6 +214,12 @@ export async function avantPremiereAction(bienId: string): Promise<{ ok: true; i
     await annulerEnvoi(svc, quiEst, c.valeur);
     return p;
   }
+  // L'e-mail porte le lien de la page publique : sans elle, tous les contacts
+  // sont ecartes. Rien n'est garde, et la publication n'attend pas 24 h.
+  if (!p.valeur.a_envoyer) {
+    await annulerEnvoi(svc, quiEst, c.valeur);
+    return { ok: false, erreur: p.valeur.ecartes.biens_manquants ? "bien_non_publie" : "aucun_destinataire" };
+  }
   const { error } = await svc.from("bien_avant_premiere").insert({ bien_id: bienId, envoi_id: c.valeur, cree_par: quiEst.slice(0, 200), publier_apres: new Date(Date.now() + 86_400_000).toISOString() });
   if (error && error.code !== "23505") {
     // L'ecran dit « echec » : aucun brouillon ne doit rester (IA51).

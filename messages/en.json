@@ -8834,6 +8834,7 @@
     "historique_vide": "No exchange recorded.",
     "historique_bien_propose": "Property proposed: {ref}",
     "historique_fusion_titre": "Merged with record",
+    "historique_annulation_titre": "Merge undone. Values changed since the merge, restored as before:",
     "echange_ajouter": "Add an exchange",
     "echange_type": "Type of exchange",
     "echange_texte": "Exchange text",
@@ -8861,7 +8862,19 @@
     "piece_absente": "Not received yet",
     "consentement_emails": "E-mail consent",
     "consentement_oui_depuis": "Yes, since {date}",
+    "consentement_non_depuis": "Refusal recorded on {date}",
     "consentement_inconnu": "Not asked",
+    "consentement_choix": {
+      "oui": "Yes, agrees",
+      "non": "No, refuses",
+      "a_demander": "To be asked"
+    },
+    "accord_confirme": "This person had refused our e-mails. Confirm that they have changed their mind? The change will be recorded in the log.",
+    "non_lu": {
+      "historique": "The history could not be read: this does not mean it is empty. Reload the page.",
+      "conformite": "The compliance file could not be read. Reload the page.",
+      "demandes": "The requests could not be read: the list may be incomplete. Reload the page."
+    },
     "oui": "Yes",
     "non": "No",
     "conservation": "Kept until",
@@ -8871,6 +8884,7 @@
     "fusion_annulable": "Record {ref} merged into this one. Can be undone until {date}.",
     "defaire_fusion": "Undo the merge",
     "defaire_confirmer": "Undo the merge and restore both records as before?",
+    "defaire_confirmer_modifiee": "This record has changed since the merge. Restore it as before? The changed values will be kept in the history.",
     "message_titre": "Record unavailable",
     "retour_liste": "Back to the contact list",
     "titre_nouveau": "New contact",
@@ -8998,6 +9012,10 @@
       "deja_annulee": "This merge has already been undone.",
       "delai_depasse": "The 30 days have passed: this merge can no longer be undone.",
       "fusionne": "This record was merged into another one.",
+      "accord_a_confirmer": "This person had refused our e-mails: please confirm the change.",
+      "adresse_desinscrite": "This address unsubscribed on the website: its consent cannot be recorded here.",
+      "fusion_modifiee": "The record has changed since the merge: please confirm to undo it.",
+      "fusion_partielle": "The merge is not complete: some data could not be written. Please try again.",
       "roles": "Invalid role.",
       "projet": "Invalid project.",
       "types_bien": "Invalid property type.",
@@ -10377,7 +10395,8 @@
       "lecture": "Could not read the database: nothing was sent. Try again later.",
       "lecture_partiel": "Reading interrupted part way: reload the page.",
       "cle": "Encryption key missing: contacts cannot be read, nothing was sent.",
-      "preversion": "Trial version of the site: no e-mail goes to a client."
+      "preversion": "Trial version of the site: no e-mail goes to a client.",
+      "bien_non_publie": "The preview is not possible: the e-mail shows the property page, and this property has no public page yet. Nothing is prepared, and publication is not delayed."
     },
     "lecture_impossible": "Could not read the database: some information is missing here. Reload the page in a moment.",
     "envoi_resume_illisible":"created on {date} · numbers cannot be read for now",
