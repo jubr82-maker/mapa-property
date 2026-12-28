@@ -55,8 +55,20 @@ await test("index a /sitemap.xml, un fichier par type", () => {
 const pages = await sitemapEntries("pages");
 const mandats = await sitemapEntries("mandats");
 
-await test("pages : 28 pages fixes x 3 langues + les 6 pages biens a vendre / a louer", () => {
-  assert.equal(pages.length, STATIC_PATHS.length * 3 + 6);
+// Pages fixes attendues, ecrites ici en toutes lettres : une page retiree du
+// sitemap par erreur se voit. Toute page ajoutee s'inscrit aussi ici.
+const PAGES_FIXES = [
+  "", "/biens", "/off-market", "/off-market/arcova", "/agence-immobiliere-luxembourg", "/services", "/services/acheter",
+  "/services/broker-international", "/services/vendre", "/services/louer", "/services/estimer", "/services/estimer/immeuble-de-rapport",
+  "/services/simulateurs", "/services/simulateurs/financement", "/services/capacite-emprunt", "/services/rendement-locatif",
+  "/services/marches-actifs", "/qui-sommes-nous", "/auteur/julien-brebion", "/recherches", "/blog", "/faq", "/contact", "/mentions-acquisition",
+  "/legal/mentions-legales", "/legal/cgu", "/legal/cgv", "/legal/rgpd", "/legal/honoraires", "/legal/intelligence-artificielle",
+];
+await test(`pages : ${PAGES_FIXES.length} pages fixes x 3 langues + les 6 pages biens a vendre / a louer`, () => {
+  assert.deepEqual([...STATIC_PATHS].sort(), [...PAGES_FIXES].sort());
+  const fixes = pages.map((e) => new URL(e.url)).filter((u) => !u.search).map((u) => u.pathname);
+  assert.deepEqual(fixes.sort(), ["fr", "en", "de"].flatMap((l) => PAGES_FIXES.map((p) => `/${l}${p}`)).sort());
+  assert.equal(pages.length, PAGES_FIXES.length * 3 + 6);
   const withQuery = pages.filter((e) => e.url.includes("?")).map((e) => new URL(e.url).pathname + new URL(e.url).search);
   assert.deepEqual(withQuery.sort(), ["/de/biens?transaction=rent", "/de/biens?transaction=sale", "/en/biens?transaction=rent", "/en/biens?transaction=sale", "/fr/biens?transaction=rent", "/fr/biens?transaction=sale"]);
   assert.ok(!pages.some((e) => e.url.includes("/liste-attente")), "liste d'attente hors du sitemap");

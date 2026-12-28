@@ -7,6 +7,9 @@
 // dimensions ecrites ne sont pas celles des fichiers.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Logo } from "../components/brand/Logo";
 import { LOGO_CUIVRE, LOGO_SAPIN, logoPourFond } from "../lib/brand/logo";
 
 const RACINE = join(import.meta.dirname, "..");
@@ -61,6 +64,21 @@ check("dimensions ecrites = celles des fichiers, memes proportions a 1 % pres", 
 }));
 const lire = (p: string) => readFileSync(join(RACINE, p), "utf8");
 check("sur une photo : bandeau sapin derriere le logo", /if \(fond === "photo"\) return <span className="[^"]*\bbg-bg-contrast\b/.test(lire("components/brand/Logo.tsx")) ? [] : ["components/brand/Logo.tsx"]);
+// Rendu reel (28 dec. 2026) : le fichier qui arrive dans la page, pas seulement le code.
+const rendu = (fond: "auto" | "photo" | "sapin" | "creme" | "blanc" | "cuivre") => renderToStaticMarkup(createElement(Logo, { fond }));
+const srcs = (html: string) => [...html.matchAll(/<img[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+check("rendu : le bon fichier dans la page, pour chaque fond", (["photo", "sapin", "creme", "blanc", "cuivre"] as const).flatMap((f) => {
+  const attendu = f === "photo" || f === "sapin" ? "/logo_mapa_nuit.png" : "/mapa-logo-sapin.png";
+  const vus = srcs(rendu(f));
+  return vus.length === 1 && vus[0].endsWith(attendu) ? [] : [`fond ${f} : ${vus.join(", ")}, attendu ${attendu}`];
+}));
+check("rendu : bandeau sapin autour du logo pose sur une photo", /^<span class="[^"]*\bbg-bg-contrast\b[^"]*"><img /.test(rendu("photo")) ? [] : [rendu("photo").slice(0, 160)]);
+check("rendu automatique : sapin le jour (cache la nuit), cuivre la nuit (cache le jour)", (() => {
+  const images = [...rendu("auto").matchAll(/<img[^>]*>/g)].map((m) => m[0]);
+  const jour = images.find((i) => /class="[^"]*\bdark:hidden\b/.test(i)) ?? "";
+  const nuit = images.find((i) => /class="[^"]*\bhidden dark:block\b/.test(i)) ?? "";
+  return images.length === 2 && /mapa-logo-sapin\.png/.test(jour) && /logo_mapa_nuit\.png/.test(nuit) ? [] : images;
+})());
 check("en-tete et pied de page : le logo suit le mode jour ou nuit", ["components/layout/Header.tsx", "components/layout/Footer.tsx"].filter((f) => !/<Logo [^>]*fond="auto"/.test(lire(f))));
 check("mode jour : logo sapin montre, logo cuivre cache ; mode nuit : l'inverse", /logoPourFond\("creme"\), "dark:hidden"/.test(lire("components/brand/Logo.tsx")) && /logoPourFond\("sapin"\), "hidden dark:block"/.test(lire("components/brand/Logo.tsx")) ? [] : ["components/brand/Logo.tsx"]);
 const reseaux = lire("lib/reseaux/image.tsx");

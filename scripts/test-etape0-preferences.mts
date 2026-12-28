@@ -44,8 +44,13 @@ await test("accuse de reception : lien personnel de preferences (texte et HTML),
   const all = smtp.messages.map(decodeQP);
   const client = all.find((m) => m.includes("exemple160@domaine-test.lu") && /^To: .*exemple160/m.test(m))!;
   assert.ok(client, "message client recu");
-  assert.ok(client.includes(`/de/preferences-email/${row.token}`), "lien dans la langue du contact");
-  assert.ok(/Content-Type: text\/plain/i.test(client) && /Content-Type: text\/html/i.test(client), "version texte gardee a cote du HTML");
+  const iTexte = client.search(/Content-Type: text\/plain/i);
+  const iHtml = client.search(/Content-Type: text\/html/i);
+  assert.ok(iTexte > 0 && iHtml > iTexte, "version texte gardee a cote du HTML");
+  // Le lien est cherche dans CHAQUE version : l'une ne cache plus l'oubli de l'autre.
+  const lien = `/de/preferences-email/${row.token}`;
+  assert.ok(client.slice(iTexte, iHtml).includes(lien), "version texte : lien dans la langue du contact");
+  assert.ok(client.slice(iHtml).includes(`href="`) && new RegExp(`href="[^"]*${lien}"`).test(client.slice(iHtml)), "version HTML : lien cliquable dans la langue du contact");
 });
 await test("e-mails internes (notification a Julien) : aucun lien de preferences", () => {
   const internal = smtp.messages.map(decodeQP).find((m) => !/^To: .*exemple160/m.test(m))!;

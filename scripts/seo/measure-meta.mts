@@ -83,4 +83,10 @@ console.error = origError;
 const out = process.argv.indexOf("--json");
 if (out > 0) writeFileSync(process.argv[out + 1], JSON.stringify(rows, null, 1));
 for (const r of rows) console.log(`${r.flag ? "!!" : "ok"} ${r.locale} ${r.path} | ${r.tl} | ${r.dl} | ${r.flag}`);
-console.log(`\n${rows.filter((r) => r.flag).length} a corriger sur ${rows.length}`);
+const aCorriger = rows.filter((r) => r.flag).length;
+console.log(`\n${aCorriger} a corriger sur ${rows.length}`);
+// Echec (28 dec. 2026) : une ligne a corriger (titre, description ou page
+// illisible), ou des pages qui ne sont plus mesurees (276 lignes ce jour-la).
+const MINIMUM = 270;
+if (rows.length < MINIMUM) console.log(`ECHEC : ${rows.length} lignes mesurees, ${MINIMUM} attendues au moins`);
+if (aCorriger || rows.length < MINIMUM) process.exitCode = 1;

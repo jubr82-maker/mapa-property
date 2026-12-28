@@ -136,6 +136,8 @@ await test("reconnaissance : identifiant inconnu, modele ou reponse invalide = e
   const down = await elenaRespond("une question imprevue", "en", deps(() => Promise.reject(new Error("indisponible"))));
   assert.equal(down.reply, FILE_ENTRIES.find((e) => e.id === "E095")?.answer.en);
   assert.equal(validRecognizedId("E013", FILE_ENTRIES), null, "pas un objet JSON");
+  // Le filtre lui-meme (elenaRespond en a un second, qui cacherait un defaut ici).
+  for (const [id, quoi] of [["E098", "modele de recherche"], ["E999", "identifiant inconnu"], ["e013", "minuscules"], ["", "vide"]] as const) assert.equal(validRecognizedId({ id }, FILE_ENTRIES), null, quoi);
   assert.equal(validRecognizedId({ id: "E013" }, FILE_ENTRIES), "E013");
   assert.ok(!recognitionList(FILE_ENTRIES).includes("E098"), "modeles jamais proposes au modele");
 });

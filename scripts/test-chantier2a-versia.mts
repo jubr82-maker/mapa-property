@@ -51,7 +51,11 @@ const PERSONNE = {
   nationalite: "luxembourgeoise",
   piece_numero: "XK7781234",
 };
-const INTERDITS = [PERSONNE.nom, PERSONNE.prenom, "621 000 013", "621000013", PERSONNE.email, "rue de la Gare", "L-1611", PERSONNE.date_naissance, PERSONNE.lieu_naissance, "luxembourgeoise", PERSONNE.piece_numero];
+// Numero cherche dans ce qui part : tire de la personne, avec et sans espaces
+// (avant le 28 dec. 2026, un autre numero etait cherche : jamais trouve).
+const LOCAL = PERSONNE.telephone.replace("+352 ", "");
+const NUMERO = [LOCAL, LOCAL.replaceAll(" ", "")];
+const INTERDITS = [PERSONNE.nom, PERSONNE.prenom, ...NUMERO,PERSONNE.email, "rue de la Gare", "L-1611", PERSONNE.date_naissance, PERSONNE.lieu_naissance, "luxembourgeoise", PERSONNE.piece_numero];
 
 function aucunInterdit(texte: string, ou: string) {
   for (const x of INTERDITS) assert.ok(!texte.toLowerCase().includes(x.toLowerCase()), `${ou} contient « ${x} »`);
@@ -170,7 +174,7 @@ await test("Elena : question et historique du visiteur sans donnee personnelle",
   await askClaude("Je cherche une maison a Dudelange", [], "fr", { entries: [], faqs: [], properties: [{ id: "p1", title: "Maison", type: "house", transaction: "sale", place: "Dudelange", price: "950 000 €", surface: 180, bedrooms: 4, href: "/fr/biens/maison" }] }, { apiKey: "test", fetcher });
   assert.equal(envoyes.length, 1);
   const body = JSON.parse(envoyes[0]) as { messages: { content: string }[] };
-  for (const x of [PERSONNE.telephone, "621 000 013", PERSONNE.email, "rue de la Gare", PERSONNE.nom]) {
+  for (const x of [PERSONNE.telephone, ...NUMERO, PERSONNE.email, "rue de la Gare", PERSONNE.nom]) {
     assert.ok(!body.messages.map((m) => m.content).join(" ").includes(x), `Elena envoie « ${x} »`);
   }
   assert.ok(envoyes[0].includes("Maison") && envoyes[0].includes("950 000"), "biens publics toujours envoyes");
@@ -210,7 +214,10 @@ await test("import d'annonce : e-mail et telephone masques ; adresse, commune, d
   const t = "Superbe maison a vendre, 12 rue de la Gare, 3450 Dudelange. Prix : 1 250 000 €. 185 m2. Disponible le 01/03/2027. Contact agence +352 621 000 011, 691.000.014 ou exemple135@domaine-test.lu.";
   const o = texteAnnonceVersIA(t);
   for (const garde of ["12 rue de la Gare, 3450 Dudelange", "1 250 000 €", "01/03/2027", "185 m2"]) assert.ok(o.includes(garde), garde);
-  for (const parti of ["621 000 013", "691.000.014", "exemple135@domaine-test.lu"]) assert.ok(!o.includes(parti), parti);
+  for (const parti of ["621 000 011", "691.000.014", "exemple135@domaine-test.lu"]) {
+    assert.ok(t.includes(parti), `${parti} : dans l'annonce de depart`);
+    assert.ok(!o.includes(parti), parti);
+  }
   const src = readFileSync("app/admin/properties/import-actions.ts", "utf8");
   // 25 dec. 2026 : l'import passe par lib/ia/passerelle.ts, qui retire AUSSI l'adresse exacte.
   assert.ok(/champs: \{ texte_annonce: pasted\.text \}/.test(src) && !/texteAnnonceVersIA/.test(src));

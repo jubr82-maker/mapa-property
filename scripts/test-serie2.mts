@@ -288,8 +288,9 @@ await test("B1-B3 : deux vendeurs, deux biens, deux mandats du meme type : chacu
   assert.ok(a.ok && b.ok);
   assert.equal(db.tables.vendeur_acces.find((x) => x.contact_id === C1)?.affaire_id, AF1, "lien rattache a l'affaire");
   const ja = (a as { jeton: string }).jeton;
-  assert.equal((await envoyerLien(B1, ja, AF1, C2)).ok, false, "envoi a un autre contact que celui vu");
-  assert.equal((await envoyerLien(B2, ja, AF2, C2)).ok, false, "jeton du bien 1 envoye pour le bien 2");
+  assert.deepEqual(await envoyerLien(B1, ja, AF1, C2), { ok: false, erreur: "destinataire" }, "envoi a un autre contact que celui vu");
+  assert.deepEqual(await envoyerLien(B1, ja, AF2, C1), { ok: false, erreur: "destinataire" }, "autre affaire que celle vue");
+  assert.deepEqual(await envoyerLien(B2, ja, AF2, C2), { ok: false, erreur: "lien" }, "jeton du bien 1 envoye pour le bien 2");
   assert.equal(mails.length, 0);
   assert.deepEqual(await envoyerLien(B1, ja, AF1, C1), { ok: true });
   assert.deepEqual(mails.map((m) => m.to), ["exemple1@domaine-test.lu"]);
@@ -301,7 +302,11 @@ await test("B1 : coproprietaires du meme bien : un lien chacun, sans choix par d
   const c = await creer(B1, AF1, C3);
   assert.ok(a.ok && c.ok);
   assert.equal(db.tables.vendeur_acces.filter((x) => !x.revoque_le).length, 2, "le lien de l'un ne coupe pas celui de l'autre");
-  assert.equal((await envoyerLien(B1, (a as { jeton: string }).jeton, AF1, C3)).ok, false, "le lien de C1 ne part pas chez C3");
+  assert.deepEqual(await envoyerLien(B1, (a as { jeton: string }).jeton, AF1, C3), { ok: false, erreur: "destinataire" }, "le lien de C1 ne part pas chez C3");
+  // Un couple avec une seule adresse e-mail : le controle de l'adresse ne
+  // suffit plus, c'est bien le contact qui doit etre refuse.
+  fiches.find((f) => f.id === C3)!.email = fiches.find((f) => f.id === C1)!.email;
+  assert.deepEqual(await envoyerLien(B1, (a as { jeton: string }).jeton, AF1, C3), { ok: false, erreur: "destinataire" }, "meme adresse e-mail, autre personne");
   assert.equal(mails.length, 0);
 });
 
@@ -335,7 +340,10 @@ await test("B4 : mandat termine ou change : acces coupe, alerte dans l'admin, ri
   const alertes = await g.liensCoupes(supabaseService());
   assert.deepEqual(alertes.map((x) => x.bienId).sort(), [B1, B2].sort(), "une alerte par lien coupe");
   assert.equal(mails.length, 0, "rien ne part au vendeur");
-  assert.ok((await g.alerteVue(supabaseService(), alertes[0].id, "admin", NOW)).ok);
+  const autreBien = alertes[0].bienId === B1 ? B2 : B1;
+  assert.deepEqual(await g.alerteVue(supabaseService(), autreBien, alertes[0].id, "admin", NOW), { ok: false, erreur: "absent" }, "alerte d'un autre bien : pas touchee");
+  assert.equal((await g.liensCoupes(supabaseService())).length, 2);
+  assert.ok((await g.alerteVue(supabaseService(), alertes[0].bienId, alertes[0].id, "admin", NOW)).ok);
   assert.equal((await g.liensCoupes(supabaseService())).length, 1);
 });
 

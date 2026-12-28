@@ -11,6 +11,9 @@ const read = (f: string) => readFileSync(join(root, f), "utf8");
 const [fr, en, de] = ["fr", "en", "de"].map((l) => realEstateAgent(l) as Record<string, unknown>);
 // Creation de MAPA Property : janvier 2023 (la societe date d'avril 2020).
 assert.equal(fr.foundingDate, "2023-01");
+// Adresse publique, ecrite ici en toutes lettres (jamais relue du code) : fiche Google.
+assert.deepEqual(fr.address, { "@type": "PostalAddress", streetAddress: "26 Rue du Commerce", postalCode: "L-3450", addressLocality: "Dudelange", addressCountry: "LU" });
+assert.deepEqual([fr.name, fr.legalName], ["MAPA Property", "MAPA Synergy Sàrl"]);
 // Memes faits dans les trois langues (seule la description est traduite).
 const facts = (o: Record<string, unknown>) => JSON.stringify({ ...o, description: undefined });
 assert.equal(facts(en), facts(fr));

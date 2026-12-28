@@ -101,6 +101,34 @@ function ligneFausse(table: (typeof fc.TABLES_FORMULAIRES)[number]): Record<stri
   return l;
 }
 
+// Champs personnels attendus, ecrits ici en toutes lettres (28 dec. 2026) : un
+// champ retire de la liste du code ne serait plus chiffre, et ce controle, qui
+// relisait cette meme liste, ne le voyait pas.
+const CHAMPS_ATTENDUS: Record<(typeof fc.TABLES_FORMULAIRES)[number], string[]> = {
+  leads: ["name", "first_name", "last_name", "email", "phone", "message", "notes", "admin_notes"],
+  estimation_requests: ["contact_name", "first_name", "last_name", "contact_email", "contact_phone", "message", "notes", "admin_notes"],
+  offmarket_requests: ["prenom", "nom", "email", "telephone", "criteres_precis", "notes_admin", "admin_notes"],
+  nda_requests: ["full_name", "email", "phone"],
+  arcova_waitlist: ["full_name", "first_name", "last_name", "email", "phone", "company", "reason", "message", "admin_notes"],
+  mandats: ["client_name", "client_email", "client_phone", "client_city", "bien_adresse", "notes", "admin_notes"],
+  property_search_private: ["client_name", "client_email", "client_phone", "current_address", "notes"],
+};
+const JSON_ATTENDUS = ["contactEmail", "contactPhone", "contactName", "contactFirstName", "contactLastName", "message", "adresseBien"];
+await test("formulaires : chaque champ personnel attendu (liste ecrite ici) sort chiffre, reponses de l'estimation comprises", () => {
+  for (const t of fc.TABLES_FORMULAIRES) {
+    const clair = Object.fromEntries(CHAMPS_ATTENDUS[t].map((c) => [c, `${FAUX.nom} ${c}`]));
+    const s = fc.scellerFormulaire(t, { ...clair }) as Record<string, unknown>;
+    for (const c of CHAMPS_ATTENDUS[t]) assert.match(String(s[c]), /^f1:/, `${t}.${c} reste en clair`);
+    // Un champ ajoute dans le code s'inscrit aussi ici.
+    assert.deepEqual([...fc.CHAMPS_FORMULAIRES[t]].sort(), [...CHAMPS_ATTENDUS[t]].sort(), t);
+  }
+  const inputs = Object.fromEntries(JSON_ATTENDUS.map((c) => [c, `${FAUX.nom} ${c}`]));
+  const s = fc.scellerFormulaire("estimation_requests", { inputs }) as { inputs: Record<string, string> };
+  for (const c of JSON_ATTENDUS) assert.match(s.inputs[c], /^f1:/, `estimation_requests.inputs.${c} reste en clair`);
+  const h = fc.scellerFormulaire("leads", { workflow_history: [{ at: "2026-12-15T08:00:00Z", status: "nouveau", note: FAUX.nom, reason: FAUX.nom }] }) as { workflow_history: Record<string, string>[] };
+  assert.match(h.workflow_history[0].note, /^f1:/, "note de suivi");
+  assert.match(h.workflow_history[0].reason, /^f1:/, "motif de suivi");
+});
 await test("formulaires : chaque champ personnel des 7 tables chiffre (f1:), empreintes h1:, relu a l'identique", () => {
   // Audit du 28 dec. 2026 : mandats et donnees privees des recherches (A1, A2).
   assert.deepEqual([...fc.TABLES_FORMULAIRES].sort(), ["arcova_waitlist", "estimation_requests", "leads", "mandats", "nda_requests", "offmarket_requests", "property_search_private"]);
