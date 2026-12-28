@@ -157,6 +157,34 @@ await test("E30 : une photo d'un autre site n'est jamais ajoutee, meme si son ch
   assert.equal(r.ok, false);
   assert.equal(db.tables.property_images.length, 1);
 });
+await test("E30 : ajouter, reordonner et retirer par l'ecran des photos ; rien n'entre depuis un autre site, meme par morceaux", async () => {
+  const urls = () => [...db.tables.property_images].sort((a, b) => Number(a.sort) - Number(b.sort)).map((x) => x.url);
+  const enregistrer = (l: string[], retirees: string[] = []) => S.persistPropertyPhotos(db0, BIEN, l, retirees);
+  // Premiere photo d'un bien vide, puis ajout en tete, ordre, retrait.
+  semer(["c.webp"], {}, []);
+  assert.equal((await enregistrer([photo("c.webp")])).ok, true);
+  assert.equal((await enregistrer([photo("d.webp"), photo("c.webp")])).ok, true);
+  assert.equal((await enregistrer([photo("c.webp"), photo("d.webp")])).ok, true);
+  assert.deepEqual(urls(), [photo("c.webp"), photo("d.webp")]);
+  assert.equal((await enregistrer([photo("d.webp")], [photo("c.webp")])).ok, true);
+  assert.deepEqual(urls(), [photo("d.webp")]);
+  // Ancienne adresse du stockage, deja sur ce bien : un ajout y reste possible.
+  const ancien = (n: string, id = BIEN) => photo(n, id).replace(FAKE_SUPABASE_URL, "https://ancien-stockage.exemple.test");
+  semer([], {}, [ancien("a.webp"), photo("b.webp")]);
+  assert.equal((await enregistrer([ancien("n.webp"), ancien("a.webp"), photo("b.webp")])).ok, true);
+  // Refuses : autre bien, remontee de dossier, autre site, nom qui commence pareil, et une image Apimo n'ouvre rien.
+  const apimo = "https://media.apimo.pro/cache/1.jpg";
+  for (const mauvaise of [ancien("x.webp", AUTRE), ancien(`../${AUTRE}/x.webp`), ancien("x.webp").replace("ancien-stockage", "ailleurs"), ancien("x.webp").replace("exemple.test", "exemple.test.ailleurs.test"), "https://media.apimo.pro/cache/2.jpg"]) {
+    semer([], {}, [ancien("a.webp"), photo("b.webp"), apimo]);
+    const r = await enregistrer([mauvaise, ancien("a.webp"), photo("b.webp")]);
+    assert.equal(r.ok, false, mauvaise);
+    assert.equal(db.tables.property_images.length, 3, mauvaise);
+  }
+  // Une ligne d'un AUTRE bien sur un autre site n'autorise rien ici ; un lot mixte est refuse en entier.
+  semer([], {}, [photo("b.webp"), ancien("x.webp", AUTRE)]);
+  assert.equal((await enregistrer([photo("z.webp"), ancien("y.webp"), photo("b.webp")])).ok, false);
+  assert.equal(db.tables.property_images.length, 2);
+});
 await test("E33, C13 : video changee : une ligne au journal, l'ancienne adresse y est gardee", async () => {
   semer([], { video_url: VIDEO, archived_at: null });
   assert.equal((await P.updatePropertyVideoUrl(BIEN, "https://videos.exemple.test/nouvelle.mp4")).ok, true);

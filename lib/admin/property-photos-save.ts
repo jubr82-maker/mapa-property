@@ -10,7 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { planPhotoSave, type DbPhotoRow } from "@/lib/admin/photo-save-plan";
 import { enhancedPathOf, isEnhancedPath, isPropertyPhotoPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
 import { selectPublicImages } from "@/lib/property-images";
-import { effacerFichiersDuBien, estPhotoDuBien } from "@/lib/admin/property-media";
+import { dossiersDejaUtilises, effacerFichiersDuBien, estPhotoDuBien } from "@/lib/admin/property-media";
 import { logSensitive } from "@/lib/security/journal";
 
 export type SavedPhoto = { url: string; path: string };
@@ -41,10 +41,13 @@ export function visiblePhotos(rows: DbPhotoRow[]): { photos: SavedPhoto[]; hidde
 export async function savePhotoRows(supabase: SupabaseClient, propertyId: string, desired: string[], removed: string[]): Promise<PhotoSaveOutcome> {
   const read = await supabase.from("property_images").select("url, sort").eq("property_id", propertyId).order("sort", { ascending: true });
   if (read.error) return { ok: false, step: "read", error: read.error };
-  const plan = planPhotoSave((read.data ?? []) as DbPhotoRow[], desired, removed);
-  // Nouvelle ligne : seulement un fichier du stockage de CE bien (photo
-  // envoyee depuis l'admin), jamais une adresse quelconque.
-  const foreign = plan.insert.find((p) => !estPhotoDuBien(propertyId, p.url));
+  const lignes = (read.data ?? []) as DbPhotoRow[];
+  const plan = planPhotoSave(lignes, desired, removed);
+  // Nouvelle ligne : seulement un fichier du dossier de CE bien, sur le
+  // stockage du site ou sur celui de ses photos deja enregistrees, jamais une
+  // adresse quelconque (E30).
+  const connus = dossiersDejaUtilises(propertyId, lignes.map((l) => l.url));
+  const foreign = plan.insert.find((p) => !estPhotoDuBien(propertyId, p.url) && !(connus.some((d) => p.url.startsWith(d)) && !p.url.includes("..")));
   if (foreign) return { ok: false, step: "insert", error: { code: "foreign_url", message: "foreign_url" } };
 
   if (plan.insert.length) {

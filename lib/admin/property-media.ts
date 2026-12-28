@@ -18,6 +18,23 @@ export function estPhotoDuBien(id: string, url: string): boolean {
   return url.startsWith(dossierPublic(id)) && !url.includes("..");
 }
 
+const ADRESSE_STOCKAGE = /^https?:\/\/[^/?#\s]+\/storage\/v1\/object\/public\//;
+
+/**
+ * Dossiers de CE bien deja employes par ses photos enregistrees. Une nouvelle
+ * photo y est acceptee meme si l'adresse du stockage a change depuis (ou n'est
+ * pas dans les variables). Un autre site ne peut pas s'y ajouter : il faudrait
+ * qu'une photo du bien y soit deja enregistree.
+ */
+export function dossiersDejaUtilises(id: string, enregistrees: string[]): string[] {
+  const dossiers = new Set<string>();
+  for (const url of enregistrees) {
+    const base = url.match(ADRESSE_STOCKAGE)?.[0];
+    if (base && url.startsWith(`${base}${PHOTO_BUCKET}/${id}/`) && !url.includes("..")) dossiers.add(`${base}${PHOTO_BUCKET}/${id}/`);
+  }
+  return [...dossiers];
+}
+
 /** Chemins de tous les fichiers du bien ; null si la liste est illisible (jamais « aucun fichier »). */
 export async function fichiersDuBien(supabase: SupabaseClient, id: string): Promise<string[] | null> {
   // L'identifiant sert de dossier : sans UUID, la liste porterait sur tout l'espace.
