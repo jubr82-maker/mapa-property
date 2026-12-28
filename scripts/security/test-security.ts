@@ -15,12 +15,15 @@
 //     scripts/test-securite-statique.mts ;
 //   - moteur.ts : une partie qui plante compte comme un echec, les autres
 //     continuent, le resume sort toujours ;
-//   - ce fichier : le fichier de cles local, le build, les vraies requetes.
+//   - cles-comparees.ts : le fichier de cles de Julien, donne par
+//     MAPA_FICHIER_CLES, sinon $HOME/Coffre-MAPA/mapa.env. Aucune valeur n'est
+//     jamais affichee, seulement le nom de la variable et le fichier ;
+//   - ce fichier : la comparaison des cles, le build, les vraies requetes.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { creerMoteur } from "./moteur";
-import { NOMS_CLES_SECRETES } from "../../lib/security/motifs-cles.mjs";
+import { AUCUNE_VALEUR, chargerCles, nomsTrouves } from "./cles-comparees";
 import { methodesExportees, PAGES_CONNEXION } from "./gardes.mjs";
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -29,37 +32,24 @@ const m = creerMoteur();
 const { check, partie } = m;
 type Statique = typeof import("./controles-statiques");
 
-/** Valeurs secretes du fichier de cles local (nom, valeur) ; jamais affichees. */
-function envLocalSecrets(): Map<string, string> {
-  const secrets = new Map<string, string>();
-  const p = path.join(ROOT, ".env.local");
-  if (!fs.existsSync(p)) return secrets;
-  for (const line of fs.readFileSync(p, "utf8").split("\n")) {
-    const mm = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (!mm) continue;
-    const v = mm[2].trim().replace(/^["']|["']$/g, "");
-    if (mm[1].startsWith("NEXT_PUBLIC_")) continue;
-    // Liste commune (lib/security/motifs-cles.mjs), plus toute terminaison de
-    // cle : SALT et les identifiants R2 etaient oublies (H13).
-    if (!NOMS_CLES_SECRETES.includes(mm[1]) && !/(SECRET|KEY|KEY_ID|TOKEN|PASSWORD|PASS|SALT|DB_URL|DATABASE_URL)$/.test(mm[1])) continue;
-    if (v.length >= 12) secrets.set(mm[1], v);
-  }
-  return secrets;
-}
-
 const hasBuild = fs.existsSync(path.join(ROOT, ".next/BUILD_ID"));
 
 /** Parties qui lisent le fichier de cles ou le build. */
 async function partiesDuBuild(s: Statique) {
-  let envSecrets = new Map<string, string>();
+  // Fichier de Julien : MAPA_FICHIER_CLES, sinon le coffre (cles-comparees.ts).
+  // Seuls des noms de variables et de fichiers sortent, jamais une valeur.
+  const { secrets: envSecrets, probleme } = chargerCles();
+  let depotLu = false;
+  let valeursTrouvees = 0;
   await partie("G. Secrets dans le depot (fichier de cles)", () => {
-    envSecrets = envLocalSecrets();
-    check("valeurs du fichier de cles local comparees au depot et au build", envSecrets.size > 0, "fichier de cles absent ou vide : la comparaison n'a pas eu lieu (seuls les motifs sont verifies). A lancer sur le Mac de Julien");
+    check("valeurs du fichier de cles comparees au depot et au build", probleme === null, probleme ?? undefined);
     const hits: string[] = [];
     const lus = s.textesSuivis(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT }).toString().split("\0").filter(Boolean), (f, text) => {
-      for (const [name, value] of envSecrets) if (text.includes(value)) hits.push(`${f} : valeur de ${name}`);
+      for (const nom of nomsTrouves(envSecrets, text)) hits.push(`${f} : valeur de ${nom}`);
     });
-    check("aucune valeur du fichier de cles dans les fichiers suivis", lus > 1000 && hits.length === 0, `${lus} fichiers lus ; ${hits.join(" ; ")}`);
+    depotLu = lus > 1000;
+    valeursTrouvees += hits.length;
+    check("aucune valeur du fichier de cles dans les fichiers suivis", depotLu && hits.length === 0, `${lus} fichiers lus ; ${hits.join(" ; ")}`);
   });
 
   await partie("H. Build client", () => {
@@ -73,11 +63,16 @@ async function partiesDuBuild(s: Statique) {
     const hits: string[] = [];
     for (const f of clientFiles) {
       const text = read(f);
-      for (const [name, value] of envSecrets) if (text.includes(value)) hits.push(`${f} : valeur de ${name}`);
+      for (const nom of nomsTrouves(envSecrets, text)) {
+        valeursTrouvees++;
+        hits.push(`${f} : valeur de ${nom}`);
+      }
       for (const role of s.jwtRoles(text)) if (role !== "anon") hits.push(`${f} : JWT role=${role}`);
       for (const [label, re] of s.SECRET_PATTERNS) if (re.test(text)) hits.push(`${f} : ${label}`);
     }
     check(`aucune cle serveur dans ${clientFiles.length} fichiers servis au navigateur`, hits.length === 0, hits.slice(0, 10).join(" ; "));
+    // Dit seulement quand tout a vraiment ete compare.
+    if (probleme === null && depotLu && clientFiles.length > 0 && valeursTrouvees === 0) console.log(`Cles : ${AUCUNE_VALEUR}`);
   });
 
   if (!hasBuild) return;
