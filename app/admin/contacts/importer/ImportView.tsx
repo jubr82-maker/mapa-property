@@ -28,7 +28,7 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 import {
   associerEntetes, CHAMP_DE_LISTE, CHAMPS_DATE_HEURE, cellulesRemplies, champsDuGenre, CHOIX_TYPE, colonnesSansDestination, genreDepuisEntetes, GENRES_FICHIER, LANGUES_IMPORT, lignesBrutes, LISTES_DEMANDE,
   lireClasseur, lireCsv, NOUVELLE_VALEUR, premiereDate, TAILLE_LOT_APERCU, TAILLE_LOT_IMPORT, TAILLE_MAX_IMPORT, typeFichier, valeursDeLangue, valeursDeListe, valeursDeType,
-  type ChampImport, type ChoixColonne, type ChoixDoublon, type ChoixListes, type ChoixType, type ErreurLecture, type Feuille, type GenreFichier, type LangueImport, type ListeDemande, type ModuleExcel, type Tableau, type TypeFichier,
+  type ChoixColonne, type ChoixDoublon, type ChoixListes, type ChoixType, type ErreurLecture, type Feuille, type GenreFichier, type LangueImport, type ListeDemande, type ModuleExcel, type Tableau, type TypeFichier,
 } from "@/lib/crm/import-apimo";
 import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import type { BilanLot, Lot, ResultatApercu } from "@/lib/crm/import-apimo-serveur";
@@ -62,7 +62,8 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
   const [apercu, setApercu] = useState<(ResultatApercu & { interne: boolean })[] | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [avance, setAvance] = useState<{ fait: number; total: number } | null>(null);
-  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; effaces: number; demandes: number; demandes_deja: number; telephones: BilanLot["telephones"]; erreurs: Probleme[]; interrompu: boolean } | null>(null);
+  /** reprise : premiere ligne pas encore importee d'un import coupe ; cloture : le lot est bien ferme. */
+  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; effaces: number; demandes: number; demandes_deja: number; telephones: BilanLot["telephones"]; erreurs: Probleme[]; interrompu: boolean; reprise: number; cloture: boolean } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [annulation, setAnnulation] = useState<string | null>(null);
 
@@ -218,25 +219,33 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
     });
   }, [compte.tel_a_verifier, brutes]);
 
-  async function importer() {
+  /**
+   * Import, ou suite d'un import coupe (reseau, session expiree). Coupe : le
+   * lot reste ouvert, le bilan de ce qui est fait s'affiche avec « Reprendre »
+   * (IA34). Une ligne deja importee ne cree rien une deuxieme fois.
+   */
+  async function importer(reprendre = false) {
     if (!tableau || !fichier || !apercu) return;
+    const coupure = () => ({ ok: false as const, erreur: "inconnue" });
     setEnCours(true);
     setMessage(null);
     setEtape(4);
     try {
-      const lot = await creerLotAction({ fichier_nom: fichier.nom, fichier_type: fichier.type, lignes_total: brutes.length, genre });
+      const lot = reprendre && bilan ? { ok: true as const, id: bilan.lot, numero: bilan.numero } : await creerLotAction({ fichier_nom: fichier.nom, fichier_type: fichier.type, lignes_total: brutes.length, genre }).catch(coupure);
       if (!lot.ok) {
         setEtape(3);
         return setMessage({ ok: false, texte: erreurTexte(lot.erreur) });
       }
-      const cumul = { crees: 0, completes: 0, ignores: 0, vides: 0, effaces: 0, demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 }, erreurs: [] as Probleme[], interrompu: false };
-      setAvance({ fait: 0, total: brutes.length });
-      for (let i = 0; i < brutes.length; i += TAILLE_LOT_IMPORT) {
+      const debut = { crees: 0, completes: 0, ignores: 0, vides: 0, effaces: 0, demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 }, erreurs: [] as Probleme[], interrompu: false, reprise: 0, cloture: true };
+      const cumul = reprendre && bilan ? { ...bilan, telephones: { ...bilan.telephones }, erreurs: [...bilan.erreurs], interrompu: false } : debut;
+      setAvance({ fait: cumul.reprise, total: brutes.length });
+      for (let i = cumul.reprise; i < brutes.length; i += TAILLE_LOT_IMPORT) {
         const morceau = brutes.slice(i, i + TAILLE_LOT_IMPORT);
-        const r = await importerLotAction({ lot: lot.id, lignes: morceau, options, doublons });
+        const r = await importerLotAction({ lot: lot.id, lignes: morceau, options, doublons }).catch(coupure);
         if (!r.ok) {
           setMessage({ ok: false, texte: erreurTexte(r.erreur) });
           cumul.interrompu = true;
+          cumul.reprise = i;
           break;
         }
         const b: BilanLot = r.bilan;
@@ -251,10 +260,12 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
         cumul.telephones.corriges += b.telephones.corriges;
         cumul.telephones.a_verifier += b.telephones.a_verifier;
         cumul.erreurs.push(...b.erreurs.map((e) => ({ n: e.n, colonne: colonneDe(e.champ), code: e.code })));
-        setAvance({ fait: Math.min(brutes.length, i + morceau.length), total: brutes.length });
+        cumul.reprise = Math.min(brutes.length, i + morceau.length);
+        setAvance({ fait: cumul.reprise, total: brutes.length });
       }
-      const fin = await terminerLotAction(lot.id);
-      setBilan({ numero: fin.ok ? fin.lot.numero : lot.numero, lot: lot.id, ...cumul });
+      // Un lot ferme ne se reprend plus : il n'est ferme qu'une fois tout importe.
+      if (!cumul.interrompu) cumul.cloture = (await terminerLotAction(lot.id).catch(coupure)).ok;
+      setBilan({ ...cumul, numero: lot.numero, lot: lot.id });
       router.refresh();
     } catch {
       setMessage({ ok: false, texte: t("erreurs.inconnue") });
@@ -665,7 +676,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
               ) : null}
               {bilan ? (
                 <>
-                  <p className="ki-resume">{t("bilan_lot", { numero: bilan.numero })}</p>
+                  <p className="ki-resume">{bilan.interrompu || !bilan.cloture ? `${bilan.numero} · ${t("historique.statut.en_cours")}` : t("bilan_lot", { numero: bilan.numero })}</p>
                   <dl className="ki-nombres">
                     <div><dt>{t("bilan.crees")}</dt><dd>{bilan.crees}</dd></div>
                     <div><dt>{t("bilan.completes")}</dt><dd>{bilan.completes}</dd></div>
@@ -678,6 +689,10 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                     <div><dt>{t("telephones.a_verifier")}</dt><dd>{bilan.telephones.a_verifier}</dd></div>
                   </dl>
                   {bilan.interrompu ? <p className="k-band k-band-orange" role="alert">{t("bilan_interrompu")}<ErreurExpliquee cle="contacts.import" suite /></p> : null}
+                  {!bilan.interrompu && !bilan.cloture ? <p className="k-band k-band-jaune" role="alert">{t("cloture_ratee")}</p> : null}
+                  {bilan.interrompu || !bilan.cloture ? (
+                    <BoutonFerme enCours={enCours}><button type="button" className="k-btn ki-principal" style={{ alignSelf: "flex-start" }} disabled={enCours} onClick={() => void importer(true)}>{t("reprendre")}</button></BoutonFerme>
+                  ) : null}
                   {bilan.erreurs.length ? (
                     <details className="kc-details">
                       <summary className="kc-summary k-h3">{t("apercu.erreurs_liste", { n: bilan.erreurs.length })}</summary>
@@ -689,7 +704,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                     </details>
                   ) : null}
                   <div className="k-wrap">
-                    <Link href="/admin/contacts?f=nouveaux" className="k-btn ki-principal">{t("voir_contacts")}</Link>
+                    <Link href="/admin/contacts" className="k-btn ki-principal">{t("voir_contacts")}</Link>
                     <button type="button" className="k-btn k-btn-ghost" onClick={oublier}>{t("autre_fichier")}</button>
                     <a href={`#ki-lot-${bilan.lot}`} className="k-btn k-btn-ghost" onClick={() => setAnnulation(bilan.lot)}>{t("annuler_cet_import")}</a>
                   </div>

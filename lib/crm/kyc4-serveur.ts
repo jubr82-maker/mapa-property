@@ -18,34 +18,37 @@ import { LIENS_OFFICIELS } from "@/lib/conformite/ecrans/espace";
 import { dernieresSignatures, type Signature } from "@/lib/conformite/ecrans/signatures";
 import { estDans, VALIDATEURS, type Validateur } from "@/lib/conformite/listes";
 import { estRefContact, sqlAbsent } from "@/lib/crm/contacts-outils";
-import { lireContactParReference } from "@/lib/crm/contacts";
+import { lireContactOuPanne } from "@/lib/crm/contacts";
 import { dernierControle, enregistrerManuel, etatFiche, lancerControles, manuelsPourFiche, validerClient } from "@/lib/crm/controles";
 import { champsManquants, dans, PERSONNES_MAPA, type PersonneMapa } from "@/lib/crm/fiche";
 import { construireFicheKyc, etatsDossierDepuisFiche, type DossierInstant, type InstantKyc } from "@/lib/crm/kyc4";
 import { estMotifRefus, type FicheKyc, type MotifRefus } from "@/lib/crm/kyc4-listes";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { REF_PIEGE } from "@/lib/security/piege";
 
 type Brut = Record<string, unknown>;
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 const txt = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 
-/** SQL 58 passe ? (motif de refus sur le contact). */
+/** SQL 58 passe ? (motif de refus sur le contact). Une panne n'est pas un SQL absent : la lecture suivante la dira. */
 export async function sql58Present(svc: SupabaseClient): Promise<boolean> {
   const { error } = await svc.from("crm_contacts").select("kyc_refus_motif").limit(1);
-  return !error;
+  return !sqlAbsent(error);
 }
 
-/** Signatures du gerant (meme lecture que l'espace conformite). */
-async function lireSignaturesGerant(svc: SupabaseClient): Promise<InstantKyc["signatures"]> {
+/** Signatures du gerant (meme lecture que l'espace conformite), ou « panne ». */
+async function lireSignaturesGerant(svc: SupabaseClient): Promise<InstantKyc["signatures"] | "panne"> {
   const { data, error } = await svc.from("conformite_documents_signes").select("id,document,signe_le,signataire,version,depose_le").order("depose_le", { ascending: false }).limit(200);
+  if (error && !sqlAbsent(error)) return "panne";
   if (error || !data) return {};
   const d = dernieresSignatures((data as Brut[]).map((r) => ({ id: String(r.id), document: r.document, signe_le: String(r.signe_le ?? ""), signataire: "", version: null, depose_le: String(r.depose_le ?? "") }) as Signature));
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v!.signe_le]));
 }
 
-/** Partie la plus utile du contact : affaire en cours d'abord, puis la plus recente. */
-async function partieDuContact(svc: SupabaseClient, contactId: string): Promise<{ partieId: string; affaire: InstantKyc["affaire"] } | null> {
+/** Partie la plus utile du contact : affaire en cours d'abord, puis la plus recente. Table absente : aucune ; panne : « panne ». */
+async function partieDuContact(svc: SupabaseClient, contactId: string): Promise<{ partieId: string; affaire: InstantKyc["affaire"] } | null | "panne"> {
   const { data, error } = await svc.from("crm_parties").select("id,cree_le,crm_affaires(reference,type_affaire,prix,statut)").eq("contact_id", contactId).limit(50);
+  if (error && !sqlAbsent(error)) return "panne";
   if (error || !data?.length) return null;
   const lignes = (data as Brut[]).map((p) => {
     const a = (Array.isArray(p.crm_affaires) ? p.crm_affaires[0] : p.crm_affaires) as Brut | null;
@@ -105,16 +108,22 @@ export type VueKyc = {
 
 export type ChargementKyc = { ok: true; vue: VueKyc; instant: InstantKyc } | { ok: false; erreur: string; garde?: string };
 
-const aujourdhuiLux = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(d);
+const PANNE = { ok: false, erreur: "lecture" } as const;
 
-/** Instantane des donnees reelles puis description des 4 etapes. */
+/**
+ * Instantane des donnees reelles puis description des 4 etapes. Une lecture en
+ * panne rend l'erreur « lecture » : un dossier de conformite illisible n'est
+ * jamais un client sans dossier (I161).
+ */
 export async function chargerFicheKyc(svc: SupabaseClient, qui: string, ref: string, opts: { maintenant?: Date; journal?: boolean } = {}): Promise<ChargementKyc> {
   if (!estRefContact(ref) || ref === REF_PIEGE) return { ok: false, erreur: "introuvable" };
-  const { data: cible } = await svc.from("crm_contacts").select("id,reference").eq("reference", ref).maybeSingle();
+  const { data: cible, error: eCible } = await svc.from("crm_contacts").select("id,reference").eq("reference", ref).maybeSingle();
+  if (eCible) return PANNE;
   if (!cible) return { ok: false, erreur: "introuvable" };
   if (opts.journal !== false && !(await journaliser(svc, { qui, objet: "contact", action: "ouverture", cible_id: String((cible as Brut).id), cible_reference: ref, detail: "fiche_kyc" }))) return { ok: false, erreur: "journal" };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   if (!lu.sql54) return { ok: false, erreur: "sql54" };
   const c = lu.contact;
   if (c.fusionne_dans) {
@@ -133,23 +142,25 @@ export async function chargerFicheKyc(svc: SupabaseClient, qui: string, ref: str
     lireSignaturesGerant(svc),
     svc.from("crm_historique").select("le").eq("contact_id", c.id).eq("type_echange", "documents_envoyes").order("le", { ascending: false }).limit(1),
   ]);
+  if (partie === "panne" || signatures === "panne" || (pack.error && !sqlAbsent(pack.error))) return PANNE;
   const manuel = (k: string) => manuels.find((m) => m.controle === k && m.a_jour) ?? null;
 
   // Dossier de conformite de la partie (ouverture journalisee par chargerEcranDossier).
   let dossier: DossierInstant | null = null;
   if (partie) {
-    const { data: dd } = await svc.from("kyc_dossiers").select("reference").eq("partie_id", partie.partieId).maybeSingle();
+    const { data: dd, error: eDossier } = await svc.from("kyc_dossiers").select("reference").eq("partie_id", partie.partieId).maybeSingle();
+    if (eDossier && !sqlAbsent(eDossier)) return PANNE;
     const refDossier = txt((dd as Brut | null)?.reference);
     if (refDossier) {
       const e = await chargerEcranDossier(svc, qui, refDossier, maintenant);
-      if (e.ok) {
-        let motif: string | null = null;
-        if (sql58) {
-          const { data: m } = await svc.from("kyc_dossiers").select("motif_refus").eq("reference", refDossier).maybeSingle();
-          motif = txt((m as Brut | null)?.motif_refus);
-        }
-        dossier = dossierInstant(e.vue, motif);
+      if (!e.ok) return e.erreur === "journal" ? { ok: false, erreur: "journal" } : PANNE;
+      let motif: string | null = null;
+      if (sql58) {
+        const { data: m, error: eMotif } = await svc.from("kyc_dossiers").select("motif_refus").eq("reference", refDossier).maybeSingle();
+        if (eMotif) return PANNE;
+        motif = txt((m as Brut | null)?.motif_refus);
       }
+      dossier = dossierInstant(e.vue, motif);
     }
   }
 
@@ -159,8 +170,10 @@ export async function chargerFicheKyc(svc: SupabaseClient, qui: string, ref: str
     const reps = c.fiche.representants ?? [];
     const bes = c.fiche.beneficiaires ?? [];
     for (const r of [...new Set([...reps, ...bes.map((b) => b.reference)])].filter((x) => x !== c.reference).slice(0, 20)) {
-      const p = await lireContactParReference(svc, r);
-      const pc = p?.contact;
+      const p = await lireContactOuPanne(svc, r);
+      // Non lue : elle passerait pour une personne sans piece manquante.
+      if (!p.ok && p.erreur === "lecture") return PANNE;
+      const pc = p.ok ? p.valeur.contact : null;
       liees.push({
         reference: r,
         representant: reps.includes(r),
@@ -174,7 +187,8 @@ export async function chargerFicheKyc(svc: SupabaseClient, qui: string, ref: str
 
   let kycRefus: string | null = null;
   if (sql58) {
-    const { data: kr } = await svc.from("crm_contacts").select("kyc_refus_motif").eq("id", c.id).maybeSingle();
+    const { data: kr, error: eRefus } = await svc.from("crm_contacts").select("kyc_refus_motif").eq("id", c.id).maybeSingle();
+    if (eRefus) return PANNE;
     kycRefus = txt((kr as Brut | null)?.kyc_refus_motif);
   }
 
@@ -184,7 +198,7 @@ export async function chargerFicheKyc(svc: SupabaseClient, qui: string, ref: str
     reference: c.reference,
     societe,
     roles: c.roles,
-    aujourdhui: aujourdhuiLux(maintenant),
+    aujourdhui: luxembourgIsoDate(maintenant),
     maintenantIso: maintenant.toISOString(),
     manquants: champsManquants(etatFiche(c)),
     fiche: {
@@ -247,7 +261,9 @@ export async function lancerTout(svc: SupabaseClient, qui: string, ref: string):
   const r = await lancerControles(svc, qui, ref, "bouton");
   if (!r.ok) return r;
   const k = await chargerFicheKyc(svc, qui, ref, { journal: false });
-  if (k.ok && k.instant.dossier) {
+  // Dossier illisible : ses personnes n'ont pas ete filtrees, jamais annonce comme fait.
+  if (!k.ok) return { ok: false, erreur: k.erreur };
+  if (k.instant.dossier) {
     const f = await lancerFiltrage(svc, qui, { dossierId: k.instant.dossier.id });
     if (!f.ok) return { ok: false, erreur: `dossier_${f.erreur}` };
   }
@@ -281,11 +297,17 @@ export async function verifierAvantAcceptation(svc: SupabaseClient, qui: string,
   return { ok: true, valeur: k };
 }
 
-/** Un client refuse n'est plus valide : commun a la fiche KYC et au parcours en questions. */
-export async function retirerValidationApresRefus(svc: SupabaseClient, contact: { id: string; valide_le: string | null }, maintenant = new Date()): Promise<void> {
-  if (!contact.valide_le) return;
-  await svc.from("crm_contacts").update({ valide_le: null, valide_par: null, validation_retiree_le: maintenant.toISOString(), validation_retiree_motif: "controle" }).eq("id", contact.id);
-  await svc.from("crm_validations").update({ retire_le: maintenant.toISOString(), retire_motif: "controle" }).eq("contact_id", contact.id).is("retire_le", null);
+/** Un client refuse n'est plus valide : commun a la fiche KYC et au parcours en questions. Faux : il l'est encore, a dire. */
+export async function retirerValidationApresRefus(svc: SupabaseClient, contact: { id: string; valide_le: string | null }, maintenant = new Date()): Promise<boolean> {
+  if (!contact.valide_le) return true;
+  const { error } = await svc.from("crm_contacts").update({ valide_le: null, valide_par: null, validation_retiree_le: maintenant.toISOString(), validation_retiree_motif: "controle" }).eq("id", contact.id);
+  if (error) {
+    console.error("[crm/kyc4] validation non retiree apres un refus", { code: error.code });
+    return false;
+  }
+  const { error: eReg } = await svc.from("crm_validations").update({ retire_le: maintenant.toISOString(), retire_motif: "controle" }).eq("contact_id", contact.id).is("retire_le", null);
+  if (eReg) console.error("[crm/kyc4] retrait non note au registre", { code: eReg.code });
+  return true;
 }
 
 /**
@@ -326,8 +348,9 @@ export async function refuser(svc: SupabaseClient, qui: string, ref: string, mot
   const k = await chargerFicheKyc(svc, qui, ref, { maintenant, journal: false });
   if (!k.ok) return k;
   const d = k.instant.dossier;
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   if (!(await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: ref, detail: `kyc_refus:${motif}` }))) return { ok: false, erreur: "journal" };
   if (d) {
     if (!estDans(VALIDATEURS, validateur)) return { ok: false, erreur: "validateur" };
@@ -340,7 +363,7 @@ export async function refuser(svc: SupabaseClient, qui: string, ref: string, mot
     if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql58" : "ecriture" };
   }
   // Un client refuse n'est plus valide.
-  await retirerValidationApresRefus(svc, lu.contact, maintenant);
+  if (!(await retirerValidationApresRefus(svc, lu.contact, maintenant))) return { ok: false, erreur: "ecriture" };
   return { ok: true, valeur: { motif } };
 }
 

@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { toutesPages } from "@/lib/crm/pages";
 import { estDelai } from "@/lib/crm/vendeurs-projet";
 import type { DelaiVente } from "@/components/forms/estimate-questionnaire-logic";
 import { lirePreference } from "@/lib/email/preferences";
@@ -14,6 +15,7 @@ import { sendMail } from "@/lib/email/smtp";
 import { envoyerUneFois, lireEnvois, vueEnvoi, type Envoi, type GenreEnvoi, type VueEnvoi } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+import { safeError } from "@/lib/security/safe-log";
 
 export const STATUTS_VENDEUR = ["a_rappeler", "rappele", "parti_ailleurs", "clos"] as const;
 export type StatutVendeur = (typeof STATUTS_VENDEUR)[number];
@@ -76,17 +78,25 @@ export const relancesATrancher = (envois: Map<string, Envoi>): RelanceATrancher[
   });
 const GENRES_RELANCE = PALIERS.map((p) => `relance_${p}` as const);
 
+/**
+ * Demandes, suivi et relances lus en entier, page par page (I155). Une lecture
+ * en panne donne `erreur`, et rien n'est propose : sans le suivi, un vendeur
+ * deja rappele redeviendrait « a rappeler » (I178, G36).
+ */
 export async function chargerVendeurs(svc: SupabaseClient, now = new Date()): Promise<{ sql65: boolean; sql74: boolean; erreur: boolean; vendeurs: Vendeur[]; aRappeler: Vendeur[]; relances: RelanceAValider[]; aTrancher: RelanceATrancher[] }> {
   const [est, suivi, relances, envois] = await Promise.all([
-    svc.from("estimation_requests").select("id,inputs,contact_name,contact_email,contact_phone,locale,created_at").neq("status", "deleted").gte("created_at", plusMois(now.toISOString(), -24)).order("created_at", { ascending: false }).limit(2000),
-    svc.from("vendeurs_suivi").select("estimation_id,statut,statut_le").limit(5000),
-    svc.from("vendeurs_relances").select("estimation_id,palier").limit(5000),
+    toutesPages((de, a) => svc.from("estimation_requests").select("id,inputs,contact_name,contact_email,contact_phone,locale,created_at").neq("status", "deleted").gte("created_at", plusMois(now.toISOString(), -24)).order("created_at", { ascending: false }).order("id").range(de, a)),
+    toutesPages((de, a) => svc.from("vendeurs_suivi").select("estimation_id,statut,statut_le").order("estimation_id").range(de, a)),
+    toutesPages((de, a) => svc.from("vendeurs_relances").select("estimation_id,palier").order("estimation_id").order("palier").range(de, a)),
     lireEnvois(svc, "estimation", GENRES_RELANCE),
   ]);
-  const suivis = new Map(((suivi.data ?? []) as Suivi[]).map((s) => [s.estimation_id, s]));
+  const panne = (e: { code?: string } | null) => Boolean(e) && !sqlAbsent(e);
+  const suiviIllisible = panne(suivi.error);
+  if (suiviIllisible || panne(relances.error)) console.error("[vendeurs] suivi ou relances illisibles", safeError(suivi.error ?? relances.error));
+  const suivis = new Map((suivi.data as unknown as Suivi[]).map((s) => [s.estimation_id, s]));
   const vus = new Set<string>();
   const vendeurs: Vendeur[] = [];
-  for (const r of (ouvrirFormulaires("estimation_requests", (est.data ?? []) as Ligne[]) ?? []) as Ligne[]) {
+  for (const r of (ouvrirFormulaires("estimation_requests", (suiviIllisible ? [] : est.data) as unknown as Ligne[]) ?? []) as Ligne[]) {
     const i = r.inputs ?? {};
     if (!estDelai(i.delaiVente)) continue;
     // Plusieurs estimations de la meme personne pour le meme lieu : la plus recente.
@@ -105,14 +115,14 @@ export async function chargerVendeurs(svc: SupabaseClient, now = new Date()): Pr
   const sql65 = !suivi.error && !relances.error;
   // Decidee (envoyee ou ecartee), ou envoi parti, en cours ou non confirme : plus jamais proposee. Un envoi rouvert (« pret ») revient.
   const faites = new Set([
-    ...((relances.data ?? []) as { estimation_id: string; palier: string }[]).map((x) => `${x.estimation_id}|${x.palier}`),
+    ...(relances.data as { estimation_id: string; palier: string }[]).map((x) => `${x.estimation_id}|${x.palier}`),
     ...[...(envois?.keys() ?? [])].map((cle) => cle.replace("|relance_", "|")),
   ]);
   return {
     sql74: envois !== null,
     aTrancher: relancesATrancher(envois ?? new Map()),
     sql65: sql65 || !(sqlAbsent(suivi.error) || sqlAbsent(relances.error)),
-    erreur: Boolean(est.error),
+    erreur: Boolean(est.error) || suiviIllisible || panne(relances.error),
     vendeurs,
     aRappeler: vendeurs.filter((v) => v.delai === "3_mois" && v.statut === "a_rappeler"),
     // Sans le SQL 65, une relance deja envoyee ne pourrait pas etre notee : rien n'est propose.
@@ -186,6 +196,7 @@ export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palie
   if (defaut) return defaut;
   const e = await chargerVendeurs(svc, now);
   if (!e.sql65) return "sql65";
+  if (e.erreur) return "echec";
   const r = e.relances.find((x) => x.vendeur.id === a.id && x.palier === a.palier);
   if (!r || !r.vendeur.email) return "introuvable";
   const refus = await aRefuse(svc, r.vendeur.email, empreinteDe);

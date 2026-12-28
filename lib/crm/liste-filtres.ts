@@ -81,7 +81,8 @@ export function projetDeDemande(type: string | null, categorie: string | null): 
 export function projetDuContact(c: { projet: string | null; roles: readonly string[] }, demandes: readonly { type: string | null; categorie: string | null }[]): { projet: ProjetListe | null; deduit: boolean } {
   if (c.projet === "achat" || c.projet === "location") return { projet: c.projet, deduit: false };
   if (c.roles.includes("vendeur")) return { projet: "vente", deduit: false };
-  if (c.roles.includes("acheteur")) return { projet: "achat", deduit: false };
+  // Un investisseur cherche un bien, comme sur sa fiche (I180).
+  if (c.roles.includes("acheteur") || c.roles.includes("investisseur")) return { projet: "achat", deduit: false };
   if (c.roles.includes("locataire") || c.roles.includes("bailleur")) return { projet: "location", deduit: false };
   for (const d of demandes) {
     const p = projetDeDemande(d.type, d.categorie);

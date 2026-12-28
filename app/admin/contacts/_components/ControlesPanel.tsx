@@ -80,7 +80,8 @@ export function ControlesPanel(p: ControlesProps) {
   const tc = useTranslations("admin_contact_complet");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  /** pack : le message vient de « Creer le pack », l'explication de l'erreur n'est pas la meme (IA37). */
+  const [message, setMessage] = useState<{ ok: boolean; texte: string; pack?: boolean } | null>(null);
   const [par, setPar] = useState<string>("");
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [confirme, setConfirme] = useState<string | null>(null);
@@ -542,7 +543,7 @@ export function ControlesPanel(p: ControlesProps) {
               setMessage(null);
               const r = await creerPackAction({ reference: p.reference }).catch(() => ({ ok: false as const, erreur: "inconnue", texte: undefined }));
               if (!r.ok) {
-                setMessage({ ok: false, texte: err(r.erreur, r.texte) });
+                setMessage({ ok: false, texte: err(r.erreur, r.texte), pack: true });
                 return;
               }
               setPack({ documents: r.documents, langueMail: r.langueMail, langueDocuments: r.langueDocuments });
@@ -595,7 +596,7 @@ export function ControlesPanel(p: ControlesProps) {
         ) : null}
       </div>
 
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="contacts.pack" suite />}</p> : null}
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle={message.pack ? "contacts.pack" : "commun.enregistrement"} suite />}</p> : null}
     </section>
   );
 }

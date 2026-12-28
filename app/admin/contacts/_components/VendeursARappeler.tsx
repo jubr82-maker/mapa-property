@@ -2,6 +2,7 @@
 // et que personne n'a encore rappeles. Rien a afficher : aucun bloc.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { chargerVendeurs } from "@/lib/crm/vendeurs";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
@@ -13,10 +14,13 @@ export async function VendeursARappeler() {
   // Liens vendeur coupes parce que le mandat a change ou s'est termine (B4).
   await controlerLiens(supabaseService()).catch(() => 0);
   const coupes = await liensCoupes(supabaseService()).catch(() => []);
-  if (!e?.aRappeler.length && !demandes.length && !coupes.length) return null;
+  // Lecture en panne : dite, sinon un vendeur presse serait oublie (IA38).
+  const panne = !e || e.erreur;
+  if (!panne && !e.aRappeler.length && !demandes.length && !coupes.length) return null;
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_vendeurs" });
   return (
     <section className="k-card k-card-orange" style={{ marginBottom: 24 }}>
+      {panne ? <p style={{ margin: 0 }}>{tv("erreur_lecture")}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       {e?.aRappeler.length ? <h2 className="k-card-title">{tv("bande_titre", { n: e.aRappeler.length })}</h2> : null}
       <ul style={{ margin: 0, paddingLeft: 20, overflowWrap: "anywhere" }}>
         {(e?.aRappeler ?? []).slice(0, 5).map((v) => <li key={v.id}>{v.nom || tv("sans_nom")}{v.commune ? `, ${v.commune}` : ""}</li>)}

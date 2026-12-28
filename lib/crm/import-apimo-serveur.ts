@@ -806,6 +806,12 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
   let gardes = 0;
   let retires = 0;
 
+  // Une lecture en panne arrete l'annulation (« lecture ») : le lot reste a
+  // annuler et l'annulation se relance, jamais une fiche utilisee supprimee dans le doute (I178).
+  const PANNE = { ok: false, erreur: "lecture" } as const;
+  const marques = await toutesPages((de, a) => svc.from("crm_contacts").select("id").eq("import_lot_id", lotId).order("id", { ascending: true }).range(de, a));
+  if (marques.error) return PANNE;
+
   // 1. Demandes du lot (toutes, meme celles d'un lot interrompu).
   let demandes = 0;
   const dem = await svc.from("crm_demandes").delete().eq("import_lot_id", lotId).select("id");
@@ -814,10 +820,10 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
 
   // 2. Contacts crees : detail du lot, puis contacts marques du lot absents du detail (import interrompu).
   const suivis = new Map(d.crees.filter((c) => estUuid(c.id)).map((c) => [c.id, c.m]));
-  const { data: marques } = await svc.from("crm_contacts").select("id").eq("import_lot_id", lotId).limit(20000);
-  const ids = [...new Set([...suivis.keys(), ...((marques as Brut[] | null) ?? []).map((r) => String(r.id)).filter(estUuid)])];
+  const ids = [...new Set([...suivis.keys(), ...marques.data.map((r) => String(r.id)).filter(estUuid)])];
   for (const id of ids) {
-    const { data } = await svc.from("crm_contacts").select("id,modifie_le,importe_le,import_lot_id,fusionne_dans").eq("id", id).maybeSingle();
+    const { data, error: eC } = await svc.from("crm_contacts").select("id,modifie_le,importe_le,import_lot_id,fusionne_dans").eq("id", id).maybeSingle();
+    if (eC) return PANNE;
     const r = data as Brut | null;
     if (!r) continue;
     const m = suivis.get(id);
@@ -827,7 +833,8 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
       continue;
     }
     // Historique : seule la note d'import est attendue (meme moment que l'import) ; tout autre echange = fiche utilisee, gardee.
-    const { data: hs } = await svc.from("crm_historique").select("id,le,type_echange").eq("contact_id", id).limit(50);
+    const { data: hs, error: eH } = await svc.from("crm_historique").select("id,le,type_echange").eq("contact_id", id).limit(50);
+    if (eH) return PANNE;
     const lignes = (hs as Brut[] | null) ?? [];
     const noteImport = (h: Brut) => notes.has(String(h.id)) || (h.type_echange === "note" && memeMoment(h.le, r.importe_le));
     if (lignes.some((h) => !noteImport(h))) {
@@ -836,6 +843,7 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
     }
     // Autres demandes (autre import, site) : fiche gardee, ses demandes aussi.
     const autres = await svc.from("crm_demandes").select("id").eq("contact_id", id).limit(1);
+    if (autres.error && !sqlAbsent(autres.error)) return PANNE;
     if (!autres.error && ((autres.data as Brut[] | null) ?? []).length) {
       gardes++;
       continue;
@@ -855,7 +863,8 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
   // 3. Fiches completees : champs ajoutes retires s'ils n'ont pas change, langue corrigee remise.
   for (const c of d.completes) {
     if (!estUuid(c.id)) continue;
-    const { data } = await svc.from("crm_contacts").select("*").eq("id", c.id).maybeSingle();
+    const { data, error: eC } = await svc.from("crm_contacts").select("*").eq("id", c.id).maybeSingle();
+    if (eC) return PANNE;
     if (!data) continue;
     const lu = contactLu(data as Brut);
     const x = extra59(data as Brut);
@@ -892,22 +901,29 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
     } catch {
       return { ok: false, erreur: "cle_absente" };
     }
-    await svc.from("crm_contacts").update(scellee).eq("id", c.id);
+    const { error: eMaj } = await svc.from("crm_contacts").update(scellee).eq("id", c.id);
+    if (eMaj) return { ok: false, erreur: "ecriture" };
   }
-  // Notes d'import restees sur des fiches completees : retirees.
+  // Notes d'import restees sur des fiches completees : retirees (par paquets : l'adresse reste courte).
   const restantes = d.notes.filter(Boolean);
-  if (restantes.length) await svc.from("crm_historique").delete().in("id", restantes).eq("type_echange", "note");
+  for (let i = 0; i < restantes.length; i += 200) {
+    const { error: eN } = await svc.from("crm_historique").delete().in("id", restantes.slice(i, i + 200)).eq("type_echange", "note");
+    if (eN) return { ok: false, erreur: "ecriture" };
+  }
 
   // 4. Valeurs de listes ajoutees par ce lot (detail, puis marque du lot si l'import a ete interrompu) et plus utilisees : retirees.
-  const { data: marquees } = await svc.from("crm_demandes_valeurs").select("id").eq("import_lot_id", lotId).limit(5000);
-  const valeursLot = [...new Set([...(d.valeurs ?? []), ...((marquees as Brut[] | null) ?? []).map((r) => String(r.id))])].filter(estUuid);
+  const marquees = await toutesPages((de, a) => svc.from("crm_demandes_valeurs").select("id").eq("import_lot_id", lotId).order("id", { ascending: true }).range(de, a));
+  if (marquees.error && !sqlAbsent(marquees.error)) return PANNE;
+  const valeursLot = [...new Set([...(d.valeurs ?? []), ...marquees.data.map((r) => String(r.id))])].filter(estUuid);
   for (const id of valeursLot) {
-    const { data: v } = await svc.from("crm_demandes_valeurs").select("id,liste,valeur").eq("id", id).maybeSingle();
+    const { data: v, error: eV } = await svc.from("crm_demandes_valeurs").select("id,liste,valeur").eq("id", id).maybeSingle();
+    if (eV) return PANNE;
     const val = v as Brut | null;
     if (!val) continue;
     const liste = String(val.liste);
     if (!(LISTES_DEMANDE as readonly string[]).includes(liste)) continue;
-    const { data: utilise } = await svc.from("crm_demandes").select("id").eq(liste, String(val.valeur)).limit(1);
+    const { data: utilise, error: eU } = await svc.from("crm_demandes").select("id").eq(liste, String(val.valeur)).limit(1);
+    if (eU) return PANNE;
     if (!((utilise as Brut[] | null) ?? []).length) await svc.from("crm_demandes_valeurs").delete().eq("id", id);
   }
 

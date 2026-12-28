@@ -33,7 +33,9 @@ export default async function VendeursPage() {
   const relances = preparees.filter((r) => !defautRelance(r.objet, r.corps));
   const malFormees = preparees.length - relances.length;
   // Contacts du CRM partis ailleurs (D3) : relances a 3 puis 6 mois, avec accord.
-  const crm = await chargerPartisCrm(supabaseService()).catch(() => ({ sql68: true, partis: [], relances: [], aTrancher: [] }));
+  const crm = await chargerPartisCrm(supabaseService()).catch(() => ({ sql68: true, erreur: true, partis: [], relances: [], aTrancher: [] }));
+  // Ces noms viennent du CRM : leur lecture est notee elle aussi (IA103).
+  if (crm.partis.length) await logSensitive({ actor: user.email, action: "list", target: "contacts", count: crm.partis.length });
   const nomsCrm = new Map(crm.partis.map((p) => [p.contactId, p]));
   const nomsVendeurs = new Map(e.vendeurs.map((v) => [v.id, v.nom]));
   // Une personne qui n'est plus dans la liste (demande ancienne, statut change) garde quand meme sa ligne ici.
@@ -122,7 +124,8 @@ export default async function VendeursPage() {
           <ul className="ks-liste">{crm.partis.map((p) => (
             <li key={p.contactId}><Link href={`/admin/contacts/${p.reference}`} className="ks-lien"><strong>{p.nom}</strong><span className="k-note">{t("crm_parti_depuis", { date: formatDateTime(p.depuis_le) })}</span><span className="k-note">{p.accord ? t("accord_oui") : t("crm_accord_non")}</span></Link></li>
           ))}</ul>
-        ) : <ListeVide cle="vendeurs.partis" />}
+        ) : crm.erreur ? null : <ListeVide cle="vendeurs.partis" />}
+        {crm.erreur ? <ErreurExpliquee cle="commun.lecture" /> : null}
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("autres")}</h2>

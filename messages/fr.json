@@ -9876,7 +9876,9 @@
       "demandes": "Demandes créées",
       "demandes_deja": "Demandes déjà présentes"
     },
-    "voir_contacts": "Voir les nouveaux contacts",
+    "voir_contacts": "Voir la liste des contacts",
+    "reprendre": "Reprendre l'import",
+    "cloture_ratee": "Toutes les lignes sont importées, mais l'import n'a pas pu être marqué « Terminé ». Appuyez sur « Reprendre l'import » pour le refaire.",
     "autre_fichier": "Importer un autre fichier",
     "annuler_cet_import": "Annuler cet import",
     "historique": {
@@ -10638,6 +10640,7 @@
       "a_anonymiser": "À anonymiser (plus de 3 ans)"
     },
     "vue_supprimer": "Supprimer la vue {nom}",
+    "vue_supprimer_confirmer": "Supprimer la vue {nom} ? Les contacts ne sont pas touchés.",
     "rechercher": "Rechercher",
     "recherche_placeholder": "Nom, référence, commune, e-mail, téléphone",
     "filtre": {
@@ -10689,6 +10692,7 @@
       "introuvable": "Contact introuvable.",
       "journal": "Journal indisponible : rien n'a été fait.",
       "inconnue": "Une erreur est survenue.",
+      "lecture": "Lecture impossible : rien n'a été fait. Réessayez.",
       "nom": "Donnez un nom à la vue.",
       "trop_de_vues": "20 vues enregistrées au plus : supprimez-en une.",
       "cle": "Clé de chiffrement absente.",

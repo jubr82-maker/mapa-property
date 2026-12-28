@@ -49,7 +49,8 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
     if (enCours) return;
     setMessage(null);
     demarrer(async () => {
-      const r = await kycAction({ reference: vue.reference, code, ...extra });
+      // Session expiree ou coupure : un message, jamais la page d'erreur.
+      const r = await kycAction({ reference: vue.reference, code, ...extra }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
       if (r.ok) {
         setPanneau(null);
         setMessage({ ok: true, texte: t(`reussi.${code}`) });

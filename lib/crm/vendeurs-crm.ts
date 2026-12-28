@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { toutesPages } from "@/lib/crm/pages";
 import { aRefuse, defautRelance, envoyerRelanceUneFois, paliersDe, relancesATrancher, type RelanceATrancher, type ResultatRelance } from "@/lib/crm/vendeurs";
 import { sendMail } from "@/lib/email/smtp";
 import { lireEnvois } from "@/lib/estimation/envoi-unique";
@@ -41,26 +42,40 @@ export async function partiDepuis(svc: SupabaseClient, contactId: string): Promi
   return ((data ?? []) as { depuis_le: string }[])[0]?.depuis_le ?? null;
 }
 
-/** Contacts partis ailleurs et relances dues aujourd'hui (aucune sans accord). */
-export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o: Outils = {}): Promise<{ sql68: boolean; partis: PartiCrm[]; relances: RelanceCrm[]; aTrancher: RelanceATrancher[] }> {
+/**
+ * Contacts partis ailleurs et relances dues aujourd'hui (aucune sans accord).
+ * `erreur` : une lecture est en panne, la liste est incomplete et rien n'est propose.
+ */
+export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o: Outils = {}): Promise<{ sql68: boolean; erreur: boolean; partis: PartiCrm[]; relances: RelanceCrm[]; aTrancher: RelanceATrancher[] }> {
   const [p, r, envois] = await Promise.all([
-    svc.from("crm_vendeurs_partis").select("contact_id,depuis_le").limit(500),
-    svc.from("crm_vendeurs_relances").select("contact_id,palier").limit(5000),
+    toutesPages((de, a) => svc.from("crm_vendeurs_partis").select("contact_id,depuis_le").order("contact_id").range(de, a)),
+    toutesPages((de, a) => svc.from("crm_vendeurs_relances").select("contact_id,palier").order("contact_id").order("palier").range(de, a)),
     lireEnvois(svc, "crm", PALIERS_CRM.map((x) => `crm_${x}` as const)),
   ]);
   const aTrancher = relancesATrancher(envois ?? new Map());
-  if (p.error || r.error) return { sql68: !(sqlAbsent(p.error) || sqlAbsent(r.error)), partis: [], relances: [], aTrancher };
-  const lignes = (p.data ?? []) as { contact_id: string; depuis_le: string }[];
-  const accords = lignes.length ? await svc.from("crm_contacts").select("id,consentement_offres,communes").in("id", lignes.map((x) => x.contact_id)) : { data: [], error: null };
-  if (accords.error) return { sql68: true, partis: [], relances: [], aTrancher };
-  const parId = new Map(((accords.data ?? []) as { id: string; consentement_offres: boolean | null; communes: string[] | null }[]).map((x) => [x.id, x]));
+  if (p.error || r.error) {
+    const absent = sqlAbsent(p.error) || sqlAbsent(r.error);
+    return { sql68: !absent, erreur: !absent, partis: [], relances: [], aTrancher };
+  }
+  const lignes = p.data as { contact_id: string; depuis_le: string }[];
+  const accords: { id: string; consentement_offres: boolean | null; communes: string[] | null }[] = [];
+  // Par paquets de 200 : l'adresse de la lecture reste courte.
+  for (let i = 0; i < lignes.length; i += 200) {
+    const { data, error } = await svc.from("crm_contacts").select("id,consentement_offres,communes").in("id", lignes.slice(i, i + 200).map((x) => x.contact_id));
+    if (error) return { sql68: true, erreur: true, partis: [], relances: [], aTrancher };
+    accords.push(...((data ?? []) as typeof accords));
+  }
+  const parId = new Map(accords.map((x) => [x.id, x]));
+  let erreur = false;
   const faites = new Set([
-    ...((r.data ?? []) as { contact_id: string; palier: string }[]).map((x) => `${x.contact_id}|${x.palier}`),
+    ...(r.data as { contact_id: string; palier: string }[]).map((x) => `${x.contact_id}|${x.palier}`),
     ...[...(envois?.keys() ?? [])].map((cle) => cle.replace("|crm_", "|")),
   ]);
   const partis: PartiCrm[] = [];
   for (const l of lignes) {
     const c = await (o.contact ?? contactParId)(svc, l.contact_id);
+    // undefined : fiche illisible (panne), a dire ; null : fiche disparue.
+    if (c === undefined) erreur = true;
     if (!c || c.fusionne_dans || !estRoleVendeur(c.roles)) continue;
     const a = parId.get(l.contact_id);
     partis.push({ contactId: c.id, reference: c.reference, nom: [c.prenom, c.nom].filter(Boolean).join(" ") || c.reference, email: c.email, langue: langueDe(c), commune: a?.communes?.[0] ?? null, depuis_le: l.depuis_le, accord: a?.consentement_offres === true });
@@ -72,7 +87,7 @@ export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o:
     const d = dues.at(-1);
     if (d && estPalierCrm(d.palier) && !faites.has(`${x.contactId}|${d.palier}`)) relances.push({ parti: x, palier: d.palier, prevue_le: d.le });
   }
-  return { sql68: true, partis, relances, aTrancher };
+  return { sql68: true, erreur, partis, relances, aTrancher };
 }
 
 /** Envoi valide par Julien, reserve en base AVANT l'e-mail : jamais deux fois. */
@@ -84,6 +99,7 @@ export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: str
   const e = await chargerPartisCrm(svc, now, o);
   if (!e.sql68) return "sql68";
   const r = e.relances.find((x) => x.parti.contactId === a.contactId && x.palier === a.palier);
+  if (!r && e.erreur) return "echec";
   if (!r || !r.parti.email || !r.parti.accord) return "introuvable";
   const refus = await aRefuse(svc, r.parti.email, empreinteDe);
   if (refus) return refus === "illisible" ? "echec" : "refus";

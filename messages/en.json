@@ -9883,7 +9883,9 @@
       "demandes": "Requests created",
       "demandes_deja": "Requests already present"
     },
-    "voir_contacts": "See the new contacts",
+    "voir_contacts": "See the contact list",
+    "reprendre": "Resume the import",
+    "cloture_ratee": "Every row is imported, but the import could not be marked as « Finished ». Press « Resume the import » to try again.",
     "autre_fichier": "Import another file",
     "annuler_cet_import": "Cancel this import",
     "historique": {
@@ -10645,6 +10647,7 @@
       "a_anonymiser": "To anonymise (over 3 years)"
     },
     "vue_supprimer": "Delete the view {nom}",
+    "vue_supprimer_confirmer": "Delete the view {nom}? The contacts are not affected.",
     "rechercher": "Search",
     "recherche_placeholder": "Name, reference, municipality, e-mail, phone",
     "filtre": {
@@ -10696,6 +10699,7 @@
       "introuvable": "Contact not found.",
       "journal": "Log unavailable: nothing was done.",
       "inconnue": "An error occurred.",
+      "lecture": "Could not read the data: nothing was done. Please try again.",
       "nom": "Give the view a name.",
       "trop_de_vues": "20 saved views at most: delete one.",
       "cle": "Encryption key missing.",

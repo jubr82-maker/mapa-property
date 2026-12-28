@@ -97,6 +97,14 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I155 (fusion, historique, listes de l'import) | CORRIGÉ : tout est lu et déplacé par pages | Même contrôle, 1 200 lignes |
 | I163, I176 (contacts), I177, I172 : panne dite « introuvable » ou « vide », fiche abîmée ouverte vide, enregistrement à moitié fait | CORRIGÉ : dit à l'écran, fiche abîmée refusée, une seule écriture | Même contrôle |
 | IA35, H32 (ContactForm) : choix à puces sans nom de champ, date en temps universel | CORRIGÉ | `app/admin/contacts/_components/ContactForm.tsx` |
+| I161 (fiche KYC) : un dossier illisible passait pour « sans dossier », « Accepter » restait possible | CORRIGÉ | `scripts/test-audit-1-pannes.mts` : 15 échecs sur 15 avant, 16 réussis après (un essai ajouté) |
+| I155 (vendeurs, suivis, import), I178 (vendeurs, vues, import), G36 : panne muette, vendeur déjà rappelé qui revient | CORRIGÉ : tout est lu par pages, la panne est dite, rien n'est proposé ni annulé pendant une panne | Même contrôle |
+| IA36, IA38, IA89 (vendeurs), IA103 (page Vendeurs) : coupure ou panne muette, noms du CRM montrés sans journal | CORRIGÉ | Même contrôle |
+| A22, I181 (vues) : nom d'une vue enregistrée en clair | CORRIGÉ : chiffré avec les filtres. Une ancienne vue reste lisible, son nom est chiffré seulement si elle est refaite | Même contrôle |
+| IA32, IA33, IA34, IA37 : vue supprimée au premier appui, mauvais lien après un import, import coupé sans reprise, mauvaise explication d'une erreur | CORRIGÉ | Même contrôle |
+| I180 : un investisseur seul absent de la vue des acquéreurs | CORRIGÉ | Même contrôle |
+| I191, H34 (fiche KYC), I17 (import, vues) | CORRIGÉ | `lib/crm/kyc4-serveur.ts`, tsc |
+| IA102 (vendeurs) : clé en double si un vendeur a deux relances | FAUX DÉFAUT : `relanceDue` rend une seule relance par vendeur | `lib/crm/vendeurs.ts`, lecture |
 
 ## Demandes à un autre lot
 

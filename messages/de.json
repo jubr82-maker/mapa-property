@@ -9881,7 +9881,9 @@
       "demandes": "Angelegte Anfragen",
       "demandes_deja": "Bereits vorhandene Anfragen"
     },
-    "voir_contacts": "Neue Kontakte ansehen",
+    "voir_contacts": "Kontaktliste ansehen",
+    "reprendre": "Import fortsetzen",
+    "cloture_ratee": "Alle Zeilen sind importiert, aber der Import konnte nicht als « Abgeschlossen » markiert werden. Drücken Sie auf « Import fortsetzen », um es erneut zu versuchen.",
     "autre_fichier": "Andere Datei importieren",
     "annuler_cet_import": "Diesen Import rückgängig machen",
     "historique": {
@@ -10643,6 +10645,7 @@
       "a_anonymiser": "Zu anonymisieren (über 3 Jahre)"
     },
     "vue_supprimer": "Ansicht {nom} löschen",
+    "vue_supprimer_confirmer": "Ansicht {nom} löschen? Die Kontakte bleiben unverändert.",
     "rechercher": "Suchen",
     "recherche_placeholder": "Name, Referenz, Gemeinde, E-Mail, Telefon",
     "filtre": {
@@ -10694,6 +10697,7 @@
       "introuvable": "Kontakt nicht gefunden.",
       "journal": "Protokoll nicht verfügbar: nichts wurde getan.",
       "inconnue": "Ein Fehler ist aufgetreten.",
+      "lecture": "Lesen nicht möglich: nichts wurde getan. Bitte erneut versuchen.",
       "nom": "Geben Sie der Ansicht einen Namen.",
       "trop_de_vues": "Höchstens 20 gespeicherte Ansichten: bitte eine löschen.",
       "cle": "Schlüssel fehlt.",

@@ -79,6 +79,9 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
   const [enCours, demarrer] = useTransition();
   const [nomVue, setNomVue] = useState("");
   const [messageVue, setMessageVue] = useState<string | null>(null);
+  // Une vue ne se supprime jamais au premier appui (IA32).
+  const [vueASupprimer, setVueASupprimer] = useState<string | null>(null);
+  const vueRetiree = vues.find((v) => v.id === vueASupprimer) ?? null;
 
   const lien = (change: Partial<FiltresListe>, extra: Record<string, string> = {}) => {
     const q = versQuery(filtres, change);
@@ -161,10 +164,24 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
         {vues.map((v) => (
           <span key={v.id} className="kl-vue-perso">
             <Link href={`/admin/contacts?${v.query}`} className="kl-vue" aria-current={query === v.query ? "page" : undefined}>{v.nom}<b>{v.n}</b></Link>
-            <button type="button" className="kl-vue-x" aria-label={t("vue_supprimer", { nom: v.nom })} onClick={() => demarrer(async () => { await supprimerVueAction(v.id).catch(() => null); router.refresh(); })}>×</button>
+            <button type="button" className="kl-vue-x" aria-label={t("vue_supprimer", { nom: v.nom })} onClick={() => { setMessageVue(null); setVueASupprimer(v.id); }}>×</button>
           </span>
         ))}
       </nav>
+      {vueRetiree ? (
+        <div className="k-band k-band-gris" role="group" aria-label={t("vue_supprimer", { nom: vueRetiree.nom })}>
+          <p style={{ margin: 0 }}>{t("vue_supprimer_confirmer", { nom: vueRetiree.nom })}</p>
+          <div className="kl-ac">
+            <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
+              const r = await supprimerVueAction(vueRetiree.id).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+              setVueASupprimer(null);
+              if (!r.ok) return setMessageVue(t.has(`erreur.${r.erreur}`) ? t(`erreur.${r.erreur}`) : t("erreur.inconnue"));
+              router.refresh();
+            })}>{t("vue_supprimer", { nom: vueRetiree.nom })}</button></BoutonFerme>
+            <button type="button" className="k-btn k-btn-ghost" onClick={() => setVueASupprimer(null)}>{t("annuler")}</button>
+          </div>
+        </div>
+      ) : null}
 
       <form method="get" action="/admin/contacts" className="kl-filtres" role="search">
         <label className="kl-q">
