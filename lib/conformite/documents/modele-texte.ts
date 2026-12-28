@@ -37,7 +37,6 @@ function lireTableau(l: string[], i: number): { t: TableauLu; suite: number } {
   let j = i + 1;
   let enteteBrut: string[] = [];
   let debuts: number[];
-  let fin: number;
   if (colonnesDe(premiere).length > 1) {
     debuts = colonnesDe(premiere);
   } else {
@@ -57,7 +56,7 @@ function lireTableau(l: string[], i: number): { t: TableauLu; suite: number } {
   const largeurs = debuts.map((d, k) => (k + 1 < debuts.length ? debuts[k + 1] - d : Math.max(10, (l[j - 1] ?? "").length - d)));
   const corps: string[] = [];
   while (j < l.length && !LIGNE_TIRETS.test(l[j])) corps.push(l[j++]);
-  fin = j + 1;
+  const fin = j + 1;
   const fusionner = (bloc: string[]): string[] => {
     const parties = bloc.map((x) => cellules(x, debuts));
     return debuts.map((_, k) => parties.map((p) => p[k]).filter(Boolean).join(" ").replace(/\s+/g, " ").trim());

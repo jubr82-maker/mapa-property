@@ -1,7 +1,10 @@
 // Chantier 2A (dec. 2026) : dossier de conformite interne (modele 04), en
 // francais seulement, jamais remis au client. Ajout demande : numero de la
-// piece d'identite et date d'expiration (partie B). Les cases sont cochees
-// d'apres le dossier enregistre. Aucune mention d'une alerte interne : les
+// piece d'identite et date d'expiration (partie B). Remplis d'apres le dossier
+// enregistre : A, piece d'identite, filtrages (D), signaux et risque (F), G et
+// H. Laisses vides, a remplir a la main (audit I201) : les controles de la
+// partie B, les beneficiaires (C) et l'origine des fonds (E). Aucun ecran ne
+// produit ce PDF aujourd'hui. Aucune mention d'une alerte interne : les
 // alertes restent separees des dossiers (acces reserve aux deux responsables).
 import type { Bloc, Document } from "@/lib/conformite/documents/modele";
 import { DECISIONS, MODES_RENCONTRE, NIVEAUX_RISQUE, OBJETS_OPERATION, RESULTATS_FILTRAGE, ROLES, SIGNAUX, SOURCES_FILTRAGE, TYPES_CONTACT, TYPES_PIECE_IDENTITE, VALIDATEURS, libelle } from "@/lib/conformite/listes";

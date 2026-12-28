@@ -104,8 +104,14 @@ export function listePieces(t: Textes, s: SituationPieces): Document {
   ];
   if (s.referenceAffaire) blocs.push({ t: "paragraphe", texte: `${t.commun.reference} : ${s.referenceAffaire}`, petit: true });
   blocs.push({ t: "encadre", texte: p.pourquoi }, { t: "paragraphe", texte: `${p.votreRole} ${roleLibelle}`, gras: true });
-  for (const sec of piecesPour(s)) {
-    blocs.push({ t: "section", texte: p[sec.cle] });
+  // Numeros donnes ici (audit I200) : les parties sans objet ne laissent aucun
+  // trou, et le renvoi « voir partie » designe la bonne partie.
+  const parties = piecesPour(s);
+  let n = 0;
+  const numero = (titre: string) => `${++n}. ${titre}`;
+  const certification = String(parties.length + 1);
+  for (const sec of parties) {
+    blocs.push({ t: "section", texte: numero(p[sec.cle]) });
     if (sec.intro) blocs.push({ t: "paragraphe", texte: p[sec.intro], petit: true });
     blocs.push({
       t: "tableau",
@@ -118,14 +124,14 @@ export function listePieces(t: Textes, s: SituationPieces): Document {
       ],
       lignes: sec.lignes.map((l) => {
         const [titre, detail] = p.items[l.texte ?? l.code];
-        return [null, titre, detail, l.quand === "toujours" ? t.commun.toujours : t.commun.selonSituation];
+        return [null, titre, detail.replace("{certification}", certification), l.quand === "toujours" ? t.commun.toujours : t.commun.selonSituation];
       }),
     });
     if (sec.note) blocs.push({ t: "paragraphe", texte: p[sec.note], petit: true });
   }
-  blocs.push({ t: "section", texte: p.s7 });
+  blocs.push({ t: "section", texte: numero(p.s7) });
   for (const para of p.s7Texte) blocs.push({ t: "paragraphe", texte: para });
-  blocs.push({ t: "section", texte: p.s8 }, { t: "paragraphe", texte: p.s8Texte });
+  blocs.push({ t: "section", texte: numero(p.s8) }, { t: "paragraphe", texte: p.s8Texte });
   return { titre: p.titre, langue: s.langue, blocs };
 }
 

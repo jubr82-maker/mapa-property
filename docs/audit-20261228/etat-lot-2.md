@@ -21,11 +21,16 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | E18 | CORRIGÉ | `scripts/relire-copie-kyc.mts --reprise-reelle` : nouveau projet vide seulement, base du site refusée, phrase à taper, pièces déposées, lignes dans un SQL qui garde les références et annule tout en cas d'erreur. Même contrôle. Le SQL produit n'a pas pu être exécuté sur une vraie base Postgres (aucune ici) : à essayer une fois sur un projet vide. |
 | G38 | CORRIGÉ | L'e-mail des documents d'une affaire est écrit dans la langue du client (français, anglais, allemand). `scripts/test-audit-2-mail.mts` : 3 échecs avant, 4 réussites après. L'aperçu de l'écran d'envoi est au lot 1 (demande plus bas). |
 | I166 | CORRIGÉ | Export AED : toutes les lignes, par pages de 1 000 ; un registre illisible, aucun fichier (réponse 503, refus noté au journal, message à l'écran). `scripts/test-audit-2-export.mts` : 4 échecs avant pour ce groupe, 4 réussites après. |
+| I199 | PRÉPARÉ POUR JULIEN | Fait : dans un PDF à signer, « Kovačić » s'écrit « Kovacic », plus jamais « Kova?i? » ; un accent saisi séparément ne casse plus le nom. `scripts/test-audit-2-documents.mts` : 4 échecs avant pour ce groupe, 5 réussites après. Reste : l'orthographe exacte dans le PDF (elle est déjà dans le Word), et les noms en cyrillique, grec ou arabe, qui sortent encore en « ? » : il faut une police complète, donc une nouvelle dépendance (décision plus bas). |
+| I196 | DOUBLON DE A44 | Blocage des textes provisoires déjà fait en vague 2, non touché. |
 
 ## Mineurs
 
 | Défaut | État | Preuve |
 |---|---|---|
+| I200 | CORRIGÉ | Liste des pièces numérotée sans trou, « voir partie » désigne la bonne partie, dans les 3 langues. Même contrôle que I199. |
+| I201 | CORRIGÉ | L'en-tête de `lib/conformite/documents/dossier.ts` dit maintenant ce qui est rempli et ce qui reste à la main. Aucun écran ne produit ce PDF. |
+| I14 | CORRIGÉ | `lib/conformite/documents/modele-texte.ts` : `const` au lieu de `let`. |
 | C18, IA25 | CORRIGÉ | Signalement : la trace est écrite avant l'alerte (reliée par son numéro) ; connexion coupée ou copie impossible dites à l'écran, la saisie reste. Même contrôle. |
 | C15, E37 | CORRIGÉ | Preuve PPE refusée si le contact n'est pas la personne du dossier ; pas de doublon de pièce si la lecture échoue ; « Reçue » sans fichier est dit à l'écran. `scripts/test-audit-2-dossiers.mts`. |
 | H35 | CORRIGÉ | Textes ajoutés pour les codes modèle d'e-mail, accord et refus des envois, anonymisation. `scripts/test-chantier2b-dossier.mts` échouait, passe après. |

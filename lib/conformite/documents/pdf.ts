@@ -4,8 +4,11 @@
 // legale, numero de page. Champs de formulaire a remplir sur ordinateur ou
 // telephone ; cases a cocher pour les listes fermees ; valeurs connues du
 // CRM deja remplies. Aucune banniere « a remplir ».
-// Polices standard (Helvetica) : un caractere hors de leur jeu (alphabet
-// cyrillique par exemple) est remplace par « ? ».
+// Polices standard (Helvetica) : une lettre latine hors de leur jeu (c caron,
+// l barre...) est ecrite par sa lettre de base (audit I199 : « Kovačić »
+// devient « Kovacic ») ; un autre alphabet (cyrillique par exemple) reste
+// « ? ». L'orthographe exacte est dans la version Word ; l'avoir aussi dans le
+// PDF demande une police complete, donc une nouvelle dependance.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type PDFForm } from "pdf-lib";
@@ -26,7 +29,10 @@ const ENCRE = c(ENCRE_HEX);
 const GRIS = c(GRIS_HEX);
 const FOND = c(FOND_TETE_HEX);
 
-let logoCache: Uint8Array | null | undefined;
+/** Lettres latines sans accent separable, avec leur lettre de base usuelle. */
+const SANS_DECOMPOSITION: Record<string, string> = { ł: "l", Ł: "L", đ: "d", Đ: "D", ı: "i", ħ: "h", Ħ: "H", ŧ: "t", Ŧ: "T", ə: "e", Ə: "E", ẞ: "SS" };
+
+let logoCache:Uint8Array | null | undefined;
 function logo(): Uint8Array | null {
   if (logoCache !== undefined) return logoCache;
   try {
@@ -57,11 +63,17 @@ class Rendu {
   /** Texte compatible avec la police standard. */
   sur(s: string): string {
     let out = "";
-    for (const ch of String(s ?? "").replace(/[\u00a0\u202f\u2007]/g, " ").replace(/[\u2010\u2011]/g, "-")) {
+    for (const ch of String(s ?? "").normalize("NFC").replace(/[\u00a0\u202f\u2007]/g, " ").replace(/[\u2010\u2011]/g, "-")) {
       const cp = ch.codePointAt(0)!;
-      out += cp === 10 || this.jeu.has(cp) ? ch : "?";
+      out += cp === 10 || this.jeu.has(cp) ? ch : this.lettreDeBase(ch);
     }
     return out;
+  }
+
+  /** « č » donne « c », « ł » donne « l » ; sans lettre de base connue : « ? ». */
+  private lettreDeBase(ch: string): string {
+    const base = SANS_DECOMPOSITION[ch] ?? ch.normalize("NFD").replace(/\p{M}/gu, "");
+    return base && [...base].every((b) => this.jeu.has(b.codePointAt(0)!)) ? base : "?";
   }
 
   nouvellePage() {
