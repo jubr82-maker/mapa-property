@@ -51,6 +51,11 @@ globalThis.fetch = (async (entree: RequestInfo | URL, init?: RequestInit) => {
 /** Le formulaire regarde la largeur de l'ecran : grand ecran. Pose APRES les
  *  imports, pour que Next et React se chargent comme sur le serveur. */
 function poserFenetre(): void {
+  // Une session par rendu : l'avertissement de Supabase sur les sessions multiples ne dit rien ici.
+  if (!(globalThis as { window?: unknown }).window) {
+    const avertir = console.warn;
+    console.warn = (...a: unknown[]) => { if (!String(a[0]).startsWith("GoTrueClient@")) avertir(...a); };
+  }
   const g = globalThis as unknown as { window?: unknown; document?: unknown };
   g.document ??= { addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: {}, documentElement: { style: {}, dataset: {}, removeAttribute() {}, setAttribute() {}, classList: { contains: () => false } } };
   g.window ??= { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, confirm: () => true };

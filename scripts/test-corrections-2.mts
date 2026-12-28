@@ -87,6 +87,7 @@ const { POST } = await import("../app/api/admin/estimations/route");
 const { loadElenaEntries } = await import("../lib/elena/qa");
 const { tarifsPublics } = await import("../lib/estimation/tarifs-visite-publics");
 const { supabaseService } = await import("../lib/supabase-service");
+const { resetRateLimitMemory } = await import("../lib/rate-limit");
 const sb = supabaseService();
 
 const ID = "00000000-0000-4000-8000-0000000000c1";
@@ -95,6 +96,8 @@ const avis = A.preparerAvis(bien, A.REGLAGES_VIDES, { annee: 2026 })!;
 const change = (x: Record<string, unknown> = {}) => ({ prix: avis.prix, ajustement: 2, surface: 85, fourchettePct: 5, pcts: avis.lignes.map(() => 1), montants: avis.montants.map((m) => ({ montant: m.montant })), langue: "fr", ...x });
 const depart = (inputs: Record<string, unknown> = { delaiVente: "3_mois" }) => {
   as("admin");
+  // Une seule adresse fictive : son plafond de 6 e-mails par heure repart a zero (controle dans test-audit-5-envoi).
+  resetRateLimitMemory();
   [envois.length, attente, panne, essais] = [0, 0, null, 0];
   db.missing.clear();
   db.evalOr = true;

@@ -58,6 +58,7 @@ const { POST } = await import("../app/api/estimate/route");
 const T = await import("../lib/estimation/tarifs-visite");
 const { chargerJournee } = await import("../lib/pilotage/journee");
 const { supabaseService } = await import("../lib/supabase-service");
+const { resetRateLimitMemory } = await import("../lib/rate-limit");
 
 const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
 const rendre = (n: ReactNode, l: Langue) => renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: l, messages: msgs[l] as never, timeZone: "Europe/Luxembourg" } as never, n));
@@ -257,6 +258,8 @@ const corps = { type: "immeuble", dossier: true, unitsCount: 6, country: "LU", c
 const poster = async (c: Record<string, unknown>) => {
   for (const t of ["estimation_requests", "estimation_avis"]) db.tables[t] = [];
   envois.length = 0;
+  // Une seule adresse fictive : son plafond de 6 e-mails par heure repart a zero (controle dans test-audit-5-envoi).
+  resetRateLimitMemory();
   const r = await POST(new Request("http://local.test/api/estimate", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${visiteur++}` }, body: JSON.stringify({ ...corps, ...c }) }));
   return { status: r.status, json: await r.json(), inputs: (db.tables.estimation_requests[0]?.inputs ?? null) as Record<string, unknown> | null };
 };

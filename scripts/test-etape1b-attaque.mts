@@ -171,9 +171,17 @@ await test("panne pendant l'essai, ou fonction annoncee sans ses parametres : a 
   assert.equal(s.statusOf(o.results.find((r) => r.name === "annoncee()")!), "check");
 });
 
-await test("jamais lance par la serie de tests automatiques", () => {
+await test("jamais lance par la serie de tests automatiques", async () => {
   const root = join(import.meta.dirname, "..");
-  assert.ok(readFileSync(join(root, "scripts/test-tout.mjs"), "utf8").includes('"scripts/securite/test-attaque-exterieure.mjs",'));
+  // Vrai choix de test-tout : le script est trouve, mais saute, jamais lance (meme demande par son nom).
+  const tout = (await import("./test-tout.mjs")) as unknown as { trouverTests: () => string[]; choisir: (t: string[], mot?: string) => { lances: string[]; sautes: { fichier: string }[] } };
+  const moi = "scripts/securite/test-attaque-exterieure.mjs";
+  const tests = tout.trouverTests();
+  assert.ok(tests.includes(moi) && tests.length > 150);
+  for (const mot of ["", "attaque-exterieure"]) {
+    const c = tout.choisir(tests, mot);
+    assert.ok(!c.lances.includes(moi) && c.sautes.some((x) => x.fichier === moi), mot);
+  }
   const main = readFileSync(join(root, "scripts/securite/test-attaque-exterieure.mjs"), "utf8").split("async function main() {")[1];
   assert.ok(main.indexOf("TESTS_SANS_RESEAU") < main.indexOf("readFileSync"), "refus avant toute lecture");
 });

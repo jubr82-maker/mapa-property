@@ -25,48 +25,139 @@ export type FakeDb = {
   storage: Record<string, Buffer>;
   /** Vrai : l'effacement d'un fichier echoue (panne du stockage). */
   storagePanne?: boolean;
-  /**
-   * Filtre « or » de PostgREST, forme simple col.op.valeur separes par des
-   * virgules (dec. 2026). Desactive par defaut : les tests existants
-   * gardent le comportement d'avant (filtre « or » ignore).
-   */
+  /** Sans effet depuis le 28 dec. 2026 : le filtre « or » est toujours applique. */
   evalOr?: boolean;
 };
 
 export const FAKE_SUPABASE_URL = "http://fake-supabase.test";
 
-function coerce(v: string): unknown {
-  if (v === "true") return true;
-  if (v === "false") return false;
-  if (v === "null") return null;
-  return v;
+/**
+ * Filtres (28 dec. 2026, H12) : memes regles que PostgREST et Postgres. Une
+ * comparaison avec une valeur absente n'est ni vraie ni fausse (null) : la
+ * ligne n'est pas rendue, avec ou sans « not ». Un operateur inconnu n'est
+ * plus « toujours vrai » : la requete echoue, et le test entier sort en echec
+ * meme si le code avale l'erreur.
+ */
+type Trois = boolean | null;
+const inconnus: string[] = [];
+process.on("exit", () => {
+  if (!inconnus.length) return;
+  process.stderr.write(`FAIL fausse base : filtre(s) non geres, resultat du test sans valeur : ${[...new Set(inconnus)].join(", ")}\n`);
+  process.exitCode = 1;
+});
+/** Pour scripts/test-fausse-base.mts seulement : rend et oublie les filtres refuses expres. */
+export const filtresRefuses = (): string[] => inconnus.splice(0);
+function inconnu(quoi: string): never {
+  inconnus.push(quoi);
+  throw new Error(`fausse base : filtre non gere (${quoi})`);
 }
 
-function matches(row: Row, key: string, expr: string): boolean {
+/** Coupe sur les virgules hors parentheses, accolades et guillemets. */
+function couper(s: string): string[] {
+  const out: string[] = [];
+  let prof = 0;
+  let guillemet = false;
+  let mot = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "\\" && guillemet) { mot += c + (s[++i] ?? ""); continue; }
+    if (c === '"') guillemet = !guillemet;
+    else if (!guillemet && (c === "(" || c === "{")) prof++;
+    else if (!guillemet && (c === ")" || c === "}")) prof--;
+    if (c === "," && !guillemet && prof === 0) { out.push(mot); mot = ""; continue; }
+    mot += c;
+  }
+  if (mot || out.length) out.push(mot);
+  return out;
+}
+const sansGuillemets = (v: string): string => (/^"[\s\S]*"$/.test(v) ? v.slice(1, -1).replace(/\\(.)/g, "$1") : v);
+
+/** Valeur d'une colonne : « col », « col->cle », « col->>cle », « table.col » (ressource jointe). */
+function valeur(row: Row, key: string): unknown {
+  if (key in row) return row[key];
+  let v: unknown = row;
+  for (const m of key.split(/->>|->|\./)) v = v !== null && typeof v === "object" ? (v as Row)[m.replace(/^"|"$/g, "")] : undefined;
+  return v;
+}
+const DATE_ISO = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/;
+/** Nombres et dates compares par leur valeur, le reste comme du texte. */
+function comparer(a: unknown, b: unknown): number {
+  const [x, y] = [String(a), String(b)];
+  if ((typeof a === "number" || typeof b === "number") && x.trim() && y.trim() && Number.isFinite(Number(x)) && Number.isFinite(Number(y))) return Number(x) - Number(y);
+  if (DATE_ISO.test(x) && DATE_ISO.test(y)) return Date.parse(x) - Date.parse(y);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+const motif = (raw: string, drapeaux: string) => new RegExp("^" + raw.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, "[\\s\\S]*").replace(/\*/g, "[\\s\\S]*").replace(/_/g, "[\\s\\S]") + "$", drapeaux);
+const elements = (raw: string): unknown[] => (/^\[/.test(raw) ? (JSON.parse(raw) as unknown[]) : couper(raw.replace(/^\{|\}$/g, "")).map(sansGuillemets));
+function contient(a: unknown, b: unknown): boolean {
+  if (Array.isArray(b)) return Array.isArray(a) && b.every((x) => a.some((y) => contient(y, x)));
+  if (b !== null && typeof b === "object") return a !== null && typeof a === "object" && Object.entries(b).every(([k, v]) => contient((a as Row)[k], v));
+  return String(a) === String(b);
+}
+const non = (t: Trois): Trois => (t === null ? null : !t);
+
+function matches(row: Row, key: string, expr: string): Trois {
   const i = expr.indexOf(".");
   const op = expr.slice(0, i);
   const raw = expr.slice(i + 1);
-  // « colonne->>cle » : champ d'une colonne JSON, comme PostgREST.
-  const [colonne, cle] = key.split("->>");
-  const val = cle === undefined ? row[key] : (row[colonne] as Row | null | undefined)?.[cle];
-  const s = val === null || val === undefined ? null : String(val);
-  switch (op) {
-    case "eq": return s === String(coerce(raw)) || val === coerce(raw);
-    case "neq": return !(s === String(coerce(raw)));
-    case "gte": return s !== null && s >= raw;
-    case "gt": return s !== null && s > raw;
-    case "lte": return s !== null && s <= raw;
-    case "lt": return s !== null && s < raw;
-    case "like": return s !== null && new RegExp("^" + raw.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/\*/g, ".*") + "$").test(s);
-    case "ilike": return s !== null && new RegExp("^" + raw.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/\*/g, ".*") + "$", "i").test(s);
-    case "is": return raw === "null" ? val === null || val === undefined : val === coerce(raw);
-    case "in": return raw.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/^"|"$/g, "")).includes(String(val));
-    case "not": {
-      const inner = raw;
-      return !matches(row, key, inner);
-    }
-    default: return true;
+  if (op === "not") return non(matches(row, key, raw));
+  const val = valeur(row, key);
+  const absent = val === null || val === undefined;
+  if (op === "is") {
+    if (raw === "null") return absent;
+    if (raw === "true" || raw === "false") return !absent && String(val) === raw;
+    return inconnu(`is.${raw}`);
   }
+  const simple = !["in", "cs", "cd", "ov"].includes(op);
+  const v = simple ? sansGuillemets(raw) : raw;
+  switch (op) {
+    case "eq": return absent ? null : String(val) === v || (typeof val !== "string" && comparer(val, v) === 0) || (DATE_ISO.test(String(val)) && DATE_ISO.test(v) && comparer(val, v) === 0);
+    case "neq": return non(matches(row, key, `eq.${raw}`));
+    case "gte": return absent ? null : comparer(val, v) >= 0;
+    case "gt": return absent ? null : comparer(val, v) > 0;
+    case "lte": return absent ? null : comparer(val, v) <= 0;
+    case "lt": return absent ? null : comparer(val, v) < 0;
+    case "like": return absent ? null : motif(v, "").test(String(val));
+    case "ilike": return absent ? null : motif(v, "i").test(String(val));
+    case "match": return absent ? null : new RegExp(v).test(String(val));
+    case "imatch": return absent ? null : new RegExp(v, "i").test(String(val));
+    case "in": return absent ? null : couper(raw.replace(/^\(|\)$/g, "")).map(sansGuillemets).some((x) => String(val) === x || comparer(val, x) === 0);
+    case "cs": return absent ? null : /^\{.*:/.test(raw) ? contient(val, JSON.parse(raw)) : contient(val, elements(raw));
+    case "cd": return absent ? null : Array.isArray(val) && val.every((x) => elements(raw).map(String).includes(String(x)));
+    case "ov": return absent ? null : Array.isArray(val) && val.some((x) => elements(raw).map(String).includes(String(x)));
+    default: return inconnu(`${op || expr}`);
+  }
+}
+/** « or=(...) » et « and=(...) », imbriques compris. */
+function groupe(row: Row, genre: "or" | "and", v: string): Trois {
+  const r = couper(v.replace(/^\(|\)$/g, "")).map((t): Trois => {
+    const g = t.match(/^(not\.)?(or|and)\(([\s\S]*)\)$/);
+    if (g) return g[1] ? non(groupe(row, g[2] as "or" | "and", `(${g[3]})`)) : groupe(row, g[2] as "or" | "and", `(${g[3]})`);
+    const i = t.search(/\.(not\.)?(eq|neq|gte?|lte?|i?like|i?match|is|in|cs|cd|ov)\./);
+    return i > 0 ? matches(row, t.slice(0, i), t.slice(i + 1)) : inconnu(`${genre}(${t})`);
+  });
+  if (genre === "or") return r.includes(true) ? true : r.includes(null) ? null : false;
+  return r.includes(false) ? false : r.includes(null) ? null : true;
+}
+/** Tri sur toutes les colonnes ; valeurs absentes a la fin en montant, au debut en descendant. */
+function trier(list: Row[], order: string): Row[] {
+  const cles = couper(order).map((c) => {
+    const m = c.match(/^(.*?)((?:\.(?:asc|desc|nullsfirst|nullslast))*)$/)!;
+    const desc = m[2].includes(".desc");
+    return { col: m[1].replace(/^(\w+)\((.*)\)$/, "$1.$2"), desc, debut: m[2].includes(".nullsfirst") || (desc && !m[2].includes(".nullslast")) };
+  });
+  return list.sort((a, b) => {
+    for (const { col, desc, debut } of cles) {
+      const [x, y] = [valeur(a, col) ?? null, valeur(b, col) ?? null];
+      if (x === null || y === null) {
+        if (x === y) continue;
+        return (x === null) === debut ? -1 : 1;
+      }
+      const d = comparer(x, y);
+      if (d) return desc ? -d : d;
+    }
+    return 0;
+  });
 }
 
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
@@ -135,30 +226,45 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     if (db.missing.has(table)) return json({ code: "PGRST205", message: "table absente" }, 404);
     const rows = (db.tables[table] ??= []);
     const filters: [string, string][] = [];
-    for (const [k, v] of url.searchParams) if (!RESERVED.has(k)) filters.push([k, v]);
-    const match = (r: Row) => filters.every(([k, v]) => {
-      if (k === "or") {
-        if (!db.evalOr) return true;
-        // Virgules hors parentheses seulement : « col.not.in.(a,b) » reste entier.
-        return v.replace(/^\(|\)$/g, "").split(/,(?![^(]*\))/).some((t) => {
-          const i = t.indexOf(".");
-          return i > 0 && matches(r, t.slice(0, i), t.slice(i + 1));
-        });
+    // Reglages d'une ressource jointe (« crm_parties.order ») et filtres sur
+    // elle : ils touchent les lignes jointes, et la ligne mere seulement si la
+    // jointure est « !inner » (ou un objet deja a plat dans la ligne mere).
+    const joints: [string, string, string][] = [];
+    const select = url.searchParams.get("select") ?? "";
+    for (const [k, v] of url.searchParams) {
+      if (RESERVED.has(k)) continue;
+      const j = k.match(/^([\w!]+)\.([\w>-]+)$/);
+      if (j && !k.startsWith("not.") && rows.some((r) => Array.isArray(r[j[1]]))) {
+        joints.push([j[1], j[2], v]);
+        continue;
       }
-      return matches(r, k, v);
-    });
+      if (j && ["order", "limit", "offset"].includes(j[2])) continue;
+      filters.push([k, v]);
+    }
+    const jointure = (r: Row): Row => {
+      const out = { ...r };
+      for (const [t, k, v] of joints) {
+        if (!Array.isArray(out[t])) continue;
+        const l = [...(out[t] as Row[])];
+        out[t] = k === "order" ? trier(l, v) : k === "limit" ? l.slice(0, Number(v)) : k === "offset" ? l.slice(Number(v)) : l.filter((x) => (k === "or" || k === "and" ? groupe(x, k, v) : matches(x, k, v)) === true);
+      }
+      return out;
+    };
+    const match = (r: Row) =>
+      filters.every(([k, v]) => {
+        const g = k.match(/^(not\.)?(or|and)$/);
+        const t = g ? (g[1] ? non(groupe(r, g[2] as "or" | "and", v)) : groupe(r, g[2] as "or" | "and", v)) : matches(r, k, v);
+        return t === true;
+      }) && joints.every(([t]) => !new RegExp(`\\b${t}(![\\w]+)*!inner`).test(select) || ((jointure(r)[t] as Row[] | undefined)?.length ?? 0) > 0);
     const single = (headers.get("accept") ?? "").includes("vnd.pgrst.object");
     const out = (list: Row[]) => {
       if (single) return list.length === 1 ? json(list[0]) : json({ code: "PGRST116", message: "0 or many rows" }, 406);
       return json(list);
     };
     if (method === "GET" || method === "HEAD") {
-      let list = rows.filter(match).map((r) => ({ ...r }));
+      let list = rows.filter(match).map(jointure);
       const order = url.searchParams.get("order");
-      if (order) {
-        const [col, dir] = order.split(",")[0].split(".");
-        list.sort((a, b) => String(a[col] ?? "").localeCompare(String(b[col] ?? "")) * (dir === "desc" ? -1 : 1));
-      }
+      if (order) list = trier(list, order);
       // Pages (.range) : decalage puis limite, comme PostgREST.
       const offset = url.searchParams.get("offset");
       if (offset) list = list.slice(Number(offset));

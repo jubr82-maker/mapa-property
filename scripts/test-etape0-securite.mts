@@ -159,7 +159,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     // Audit du 28 dec. 2026 (A1, A2) : mandat ecrit chiffre a la conversion et ouvert a l'export.
     // IA81 : statut et note du suivi (arcova, leads, liste d'attente, mandats, off-market)
     // sont ecrits par lib/admin/suivi.ts seul ; deux appels de moins dans chacun de ces fichiers.
-    "app/admin/leads/actions.ts": [2, 3],
+    // 761f15f : l'ancienne action de note a part (updateLeadNotes) est retiree, un appel de moins.
+    "app/admin/leads/actions.ts": [1, 3],
     "app/admin/leads/page.tsx": [0, 1],
     "app/admin/liste-attente/[id]/page.tsx": [0, 2],
     "app/admin/liste-attente/page.tsx": [0, 1],
@@ -186,7 +187,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/api/admin/exports/mandats/[id]/route.ts": [0, 1],
     "app/api/admin/exports/mandats/route.ts": [0, 1],
     "app/api/admin/exports/offmarket-requests/[id]/route.ts": [0, 2],
-    "app/api/admin/exports/offmarket-requests/route.ts": [0, 2],
+    // dd7fbc5 : lecture par pages, un seul endroit ouvre les lignes.
+    "app/api/admin/exports/offmarket-requests/route.ts": [0, 1],
     "app/api/arcova-waitlist/route.ts": [1, 0],
     "app/api/chatbot/route.ts": [1, 0],
     "app/api/contact/route.ts": [1, 0],
@@ -204,11 +206,12 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/conformite/parcours/serveur.ts": [2, 0],
     "lib/conformite/ppe.ts": [2, 0],
     "lib/crm/affaires.ts": [1, 2],
-    "lib/crm/anonymiser.ts": [1, 0],
     "lib/crm/avant-premiere.ts": [0, 1],
     "lib/crm/contacts.ts": [6, 6],
     "lib/crm/controles.ts": [1, 1],
     "lib/crm/demandes.ts": [0, 1],
+    // bca2962 : « Anonyme » est ecrit chiffre par l'effacement (avant : lib/crm/anonymiser.ts).
+    "lib/crm/effacement.ts": [2, 0],
     "lib/crm/import-apimo-serveur.ts": [4, 2],
     "lib/crm/pack.ts": [1, 0],
     "lib/crm/vendeurs.ts": [0, 1],

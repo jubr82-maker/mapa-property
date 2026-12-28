@@ -84,6 +84,7 @@ const { honoraires } = await import("../lib/legal/honoraires");
 const { loadElenaEntries } = await import("../lib/elena/qa");
 const { POST } = await import("../app/api/estimate/route");
 const { supabaseService } = await import("../lib/supabase-service");
+const { resetRateLimitMemory } = await import("../lib/rate-limit");
 const sb = supabaseService();
 const { NextIntlClientProvider } = require_("next-intl") as typeof import("next-intl");
 const messages = JSON.parse(lire("messages/fr.json"));
@@ -95,7 +96,9 @@ const avis = A.preparerAvis(bien, A.REGLAGES_VIDES, { annee: 2026 })!;
 const change = () => ({ prix: avis.prix, ajustement: 2, surface: 85, fourchettePct: 5, pcts: avis.lignes.map(() => 1), montants: avis.montants.map((m) => ({ montant: m.montant })), langue: "fr" });
 const depart = (inputs: Record<string, unknown> = { delaiVente: "3_mois" }) => {
   as("admin");
-  [envois.length, essais, panne, lent, sql74.journalEnPanne] = [0, 0, null, null, false];
+  // Une seule adresse fictive : son plafond de 6 e-mails par heure repart a zero (controle dans test-audit-5-envoi).
+  resetRateLimitMemory();
+  [envois.length, essais, panne, lent,sql74.journalEnPanne] = [0, 0, null, null, false];
   db.missing.clear();
   for (const t of ["email_log", "estimation_avis", "estimation_envois", "estimation_envois_journal", "estimation_visite_journal", "estimation_raisons_journal", "crm_envois", "crm_envois_journal", "crm_contacts", "crm_vendeurs_partis", "admin_taches_cochees", "vendeurs_relances", "crm_vendeurs_relances"]) db.tables[t] = [];
   db.tables.reglages_prix = lignesTarifs();

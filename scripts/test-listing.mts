@@ -698,7 +698,12 @@ test("aucune donnee client publiee : textes, colonnes publiques, pages, donnees 
   const act = readFileSync(join(root, "app/admin/recherches/actions.ts"), "utf8");
   const rowBlock = act.slice(act.indexOf("const row: Record<string, unknown> = {"), act.indexOf("// Controle de redaction"));
   assert.ok(!/client|budget_exact|address|email|phone/.test(rowBlock.replace(/budgetExact|range\?/g, "")), "ligne publique sans donnee du client");
-  assert.ok(/from\("property_search_private"\)\.upsert\(/.test(act));
+  // Partie privee (IA80, A2) : une seule fonction l'ecrit, sur la ligne lue, toujours chiffree.
+  const ecrire = act.match(/const ecrirePrive = [\s\S]*?\n {4}\};/)?.[0] ?? "";
+  assert.ok(ecrire.includes('supabase.from("property_search_private")') && /table\.insert\(valeurs\)/.test(ecrire) && /table\.update\(valeurs\)\.eq\("search_id", searchId!\)/.test(ecrire), "ecriture de la partie privee");
+  assert.match(act, /const prive = scellerFormulaire\("property_search_private", \{/);
+  assert.deepEqual([...act.matchAll(/await ecrirePrive\((.+?)\)\)?;/g)].map((m) => m[1]), ["prive", "sansEmpreintes(prive)"]);
+  assert.ok(!/property_search_private"\)\s*\.(insert|update|upsert)\(/.test(act.replace(ecrire, "")), "aucune autre ecriture de la partie privee");
 });
 test("publication impossible sans accord du client (ecran, action, base)", () => {
   const act = readFileSync(join(root, "app/admin/recherches/actions.ts"), "utf8");

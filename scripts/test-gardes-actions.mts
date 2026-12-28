@@ -103,7 +103,11 @@ await test("L. ecritures directes : cle du serveur prise dans le fichier, jamais
     if (!/supabaseService\(\)/.test(src) || client(src)) defauts.push(`${t} : ${f}`);
   }
   for (const f of fichiers.filter((x) => x !== "lib/lead-insert.ts" && /insertLeadWithConsent\(\s*\w/.test(lire(x)))) {
-    if (!(/insertLeadWithConsent\(\s*(sb|sbWrite)\b/.test(lire(f)) && /const (sb|sbWrite) = supabaseService\(\)/.test(lire(f)))) defauts.push(`leads : ${f}`);
+    // Chaque appel compte : cle du serveur prise sur place, ou dans une constante du meme fichier.
+    const s = lire(f);
+    for (const m of s.matchAll(/insertLeadWithConsent\(\s*([\w.]+(?:\(\))?)/g)) {
+      if (m[1] !== "supabaseService()" && !new RegExp(`const ${m[1].replace(/\W/g, "\\$&")} = supabaseService\\(\\)`).test(s)) defauts.push(`leads : ${f} (${m[1]})`);
+    }
   }
   for (const f of fichiers) if (client(lire(f)) && /\.from\(["'][\w-]+["']\)\s*\.(insert|upsert|update|delete|upload|remove)\(/.test(lire(f))) defauts.push(`navigateur : ${f}`);
   assert.deepEqual(defauts, []);

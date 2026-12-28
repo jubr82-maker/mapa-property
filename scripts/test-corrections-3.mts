@@ -86,6 +86,7 @@ const { getKnowledge } = await import("../components/chatbot/chatbot-knowledge")
 const { POST } = await import("../app/api/estimate/route");
 const { supabaseService } = await import("../lib/supabase-service");
 const { honoraires } = await import("../lib/legal/honoraires");
+const { resetRateLimitMemory } = await import("../lib/rate-limit");
 const sb = supabaseService();
 const { NextIntlClientProvider } = require_("next-intl") as typeof import("next-intl");
 const messages = JSON.parse(lire("messages/fr.json"));
@@ -97,6 +98,8 @@ const avis = A.preparerAvis(bien, A.REGLAGES_VIDES, { annee: 2026 })!;
 const change = () => ({ prix: avis.prix, ajustement: 2, surface: 85, fourchettePct: 5, pcts: avis.lignes.map(() => 1), montants: avis.montants.map((m) => ({ montant: m.montant })), langue: "fr" });
 const depart = (inputs: Record<string, unknown> = { delaiVente: "3_mois" }) => {
   as("admin");
+  // Une seule adresse fictive : son plafond de 6 e-mails par heure repart a zero (controle dans test-audit-5-envoi).
+  resetRateLimitMemory();
   [envois.length, essais, panne] = [0, 0, null];
   db.missing.clear();
   cache.clear();
@@ -286,6 +289,8 @@ await test("3. pages, FAQ, honoraires, Elena et chatbot : « tarif communique su
   assert.ok(DIT.fr.test(elena) && DIT.en.test(elena) && DIT.de.test(elena) && !/\{tarif|409[.,]50|585[.,]00|760[.,]50/.test(elena));
 });
 let visiteur = 1;
+// La vraie base date chaque demande et la marque « nouvelle » (DEFAULT) : sans cela, « Aujourd'hui » ne la lit pas.
+db.defauts.estimation_requests = () => ({ created_at: new Date().toISOString(), status: "new" });
 const poster = async (c: Record<string, unknown>) => {
   db.tables.estimation_requests = [];
   envois.length = 0;

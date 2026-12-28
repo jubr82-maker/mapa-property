@@ -21,6 +21,24 @@ Preuve « défaut temporaire » : une petite faute posée dans le code, le contr
 | scripts/test-etape1c-fiche.mts | CORRIGÉ | 10 réussis. La vraie fiche est ouverte, modifiée et enregistrée sur une fausse base. Défaut temporaire : taille L de l'étiquette refusée, actions.ts. VU |
 | scripts/test-etape1d-fiche.mts | CORRIGÉ | 11 réussis. Même méthode pour les trois champs déplacés. Défaut temporaire : formule de situation figée, ListingModelEditor.tsx. VU |
 
+## Défauts H et parties I
+
+| Défaut | État | Preuve |
+|---|---|---|
+| H12 | CORRIGÉ | scripts/test-helpers/fake-supabase.ts applique tous les filtres et tris comme la vraie base ; un filtre inconnu fait échouer. Contrôle : scripts/test-fausse-base.mts, 7 réussis. Tous les contrôles qui l'utilisent sont relancés. |
+| H29 | CORRIGÉ | 4c1d916. Fiche d'un bien et moteur contrôlés par leur résultat. |
+| H30 | CORRIGÉ | bebfba0. Défaut temporaire : un nom réel glissé dans un essai. VU |
+
+Contrôles remis à jour après les corrections des autres lots, sans rien assouplir :
+
+| Contrôle | Cause | Preuve |
+|---|---|---|
+| test-corrections-2, 3, 4, test-mise-en-page | Nouveau plafond de 6 e-mails par heure et par adresse (lot 5) : remis à zéro entre deux essais | 24, 30 et 23 réussis ; test-corrections-2 : voir Demandes |
+| test-gardes-actions | La clé du serveur est prise sur place : chaque appel est maintenant vérifié | 7 réussis. VU |
+| test-listing | Écriture de la partie privée d'une recherche (IA80) | 62 réussis. VU |
+| test-etape1b-attaque | Lit le vrai choix de test-tout, plus une ligne de texte | 15 réussis. VU |
+| test-etape0-securite | Liste fermée des chiffrements : leads, effacement, export off-market | Voir Demandes |
+
 ## Demandes à un autre lot
 
 ## Décisions de Julien
