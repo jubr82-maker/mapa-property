@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { commissionTotals, isUpcomingSale, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent } from "../../lib/admin/sales-summary";
+import { compteur } from "../test-helpers/compteur";
+import { commissionTotals,isUpcomingSale, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent } from "../../lib/admin/sales-summary";
 import { DEFAULT_AGENT, agentFromRow, parseAgentInput, parseSignedDecimal, isStartBalanceColumnMissing } from "../../lib/admin/remuneration-reglages";
 import { parseSaleInput } from "../../lib/admin/sales-auth";
 import { parseSaleCommission } from "../../lib/admin/sale-commission";
@@ -19,12 +20,7 @@ import { RemunerationScreen } from "../../app/admin/remuneration/RemunerationScr
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 // Consigne : 3 720 net, classe 1, frais 1 881, mutualite 0,23 %, facteur 1.
 const AGENT = { sharePct: 80, paysEmployerCharges: true, taxClass: 1 as const, travelDeduction: 1881, ssmLevel: "non_qualifie" as const };
@@ -225,4 +221,4 @@ test("ecran : salaires verses, prochain salaire, previsionnel, mois couverts, ve
   for (const f of ["lib/payroll/remuneration.ts", "lib/admin/sales-summary.ts", "app/admin/remuneration/RemunerationScreen.tsx", "app/admin/remuneration/page.tsx", "app/admin/ventes-realisees/page.tsx", "supabase/sql/34_reserve_solde_depart.sql"]) assert.ok(!/[–—]/.test(read(f)), f);
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

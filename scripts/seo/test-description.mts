@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, Fragment } from "react";
-import { descriptionBlocks, descriptionPlainText, descriptionSummary, clipText } from "../../lib/listing/description-text";
+import { compteur } from "../test-helpers/compteur";
+import { descriptionBlocks,descriptionPlainText, descriptionSummary, clipText } from "../../lib/listing/description-text";
 import { highlightTitles } from "../../lib/formatting/highlightTitles";
 import { splitCommonMentions } from "../../lib/listing/common-mentions";
 import { generateEnding, type ListingColumns } from "../../lib/listing/generate";
@@ -15,12 +16,7 @@ import { htmlToText } from "../../lib/listing/template-engine";
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
 const html = (s: string) => renderToStaticMarkup(createElement(Fragment, null, highlightTitles(s)));
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 // Texte Apimo reel (fiche Dubai 85102753), raccourci.
 const DUBAI =
@@ -150,4 +146,4 @@ test("fiche : fin du modele affichee, corps sans ancienne fin, meta et donnees s
   assert.ok(read("supabase/sql/29_tronc_annonces_lecture_publique.sql").includes("USING (part = 'tronc')"));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

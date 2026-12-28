@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { compteur } from "../test-helpers/compteur";
 import { LU_PLACES } from "../../lib/geo/lu-localities";
 import { filterLuPlaces, placeKey, sameLuPlace, type LuPlace } from "../../lib/geo/lu-place-match";
 import { initialPicker, pickerReducer } from "../../lib/geo/lu-locality-picker";
@@ -14,12 +15,7 @@ import { LU_PICKER_SEARCH_NAME, LuLocalityPanel, LuLocalityPicker } from "../../
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const FORBIDDEN = /city|ville|locality|localite|address|adresse/i;
 const label = (p: LuPlace) => (p.quartier ? `${p.name}, quartier de Luxembourg` : `${p.name}, commune de ${p.commune}`);
@@ -165,4 +161,4 @@ test("traductions : bouton, case et liste en fr, en, de ; aucun tiret long ou mo
   assert.ok(!sameLuPlace({ name: "Hostert", commune: "Rambrouch" }, { name: "Hostert", commune: "Niederanven" }));
 });
 
-console.log(`${pass} PASS`);
+await fin();

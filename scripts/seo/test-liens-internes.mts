@@ -5,18 +5,14 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "../test-helpers/compteur";
 import { relatedPosts } from "../../lib/blog/related";
 import { featuredCities } from "../../lib/internal-links";
 import { getNearbyCities } from "../../lib/cities";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const P = (slug: string, commune: string | null, date: string, en = true) => ({ slug, commune, published_at: date, is_published: true, title_fr: slug, title_en: en ? slug : null, title_de: slug });
 
 test("articles lies : 3, meme langue, meme ville d'abord puis les plus recents", () => {
@@ -39,4 +35,4 @@ test("mise en avant : aucune ville en noindex (pied de page, accueil, voisines)"
   assert.ok(!getNearbyCities("monaco", 4, (c) => c.slug !== "paris").some((c) => c.slug === "paris"));
   assert.ok(read("app/[locale]/villes/[ville]/page.tsx").includes("getNearbyCities(city.slug, 4, (c) => indexableSlugs.has(c.slug))"));
 });
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

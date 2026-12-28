@@ -5,7 +5,8 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PARAMS_2026, PARAMS_2026_LIST, type LuPayrollParams } from "../../lib/payroll/lu-parametres-2026";
+import { compteur } from "../test-helpers/compteur";
+import { PARAMS_2026,PARAMS_2026_LIST, type LuPayrollParams } from "../../lib/payroll/lu-parametres-2026";
 import {
   baremeClasse1,
   brutDepuisCoutTotal,
@@ -23,12 +24,7 @@ import {
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const near = (actual: number, expected: number, tol: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${what} : ${actual} au lieu de ${expected} (tolerance ${tol})`);
 
@@ -184,4 +180,4 @@ test("fonctions pures : aucun reseau, aucune base, aucun acces au navigateur", (
   }
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

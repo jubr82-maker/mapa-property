@@ -6,6 +6,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createTranslator } from "next-intl";
+import { compteur } from "../test-helpers/compteur";
 import {
   commissionTotals,
   luxembourgToday,
@@ -28,12 +29,7 @@ import {
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const sale = (agent: string, mode: string | null, ht: number | null, vat = 17, taux: number | null = null) => ({
   agent,
@@ -176,4 +172,4 @@ await test("liste des ventes : filtres, totaux, recapitulatif, formulaire ; trad
   assert.equal(np(4, 4), "4 ventes sur 4 « Non renseignée » : comptées dans le nombre de ventes, pas dans les montants.");
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

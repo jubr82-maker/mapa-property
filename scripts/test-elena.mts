@@ -18,15 +18,11 @@ import { validRecognizedId, recognitionList } from "../lib/elena/recognize";
 import { getLockedTopicsReply } from "../lib/chatbot/locked-topics";
 import { normText } from "../lib/search/parse-query";
 import { ELENA_BUTTON_PATHS } from "../lib/elena/button-paths";
-import { applique77, cibles77, lignesDesPages, lignesInserees, sql77, transaction77 } from "./test-helpers/sql77";
+import { compteur } from "./test-helpers/compteur";
+import { applique77,cibles77, lignesDesPages, lignesInserees, sql77, transaction77 } from "./test-helpers/sql77";
 
 const root = join(import.meta.dirname, "..");
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const props: ElenaProperty[] = [
   { id: "a", slug: "maison-steinfort-1", country: "Luxembourg", city: "Steinfort", transaction: "sale", property_type: "maison-individuelle", price: 850000, bedrooms: 3, surface: 140, title_fr: "Maison à Steinfort", cover_url: null },
@@ -246,4 +242,4 @@ await test("SQL 37 puis 77 : colonnes, 106 entrees sans doublon, controle final,
   for (const e of FILE_ENTRIES) if (!REECRITES.includes(e.id)) for (const l of ["fr", "en", "de"] as const) assert.equal(enBase.get(e.question.fr)?.answer[l], e.answer[l], `${e.id} ${l}`);
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

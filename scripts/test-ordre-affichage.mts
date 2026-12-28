@@ -7,16 +7,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { as, session } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { compteur } from "./test-helpers/compteur";
 import { LIMITE_ACCUEIL, MAX_ORDRE, appliquerOrdre, lignesValides, type ElementOrdre, type LigneOrdre } from "../lib/ordre-affichage";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = async (nom: string, fn: () => unknown) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${nom}`);
-};
+const { test, fin } = compteur();
 
 type Bien = ElementOrdre & Record<string, unknown>;
 const jour = (n: number) => `2026-01-${String(n).padStart(2, "0")}T00:00:00Z`;
@@ -247,5 +243,5 @@ await test("textes : memes cles en trois langues, sans tiret long", () => {
   assert.equal(fr.note_vendus, "Les biens vendus ou loués passent automatiquement après les biens disponibles.");
 });
 
-assert.deepEqual(db.blocked, [], "aucun appel reseau");
-console.log(`\n${pass} tests reussis`);
+await test("aucun appel reseau", () => assert.deepEqual(db.blocked, []));
+await fin();

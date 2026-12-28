@@ -1,14 +1,10 @@
 // Adresses de fiches reconnues par le proxy (oct. 2026, quotas Vercel), sans reseau.
 // Lancement : node --import tsx scripts/seo/test-property-lookup.mts
 import { strict as assert } from "node:assert";
-import { matchPropertySegment, type PropertyPathsByLang } from "../../lib/published-property-keys";
+import { compteur } from "../test-helpers/compteur";
+import { matchPropertySegment,type PropertyPathsByLang } from "../../lib/published-property-keys";
 
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const apimo: PropertyPathsByLang = { fr: "/biens/appartement-duplex-2-chambres-steinfort-86388715", en: "/biens/duplex-apartment-2-bedrooms-steinfort-86388715", de: "/biens/duplex-wohnung-2-zimmer-steinfort-86388715" };
 const admin: PropertyPathsByLang = { fr: "/biens/maison-4-chambres-mamer-1a2b3c4d", en: "/biens/house-4-bedrooms-mamer-1a2b3c4d", de: "/biens/haus-4-zimmer-mamer-1a2b3c4d" };
@@ -42,4 +38,4 @@ test("reference inconnue ou ambigue : inconnue", () => {
   assert.equal(matchPropertySegment(new Map([["a-1a2b3c4d", admin], ["b-1a2b3c4d", apimo]]), twice, "x-1a2b3c4d"), undefined);
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

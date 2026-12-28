@@ -3,17 +3,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cities, getCityBySlug } from "../../lib/cities";
+import { compteur } from "../test-helpers/compteur";
+import { cities,getCityBySlug } from "../../lib/cities";
 import { cityHasOwnContent, isCityIndexable, publishedCountByCity } from "../../lib/city-indexing";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const city = (slug: string) => getCityBySlug(slug)!;
 
 test("une ville du Luxembourg reste indexable, sans exception", () => {
@@ -56,4 +52,4 @@ test("page : noindex, follow et aucune autre langue declaree ; sitemap filtre ; 
   assert.ok(read("app/[locale]/services/marches-actifs/page.tsx").includes("<ExploreLinks cities={indexableCities(await fetchAllPropertiesWithCover())}"));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

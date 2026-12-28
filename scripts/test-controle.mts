@@ -6,6 +6,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "./test-helpers/compteur";
 
 // Base injoignable et aucune cle Google : conditions "base pas prete" et
 // "sans cle", quelles que soient les variables du poste.
@@ -22,12 +23,7 @@ const { stepGoogle, newGoogleCursor, googleConfigured, googleQuotaDay } = await 
 const { groupResults } = await import("../lib/pilotage/controle-view");
 
 const root = join(import.meta.dirname, "..");
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 // --- Site simule ----------------------------------------------------------
 const B = "https://mapaproperty.lu";
@@ -364,5 +360,5 @@ await test("requetes sans en-tete identifiant, jamais l'Indexing API", () => {
   assert.ok(sa.includes('SCOPE_SEARCH_CONSOLE = "https://www.googleapis.com/auth/webmasters.readonly"'), "lecture seule");
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
-process.exit(0);
+await fin();
+process.exit();

@@ -6,18 +6,14 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clientNamespaces, publicEntries } from "./client-namespaces.mjs";
+import { compteur } from "../test-helpers/compteur";
+import { clientNamespaces,publicEntries } from "./client-namespaces.mjs";
 import { LAYOUT_CLIENT_NAMESPACES, SERVER_ONLY_NAMESPACES } from "../../lib/i18n-client-messages";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
 const messages = JSON.parse(read("messages/fr.json"));
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const declared = (file: string): string[] | null => {
   const m = read(file).match(/export default withPageMessages\(\w+, \[([^\]]*)\]\)/);
   return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort() : null;
@@ -49,4 +45,4 @@ test("pages de villes : aucun namespace en plus du layout", () => {
   assert.deepEqual(clientNamespaces("app/[locale]/villes/[ville]/page.tsx"), []);
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

@@ -3,7 +3,8 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cities, getCityBySlug } from "../../lib/cities";
+import { compteur } from "../test-helpers/compteur";
+import { cities,getCityBySlug } from "../../lib/cities";
 import { cityForPlace, cityForProperty, cityPageOptions } from "../../lib/internal-links";
 import { normPlace } from "../../lib/city-match";
 import { sanitizeListingData } from "../../lib/listing/listing-data";
@@ -11,12 +12,7 @@ import { isCityIndexable, publishedCountByCity } from "../../lib/city-indexing";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const MANDATORY: Record<string, string[]> = {
   dubai: ["Dubai", "Downtown Dubai", "Dubai Marina", "Palm Jumeirah", "Business Bay"],
@@ -158,4 +154,4 @@ test("Metz et Algarve : pages, alias, biens 86430704 et 85603229 rattaches, inde
   assert.equal(algarve.prepositionFr, "en");
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

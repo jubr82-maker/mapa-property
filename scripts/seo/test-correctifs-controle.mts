@@ -11,6 +11,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "../test-helpers/compteur";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -29,12 +30,7 @@ const { otherSearches } = await import("../../lib/searches/related");
 const { searchTitle, searchTitles, typeInTitle, cutAtWord } = await import("../../lib/searches/title");
 const { legalNoticeOrganization } = await import("../../lib/legal/notice-jsonld");
 
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`  PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 // --- Jeu de donnees : biens cites par le controle, villes etrangeres, autres biens.
 type P = { id: string; slug: string; transaction: string; country: string; city: string; property_type: string; badge: null; price: number };
@@ -280,4 +276,4 @@ await test("textes ajoutes : trois langues, sans tiret long ni moyen", () => {
   }
 });
 
-console.log(`\n${pass} PASS, 0 FAIL`);
+await fin();

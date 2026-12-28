@@ -3,25 +3,24 @@
 // reserve, alertes, reglages (controle serveur), garde d'acces, rendu de
 // l'ecran en francais, donnees du partenaire jamais envoyees. Sans reseau.
 // Lancement : node --import tsx scripts/payroll/test-remuneration.mts
+import { as, session } from "../test-helpers/fake-next";
 import { strict as assert } from "node:assert";
+import { installFakeSupabase } from "../test-helpers/fake-supabase";
+import { ADMIN_MFA_PATH } from "../../lib/admin/security-config";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
-import { brutVersNet, coutEmployeur, netVersBrut } from "../../lib/payroll/lu-salaire";
+import { compteur } from "../test-helpers/compteur";
+import { brutVersNet,coutEmployeur, netVersBrut } from "../../lib/payroll/lu-salaire";
 import { belowSsm, possibilityFromShare, reserveAccount, salaryFromBrut, salaryFromNet, ssmFor } from "../../lib/payroll/remuneration";
 import { DEFAULT_AGENT, SALE_AGENT_KEYS, isSettingsTableMissing, parseAgentInput, parseEmployerInput } from "../../lib/admin/remuneration-reglages";
 import { RemunerationScreen } from "../../app/admin/remuneration/RemunerationScreen";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const near = (a: number, b: number, tol: number, what: string) => assert.ok(Math.abs(a - b) <= tol, `${what} : ${a} au lieu de ${b}`);
 
 const AGENT = { sharePct: 80, paysEmployerCharges: true, taxClass: 1 as const, travelDeduction: 1881, ssmLevel: "non_qualifie" as const };
@@ -123,11 +122,33 @@ test("reglages : listes fermees et bornes controlees cote serveur", () => {
   assert.equal(DEFAULT_AGENT.sharePct, 80);
 });
 
-test("garde d'acces : pages et route reservees aux comptes des ventes avec double authentification", () => {
-  const auth = read("lib/admin/sales-auth.ts");
-  assert.ok(/export async function requireSalesAdminPage/.test(auth));
-  const guard = auth.slice(auth.indexOf("export async function requireSalesAdminPage"));
-  assert.ok(/SALES_ALLOWED_EMAILS\.has\(user\.email\)/.test(guard.slice(0, 900)) && /aal2/.test(guard.slice(0, 900)));
+test("garde d'acces : pages et route reservees aux comptes des ventes avec double authentification", async () => {
+  // Les deux gardes sont executees pour chaque session (28 dec. 2026) : le
+  // texte du code peut changer, le refus jamais.
+  installFakeSupabase({});
+  const { requireSalesAdmin, requireSalesAdminPage } = await import("../../lib/admin/sales-auth");
+  const page = () => requireSalesAdminPage("/admin/remuneration").then(() => "ouverte", (e: { digest?: string }) => e.digest ?? String(e));
+  const route = () => requireSalesAdmin().then((r) => (r.ok ? 200 : r.response.status));
+  const connexion = "NEXT_REDIRECT;push;/admin/login?from=%2Fadmin%2Fremuneration";
+  for (const [qui, pageAttendue, routeAttendue] of [
+    ["anonymous", connexion, 401],
+    ["stranger", "NEXT_REDIRECT;push;/admin", 403],
+    ["no_second_factor", `NEXT_REDIRECT;push;${ADMIN_MFA_PATH}`, 403],
+    ["admin", "ouverte", 200],
+  ] as const) {
+    as(qui);
+    assert.equal(await page(), pageAttendue, `page, ${qui}`);
+    assert.equal(await route(), routeAttendue, `route, ${qui}`);
+  }
+  session.startedAt = Date.now() - 31 * 60_000;
+  assert.equal(await page(), connexion, "page, session abandonnee");
+  assert.equal(await route(), 401, "route, session abandonnee");
+  session.startedAt = undefined;
+  as("anonymous");
+  verifierBranchement();
+});
+
+function verifierBranchement() {
   for (const f of ["app/admin/remuneration/page.tsx", "app/admin/remuneration/reglages/page.tsx"]) {
     const src = read(f);
     assert.ok(/await requireSalesAdminPage\(/.test(src), f);
@@ -142,7 +163,7 @@ test("garde d'acces : pages et route reservees aux comptes des ventes avec doubl
   assert.ok(i > 0 && nav.indexOf('href: "/admin/remuneration"') > i && nav.slice(i, nav.indexOf('href: "/admin/remuneration"')).split("\n").length === 2, "juste sous Ventes realisees");
   // Rien dans le site public : aucune page sous app/[locale] ne lit ces modules.
   assert.ok(!read("lib/sitemaps.ts").includes("remuneration"));
-});
+}
 
 test("donnees du partenaire : jamais enregistrees ni envoyees", () => {
   const screen = read("app/admin/remuneration/RemunerationScreen.tsx");
@@ -220,4 +241,4 @@ test("reglages : listes fermees dans le formulaire, aucun tiret long dans les fi
   }
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

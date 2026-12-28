@@ -3,17 +3,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { availableFirst, bannerOf, bannersFor, checkBanner, isClosed, DIAGONAL_ANGLE } from "../lib/property-banner";
+import { compteur } from "./test-helpers/compteur";
+import { availableFirst,bannerOf, bannersFor, checkBanner, isClosed, DIAGONAL_ANGLE } from "../lib/property-banner";
 import { realEstateListing } from "../lib/seo";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 test("listes fermees selon la transaction", () => {
   assert.deepEqual(bannersFor("sale"), ["under_compromise", "sold"]);
@@ -77,7 +73,12 @@ test("composant unique : carte, fiche (premiere photo), accueil ; etiquette masq
   const gallery = read("components/property/PropertyGallery.tsx");
   const home = read("components/home/FeaturedCarousel.tsx");
   assert.ok(card.includes("<StatusBanner banner={banner} variant=\"card\" />") && card.includes("{!banner && (() => {"));
-  assert.ok(gallery.includes('banner && active === 0 && current.type === "image" && <StatusBanner'));
+  // Galerie : la video a sa propre branche (28 dec. 2026). Le bandeau est pose
+  // une seule fois, dans la branche des photos, et sur la premiere seulement.
+  const [avant, photos] = gallery.split('{current.type === "video" ? (')[1]?.split(") : (") ?? [];
+  assert.ok(avant?.includes("<video") && !avant.includes("StatusBanner"), "aucun bandeau sur une video");
+  assert.ok(photos?.includes("<Image") && photos.includes('{banner && active === 0 && <StatusBanner banner={banner} variant="gallery" />}'), "bandeau sur la premiere photo seulement");
+  assert.equal(gallery.split("<StatusBanner").length - 1, 1, "un seul bandeau dans la galerie");
   assert.ok(home.includes("!isOffmarket && !banner &&"));
   const sb = read("components/property/StatusBanner.tsx");
   assert.ok(sb.includes('letterSpacing: "0.42em"') && sb.includes('letterSpacing: "0.5em"') && sb.includes("all-small-caps"));
@@ -91,4 +92,4 @@ test("SQL 35 : trois colonnes, contraintes, aucun droit modifie", () => {
   assert.ok(!/\b(GRANT|REVOKE|POLICY|ROW LEVEL)\b/i.test(sql.replace(/^--.*$/gm, "")), "aucune modification des droits");
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

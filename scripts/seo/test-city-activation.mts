@@ -3,15 +3,11 @@
 // les memes fonctions que le site (lib/city-indexing.ts).
 // Lancement : node --import tsx scripts/seo/test-city-activation.mts
 import { strict as assert } from "node:assert";
-import { cities, getCityBySlug } from "../../lib/cities";
+import { compteur } from "../test-helpers/compteur";
+import { cities,getCityBySlug } from "../../lib/cities";
 import { indexableCities, isCityIndexable, publishedCountByCity } from "../../lib/city-indexing";
 
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 type P = { city: string; city_page?: string | null };
 const inSitemap = (props: P[], slug: string) => indexableCities(props).some((c) => c.slug === slug);
 const robotsIndex = (props: P[], slug: string) => isCityIndexable(getCityBySlug(slug)!, publishedCountByCity(props).get(slug) ?? 0);
@@ -72,4 +68,4 @@ test("compte : 25 villes du Luxembourg, Dubai, Metz, Algarve aujourd'hui", () =>
   assert.ok(["dubai", "metz", "algarve"].every((s) => slugs.includes(s)) && !slugs.includes("ile-maurice"));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

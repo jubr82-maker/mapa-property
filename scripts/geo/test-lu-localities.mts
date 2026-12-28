@@ -12,15 +12,11 @@ import { resolveSaleCommune } from "../../lib/geo/lu-place-match";
 import { OFFICIAL_COMMUNES } from "../../lib/geo/luxembourg-localities-official";
 import { cityForProperty, cityPageOptions } from "../../lib/internal-links";
 import { sanitizeListingData } from "../../lib/listing/listing-data";
+import { compteur } from "../test-helpers/compteur";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const page = (city: string, country = "LU", city_page: string | null = null) => cityForProperty({ city, country, city_page })?.slug ?? null;
 
 test("referentiel complet : 100 communes, 565 localites, 24 quartiers, aucun doublon dans une commune", () => {
@@ -204,4 +200,4 @@ test("admin des biens : suggestions des autres pays filtrees par pays", () => {
   assert.ok(read("components/admin/PropertyEditForm.tsx").includes("suggestions={location.foreignSuggestions[country] ?? []}"));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

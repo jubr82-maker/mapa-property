@@ -3,17 +3,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cities, getCityBySlug, getNearbyCities, luxembourgCities } from "../../lib/cities";
+import { compteur } from "../test-helpers/compteur";
+import { cities,getCityBySlug, getNearbyCities, luxembourgCities } from "../../lib/cities";
 import { cityForPlace } from "../../lib/internal-links";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const s = getCityBySlug("steinfort")!;
 
@@ -75,4 +71,4 @@ test("sitemap et Marches par ville : liste des villes", () => {
   assert.ok(read("app/[locale]/services/marches-actifs/page.tsx").includes("<ExploreLinks cities={indexableCities(await fetchAllPropertiesWithCover())}"));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

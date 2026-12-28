@@ -4,17 +4,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "./test-helpers/compteur";
 import { parseQuery } from "../lib/search/parse-query";
 import { criteriaFromParsed, runSearch, type SearchableProperty } from "../lib/search/engine";
 import { searchFromParams } from "../lib/search/url";
 import { ZONES } from "../lib/search/zones";
 
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const places = (q: string) => parseQuery(q).places.map((p) => `${p.kind}:${p.name}`);
 
 // ------------------------------------------------------------ analyseur
@@ -230,4 +226,4 @@ test("aucune liste de lieux en dur dans la recherche", () => {
   }
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

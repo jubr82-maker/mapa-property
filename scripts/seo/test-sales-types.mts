@@ -3,6 +3,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "../test-helpers/compteur";
 import { familyOf } from "../../lib/listing/families";
 // Dec. 2026 : la liste des types vient de la source unique.
 import { PROPERTY_TYPES as LISTING_TYPES } from "../../lib/taxonomy/property-types";
@@ -13,12 +14,7 @@ import { parseSaleInput } from "../../lib/admin/sales-auth";
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
 const msgs = (l: string) => JSON.parse(read(`messages/${l}.json`));
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const NON_RESIDENTIAL = ["local-commercial", "bureau", "fonds-de-commerce", "commerce", "entrepot", "parking", "garage", "immeuble-de-rapport", "terrain"];
 const RESIDENTIAL = LISTING_TYPES.filter((t) => ["appartement", "maison", "villa", "prestige"].includes(t.family)).map((t) => t.slug);
@@ -110,4 +106,4 @@ test("fin d'annonce allemande, location exclusive", () => {
   assert.ok(de.tronc.includes("Anzeige {{diffusion}} von MAPA Property veröffentlicht."));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

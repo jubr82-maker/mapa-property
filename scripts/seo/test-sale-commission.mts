@@ -15,16 +15,12 @@ import {
   roundCents,
   storedCommission,
 } from "../../lib/admin/sale-commission";
+import { compteur } from "../test-helpers/compteur";
 import { parseSaleInput } from "../../lib/admin/sales-auth";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 test("pourcentage : prix x taux / 100, arrondi au centime", () => {
   assert.equal(commissionFromRate(500000, 3), 15000);
@@ -162,4 +158,4 @@ test("branchement : formulaire, routes, liste, modification, fichier SQL", () =>
   assert.equal(fr.commissionAmount, "Commission hors taxes (€)");
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

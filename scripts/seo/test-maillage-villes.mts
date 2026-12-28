@@ -15,19 +15,15 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cities, getNearbyCities, luxembourgCities } from "../../lib/cities";
+import { compteur } from "../test-helpers/compteur";
+import { cities,getNearbyCities, luxembourgCities } from "../../lib/cities";
 import { FEATURED_CITY_SLUGS, cityForPlace } from "../../lib/internal-links";
 import { communeCityOf, isQuartierCity, quartierCities } from "../../lib/city-links";
 import { luxembourgCommunes } from "../../lib/markets";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 const inbound = new Map<string, Set<string>>();
 const link = (from: string, to: string) => {
@@ -74,4 +70,4 @@ test("page des marches : plus aucun lien vers /biens?country=LU&city=", () => {
   assert.ok(!read("app/[locale]/services/marches-actifs/page.tsx").includes("/biens?country=LU&city="));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();

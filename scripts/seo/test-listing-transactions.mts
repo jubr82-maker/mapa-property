@@ -5,18 +5,14 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { listingTransaction, LISTING_TRANSACTION_PATHS } from "../../lib/search/url";
+import { compteur } from "../test-helpers/compteur";
+import { listingTransaction,LISTING_TRANSACTION_PATHS } from "../../lib/search/url";
 import { QUERY_ALLOW, QUERY_DISALLOW } from "../../lib/robots-rules";
 import { OLD_SITE_PAGES, V28_PAGES, resolveLegacyPath } from "../../lib/legacy-redirects";
 import { pageAlternates } from "../../lib/seo";
 
 const root = join(import.meta.dirname, "..", "..");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 test("seul parametre transaction=sale|rent : page a part entiere", () => {
   assert.equal(listingTransaction({ transaction: "sale" }), "sale");
@@ -47,4 +43,4 @@ test("sitemap : les 6 adresses", () => {
   const s = readFileSync(join(root, "lib/sitemaps.ts"), "utf8");
   assert.ok(s.includes("LISTING_TRANSACTION_PATHS"));
 });
-console.log(`${pass} PASS, 0 FAIL`);
+await fin();
