@@ -90,7 +90,7 @@
     "tos": "Terms of Use",
     "tos_sale": "Terms of Sale",
     "privacy": "Privacy / GDPR",
-    "fees_pdf": "Fees (PDF)",
+    "fees_pdf": "Fees",
     "ai_transparency": "Artificial intelligence",
     "cookies": "Cookies policy",
     "baseline": "Luxembourg real estate agency · International broker",
@@ -105,16 +105,11 @@
     "acquisition_notice": "Purchase simulator notice"
   },
   "hero": {
-    "pill": "Lux. & Intl.",
     "eyebrow": "Sales · Rentals · Off-Market · Trophy Assets",
     "title_line_1": "REAL ESTATE",
     "title_line_2": "IN THREE STEPS,",
     "title_line_3": "",
     "subtitle": "A property transaction is built\non discretion, precision and time.\nThree rare virtues in a hurried market.",
-    "meta_catalog": "Catalogue",
-    "meta_segments": "Segments",
-    "meta_coverage": "Coverage",
-    "meta_status": "Open for mandates",
     "scroll": "Discover"
   },
   "search": {
@@ -452,10 +447,6 @@
     "title": "Method & Coverage",
     "subtitle": "Four asset families. Three steps. One framework."
   },
-  "quote_band": {
-    "text": "Working together matters. Protecting each party's interest with a clear framework matters more.",
-    "attribution": "Julien, Real Estate Director"
-  },
   "reviews_home": {
     "eyebrow": "They trusted us",
     "title": "Client reviews"
@@ -464,14 +455,6 @@
     "eyebrow": "Insights",
     "title": "MAPA Property editorial",
     "see_all": "View all articles"
-  },
-  "contact_cta": {
-    "eyebrow": "A conversation can change everything",
-    "title": "Let's talk about your project.",
-    "description": "Sale mandate, property search, off-market access, wealth advice: every request is handled personally by MAPA Property.",
-    "call_label": "Call directly",
-    "email_label": "Send an email",
-    "cta": "Book a meeting"
   },
   "contact": {
     "call_button": "Call",
@@ -634,7 +617,7 @@
   "home_waitlist": {
     "eyebrow": "Early access",
     "title": "Receive our new properties before everyone else",
-    "subtitle": "Join our waiting list and receive every new property under exclusive mandate 24 hours before it appears on listing portals.",
+    "subtitle": "Join our waiting list: a new property under exclusive mandate that matches your search reaches you 24 hours before it appears on listing portals.",
     "cta_label": "Join the waiting list"
   },
   "waitlist_page": {
@@ -894,7 +877,7 @@
     "step_two_title": "Mandate and marketing",
     "step_two_text": "Tailored mandate signed, professional photos, off-market then public distribution as per strategy.",
     "step_three_title": "Notarial closing",
-    "step_three_text": "Buyer selection, negotiation, compromise, deed. We stay by your side until the end.",
+    "step_three_text": "Buyer selection, negotiation, preliminary sale agreement, deed. We stay by your side until the end.",
     "choose_mandate": "Choose your mandate",
     "immeuble_link": "Selling a whole building? See the valuation of an investment building",
     "see_mandate": "See mandate",
@@ -955,7 +938,7 @@
       "markets": {
         "eyebrow": "Active markets",
         "title": "Active markets observatory",
-        "body": "Structuring data by municipality and neighbourhood: median prices, transaction dynamics, rental trends."
+        "body": "The Luxembourg municipalities and international cities where we work, with the published properties."
       },
       "search_mandate": {
         "eyebrow": "Search mandate",
@@ -965,7 +948,7 @@
       "offmarket": {
         "eyebrow": "Off-Market",
         "title": "Off-Market catalogue",
-        "body": "Confidential properties that never appear on listing portals, full fileaccessible after signing an NDA and proof of capacity."
+        "body": "Confidential properties that never appear on listing portals, full file accessible after signing an NDA and proof of capacity."
       },
       "broker": {
         "eyebrow": "International",
@@ -1243,8 +1226,6 @@
     "eyebrow": "Financial tools",
     "title": "Three instant calculators.",
     "intro": "Monthly payment, rental yield, borrowing capacity: pre-filled with the latest Luxembourg market rates.",
-    "disclaimer_title": "Indicative tools only, non-contractual.",
-    "disclaimer_p1": "Our simulator is based on public data from the Observatoire de l'Habitat (Luxembourg Ministry of Housing) and average rates published by the ECB (ECB statistics), used without modification.",
     "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Notary fees ~7% of acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence and subject to the law being published.",
     "source": "Source: MAPA Property. © 2026. All rights reserved. Reproduction prohibited."
   },
@@ -1303,7 +1284,7 @@
     "portrait_alt": "Julien Brebion, Real Estate Director, MAPA Property",
     "cta_title": "A conversation can change everything.",
     "cta_button": "Book a meeting",
-    "copyright": "Source: MAPA Property (https://www.mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
+    "copyright": "Source: MAPA Property (https://mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
     "coverage_eyebrow": "Where we operate",
     "coverage_text": "MAPA Property is a Luxembourg real estate agency combined with an international broking practice. Within the Grand Duchy, we cover the whole territory, with a strong presence in the centre, the south and the west. Internationally, we support our clients on request, wherever their projects take them, working with partners we select one by one, to the same standards we hold ourselves to.",
     "meta_title": "Our real estate agency in Luxembourg, MAPA Property",
@@ -1324,7 +1305,7 @@
   "blog_page": {
     "eyebrow": "MAPA Property Editorial",
     "title": "Insights & analyses.",
-    "intro": "Market decryptions, taxation, off-market, mandates. Slow reading for precise decisions.",
+    "intro": "Market insights,taxation, off-market, mandates. Slow reading for precise decisions.",
     "empty": "No article published yet.",
     "read": "Read"
   },
@@ -1371,7 +1352,7 @@
     "found_p2": "In Luxembourg, we conduct the transaction as a real estate agency. The European Professional Card also allows us to operate on properties located in France, Germany and Italy. Elsewhere, we act as a broker under a mandate signed in Luxembourg: regulated acts are carried out by a licensed local agency that we select, and we remain the client's single point of contact.",
     "found_p3": "This approach allows us to support our clients on Trophy Assets, prestige secondary residences, wealth investments or off-market assets in the most sought-after markets in Europe, the UAE and the Americas.",
     "found_p4": "Each international search is handled with the same rigour as in the Grand Duchy: local due diligence, coordination with the notary, contractual confidentiality.",
-    "found_source": "Source: MAPA Property (https://www.mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
+    "found_source": "Source: MAPA Property (https://mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
     "communes": "municipalities",
     "lu_coverage": "Nationwide",
     "lu_text": "Across the entire Grand Duchy, including all premium districts of the capital. Click to see published properties.",
@@ -1532,7 +1513,7 @@
     "greeting_ai_suffix": "I am a virtual assistant using artificial intelligence.",
     "greeting_default": "Hello, I'm Eléna. How may I help you?",
     "greeting_property": "Would you like the full file for this property?",
-    "greeting_offmarket": "Interested in this property? I can send you the NDA.",
+    "greeting_offmarket": "Interested in this property? I can tell you how to request the NDA.",
     "greeting_mandate": "Need help choosing between our 4 mandate formulas?",
     "greeting_service": "Any question about our services?",
     "invite_property": "A question about this property? I'm here to help.",
@@ -1541,7 +1522,7 @@
     "input_placeholder": "Type your message…",
     "close_label": "Close",
     "send_label": "Send",
-    "avatar_alt": "Eléna, MAPA Property advisor",
+    "avatar_alt": "Eléna, MAPA Property AI assistant",
     "network_error": "An error occurred. Please contact us via the contact buttons on the site.",
     "fallback_reply": "I cannot answer right now. Please try again in a moment, or use our contact form: an advisor will get back to you personally.",
     "fallback_offmarket": "Off-market access requires a contractual NDA and verified financial capacity. I'd be glad to put you in touch with Julien, please use the contact buttons on the site.",
@@ -7421,6 +7402,7 @@
       "journal": "The access log is not responding: nothing was opened or saved. Check that SQL 50 has been run.",
       "echec": "The record was not saved. Check your input and start again.",
       "sql50": "Run SQL 50 to save this field.",
+      "reseau": "No answer came back: the result is unknown. Reload the page to check before trying again.",
       "schema": "Run SQL 50: some deal columns do not exist yet.",
       "lecture": "Deals cannot be read at the moment.",
       "type": "Choose the type of deal.",
@@ -7460,7 +7442,12 @@
       "contact_relie": "Linked contact",
       "role_contact": "Contact's role in the deal",
       "choisir_role": "Choose the role",
-      "contact_aide": "The contact is added as a party when the deal is created."
+      "contact_aide": "The contact is added as a party when the deal is created.",
+      "ouvrir_creee": "Open the created deal",
+      "avertissement": {
+        "partie": "Deal {ref} has been created, but the contact could not be added to it. Open the deal and add the contact. Do not create a second deal.",
+        "adresse": "Deal {ref} has been created, but the property address could not be copied from the previous deal. Open the deal and enter the address."
+      }
     },
     "fiche": {
       "meta": "Deal {ref}",
@@ -7636,6 +7623,7 @@
         "pdf": "PDF",
         "docx": "DOCX"
       },
+      "nouvel_envoi": "Prepare another sending",
       "pourquoi_titre": "Why these formats:",
       "pourquoi_texte": "the AED does not require any format, paper or electronic are both accepted. The fillable PDF is the main format: the client can only change the boxes, on a computer or a phone. The Word file is added only for documents to complete. Documents to read are sent as PDF only.",
       "langue": "2. Email language",
@@ -12228,7 +12216,12 @@
     "erreur_envoi_en_cours": "A sending started at {heure}. Wait until it is finished, then reload the page. Do not send anything until then.",
     "erreur_envoi": "Another attempt has just failed. Reload the page, then try again.",
     "erreur_incertain": "Outlook did not confirm the draft. Check your drafts before trying again.",
-    "modele_titre": "Prepare this email for Outlook",
+    "erreur_adresse": "Enter the recipient's address first: the site checks that this person has not refused emails.",
+    "erreur_refus": "This person does not want this type of email. Nothing was prepared.",
+    "erreur_verification": "The site could not check whether this person accepts emails. Nothing was prepared. Try again in a moment.",
+    "erreur_lecture": "The properties could not be read. Nothing was prepared. Try again in a moment.",
+    "note_fiche": "Email prepared for Outlook: {modele}",
+    "modele_titre":"Prepare this email for Outlook",
     "modele_aide": "The saved text of the template is used. Nothing is sent from here.",
     "champ_email": "Recipient email",
     "champ_civilite": "Title",

@@ -31,6 +31,8 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | F25, C10, I75 | CORRIGÉ | Même contrôle. Corps borné à 4 Ko sur le choix d'une campagne. |
 | J34 (components/email) | CORRIGÉ | Même contrôle. Couleur d'erreur du thème, lisible la nuit. |
 | I189 (préférences) | CORRIGÉ | Une seule source pour l'adresse du site : `baseSite()`. |
+| G15 | CORRIGÉ | `scripts/test-audit-5-outlook.mts` : 5 échecs avant, 0 après. Le refus et le sujet sont relus avant de préparer ; l'adresse est obligatoire ; l'e-mail préparé est noté sur la fiche. |
+| G22 | CORRIGÉ | `supabase/manual/61a_kyc_parcours.sql` et `61b_emails_clients.sql` : comparés aux originaux, une seule ligne de plus (« noté comme déjà exécuté »). Rien à lancer. |
 
 ## Demandes à un autre lot
 

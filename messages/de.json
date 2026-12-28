@@ -82,7 +82,7 @@
     "col_legal": "Rechtliches",
     "call": "Anrufen",
     "email": "E-Mail",
-    "hq": "HQ",
+    "hq": "Agentur",
     "hq_value": "Luxemburg",
     "meeting": "Termine",
     "meeting_value": "Luxemburg-Stadt, vor Ort (im Objekt), bei Ihnen zu Hause oder per Videogespräch",
@@ -90,7 +90,7 @@
     "tos": "AGB Nutzung",
     "tos_sale": "AGB Verkauf",
     "privacy": "Datenschutz / DSGVO",
-    "fees_pdf": "Honorare (PDF)",
+    "fees_pdf": "Honorare",
     "ai_transparency": "Künstliche Intelligenz",
     "cookies": "Cookie-Richtlinie",
     "baseline": "Luxemburger Immobilienagentur · Internationaler Broker",
@@ -105,16 +105,11 @@
     "acquisition_notice": "Hinweise zum Kaufrechner"
   },
   "hero": {
-    "pill": "Lux. & Intl.",
     "eyebrow": "Verkauf · Vermietung · Off-Market · Trophy Assets",
     "title_line_1": "IMMOBILIEN",
     "title_line_2": "IN DREI SCHRITTEN,",
     "title_line_3": "",
     "subtitle": "Eine Immobilientransaktion entsteht\nin Diskretion, Präzision und Zeit.\nDrei seltene Vorzüge in einem hektischen Markt.",
-    "meta_catalog": "Katalog",
-    "meta_segments": "Segmente",
-    "meta_coverage": "Abdeckung",
-    "meta_status": "Mandate offen",
     "scroll": "Entdecken"
   },
   "search": {
@@ -263,7 +258,7 @@
     "eyebrow": "Unsere Abdeckung",
     "title": "Vier Asset-Familien",
     "subtitle": "Vier Familien, ein Standard.",
-    "hover_hint": "Hover",
+    "hover_hint": "Darüberfahren",
     "show_more": "Mehr anzeigen",
     "show_less": "Schließen",
     "luxembourg_label": "Lokal",
@@ -452,10 +447,6 @@
     "title": "Methode & Abdeckung",
     "subtitle": "Vier Anlageklassen. Drei Schritte. Ein Rahmen."
   },
-  "quote_band": {
-    "text": "Zusammenarbeiten ist wichtig. Den Schutz der Interessen jedes Einzelnen durch einen klaren Rahmen zu gewährleisten ist noch wichtiger.",
-    "attribution": "Julien, Real Estate Director"
-  },
   "reviews_home": {
     "eyebrow": "Sie haben uns vertraut",
     "title": "Kundenstimmen"
@@ -464,14 +455,6 @@
     "eyebrow": "Editorial",
     "title": "MAPA Property Insights",
     "see_all": "Alle Artikel ansehen"
-  },
-  "contact_cta": {
-    "eyebrow": "Ein Gespräch kann alles verändern",
-    "title": "Sprechen wir über Ihr Projekt.",
-    "description": "Verkaufsmandat, Suchmandat, Off-Market-Zugang, Vermögensberatung: jede Anfrage wird persönlich von MAPA Property betreut.",
-    "call_label": "Direkt anrufen",
-    "email_label": "E-Mail schreiben",
-    "cta": "Termin vereinbaren"
   },
   "contact": {
     "call_button": "Anrufen",
@@ -634,7 +617,7 @@
   "home_waitlist": {
     "eyebrow": "Vorpremiere",
     "title": "Erhalten Sie unsere neuen Objekte vor allen anderen",
-    "subtitle": "Tragen Sie sich in unsere Warteliste ein und erhalten Sie jedes neue Objekt unter exklusivem Mandat 24 Stunden vor seiner Veröffentlichung auf Immobilienportalen.",
+    "subtitle": "Tragen Sie sich in unsere Warteliste ein: Ein neues Objekt unter exklusivem Mandat, das zu Ihrer Suche passt, erhalten Sie 24 Stunden vor seiner Veröffentlichung auf Immobilienportalen.",
     "cta_label": "Auf die Warteliste"
   },
   "waitlist_page": {
@@ -645,7 +628,7 @@
     "label_last_name": "Nachname",
     "label_email": "E-Mail",
     "label_budget": "Budgetvorstellung",
-    "label_budget_validated": "Wurde dieses Budget von Ihrer Bank oder Ihrem Hypothekenmakler bestätigt?",
+    "label_budget_validated": "Wurde dieses Budget von Ihrer Bank oder Ihrem Kreditvermittler bestätigt?",
     "label_budget_validated_yes": "Ja",
     "label_budget_validated_no": "Nein",
     "label_search": "Meine Suche",
@@ -955,7 +938,7 @@
       "markets": {
         "eyebrow": "Aktive Märkte",
         "title": "Observatorium aktiver Märkte",
-        "body": "Strukturierende Daten nach Gemeinde und Stadtteil: Medianpreise, Transaktionsdynamik, Mieten-Trends."
+        "body": "Die luxemburgischen Gemeinden und internationalen Städte, in denen wir tätig sind, mit den veröffentlichten Objekten."
       },
       "search_mandate": {
         "eyebrow": "Suchmandat",
@@ -1243,8 +1226,6 @@
     "eyebrow": "Finanzwerkzeuge",
     "title": "Drei sofortige Rechner.",
     "intro": "Monatsrate, Mietrendite, Kreditkapazität: vorausgefüllt mit den neuesten luxemburgischen Marktzinssätzen.",
-    "disclaimer_title": "Nur indikative Werkzeuge, nicht vertraglich bindend.",
-    "disclaimer_p1": "Unser Rechner basiert auf öffentlichen Daten des Observatoire de l'Habitat (Luxemburger Wohnungsministerium) und von der EZB veröffentlichten Durchschnittszinsen (EZB-Statistiken), unverändert übernommen.",
     "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35 %). Luxemburger Mietobergrenze: 5 % des investierten Kapitals pro Jahr. Notarkosten ~7 % des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz und vorbehaltlich der Veröffentlichung des Gesetzes.",
     "source": "Quelle: MAPA Property. © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
@@ -1303,7 +1284,7 @@
     "portrait_alt": "Julien Brebion, Real Estate Director, MAPA Property",
     "cta_title": "Ein Gespräch kann alles verändern.",
     "cta_button": "Termin vereinbaren",
-    "copyright": "Quelle: MAPA Property (https://www.mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
+    "copyright": "Quelle: MAPA Property (https://mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
     "coverage_eyebrow": "Wo wir tätig sind",
     "coverage_text": "MAPA Property ist eine luxemburgische Immobilienagentur mit einer zusätzlichen Tätigkeit als internationaler Broker. Im Großherzogtum decken wir das gesamte Staatsgebiet ab, mit starker Präsenz im Zentrum, im Süden und im Westen. International begleiten wir unsere Kunden auf Anfrage, überall dort, wo ihre Vorhaben es erfordern, gestützt auf Partner, die wir einzeln auswählen, nach denselben Ansprüchen, die wir uns selbst auferlegen.",
     "meta_title": "Unsere Immobilienagentur in Luxemburg, MAPA Property",
@@ -1317,14 +1298,14 @@
     "form_title": "Schreiben Sie uns",
     "call_label": "Anrufen",
     "email_label": "E-Mail",
-    "hq_label": "HQ",
+    "hq_label": "Agentur",
     "meeting_label": "Termin",
     "meeting_value": "Luxemburg-Stadt, vor Ort (im Objekt), bei Ihnen zu Hause oder per Videogespräch."
   },
   "blog_page": {
     "eyebrow": "MAPA Property Editorial",
     "title": "Insights & Analysen.",
-    "intro": "Marktentschlüsselungen, Steuern, Off-Market, Mandate. Langsames Lesen für präzise Entscheidungen.",
+    "intro": "Marktanalysen,Steuern, Off-Market, Mandate. Langsames Lesen für präzise Entscheidungen.",
     "empty": "Noch kein Artikel veröffentlicht.",
     "read": "Lesen"
   },
@@ -1371,7 +1352,7 @@
     "found_p2": "In Luxemburg führen wir die Transaktion als Immobilienagentur durch. Der Europäische Berufsausweis erlaubt es uns zudem, bei Immobilien in Frankreich, Deutschland und Italien tätig zu werden. Andernorts handeln wir als Broker mit einem in Luxemburg unterzeichneten Mandat: Die reglementierten Tätigkeiten führt eine von uns ausgewählte, zugelassene lokale Agentur aus, und wir bleiben der einzige Ansprechpartner des Kunden.",
     "found_p3": "Dieser Ansatz ermöglicht es uns, unsere Kunden bei Trophy Assets, prestigeträchtigen Zweitwohnsitzen, Vermögensinvestitionen oder Off-Market-Werten in den begehrtesten Märkten Europas, der VAE und Amerikas zu begleiten.",
     "found_p4": "Jede internationale Suche wird mit derselben Sorgfalt behandelt wie im Großherzogtum: lokale Due Diligence, Abstimmung mit dem Notar, vertragliche Vertraulichkeit.",
-    "found_source": "Quelle: MAPA Property (https://www.mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
+    "found_source": "Quelle: MAPA Property (https://mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
     "communes": "Gemeinden",
     "lu_coverage": "Landesweit",
     "lu_text": "Im gesamten Großherzogtum, einschließlich aller Premium-Bezirke der Hauptstadt. Klicken Sie, um veröffentlichte Objekte zu sehen.",
@@ -1447,8 +1428,8 @@
     "duration_hint": "In Luxemburg laufen die meisten Hypotheken über 20 bis 30 Jahre.",
     "years_unit": "Jahre",
     "rate_label": "Jährlicher Zinssatz",
-    "rate_hint": "Der Zinssatz hängt von Markt, Profil und Bank ab. Bei Ihrem Makler oder Bankberater erfragen.",
-    "rate_placeholder": "Fragen Sie Ihren Makler",
+    "rate_hint": "Der Zinssatz hängt von Markt, Profil und Bank ab. Bei Ihrem Kreditvermittler oder Bankberater erfragen.",
+    "rate_placeholder": "Fragen Sie Ihren Kreditvermittler",
     "submit": "Neu berechnen",
     "results_title": "Ihre Schätzung",
     "fill_inputs": "Geben Sie Einkommen, Laufzeit und Zinssatz ein, um die Schätzung anzuzeigen.",
@@ -1463,7 +1444,7 @@
     "debt_acceptable": "Innerhalb der akzeptablen Grenze für die meisten luxemburgischen Banken.",
     "debt_high": "Über 40 %: schwer einzureichendes Dossier, zu überarbeiten.",
     "disclaimer_eyebrow": "WICHTIGER HINWEIS",
-    "disclaimer_text": "Diese Schätzung ist rein indikativ. Die Kreditgewährung bleibt der finalen Entscheidung der Bank sowie deren eigenen Bedingungen vorbehalten (Bonität, Sicherheiten, Profil). Die ABBL empfiehlt grundsätzlich, vor jeder Verpflichtung einen zugelassenen Makler oder Bankberater zu konsultieren.",
+    "disclaimer_text": "Diese Schätzung ist rein indikativ. Die Kreditgewährung bleibt der finalen Entscheidung der Bank sowie deren eigenen Bedingungen vorbehalten (Bonität, Sicherheiten, Profil). Die ABBL empfiehlt grundsätzlich, vor jeder Verpflichtung einen zugelassenen Kreditvermittler oder Bankberater zu konsultieren.",
     "capacity_bounds": "{low} bis {high}"
   },
   "fiche": {
@@ -1532,7 +1513,7 @@
     "greeting_ai_suffix": "Ich bin eine virtuelle Assistentin, die künstliche Intelligenz nutzt.",
     "greeting_default": "Hallo, ich bin Eléna. Wie kann ich Ihnen helfen?",
     "greeting_property": "Möchten Sie das vollständige Dossier dieses Objekts?",
-    "greeting_offmarket": "Interesse an diesem Objekt? Ich kann Ihnen die NDA zusenden.",
+    "greeting_offmarket": "Interesse an diesem Objekt? Ich kann Ihnen sagen, wie Sie die NDA anfordern.",
     "greeting_mandate": "Brauchen Sie Hilfe bei der Wahl unserer 4 Mandatsformeln?",
     "greeting_service": "Eine Frage zu unseren Leistungen?",
     "invite_property": "Eine Frage zu diesem Objekt? Ich bin gerne für Sie da.",
@@ -1541,7 +1522,7 @@
     "input_placeholder": "Nachricht schreiben…",
     "close_label": "Schließen",
     "send_label": "Senden",
-    "avatar_alt": "Eléna, MAPA Property Beraterin",
+    "avatar_alt": "Eléna, KI-Assistentin von MAPA Property",
     "network_error": "Ein Fehler ist aufgetreten. Bitte kontaktieren Sie uns über die Kontakt-Buttons auf der Website.",
     "fallback_reply": "Ich kann Ihnen gerade nicht antworten. Versuchen Sie es gleich noch einmal, oder nutzen Sie unser Kontaktformular: ein Berater meldet sich persönlich bei Ihnen.",
     "fallback_offmarket": "Der Off-Market-Zugang erfordert eine vertragliche NDA und geprüfte Finanzkraft. Ich kann Sie gerne mit Julien verbinden, nutzen Sie bitte die Kontakt-Buttons auf der Website.",
@@ -1661,7 +1642,7 @@
       },
       "note_importante": {
         "label": "Wichtiger Hinweis",
-        "note": "Diese Schätzung enthält keine Maklerhonorare, Gutachten, Bankgebühren, Versicherungen und jährlichen Gemeindesteuern. Ziehen Sie für dieses Land ({pays}) vor jeder Entscheidung unbedingt einen örtlichen Notar und einen unabhängigen Steuerberater hinzu."
+        "note": "Diese Schätzung enthält keine Maklerhonorare, technischen Diagnosen, Bankgebühren, Versicherungen und jährlichen Gemeindesteuern. Ziehen Sie für dieses Land ({pays}) vor jeder Entscheidung unbedingt einen örtlichen Notar und einen unabhängigen Steuerberater hinzu."
       }
     },
     "alertes": {
@@ -7419,6 +7400,7 @@
       "journal": "Das Zugriffsprotokoll antwortet nicht: nichts wurde geöffnet oder gespeichert. Prüfen, ob SQL 50 ausgeführt wurde.",
       "echec": "Der Eintrag wurde nicht gespeichert. Eingabe prüfen und neu beginnen.",
       "sql50": "SQL 50 ausführen, um dieses Feld zu speichern.",
+      "reseau": "Es kam keine Antwort an: das Ergebnis ist unbekannt. Seite neu laden und prüfen, bevor es erneut versucht wird.",
       "schema": "SQL 50 ausführen: einige Spalten der Geschäfte fehlen noch.",
       "lecture": "Die Geschäfte können gerade nicht gelesen werden.",
       "type": "Art des Geschäfts wählen.",
@@ -7458,7 +7440,12 @@
       "contact_relie": "Verknüpfter Kontakt",
       "role_contact": "Rolle des Kontakts im Vorgang",
       "choisir_role": "Rolle wählen",
-      "contact_aide": "Der Kontakt wird beim Anlegen des Vorgangs als Partei hinzugefügt."
+      "contact_aide": "Der Kontakt wird beim Anlegen des Vorgangs als Partei hinzugefügt.",
+      "ouvrir_creee": "Angelegtes Geschäft öffnen",
+      "avertissement": {
+        "partie": "Das Geschäft {ref} wurde angelegt, aber der Kontakt konnte nicht hinzugefügt werden. Geschäft öffnen und Kontakt hinzufügen. Kein zweites Geschäft anlegen.",
+        "adresse": "Das Geschäft {ref} wurde angelegt, aber die Anschrift der Immobilie konnte nicht aus dem vorherigen Geschäft übernommen werden. Geschäft öffnen und Anschrift eingeben."
+      }
     },
     "fiche": {
       "meta": "Geschäft {ref}",
@@ -7634,6 +7621,7 @@
         "pdf": "PDF",
         "docx": "DOCX"
       },
+      "nouvel_envoi": "Neuen Versand vorbereiten",
       "pourquoi_titre": "Warum diese Formate:",
       "pourquoi_texte": "die AED schreibt kein Format vor, Papier und elektronische Form sind beide zulässig. Das ausfüllbare PDF ist das Hauptformat: der Kunde kann nur die Felder ändern, am Computer oder Telefon. Die Word-Datei kommt nur für auszufüllende Unterlagen dazu. Unterlagen zum Lesen gehen nur als PDF hinaus.",
       "langue": "2. Sprache der E-Mail",
@@ -12226,7 +12214,12 @@
     "erreur_envoi_en_cours": "Ein Versand hat um {heure} begonnen. Warten Sie, bis er beendet ist, und laden Sie die Seite neu. Senden Sie bis dahin nichts.",
     "erreur_envoi": "Ein anderer Versuch ist gerade fehlgeschlagen. Laden Sie die Seite neu und versuchen Sie es erneut.",
     "erreur_incertain": "Outlook hat den Entwurf nicht bestätigt. Prüfen Sie Ihre Entwürfe, bevor Sie es erneut versuchen.",
-    "modele_titre": "Diese E-Mail für Outlook vorbereiten",
+    "erreur_adresse": "Geben Sie zuerst die Adresse des Empfängers ein: Die Website prüft, ob diese Person E-Mails abgelehnt hat.",
+    "erreur_refus": "Diese Person möchte diese Art von E-Mails nicht erhalten. Nichts wurde vorbereitet.",
+    "erreur_verification": "Die Website konnte nicht prüfen, ob diese Person E-Mails akzeptiert. Nichts wurde vorbereitet. Versuchen Sie es gleich noch einmal.",
+    "erreur_lecture": "Die Immobilien konnten nicht gelesen werden. Nichts wurde vorbereitet. Versuchen Sie es gleich noch einmal.",
+    "note_fiche": "E-Mail für Outlook vorbereitet: {modele}",
+    "modele_titre":"Diese E-Mail für Outlook vorbereiten",
     "modele_aide": "Der gespeicherte Text der Vorlage wird verwendet. Von hier wird nichts gesendet.",
     "champ_email": "E-Mail des Empfängers",
     "champ_civilite": "Anrede",

@@ -33,7 +33,7 @@ for (const k of ["OUTLOOK_BROUILLONS_ACTIF", "IONOS_IMAP_HOST", "IONOS_IMAP_USER
 process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 Object.assign(process.env, { SMTP_HOST: "smtp.fictif.invalid", SMTP_PORT: "465", SMTP_USER: "fictif", SMTP_PASSWORD: "fictif" });
 const ID = "00000000-0000-4000-8000-0000000000e1";
-const db = installFakeSupabase({ estimation_requests: [], estimation_avis: [], estimation_envois: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [], prix_officiels_imports: [], prix_officiels_lignes: [], email_modeles_textes: [], properties: [] });
+const db = installFakeSupabase({ estimation_requests: [], estimation_avis: [], estimation_envois: [], email_log: [], email_preferences: [], crm_contacts: [], crm_historique: [], reglages_prix: [], reglages_prix_historique: [], prix_officiels_imports: [], prix_officiels_lignes: [], email_modeles_textes: [], properties: [] });
 db.unique.estimation_avis = "estimation_id"; // cle primaire du SQL 70
 const nodemailer =createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown };
 type Envoi = { to: unknown; subject?: string; html?: string; attachments?: { filename: string }[] };

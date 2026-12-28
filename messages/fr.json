@@ -82,7 +82,7 @@
     "col_legal": "Légal",
     "call": "Appeler",
     "email": "Email",
-    "hq": "HQ",
+    "hq": "Agence",
     "hq_value": "Luxembourg",
     "meeting": "Rendez-vous",
     "meeting_value": "Luxembourg-Ville, sur site (dans le bien visité), à votre domicile, ou en visioconférence",
@@ -90,7 +90,7 @@
     "tos": "CGU",
     "tos_sale": "CGV",
     "privacy": "RGPD",
-    "fees_pdf": "Honoraires PDF",
+    "fees_pdf": "Honoraires",
     "ai_transparency": "Intelligence artificielle",
     "cookies": "Politique cookies",
     "baseline": "Agence immobilière au Luxembourg · Broker international",
@@ -105,16 +105,11 @@
     "acquisition_notice": "Mentions du simulateur d'achat"
   },
   "hero": {
-    "pill": "Lux. & Intl.",
     "eyebrow": "Vente · Location · Off-Market · Trophy Assets",
     "title_line_1": "L'IMMOBILIER",
     "title_line_2": "TROIS ÉTAPES,",
     "title_line_3": "",
     "subtitle": "Une transaction immobilière se construit\ndans la discrétion, la précision et le temps.\nTrois vertus rares dans un marché pressé.",
-    "meta_catalog": "Catalogue",
-    "meta_segments": "Segments",
-    "meta_coverage": "Couverture",
-    "meta_status": "Open for mandates",
     "scroll": "Découvrir"
   },
   "search": {
@@ -452,10 +447,6 @@
     "title": "Méthode & Couverture",
     "subtitle": "Quatre familles d'actifs. Trois étapes. Un cadre."
   },
-  "quote_band": {
-    "text": "Travailler ensemble est important. Protéger les intérêts de chacun par un cadre clair l'est davantage.",
-    "attribution": "Julien, Real Estate Director"
-  },
   "reviews_home": {
     "eyebrow": "Ils nous ont fait confiance",
     "title": "Avis clients"
@@ -464,14 +455,6 @@
     "eyebrow": "Édito",
     "title": "Insights MAPA Property",
     "see_all": "Voir tous les articles"
-  },
-  "contact_cta": {
-    "eyebrow": "Une conversation peut tout changer",
-    "title": "Parlons de votre projet.",
-    "description": "Mandat de vente, recherche d'un bien, accès off-market, conseil patrimonial : chaque demande est traitée personnellement par MAPA Property.",
-    "call_label": "Appeler directement",
-    "email_label": "Écrire un email",
-    "cta": "Prendre rendez-vous"
   },
   "contact": {
     "call_button": "Appeler",
@@ -634,7 +617,7 @@
   "home_waitlist": {
     "eyebrow": "Avant-première",
     "title": "Recevez nos nouveaux biens avant tout le monde",
-    "subtitle": "Inscrivez-vous à notre liste d'attente : chaque nouveau bien acquis sous mandat exclusif vous est présenté 24 heures avant publication sur les sites d'annonces.",
+    "subtitle": "Inscrivez-vous à notre liste d'attente : un nouveau bien sous mandat exclusif qui correspond à votre recherche vous est présenté 24 heures avant publication sur les sites d'annonces.",
     "cta_label": "Rejoindre la liste d'attente"
   },
   "waitlist_page": {
@@ -955,7 +938,7 @@
       "markets": {
         "eyebrow": "Marchés actifs",
         "title": "Observatoire des marchés actifs",
-        "body": "Données structurantes par commune et quartier : prix médians, dynamique transactions, tendances loyers."
+        "body": "Les communes du Luxembourg et les villes internationales où nous intervenons, avec les biens publiés."
       },
       "search_mandate": {
         "eyebrow": "Mandat de recherche",
@@ -965,7 +948,7 @@
       "offmarket": {
         "eyebrow": "Off-Market",
         "title": "Catalogue Off-Market",
-        "body": "Biens confidentiels jamais publiés sur les portails, dossieraccessibles après signature d'un NDA et vérification de capacité."
+        "body": "Biens confidentiels jamais publiés sur les portails, dossier accessible après signature d'un NDA et vérification de capacité."
       },
       "broker": {
         "eyebrow": "International",
@@ -1177,7 +1160,7 @@
     "c7_balcony_area": "Balcon ou loggia",
     "c7_balcony_tooltip": "Hors surface habitable : compté à 40 % du prix au m² du bien jusqu'à 20 m², puis à 30 % au-delà.",
     "c7_garden_area": "Jardin privatif",
-    "c7_garden_tooltip": "Apartment uniquement. 800 €/m² avec plafond 50 000 €.",
+    "c7_garden_tooltip": "Appartement uniquement.800 €/m² avec plafond 50 000 €.",
     "result_view": {
       "footer_combined": {
         "title": "Un professionnel étudie votre bien. La visite précise l'estimation.",
@@ -1243,8 +1226,6 @@
     "eyebrow": "Outils financiers",
     "title": "Trois calculateurs immédiats.",
     "intro": "Mensualité, rendement locatif, capacité d'emprunt : pré-remplis avec les derniers taux du marché luxembourgeois.",
-    "disclaimer_title": "Outils indicatifs uniquement, non contractuels.",
-    "disclaimer_p1": "Notre simulateur s'appuie sur les données publiques de l'Observatoire de l'Habitat (Ministère du Logement luxembourgeois) et les taux moyens publiés par la BCE (statistiques BCE), repris sans modification.",
     "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35 %). Plafond loyer luxembourgeois : 5 % du capital investi par an. Frais de notaire ~7 % du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale et sous réserve de la publication de la loi.",
     "source": "Source : MAPA Property. © 2026. Tous droits réservés. Toute reproduction interdite."
   },
@@ -1303,7 +1284,7 @@
     "portrait_alt": "Julien Brebion, Directeur Immobilier, MAPA Property",
     "cta_title": "Une conversation peut tout changer.",
     "cta_button": "Prendre rendez-vous",
-    "copyright": "Source : MAPA Property (https://www.mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
+    "copyright": "Source : MAPA Property (https://mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
     "coverage_eyebrow": "Où nous intervenons",
     "coverage_text": "MAPA Property est une agence immobilière luxembourgeoise doublée d'une activité de broker international. Au Grand-Duché, nous couvrons l'ensemble du territoire, avec une présence forte sur le centre, le sud et l'ouest. À l'international, nous accompagnons nos clients sur demande, partout où leurs projets l'exigent, en nous appuyant sur des partenaires choisis un par un, selon les exigences que nous nous imposons à nous-mêmes.",
     "meta_title": "Notre agence immobilière au Luxembourg, MAPA Property",
@@ -1317,7 +1298,7 @@
     "form_title": "Écrivez-nous",
     "call_label": "Appeler",
     "email_label": "Écrire",
-    "hq_label": "HQ",
+    "hq_label": "Agence",
     "meeting_label": "Rendez-vous",
     "meeting_value": "Luxembourg-Ville, sur site (dans le bien visité), à votre domicile, ou en visioconférence."
   },
@@ -1371,7 +1352,7 @@
     "found_p2": "Au Luxembourg, nous conduisons la transaction en qualité d'agence immobilière. La carte professionnelle européenne nous permet aussi d'intervenir sur des biens situés en France, en Allemagne et en Italie. Ailleurs, nous opérons comme broker, sous mandat signé au Luxembourg : les actes réglementés sont réalisés par une agence locale habilitée que nous sélectionnons, et nous restons l'interlocuteur unique du client.",
     "found_p3": "Cette approche nous permet d'accompagner nos clients sur des Trophy Assets, des résidences secondaires de prestige, des investissements patrimoniaux ou des actifs off-market dans les marchés les plus recherchés d'Europe, des Émirats et d'Amérique.",
     "found_p4": "Chaque recherche à l'international est traitée avec la même rigueur qu'au Grand-Duché : due diligence locale, coordination avec le notaire, confidentialité contractuelle.",
-    "found_source": "Source : MAPA Property (https://www.mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
+    "found_source": "Source : MAPA Property (https://mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
     "communes": "communes",
     "lu_coverage": "Couverture nationale",
     "lu_text": "Tout le Grand-Duché, dont l'ensemble des quartiers premium de la capitale. Cliquez pour voir les biens publiés.",
@@ -1415,7 +1396,7 @@
   "rendement_locatif": {
     "eyebrow": "RENDEMENT LOCATIF",
     "title": "Calculez le rendement net de votre investissement",
-    "intro": "Pour un calcul de rendement locatif précis sur un bien Luxembourg ou international, contactez notre Real Estate Director.",
+    "intro": "Pour un calcul de rendement locatif précis sur un bien Luxembourg ou international, contactez notre directeur immobilier.",
     "coming_label": "Bientôt disponible",
     "simulator_link": "Calculer un rendement brut et net avec notre simulateur",
     "immeuble_link": "Vous possédez un immeuble de rapport ? Demandez son estimation",
@@ -1532,7 +1513,7 @@
     "greeting_ai_suffix": "Je suis une assistante virtuelle qui utilise l'intelligence artificielle.",
     "greeting_default": "Bonjour, je suis Eléna. Comment puis-je vous aider ?",
     "greeting_property": "Souhaitez-vous le dossier complet de ce bien ?",
-    "greeting_offmarket": "Cette propriété vous intéresse ? Je peux vous transmettre le NDA.",
+    "greeting_offmarket": "Cette propriété vous intéresse ? Je peux vous indiquer comment demander le NDA.",
     "greeting_mandate": "Besoin d'aide pour choisir entre nos 4 formules ?",
     "greeting_service": "Une question sur nos prestations ?",
     "invite_property": "Une question sur ce bien ? Je suis là pour vous aider.",
@@ -1541,7 +1522,7 @@
     "input_placeholder": "Votre message…",
     "close_label": "Fermer",
     "send_label": "Envoyer",
-    "avatar_alt": "Eléna, conseillère MAPA Property",
+    "avatar_alt": "Eléna, assistante IA de MAPA Property",
     "network_error": "Une erreur est survenue. Contactez-nous via les boutons de contact disponibles sur le site.",
     "fallback_reply": "Je ne parviens pas à vous répondre à l'instant. Réessayez dans un moment, ou utilisez notre formulaire de contact : un conseiller vous répondra personnellement.",
     "fallback_offmarket": "L'accès off-market nécessite un NDA contractuel et une capacité financière vérifiée. Je vous mets volontiers en relation avec Julien, utilisez les boutons de contact disponibles sur le site.",
@@ -1572,7 +1553,7 @@
     "rate_basis_fixed_over_10": "taux moyen des prêts à taux fixe de plus de 10 ans",
     "rate_basis_fixed_5_10": "taux moyen des prêts à taux fixe de 5 à 10 ans",
     "source_label": "Données marché Luxembourg, {month}. Source : statistiques BCE",
-    "disclaimer": "Disclaimer : simulation indicative à titre d'information. Les montants ne constituent pas une offre de prêt. Les taux pratiqués par les banques varient selon le profil emprunteur, l'apport, la garantie, le type de bien et la conjoncture. Pour une étude personnalisée, contactez MAPA Property pour un rendez-vous avec un partenaire bancaire qualifié.",
+    "disclaimer": "Avertissement : simulation indicative à titre d'information. Les montants ne constituent pas une offre de prêt. Les taux pratiqués par les banques varient selon le profil emprunteur, l'apport, la garantie, le type de bien et la conjoncture. Pour une étude personnalisée, contactez MAPA Property pour un rendez-vous avec un partenaire bancaire qualifié.",
     "aids_title": "Aides applicables : {country}",
     "params_title": "Paramètres",
     "field_country": "Pays du bien",
@@ -7414,6 +7395,7 @@
       "journal": "Le journal des accès ne répond pas : rien n'est ouvert ni enregistré. Vérifier que le SQL 50 est lancé.",
       "echec": "L'enregistrement n'a pas abouti. Vérifie la saisie puis recommence.",
       "sql50": "Lancer le SQL 50 pour enregistrer ce champ.",
+      "reseau": "La réponse n'est pas arrivée : le résultat est inconnu. Recharge la page pour vérifier avant de recommencer.",
       "schema": "Lancer le SQL 50 : certaines colonnes des affaires n'existent pas encore.",
       "lecture": "Lecture impossible des affaires pour le moment.",
       "type": "Choisis le type d'affaire.",
@@ -7453,7 +7435,12 @@
       "contact_relie": "Contact relié",
       "role_contact": "Rôle du contact dans l'affaire",
       "choisir_role": "Choisir le rôle",
-      "contact_aide": "Le contact est ajouté comme partie dès la création de l'affaire."
+      "contact_aide": "Le contact est ajouté comme partie dès la création de l'affaire.",
+      "ouvrir_creee": "Ouvrir l'affaire créée",
+      "avertissement": {
+        "partie": "L'affaire {ref} est créée, mais le contact n'a pas pu y être ajouté. Ouvre l'affaire et ajoute-le. Ne crée pas une seconde affaire.",
+        "adresse": "L'affaire {ref} est créée, mais l'adresse du bien n'a pas pu être reprise de l'affaire précédente. Ouvre l'affaire et saisis l'adresse."
+      }
     },
     "fiche": {
       "meta": "Affaire {ref}",
@@ -7629,6 +7616,7 @@
         "pdf": "PDF",
         "docx": "DOCX"
       },
+      "nouvel_envoi": "Préparer un nouvel envoi",
       "pourquoi_titre": "Pourquoi ces formats :",
       "pourquoi_texte": "aucun format n'est imposé par l'AED, le papier ou l'électronique sont acceptés. Le PDF à remplir est le format principal : le client ne peut changer que les cases, sur ordinateur ou téléphone. Le Word est joint en plus, seulement pour les documents à compléter. Les documents à lire partent en PDF seul.",
       "langue": "2. Langue du mail",
@@ -12221,7 +12209,12 @@
     "erreur_envoi_en_cours": "Un envoi a commencé à {heure}. Attendez qu'il soit terminé, puis rechargez la page. N'envoyez rien d'ici là.",
     "erreur_envoi": "Un autre essai vient d'échouer. Rechargez la page, puis réessayez.",
     "erreur_incertain": "Outlook n'a pas confirmé le dépôt. Regardez dans vos brouillons avant de recommencer.",
-    "modele_titre": "Préparer cet e-mail pour Outlook",
+    "erreur_adresse": "Écrivez d'abord l'adresse du destinataire : le site vérifie que cette personne n'a pas refusé les e-mails.",
+    "erreur_refus": "Cette personne ne veut pas recevoir ce type d'e-mail. Rien n'est préparé.",
+    "erreur_verification": "Le site n'a pas pu vérifier si cette personne accepte les e-mails. Rien n'est préparé. Réessayez dans un instant.",
+    "erreur_lecture": "Les biens n'ont pas pu être lus. Rien n'est préparé. Réessayez dans un instant.",
+    "note_fiche": "E-mail préparé pour Outlook : {modele}",
+    "modele_titre":"Préparer cet e-mail pour Outlook",
     "modele_aide": "Le texte enregistré du modèle est utilisé. Rien n'est envoyé d'ici.",
     "champ_email": "E-mail du destinataire",
     "champ_civilite": "Civilité",
