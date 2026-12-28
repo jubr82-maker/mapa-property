@@ -50,6 +50,24 @@ await test("J18 : le bord des champs atteint 3:1 sur le fond, jour et nuit", () 
   assert.ok(lignes.length >= 2 && fonds.length >= 2, `${lignes.length} ${fonds.length}`);
   for (const i of [0, 1]) assert.ok(contraste(lignes[i], fonds[i]) >= 3, `${lignes[i]} sur ${fonds[i]} : ${contraste(lignes[i], fonds[i]).toFixed(2)}`);
 });
+await test("J18 : chaque champ des formulaires publics emploie ce bord, et l'interrupteur des cookies se voit allume comme eteint", () => {
+  const classes = (f: string) => [...lire(f).matchAll(/"([^"\n]*)"/g)].map((m) => m[1]);
+  let champs = 0;
+  for (const f of ["components/forms/ContactForm.tsx", "components/forms/NDAForm.tsx", "components/forms/WaitlistForm.tsx", "components/ui/CountrySelect.tsx", "components/ui/PhoneInput.tsx", "components/chatbot/ChatbotPanel.tsx"]) {
+    // Un champ : bord dore quand il est choisi, ou la case d'attente de la localite.
+    const l = classes(f).filter((c) => /(?<![\w-])focus:border-gold(?![\w-])|justify-between gap-2 rounded-md border/.test(c));
+    assert.ok(l.length, `${f} : aucun champ trouve`);
+    champs += l.length;
+    for (const c of l) assert.match(c, /(?<![\w-])border-line-strong(?![\w-])/, `${f} : ${c}`);
+  }
+  assert.ok(champs >= 12, `${champs} champs`);
+  const s = lire("components/consent/CookieConsentBanner.tsx");
+  const inter = s.slice(s.indexOf("function Toggle"));
+  assert.doesNotMatch(inter, /(?<![\w-])bg-line(?![\w-])/, "interrupteur eteint : fond trop pale");
+  assert.match(inter, /checked \? "border-ink bg-gold" : "border-transparent bg-line-strong"/);
+  // Rond sur le cuivre : couleur sapin, la creme ne donne que 1,6:1.
+  assert.match(inter, /checked \? "translate-x-6 bg-bg-contrast" : "translate-x-1 bg-bg"/);
+});
 await test("J20 : lien « Aller au contenu » en premier, vers le contenu", () => {
   const s = lire("app/[locale]/layout.tsx");
   assert.ok(s.indexOf('href="#contenu"') > 0 && s.indexOf('href="#contenu"') < s.indexOf("<Header />"));

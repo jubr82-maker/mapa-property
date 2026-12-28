@@ -165,7 +165,7 @@ export function PhoneInput({
                     bouton.current?.focus();
                   }
                 }}
-                className="mb-2 w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+                className="mb-2 w-full rounded-md border border-line-strong bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
               />
               <ul id={idListe} role="listbox" aria-label={label} className="max-h-72 overflow-y-auto">
                 {visibles.length === 0 ? <li className="px-2 py-2 text-sm text-ink-soft">{tc("phone_country_none")}</li> : null}

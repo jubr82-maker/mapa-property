@@ -285,7 +285,7 @@ function Field({
           maxLength={maxLength}
           required={required}
           rows={5}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+          className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       ) : (
         <input
@@ -296,7 +296,7 @@ function Field({
           autoComplete={autoComplete}
           maxLength={maxLength}
           required={required}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+          className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       )}
     </label>

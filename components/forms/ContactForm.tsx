@@ -21,7 +21,7 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 export function CaseLocalite() {
   const t = useTranslations("form");
   return (
-    <span className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-bg px-4 py-2.5 text-sm" data-localite-attente>
+    <span className="flex w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm" data-localite-attente>
       <span className="text-ink-soft">{t("city_lu_choose")}</span>
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4 shrink-0">
         <path d="M5 7.5l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
@@ -228,7 +228,7 @@ export function ContactForm({
               places={luPlaces}
               value={luPlace}
               onChange={setLuPlace}
-              className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+              className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
             />
           ) : (
             <input
@@ -239,7 +239,7 @@ export function ContactForm({
               placeholder={t("city_placeholder")}
               maxLength={LONGUEURS.nom}
               required
-              className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+              className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
             />
           )}
         </label>
@@ -337,7 +337,7 @@ function SubjectSelect({
         name="subject"
         required
         defaultValue=""
-        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-gold focus:outline-none sm:px-4"
+        className="w-full min-w-0 rounded-md border border-line-strong bg-bg px-3 py-2.5 text-sm text-ink focus:border-gold focus:outline-none sm:px-4"
       >
         <option value="" disabled>
           {t("subject_select")}
@@ -375,7 +375,7 @@ function Field({
           defaultValue={defaultValue}
           maxLength={maxLength}
           rows={5}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+          className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       ) : (
         <input
@@ -385,7 +385,7 @@ function Field({
           defaultValue={defaultValue}
           autoComplete={autoComplete}
           maxLength={maxLength}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+          className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       )}
     </label>

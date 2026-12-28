@@ -229,14 +229,14 @@ function Toggle({
       aria-describedby={`${id}-texte`}
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-        checked ? "bg-gold" : "bg-line"
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+        checked ? "border-ink bg-gold" : "border-transparent bg-line-strong"
       } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
     >
       <span
         aria-hidden
-        className={`inline-block size-4 transform rounded-full bg-bg shadow transition-transform ${
-          checked ? "translate-x-6" : "translate-x-1"
+        className={`inline-block size-4 transform rounded-full shadow transition-transform ${
+          checked ? "translate-x-6 bg-bg-contrast" : "translate-x-1 bg-bg"
         }`}
       />
     </button>

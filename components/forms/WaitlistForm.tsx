@@ -166,7 +166,7 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
             onChange={(l) => {
               if (l && !lieux.some((x) => x.name === l.name && x.commune === l.commune)) setLieux([...lieux, l]);
             }}
-            className="min-h-11 w-full rounded-md border border-line bg-bg px-4 py-2.5 text-left text-sm text-ink focus:border-gold focus:outline-none"
+            className="min-h-11 w-full rounded-md border border-line-strong bg-bg px-4 py-2.5 text-left text-sm text-ink focus:border-gold focus:outline-none"
           />
         )}
       </div>
@@ -235,7 +235,7 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
 
 const LABEL = "font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft";
 const CHOIX = "flex min-h-11 items-center gap-2 text-sm text-ink";
-const SAISIE = "min-h-11 w-full rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none";
+const SAISIE = "min-h-11 w-full rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none";
 
 function Choix({ name, label, options }: { name: string; label: string; options: string[][] }) {
   return (

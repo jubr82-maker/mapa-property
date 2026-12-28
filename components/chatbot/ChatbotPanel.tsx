@@ -401,7 +401,7 @@ export function ChatbotPanel({
             aria-describedby="elena-chars-left"
             placeholder={t("input_placeholder")}
             disabled={pending}
-            className="flex-1 rounded-full border border-line bg-bg px-4 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none disabled:opacity-50"
+            className="flex-1 rounded-full border border-line-strong bg-bg px-4 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none disabled:opacity-50"
           />
           <button
             type="submit"
