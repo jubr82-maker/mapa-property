@@ -96,7 +96,9 @@ export function paramsFromParsed(q: ParsedQuery, text?: string): URLSearchParams
   if (q.bedroomsMin !== null) sp.set("min_bedrooms", String(q.bedroomsMin));
   if (q.surfaceMin !== null) sp.set("min_surface", String(q.surfaceMin));
   if (q.amenities.length) sp.set("equip", q.amenities.join(","));
-  if (!q.understood && text?.trim()) sp.set("q", text.trim().slice(0, 200));
+  // Audit B14 : demande incomprise, un simple repere, jamais le texte tape (il
+  // peut contenir un nom ou un numero ; l'adresse est gardee par le navigateur).
+  if (!q.understood && text?.trim()) sp.set("q", "?");
   return sp;
 }
 

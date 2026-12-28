@@ -159,9 +159,11 @@ const phrase = (words: readonly string[]) =>
 
 function parseNumbers(w: Work) {
   const o = w.out;
-  // Chambres : "3 chambres", "3 ch", "3 bedrooms", "3 Schlafzimmer".
-  consume(w, /(?<![\d.,])(\d{1,2})[\s-]*(chambres?|ch\.?|bedrooms?|beds?|bdr|schlafzimmern?|zimmern?)(?![a-z])/g, (m) => {
-    o.bedroomsMin = Number(m[1]);
+  // Chambres : "3 chambres", "3 ch", "3 bedrooms", "3 Schlafzimmer". Un maximum
+  // ("max 2 chambres", "2 chambres maximum") est lu mais n'est pas un minimum ;
+  // "3 chambres max 900k" : le maximum est celui du prix.
+  consume(w, /(?<![a-z])(max(?:imum|imal)?\.?|moins de|pas plus de|au plus|jusqu'? ?a|under|less than|up to|at most|no more than|bis(?: zu)?|unter|hoe?chstens)?[\s:]*(?<![\d.,])(\d{1,2})[\s-]*(chambres?|ch\.?|bedrooms?|beds?|bdr|schlafzimmern?|zimmern?)(?![a-z])(\s*(?:max(?:imum|imal)?\.?|au plus|at most|hoe?chstens)(?![a-z])(?!\s*:?\s*\d))?/g, (m) => {
+    if (!m[1] && !m[4]) o.bedroomsMin = Number(m[2]);
   });
   // Surface : "100 m2", "100m²", "100 qm", "100 sqm".
   consume(w, /(?<![\d.,])(\d{2,5}(?:[.,]\d+)?)\s*(m2|m²|qm|sqm|square metres?|square meters?|metres? carres?)(?![a-z0-9])/g, (m) => {

@@ -20,6 +20,8 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | B12 | CORRIGÉ dans le code, SQL PRÉPARÉ POUR JULIEN | `lib/ia/journal-visiteur.ts` : question nettoyée comme avant une IA dans `chatbot_logs` et `elena_unanswered`, réponse masquée aussi ; base des noms illisible, texte non gardé. `scripts/test-audit-3-journal.mts` : 4 fuites avant, 0 après. Anciennes lignes : SQL 83. Durée de `elena_unanswered` : décision de Julien. |
 | B1, copies (`lib/security/mask-pii.ts`, SQL `pii_mask`) | CORRIGÉ, SQL PRÉPARÉ POUR JULIEN | `maskPii` suit la règle de `lib/ia/telephones.ts` : 187 fuites avant, 0 après. Copie SQL dans `supabase/manual/83_masquage_questions_elena.sql`, règles rejouées par le même contrôle. |
 | B4, suite | CORRIGÉ | « Am Bach 12 demain » (lieu suivi d'un mot) passait encore ; bloqué, même contrôle. |
+| B14 | CORRIGÉ | Une phrase incomprise ne va plus dans l'adresse de la page : simple repère `q=?` (`lib/search/url.ts`). `scripts/test-audit-3-recherche.mts` : « divorce en cours » dans l'adresse avant, rien après. |
+| I144 | CORRIGÉ | « max 2 chambres » n'est plus lu comme « au moins 2 ». Même contrôle, échec avant, réussi après. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1
@@ -50,6 +52,8 @@ Aucune pour B1.
 
 - Aucun refus de permission.
 - Écart, règle 2 : mes deux premières commandes ont utilisé cat, grep, ls et head, avant ou pendant la lecture de la règle. Elles ont lu les consignes, des titres de l'inventaire et des noms de fichiers. Plus aucune ensuite. Une boucle du terminal a aussi lancé les contrôles à la suite, avec printf pour le code de sortie.
+- Écart, règle 2, vague 3 : un `grep` dans un tube, une fois, pour raccourcir la sortie de trois contrôles (B14). Non répété. Contrôles enchaînés dans une boucle du terminal.
+- Écart, règle « un commit par correction » : B2 à B6, B19, I111 ensemble ; B7, A25, B8, B9, I101 ensemble (mêmes fichiers).
 - Écart, règle 6 : test-garde-ia, test-chantier2a-versia, test-serie2 et test-serie5 lancés sans les avoir lus avant, réseau coupé par no-network.mjs. Tous réussis.
 - `tsc` : deux erreurs, toutes dans `scripts/test-audit-4-estimation.mts` (lot 4, travail en cours). Aucune dans mes fichiers.
 - `test-donnees-fictives` échoue sur de nombreux fichiers d'autres lots, dont des captures non suivies. Mon fichier y était signalé pour un libellé, corrigé ensuite ; contrôle relancé après.
