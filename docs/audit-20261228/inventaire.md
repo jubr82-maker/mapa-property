@@ -1412,6 +1412,31 @@ Paquets manquants : aucun pour les fichiers `.ts` et `.tsx`, puisque `tsc` passe
 - Mes écarts : ESLint avec des règles ajoutées et `tsc --explainFiles` ont servi à analyser le code, au-delà de la simple lecture ; `git diff --no-index` et `pnpm why` ont servi à compter des lignes et à voir d'où viennent des paquets ; les premiers passages de `tsc` et de `pnpm lint` ont pris aussi les fichiers non suivis `_*.tmp.*` ; des sorties temporaires sont dans le dossier d'essai de la session, hors du projet ; `scripts/securite-ia/garde.mjs` a été lu, sans modification.
 - Avertissement sans effet à chaque commande pnpm : lecture de `~/.npmrc` bloquée par le bac à sable.
 
+### Lot admin
+
+Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. Lecture en cours.
+
+#### Tableau des défauts du lot admin
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| IA1 | IMPORTANT | `app/admin/activite/page.tsx:34-36`, `:93-99`, `lib/pilotage/leads-control.ts:106-140` | La page Activité montre jusqu'à 50 noms ou e-mails de clients déchiffrés sans ligne au journal des accès. Absent de C21 | Lecture par `ouvrirFormulaires` (leads et estimations, jusqu'à 2000 lignes chacun) ; aucun appel à `logSensitive` | Écrire une ligne `list` au journal quand le tableau est affiché, avec le nombre de fiches |
+| IA2 | MINEUR | `app/admin/` | Aucun `error.tsx`, `loading.tsx` ni `not-found.tsx` : une panne remplace l'écran par la page d'erreur générale et la saisie est perdue ; rien n'indique l'attente d'une page lente | `git ls-files app` : seul `app/global-not-found.tsx` existe | Ajouter `app/admin/error.tsx` (message et bouton « Réessayer ») et `app/admin/loading.tsx` |
+| IA3 | MINEUR | `app/admin/affaires/_components/EnvoiForm.tsx:47-53`, `BienForm.tsx:136-145`, `FicheActions.tsx:26-31`, `:62-67`, `:87-93`, `:113-117`, `:142-146`, `NouvelleForm.tsx:37-49`, `PartieForm.tsx:28-33` | Action appelée sans `catch` : une coupure réseau donne l'erreur générale, sans message sur l'écran | `await` seul dans la transition ; `_journee/Taches.tsx` le fait bien | Ajouter `.catch(() => ({ ok: false, ... }))`, comme `alertes-securite/_components/Suivi.tsx:16` |
+| IA4 | MINEUR | `app/admin/affaires/_components/BienSection.tsx:49` | Après la fenêtre des champs manquants, « Voir » ouvre un nouvel onglet et change aussi la page actuelle | `window.open(href, "_blank", "noopener")` rend toujours `null`, le secours s'exécute donc à chaque fois | Ouvrir sans tester la valeur rendue, ou avec un vrai lien `target="_blank"` |
+| IA5 | MINEUR | `app/admin/affaires/actions.ts:85-111`, `:159-163`, `:101` | L'affaire est créée, puis l'écran dit que cela a échoué si le journal ou l'ajout de la partie échoue : un second essai crée un doublon. Le résultat de la copie de l'adresse n'est pas lu | Les échecs qui suivent l'insertion rendent `ok: false` sans la référence créée. Lié à A33 | Rendre la référence créée avec un avertissement, et ouvrir la fiche |
+| IA6 | MINEUR | `app/admin/affaires/actions.ts:34`, `affaires/_components/commun.ts:14-17` | Date du jour prise en temps universel : une relance créée entre minuit et 1 h ou 2 h porte la date de la veille | `toISOString().slice(0, 10)` | `luxembourgIsoDate()` de `lib/datetime.ts` |
+| IA7 | MINEUR | `app/admin/affaires/_components/ListeView.tsx:94` | La liste écrit « compromis prévu le » même quand il est signé | `EnvoiView` tient compte de `compromisSigne`, pas la liste | Choisir le texte selon `compromisSigne` |
+| IA8 | MINEUR | `app/admin/affaires/[ref]/envoi/page.tsx:34-35`, `affaires/[ref]/partie/page.tsx:31-32`, `arcova/[id]/page.tsx:85`, `blog/[id]/edit/page.tsx:23-28` | Une panne de lecture s'affiche comme une page introuvable | L'erreur de la base mène à `notFound()` ou n'est pas lue | Distinguer erreur et absence ; afficher `ErreurExpliquee` |
+| IA9 | MINEUR | `app/admin/_k/SuiviPages.tsx:22-39`, `lib/admin/retour.ts:100-101`, `_k/Retour.tsx:28-33` | Le bouton « Retour » peut annoncer une page et en ouvrir une autre | Après un lien vers une page déjà vue, `pagePrecedente()` prend la dernière occurrence, mais `history.back()` ramène à la page quittée | Ouvrir l'adresse annoncée au lieu de `history.back()` quand elles diffèrent |
+| IA10 | MINEUR | `app/admin/pilotage-actions.ts:77` | L'échec du contrôle de fuite est avalé, l'écran dit que le contrôle est fait | `.catch(() => undefined)` | Rendre `ok: false` avec un message |
+| IA11 | MINEUR | `app/admin/activite/page.tsx:256` | Le type de bien est affiché sous forme de code dans les refus | Valeur de la base écrite telle quelle | Passer par les libellés de `lib/taxonomy` |
+| IA12 | MINEUR | `app/admin/affaires/_components/EnvoiForm.tsx:119` | Après un envoi réussi, le bouton reste actif : un second appui renvoie les documents | Aucun état « envoyé » dans la condition `disabled` | Fermer le bouton après réussite, ou demander confirmation |
+| IA13 | MINEUR | `affaires/_components/FicheActions.tsx:64`, `NouvelleForm.tsx:46`, `PartieForm.tsx:30`, `BienSection.tsx:18` | Rechargement complet de la page au lieu de la navigation de Next, pour convenir à un outil de captures | Commentaires « vue rendue aussi hors de Next » ; dérogations `no-location-assign`. Même cause que I31 | `useRouter` normal, et un faux routeur dans l'outil de captures |
+| IA14 | MINEUR | `app/admin/arcova/page.tsx:139`, `:167`, `:226` | Au-delà de 100 inscriptions, le reste n'est ni affiché ni signalé, alors que le compteur annonce le total | `filtered.slice(0, 100)`, pas de page suivante ; le titre compte `filtered.length` | Ajouter des pages, ou une phrase « 100 premières affichées » |
+| IA15 | MINEUR | `app/admin/blog/actions.ts:156`, `:164-169` | Quand l'adresse d'un article change, ses questions peuvent rester sur l'ancienne sans que l'écran le dise | L'erreur de lecture de l'ancien article n'est pas lue, celle du déplacement va seulement dans la console | Rendre un avertissement à l'écran |
+| IA16 | MINEUR | `app/admin/blog/actions.ts:60`, `:128-140` | Un article sans titre français ni adresse est enregistré avec une adresse vide, donc introuvable sur le site s'il est publié | `slugify("")` rend `""`, aucun refus | Refuser l'enregistrement et le dire |
+
 ## J. Site public
 
 ### Ce qui a été lu
