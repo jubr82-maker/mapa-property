@@ -83,7 +83,7 @@ Reste de mes fichiers :
 | D18 (`fingerprint.ts`) | RESTANT | Empreinte à sens unique : la clé ne peut pas être relue. Retirer ce secours rendrait la limite commune inopérante sans le sel, donc une protection plus faible. À écrire dans le document de rotation : lot 6 |
 | D8 (`turnstile`, `fingerprint`, `apimo/client`) | RESTANT | Les contrôles chargent ces fichiers hors de Next, où `server-only` lève une erreur. Le contrôle `test-etape1-portes` vérifie déjà qu'aucun composant du navigateur ne les importe |
 | I110 (`lib/geo`) | RESTANT | Les autres listes de lieux sont aux lots 7 et 8 (`lib/communes-lu-centroids.ts`, `lib/countries.ts`) : à réunir en une fois, après eux |
-| F30 | RESTANT | Se corrige dans `lib/pilotage/form-events.ts`, lot 8 (demande plus bas) |
+| F30 | CORRIGÉ | Robot piégé et adresse d'essai comptés à part dans les huit routes, révélation des coordonnées comptée. `test-audit-4-routes` : 16 OK et 1 ECHEC avant, 17 OK et 0 ECHEC après. Dans l'estimation, le cas de l'adresse d'essai est corrigé mais n'a pas son propre essai |
 | F36 | RESTANT | Se corrige dans `lib/security/csp-reports.ts` et en SQL, lot 6 (demande plus bas) |
 
 Défauts du domaine F hors de mes fichiers, suivis par leur lot : F9, F13, F14, F27, F44 (lot 3) ; F7, F15, F25, F35 (lot 5) ; F19, F33, F34, F39 (lot 6) ; F41, F42, F45 (lot 7) ; F37, F38, F40, F46 (admin) ; F43 (notice AGENTS.md, à l'agent principal).

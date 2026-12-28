@@ -11,7 +11,7 @@
 // lib/email/smtp.ts (MAPA_NOTIFICATION_EMAILS), pas de liste propre a ce
 // flux. No-op silencieux si la configuration SMTP est absente.
 import { attributionColumns } from "@/lib/pilotage/attribution";
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { adminLuPlaces } from "@/lib/admin/property-location";
@@ -61,7 +61,7 @@ async function handlePost(req: Request) {
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot)) {
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, budget: RULES.subject, search: RULES.message, lang: RULES.lang, turnstile_token: RULES.token });
@@ -95,7 +95,7 @@ async function handlePost(req: Request) {
   }
 
   if (shouldDropTestLead(email)) {
-    return NextResponse.json({ ok: true });
+    return marquerReponse(NextResponse.json({ ok: true }), "essai");
   }
 
   const turnstileOk = await verifyTurnstile(

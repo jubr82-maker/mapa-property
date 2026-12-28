@@ -285,6 +285,31 @@ await test("F24 : champ piege rempli : reponse normale, rien d'enregistre", asyn
   }
 });
 
+await test("F30 : robot et adresse d'essai comptes a part, vraie demande « ok » ; coordonnees demandees comptees", async () => {
+  const { resetRateLimitMemory } = await import("../lib/rate-limit");
+  const { HONEYPOT } = await import("../lib/estimation/estimate-questionnaire-logic");
+  const { POST: estimer } = (await import("../app/api/estimate/route")) as Route;
+  const { POST: reveler } = (await import("../app/api/contact-reveal/route")) as Route;
+  resetRateLimitMemory();
+  const compte = () => (db.tables.form_events ?? []).map((l) => l.outcome);
+  for (const nom of TOUTES) {
+    await poster(nom);
+    assert.deepEqual(compte(), ["ok"], `${nom} : vraie demande`);
+    await poster(nom, { honeypot: "robot" });
+    assert.deepEqual(compte(), ["robot"], `${nom} : robot`);
+    await poster(nom, { email: "x@example.com" });
+    assert.deepEqual(compte(), ["essai"], `${nom} : essai`);
+  }
+  const appeler = (route: Route["POST"], chemin: string, corps: unknown) =>
+    route(new Request(`https://mapaproperty.lu/api/${chemin}`, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0", "x-forwarded-for": "203.0.113.88" }, body: JSON.stringify(corps) }));
+  db.tables.form_events = [];
+  assert.equal((await appeler(estimer, "estimate", { [HONEYPOT]: "robot" })).status, 200);
+  assert.deepEqual(compte(), ["robot"], "estimation : robot");
+  db.tables.form_events = [];
+  assert.equal((await appeler(reveler, "contact-reveal", { token: "j" })).status, 200);
+  assert.deepEqual(db.tables.form_events.map((l) => [l.form, l.outcome]), [["contact_reveal", "ok"]], "coordonnees");
+});
+
 await test("F31 : une demande envoyee par la page d'un autre site est refusee ; le site, et un navigateur sans origine, passent", async () => {
   for (const nom of TOUTES) {
     assert.deepEqual([(await poster(nom, {}, { origin: "https://pirate.invalid" })).status, db.tables[TABLE[nom]].length], [403, 0], nom);

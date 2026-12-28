@@ -5,7 +5,7 @@
 // Le calcul du moteur reste interne (e-mail a l'agence, fiche de l'admin).
 import { sanitizeAttribution } from "@/lib/pilotage/attribution";
 import { isComparableSale } from "@/lib/estimation/comparable-type";
-import { recordFormEvent, withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, recordFormEvent, withFormEvents } from "@/lib/pilotage/form-events";
 import { recordEstimationRefusal } from "@/lib/pilotage/estimation-demand";
 import { NextResponse } from "next/server";
 import { safeError } from "@/lib/security/safe-log";
@@ -643,7 +643,7 @@ async function handlePost(req: Request) {
   const recuLe = new Date();
   const delaiHeures = delaiReponseHeures(recuLe);
   // Champ piege rempli : un robot. Reponse normale, rien n'est enregistre ni envoye.
-  if (raw[HONEYPOT]) return NextResponse.json({ ok: true, delaiHeures });
+  if (raw[HONEYPOT]) return marquerReponse(NextResponse.json({ ok: true, delaiHeures }), "robot");
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(raw, ESTIMATE_RULES);
   if (bad) return invalide(bad, "invalid");
@@ -908,6 +908,7 @@ async function handlePost(req: Request) {
       if (repere) await sendMail(mailClientEstimation({ contactEmail: email, langue, repere }));
     };
     await avecDelai(ecrireAuClient(), DELAI_SUITE_MS, undefined);
+    if (enregistrement.test) return marquerReponse(recu(), "essai");
   }
 
   return recu();

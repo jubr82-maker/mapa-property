@@ -1,7 +1,7 @@
 // Ancienne adresse du formulaire de contact. Plus aucune page du site ne
 // l'appelle, elle reste ouverte et applique les memes regles que /api/lead
 // (audit du 28 dec. 2026, F5, A14).
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
@@ -24,7 +24,7 @@ async function handlePost(req: Request) {
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot)) {
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, name: { max: 240, pattern: RULES.name.pattern }, phone: RULES.phone, subject: RULES.subject, message: RULES.message, lang: RULES.lang, captchaToken: RULES.token });
@@ -42,7 +42,7 @@ async function handlePost(req: Request) {
   }
   // BUG T7 : en prod, emails de test E2E -> OK sans INSERT.
   if (shouldDropTestLead(email)) {
-    return NextResponse.json({ ok: true });
+    return marquerReponse(NextResponse.json({ ok: true }), "essai");
   }
 
   const ok = await verifyTurnstile(body.captchaToken, clientIp(req));

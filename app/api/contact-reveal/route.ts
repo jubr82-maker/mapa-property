@@ -4,6 +4,7 @@
 // quittent plus le serveur que par cette route (lib/contact/reveal-lines.ts),
 // apres un jeton Turnstile valide.
 import { NextResponse } from "next/server";
+import { withFormEvents } from "@/lib/pilotage/form-events";
 import { rateLimit } from "@/lib/rate-limit";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
@@ -16,7 +17,7 @@ const SUSPECT_UA =
 const NO_STORE = { "Cache-Control": "no-store" };
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
 
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   const ua = req.headers.get("user-agent") ?? "";
   if (!ua || SUSPECT_UA.test(ua)) {
     // Etape 0 : ni adresse IP ni navigateur dans la console (donnees personnelles).
@@ -37,3 +38,6 @@ export async function POST(req: Request) {
 }
 
 export const dynamic = "force-dynamic";
+
+// Chaque demande est comptee par resultat, sans donnee personnelle (F30).
+export const POST = withFormEvents("contact_reveal", handlePost);

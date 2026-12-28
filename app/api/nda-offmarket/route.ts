@@ -1,7 +1,7 @@
 // Demande d'accord de confidentialite (ancien formulaire). Plus aucune page du
 // site ne l'appelle, l'adresse reste ouverte et applique les memes regles que
 // les autres formulaires (audit du 28 dec. 2026, F5, A14, I72).
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
@@ -28,7 +28,7 @@ async function handlePost(req: Request) {
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot)) {
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, full_name: { max: 240, pattern: RULES.name.pattern }, name: { max: 240, pattern: RULES.name.pattern }, civility: RULES.code, phone: RULES.phone, capacity_range: RULES.subject, zones: RULES.message, timeline: RULES.subject, lang: RULES.lang, captchaToken: RULES.token, turnstile_token: RULES.token });
@@ -42,7 +42,7 @@ async function handlePost(req: Request) {
   }
   if (body.nda_accepted !== true) return NextResponse.json({ error: "nda_required" }, { status: 400 });
   if (body.rgpd_consent !== true) return NextResponse.json({ error: "rgpd_required" }, { status: 400 });
-  if (shouldDropTestLead(email)) return NextResponse.json({ ok: true });
+  if (shouldDropTestLead(email)) return marquerReponse(NextResponse.json({ ok: true }), "essai");
 
   const ok = await verifyTurnstile(body.captchaToken ?? body.turnstile_token, clientIp(req));
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });

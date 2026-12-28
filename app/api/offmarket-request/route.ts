@@ -1,7 +1,7 @@
 // Demande off-market. Plus aucune page du site ne l'appelle, l'adresse reste
 // ouverte et applique les memes regles que les autres formulaires (audit du
 // 28 dec. 2026, F5, F26, A14).
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
@@ -28,7 +28,7 @@ async function handlePost(req: Request) {
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot)) {
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, prenom: RULES.name, nom: RULES.name, telephone: RULES.phone, property_id: { max: 100, pattern: /^[\w-]+$/ }, pays_recherche: RULES.subject, ville_quartier: RULES.ref, criteres_precis: RULES.message, lang: RULES.lang, captchaToken: RULES.token, turnstile_token: RULES.token });
@@ -42,7 +42,7 @@ async function handlePost(req: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   if (body.rgpd_consent !== true) return NextResponse.json({ error: "rgpd_required" }, { status: 400 });
-  if (shouldDropTestLead(email)) return NextResponse.json({ ok: true });
+  if (shouldDropTestLead(email)) return marquerReponse(NextResponse.json({ ok: true }), "essai");
 
   const ok = await verifyTurnstile(body.captchaToken ?? body.turnstile_token, clientIp(req));
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });

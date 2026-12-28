@@ -10,7 +10,7 @@
 // lu dans la base : celui envoye par le navigateur n'est montre qu'en interne
 // (F4, 28 dec. 2026).
 import { attributionColumns } from "@/lib/pilotage/attribution";
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
@@ -49,7 +49,7 @@ async function handlePost(req: Request) {
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot)) {
-    return NextResponse.json({ ok: true }, { status: 200 });
+    return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, phone: RULES.phone, message: RULES.message, property_ref: RULES.ref, property_title: RULES.ref, country: RULES.code, lang: RULES.lang, turnstile_token: RULES.token });
@@ -72,7 +72,7 @@ async function handlePost(req: Request) {
   }
   // BUG T7 : en prod, emails de test E2E -> OK sans INSERT.
   if (shouldDropTestLead(email)) {
-    return NextResponse.json({ ok: true });
+    return marquerReponse(NextResponse.json({ ok: true }), "essai");
   }
 
   const turnstileOk = await verifyTurnstile(body.turnstile_token, clientIp(req));

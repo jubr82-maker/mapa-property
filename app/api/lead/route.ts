@@ -20,7 +20,7 @@
 // F11), téléphone jamais effacé (F10). Une valeur inconnue n'est pas refusée,
 // elle est gardée en texte : un vrai client n'est jamais perdu.
 import { attributionColumns } from "@/lib/pilotage/attribution";
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
@@ -86,7 +86,7 @@ async function handlePost(req: Request) {
     turnstile_token?: string;
   }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
-  if (!checkHoneypot(body.honeypot)) return NextResponse.json({ ok: true });
+  if (!checkHoneypot(body.honeypot)) return marquerReponse(NextResponse.json({ ok: true }), "robot");
   if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(body, {
     email: RULES.email,
@@ -124,7 +124,7 @@ async function handlePost(req: Request) {
   }
   // BUG T7 : en prod, emails de test E2E -> OK sans INSERT (anti-pollution).
   if (shouldDropTestLead(email)) {
-    return NextResponse.json({ ok: true });
+    return marquerReponse(NextResponse.json({ ok: true }), "essai");
   }
 
   const turnstileOk = await verifyTurnstile(body.turnstile_token, clientIp(req));
