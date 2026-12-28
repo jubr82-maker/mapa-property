@@ -20,6 +20,7 @@ import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { DateField } from "@/components/ui/DateField";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { AIDE } from "@/lib/admin/aide/libelles";
 import { anonymiserAction, apercuContactAction, enregistrerVueAction, supprimerVueAction, type Apercu } from "../actions";
@@ -219,14 +220,15 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
           <option value="oui">{t("filtre.compatibles_oui")}</option>
           <option value="non">{t("filtre.compatibles_non")}</option>
         </select>
-        <label className="kl-date">
-          <span>{t("filtre.du")}</span>
-          <input type="date" name="du" defaultValue={filtres.du ?? ""} />
-        </label>
-        <label className="kl-date">
-          <span>{t("filtre.au")}</span>
-          <input type="date" name="au" defaultValue={filtres.au ?? ""} />
-        </label>
+        {/* key : « Effacer » change l'adresse sans recharger la page, les cases suivent. */}
+        <div className="kl-date">
+          <span aria-hidden="true">{t("filtre.du")}</span>
+          <DateField key={`du-${filtres.du ?? ""}`} name="du" defaultValue={filtres.du} ariaLabel={t("filtre.du")} />
+        </div>
+        <div className="kl-date">
+          <span aria-hidden="true">{t("filtre.au")}</span>
+          <DateField key={`au-${filtres.au ?? ""}`} name="au" defaultValue={filtres.au} ariaLabel={t("filtre.au")} />
+        </div>
         {filtres.vue !== "tous" ? <input type="hidden" name="vue" value={filtres.vue} /> : null}
         {filtres.bien ? <input type="hidden" name="bien" value={filtres.bien} /> : null}
         <input type="hidden" name="tri" value={filtres.tri} />

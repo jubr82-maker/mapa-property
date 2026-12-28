@@ -174,10 +174,7 @@ function buildSearchAdvanceReply(locale: Locale): string {
 // utilisee par la fiche mandat exclusif publique), jamais recopiee.
 // ---------------------------------------------------------------------------
 function buildMandateDurationReply(locale: Locale): string {
-  const text =
-    (MESSAGES[locale] as { mandate_exclusive?: { exclusive_text?: string } })
-      .mandate_exclusive?.exclusive_text ?? "";
-  const months = firstMonthsNumber(text);
+  const months = firstMonthsNumber(MESSAGES[locale].mandates_home.exclusive_text);
   if (months == null) {
     if (locale === "en") return "Please see the mandate page for the exact term, or contact us.";
     if (locale === "de") return "Die genaue Laufzeit finden Sie auf der Mandatsseite, oder kontaktieren Sie uns.";
