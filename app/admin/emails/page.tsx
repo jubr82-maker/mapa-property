@@ -52,7 +52,7 @@ export default async function EmailsPage() {
       </header>
       {!sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
 
-      {!publies.detail || ("illisible" in envois && envois.illisible) ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
+      {!publies.detail || ("illisible" in envois && envois.illisible) || ("illisible" in fetes && fetes.illisible) ?<p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
       {publies.detail?.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("biens_publies_titre")}</h2>

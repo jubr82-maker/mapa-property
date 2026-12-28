@@ -37,6 +37,7 @@ import { peutRecevoir, type RaisonRegle } from "@/lib/email/regles-envoi";
 import { SMTP_REPLY_TO, sendMail } from "@/lib/email/smtp";
 import { formatPrice } from "@/lib/format/numbers";
 import { propertyPathFor } from "@/lib/listing/property-paths-core";
+import { safeError } from "@/lib/security/safe-log";
 
 type Brut = Record<string, unknown>;
 const txt = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
@@ -796,19 +797,25 @@ export async function emailsDuContact(svc: SupabaseClient, contactId: string): P
 /**
  * Prepare le brouillon de chaque fete dont la fenetre a commence (une seule
  * fois par fete et par annee). Rien ne part sans le clic de Julien.
- * Renvoie les brouillons de fete encore ouverts.
+ * Renvoie les brouillons de fete encore ouverts ; `illisible` : lecture en
+ * panne, a ne pas prendre pour « aucun brouillon ».
  */
-export async function preparerFetes(svc: SupabaseClient, maintenant = new Date()): Promise<{ sql60: boolean; brouillons: Envoi[] }> {
+export async function preparerFetes(svc: SupabaseClient, maintenant = new Date()): Promise<{ sql60: boolean; illisible: boolean; brouillons: Envoi[] }> {
+  const echec = (error: { code?: string; message?: string }) => {
+    const absent = sqlAbsent(error);
+    if (!absent) console.error("[email/campagnes] brouillons de fete illisibles", safeError(error));
+    return { sql60: !absent, illisible: !absent, brouillons: [] };
+  };
   for (const f of fetesDuJour(jourLux(maintenant))) {
     if (!modeleDe(f.modele)) continue;
     const { data, error } = await svc.from("email_envois").select("id").eq("fete_cle", f.cle).limit(1);
-    if (error) return { sql60: !sqlAbsent(error), brouillons: [] };
+    if (error) return echec(error);
     if (((data as Brut[] | null) ?? []).length) continue;
     const ins = await svc.from("email_envois").insert({ modele: f.modele, origine: "fete", fete_cle: f.cle, cree_par: "preparation_automatique" });
     // 23505 : prepare en meme temps ailleurs (index unique), rien a faire.
     if (ins.error && ins.error.code !== "23505") console.error("[email/campagnes] brouillon de fete non prepare", { code: ins.error.code });
   }
   const { data, error } = await svc.from("email_envois").select(COLS_ENVOI).eq("origine", "fete").eq("statut", "brouillon").order("cree_le", { ascending: false }).limit(10);
-  if (error) return { sql60: !sqlAbsent(error), brouillons: [] };
-  return { sql60: true, brouillons: ((data as Brut[] | null) ?? []).map(envoiDe) };
+  if (error) return echec(error);
+  return { sql60: true, illisible: false, brouillons: ((data as Brut[] | null) ?? []).map(envoiDe) };
 }

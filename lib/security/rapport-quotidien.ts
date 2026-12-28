@@ -246,8 +246,8 @@ async function blocEmails(svc: SupabaseClient, now: Date): Promise<BlocRapport> 
   try {
     const { preparerFetes } = await import("@/lib/email/campagnes");
     const f = await preparerFetes(svc, now);
-    // La fonction rend une liste vide aussi en cas de panne : le nombre est relu ici.
-    const n = f.sql60 ? await compter(svc.from("email_envois").select("id", { count: "exact", head: true }).eq("origine", "fete").eq("statut", "brouillon")) : null;
+    // La liste s'arrete a dix brouillons : le nombre exact est compte ici.
+    const n = f.sql60 && !f.illisible ? await compter(svc.from("email_envois").select("id", { count: "exact", head: true }).eq("origine", "fete").eq("statut", "brouillon")) : null;
     lignes.push({ cle: "fetes_brouillon", etat: n === 0 ? "vert" : "orange", valeurs: { nombre: n }, lien: "/admin/emails" });
   } catch {
     lignes.push({ cle: "fetes_brouillon", etat: "orange", valeurs: { nombre: null }, lien: "/admin/emails" });

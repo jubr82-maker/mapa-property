@@ -292,6 +292,29 @@ await test("avant-premiere d'un bien sans page publique : dit clairement, rien n
   }
   for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(lire(`messages/${l}.json`)).admin_emails.erreur.bien_non_publie, l);
 });
+await test("brouillons des fetes : une lecture en panne est dite, jamais « aucun brouillon »", async () => {
+  const fete = new Date("2026-06-15T09:00:00Z");
+  depart();
+  db.tables.email_envois = [];
+  db.defauts.email_envois = () => ({ statut: "brouillon", cree_le: "2026-06-15T09:00:00Z" });
+  const lu = await C.preparerFetes(svc, fete);
+  delete db.defauts.email_envois;
+  assert.equal(lu.illisible, false);
+  assert.ok(lu.brouillons.length >= 1, "jeu d'essai : une fete a cette date");
+  panne = (u, m) => m === "GET" && u.includes("/email_envois");
+  const r = await C.preparerFetes(svc, fete);
+  panne = () => false;
+  assert.deepEqual([r.sql60, r.illisible, r.brouillons], [true, true, []]);
+  // Seule la seconde lecture (la liste des brouillons) tombe.
+  panne = (u, m) => m === "GET" && u.includes("/email_envois") && u.includes("origine=eq.fete");
+  assert.equal((await C.preparerFetes(svc, fete)).illisible, true);
+  panne = () => false;
+  db.missing.add("email_envois");
+  const absent = await C.preparerFetes(svc, fete);
+  assert.deepEqual([absent.sql60, absent.illisible], [false, false]);
+  db.missing.clear();
+  assert.match(lire("app/admin/emails/page.tsx"), /"illisible" in fetes && fetes\.illisible/);
+});
 await test("aucun appel reseau exterieur", () => assert.deepEqual(db.blocked, []));
 
 vraiLog(`\n${ok} OK, ${ko} ECHEC`);
