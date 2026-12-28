@@ -72,6 +72,12 @@ export function PropertyGallery({ items, title, banner = null }: Props) {
   return (
     <>
       <div className="relative">
+        {current.type === "video" ? (
+          // Video : hors du bouton, ses commandes sont deja des boutons.
+          <div data-gallery-main className="relative block aspect-[16/9] w-full overflow-hidden rounded-xl bg-bg-deep">
+            <video src={current.url} controls playsInline aria-label={t("video")} className="absolute inset-0 size-full object-cover" />
+          </div>
+        ) : (
         <button
           type="button"
           ref={mainRef}
@@ -80,7 +86,6 @@ export function PropertyGallery({ items, title, banner = null }: Props) {
           data-gallery-main
           className="relative block aspect-[16/9] w-full overflow-hidden rounded-xl bg-bg-deep"
         >
-          {current.type === "image" ? (
             <Image
               key={current.url}
               src={current.url}
@@ -93,16 +98,9 @@ export function PropertyGallery({ items, title, banner = null }: Props) {
               onError={() => fallbackToDirect(current.url)}
               className="object-cover"
             />
-          ) : (
-            <video
-              src={current.url}
-              controls
-              playsInline
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
-          {banner && active === 0 && current.type === "image" && <StatusBanner banner={banner} variant="gallery" />}
+          {banner && active === 0 && <StatusBanner banner={banner} variant="gallery" />}
         </button>
+        )}
 
         {items.length > 1 && (
           <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

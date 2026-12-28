@@ -4,8 +4,8 @@
   "description": "Agence immobilière luxembourgeoise et broker international.",
   "start_url": "/fr",
   "display": "standalone",
-  "background_color": "#F5F2EA",
-  "theme_color": "#3D4F63",
+  "background_color": "#F0E6CC",
+  "theme_color": "#1F221A",
   "icons": [
     {
       "src": "/icons/icon-48.png?v=2",

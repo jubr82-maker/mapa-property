@@ -31,11 +31,12 @@ export function SimulatorTabs({ rates: row }: Props) {
 
   return (
     <div>
-      <nav className="mb-8 flex gap-2 overflow-x-auto rounded-full border border-line bg-bg-soft p-1">
+      <div role="group" className="mb-8 flex gap-2 overflow-x-auto rounded-full border border-line bg-bg-soft p-1">
         {tabs.map((tab) => (
           <button
             key={tab}
             type="button"
+            aria-pressed={active === tab}
             onClick={() => setActive(tab)}
             className={`rounded-full px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] transition-colors ${
               active === tab
@@ -46,7 +47,7 @@ export function SimulatorTabs({ rates: row }: Props) {
             {t(`tab_${tab}`)}
           </button>
         ))}
-      </nav>
+      </div>
 
       {active === "mortgage" && <MortgageSim rates={rates} sourceText={sourceText} />}
       {active === "yield" && <YieldSim />}
@@ -421,6 +422,7 @@ function Slider({
         max={max}
         step={step}
         value={value}
+        aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
         disabled={disabled}
         className={`w-full accent-gold ${disabled ? "cursor-not-allowed" : ""}`}
@@ -447,7 +449,7 @@ function RateTypeRadio({
   ];
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label={t("rate_type_label")}
       className="flex gap-2 rounded-full border border-line bg-bg-soft p-1"
     >
@@ -457,8 +459,7 @@ function RateTypeRadio({
           <button
             key={opt.value}
             type="button"
-            role="radio"
-            aria-checked={active}
+            aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={`flex-1 rounded-full px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.2em] transition-colors ${
               active ? "bg-ink text-bg" : "text-ink-soft hover:text-gold-text"

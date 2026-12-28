@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { usePiegeFocus } from "@/lib/ui/piege-focus";
 
 interface Props {
   videoUrl: string | null | undefined;
@@ -30,6 +31,9 @@ export function PropertyVideo({ videoUrl, poster, labels }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
   const [open, setOpen] = useState(false);
+  const cadreRef = useRef<HTMLDivElement | null>(null);
+  const fermerRef = useRef<HTMLButtonElement | null>(null);
+  usePiegeFocus(cadreRef, open, fermerRef);
 
   // Lazy mount via IntersectionObserver.
   useEffect(() => {
@@ -135,11 +139,16 @@ export function PropertyVideo({ videoUrl, poster, labels }: Props) {
 
       {open && (
         <div
+          ref={cadreRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={eyebrow}
           data-property-video-lightbox
           className="fixed inset-0 z-[80] flex items-center justify-center bg-bg-contrast/95 p-4 backdrop-blur"
           onClick={() => setOpen(false)}
         >
           <button
+            ref={fermerRef}
             type="button"
             onClick={() => setOpen(false)}
             aria-label={closeLabel}

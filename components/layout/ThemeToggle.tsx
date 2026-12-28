@@ -16,8 +16,10 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 export function ThemeToggle({ className = "" }: { className?: string } = {}) {
+  const t = useTranslations("nav");
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -63,8 +65,9 @@ export function ThemeToggle({ className = "" }: { className?: string } = {}) {
   return (
     <button
       onClick={toggle}
-      aria-label={isDark ? "Mode jour" : "Mode nuit"}
-      title={isDark ? "Passer en mode jour" : "Passer en mode nuit"}
+      type="button"
+      aria-label={t(isDark ? "theme_to_light" : "theme_to_dark")}
+      title={t(isDark ? "theme_to_light" : "theme_to_dark")}
       className={className}
       style={{
         width: 40,

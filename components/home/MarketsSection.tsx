@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { internationalRegions, luxembourgCommunes } from "@/lib/markets";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -30,15 +29,6 @@ export function MarketsSection() {
         >
           {t("see_all")} →
         </Link>
-
-        {/* SEO/GEO : couverture chiffrée conservée pour crawlers/LLM
-            (sans la liste détaillée — allégée). */}
-        <p className="sr-only">
-          {t("lu_coverage")}: {luxembourgCommunes.join(", ")}.{" "}
-          {internationalRegions
-            .map((r) => `${r.region}: ${r.cities.join(", ")}`)
-            .join(" · ")}
-        </p>
       </div>
     </div>
   );

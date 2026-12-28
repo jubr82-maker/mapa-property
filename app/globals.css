@@ -131,7 +131,7 @@ body {
   --gold-shine:   #e0af6e;
   --accent-warm:  #e0af6e;
   --line:         rgba(31, 34, 26, 0.14);
-  --line-strong:  rgba(31, 34, 26, 0.26);
+  --line-strong:  rgba(31, 34, 26, 0.55);  /* champs et interrupteurs : 3:1 au moins */
   /* Texte cuivre LISIBLE (nov. 2026) : boutons, pastilles, liens-boutons
      posés sur le fond du site. Le cuivre #e0af6e sur crème ne donne que
      1,6:1 ; en clair, sapin (13:1 sur crème, palette stricte du 27 dec.
@@ -203,7 +203,7 @@ body {
   --gold-shine:   #e0af6e;
   --accent-warm:  #e0af6e;
   --line:         rgba(240, 230, 204, 0.14);
-  --line-strong:  rgba(240, 230, 204, 0.28);
+  --line-strong:  rgba(240, 230, 204, 0.45);  /* champs et interrupteurs : 3:1 au moins */
   --gold-text:    #e0af6e;
   --erreur:       #F2A38F;        /* message d'erreur : 4,5:1 au moins sur les fonds de nuit */
 

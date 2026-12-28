@@ -128,7 +128,7 @@ function AccordionPanel({
       id={id}
       role="region"
       aria-labelledby={labelledBy}
-      aria-hidden={!open}
+      inert={!open}
       data-fiche-panel-shell
       data-open={open}
       style={{

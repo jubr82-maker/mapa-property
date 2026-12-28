@@ -22,9 +22,12 @@ export function QuizReponse({ reponses, bonne, explication, source, choixInitial
             <button
               key={i}
               type="button"
-              disabled={fini}
+              // aria-disabled et non disabled : le clavier garde sa place.
+              aria-disabled={fini}
               aria-pressed={choix === i}
-              onClick={() => setChoix(i)}
+              onClick={() => {
+                if (!fini) setChoix(i);
+              }}
               className={`grid min-h-[64px] w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-[32px] border-2 px-5 py-3 text-left text-lg font-semibold transition-colors motion-reduce:transition-none ${juste ? "border-gold bg-gold text-[var(--bg-contrast)]" : "border-ink text-ink"}`}
             >
               <span aria-hidden="true" className="font-display text-2xl font-bold">{LETTRES[i]}</span>

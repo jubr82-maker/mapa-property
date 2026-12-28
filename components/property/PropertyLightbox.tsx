@@ -21,6 +21,7 @@ import Image from "next/image";
 import useEmblaCarousel from "embla-carousel-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { usePiegeFocus } from "@/lib/ui/piege-focus";
 
 export interface LightboxItem {
   type: "image" | "video";
@@ -63,7 +64,9 @@ export function PropertyLightbox({ items, title, startIndex, direct, onDirect, o
     vv.addEventListener("resize", update);
     return () => vv.removeEventListener("resize", update);
   }, []);
+  const cadreRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  usePiegeFocus(cadreRef, true, closeRef);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     startIndex,
@@ -124,7 +127,6 @@ export function PropertyLightbox({ items, title, startIndex, direct, onDirect, o
     body.style.width = "100%";
     body.style.overflow = "hidden";
     documentElement.style.overscrollBehavior = "none";
-    closeRef.current?.focus();
     return () => {
       body.style.position = saved.position;
       body.style.top = saved.top;
@@ -176,6 +178,7 @@ export function PropertyLightbox({ items, title, startIndex, direct, onDirect, o
 
   return (
     <div
+      ref={cadreRef}
       role="dialog"
       aria-modal="true"
       aria-label={title}

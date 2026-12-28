@@ -98,6 +98,7 @@ export function AmbientBackgroundLite() {
     const onMove = (e: MouseEvent) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
+      if (!rafId) rafId = requestAnimationFrame(tick);
     };
 
     const tick = () => {
@@ -135,14 +136,24 @@ export function AmbientBackgroundLite() {
       if (path4Ref.current)
         path4Ref.current.style.transform = `translate3d(${p4X}px, ${p4Y}px, 0)`;
 
-      rafId = requestAnimationFrame(tick);
+      // Position atteinte (moins d'un dixieme de point) : le calcul s'arrete
+      // jusqu'au prochain mouvement de la souris.
+      const reste = Math.max(
+        Math.abs(t1X - p1X), Math.abs(t1Y - p1Y), Math.abs(t2X - p2X), Math.abs(t2Y - p2Y),
+        Math.abs(t3X - p3X), Math.abs(t3Y - p3Y), Math.abs(t4X - p4X), Math.abs(t4Y - p4Y),
+      );
+      rafId = reste > 0.1 ? requestAnimationFrame(tick) : 0;
     };
 
     // Ordinateur : morphing SMIL lance apres l'hydratation.
     container.querySelectorAll("animate").forEach((el) => (el as SVGAnimationElement).beginElement());
     window.addEventListener("mousemove", onMove);
-    rafId = requestAnimationFrame(tick);
+    // Onglet cache : les formes ne bougent plus.
+    const surVisibilite = () =>
+      container.querySelectorAll("svg").forEach((s) => (document.visibilityState === "visible" ? s.unpauseAnimations() : s.pauseAnimations()));
+    document.addEventListener("visibilitychange", surVisibilite);
     return () => {
+      document.removeEventListener("visibilitychange", surVisibilite);
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(rafId);
     };

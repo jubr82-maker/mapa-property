@@ -99,10 +99,10 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
     !computed || computed.debtRatio === 0
       ? "text-ink-soft"
       : computed.debtRatio <= SAFE_DEBT_RATIO
-        ? "text-emerald-700"
+        ? "text-ink"
         : computed.debtRatio <= MAX_DEBT_RATIO
-          ? "text-gold-deep"
-          : "text-red-700";
+          ? "text-gold-text"
+          : "text-erreur";
 
   return (
     <form
@@ -274,7 +274,7 @@ function Field({
       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-mid">
         {label}
       </span>
-      <div className="mt-1 flex items-stretch overflow-hidden rounded-md border border-line bg-bg focus-within:border-gold-deep">
+      <div className="mt-1 flex items-stretch overflow-hidden rounded-md border border-line-strong bg-bg focus-within:border-gold-deep">
         <input
           {...rest}
           value={value}

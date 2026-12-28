@@ -110,9 +110,12 @@ export function OffmarketPlaceholder({
 
           <SignatureLine align="center" width={compact ? "w-6" : "w-8"} />
 
-          <p data-offmarket-subtitle className={subtitleClasses}>
-            {title ?? "Bien strictement confidentiel"}
-          </p>
+          {/* Texte toujours donne traduit par l'appelant (offmarket.cover_title). */}
+          {title && (
+            <p data-offmarket-subtitle className={subtitleClasses}>
+              {title}
+            </p>
+          )}
           {subtitle && subtitle !== "Off Market" && (
             <span className="sr-only">{subtitle}</span>
           )}

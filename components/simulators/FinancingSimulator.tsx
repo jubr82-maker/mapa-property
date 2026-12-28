@@ -164,7 +164,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
         </dl>
 
         {fees.notes && (
-          <p className="mt-5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="mt-5 rounded-md border border-line-strong bg-bg-soft px-3 py-2 text-xs text-ink-mid">
             {fees.notes}
           </p>
         )}
@@ -258,7 +258,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
 }
 
 const inputCls =
-  "block w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-sm text-ink focus:border-gold focus:outline-none";
+  "block w-full rounded-md border border-line-strong bg-bg px-3 py-2 font-mono text-sm text-ink focus:border-gold focus:outline-none";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -294,7 +294,7 @@ function Row({
           accent
             ? "text-gold-deep font-bold"
             : warn
-              ? "text-amber-700 font-bold"
+              ? "text-erreur font-bold"
               : bold
                 ? "text-ink font-bold"
                 : "text-ink"

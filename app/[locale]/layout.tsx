@@ -122,7 +122,7 @@ export async function generateMetadata({
       // du siege presentees comme "Luxembourg", region LU-LU inexacte ;
       // Google ne les utilise pas. L'adresse reelle est dans les donnees
       // structurees de la page des mentions legales.
-      copyright: "© 2026 MAPA Synergy Sàrl",
+      copyright: `© ${new Date().getFullYear()} MAPA Synergy Sàrl`,
     },
   };
 }
@@ -138,6 +138,7 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
 
   setRequestLocale(locale);
+  const tNav = await getTranslations({ locale, namespace: "nav" });
   // Seulement les messages utiles au navigateur (lib/i18n-client-messages.ts).
   // Quotas Vercel (oct. 2026) : seulement les namespaces des composants
   // client du layout ; chaque page ajoute les siens (withPageMessages).
@@ -239,12 +240,19 @@ export default async function LocaleLayout({
             <Suspense fallback={null}>
               <TrackPageView />
             </Suspense>
+            {/* Clavier : visible seulement quand il a le focus. */}
+            <a
+              href="#contenu"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-gold focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-bg-contrast"
+            >
+              {tNav("skip_to_content")}
+            </a>
             <Header />
             <div
               className="flex min-h-dvh flex-col"
               style={{ position: "relative", zIndex: 1 }}
             >
-              <main className="flex-1">{children}</main>
+              <main id="contenu" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
               <CtaBand />
               <Footer />
             </div>
