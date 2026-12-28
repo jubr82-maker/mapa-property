@@ -122,7 +122,7 @@ test("site : une section par page, une seule FAQPage, rien sans question publiee
   const data = read("lib/faq/data.ts");
   // Une erreur de lecture n'est jamais mise en cache (cause du 2026-10-16).
   const cached = data.slice(data.indexOf("unstable_cache("), data.indexOf("tags: [FAQS_TAG, faqTag(pageKey)]"));
-  assert.ok(cached.includes("if (error) throw new Error(error.message);") && !/catch|return \[\];/.test(cached), "aucune liste vide mise en cache");
+  assert.ok(cached.includes("if (error) throw Object.assign(new Error(error.message), { code: error.code });") && !/catch|return \[\];/.test(cached), "aucune liste vide mise en cache");
   assert.ok(data.includes('["faqs-page-v3", pageKey]'));
   assert.ok(data.includes('.eq("published", true)') && data.includes(".filter((r) => r.question && r.answer)"), "jamais de repli sur une autre langue");
 });
@@ -187,7 +187,8 @@ test("lectures en cache (biens, contenu, jetons, recherches, FAQ, fin d'article)
   for (const f of files) {
     for (const body of calls(read(f))) {
       if (/^unstable_cache\(\s*[\s\S]*?\)$/.test(body) === false) continue;
-      assert.ok(/throw new Error\(/.test(body) || /queryProperties(Raw|WithCover)/.test(body), `${f} : erreur levee dans la fonction mise en cache`);
+      // Levee telle quelle, ou avec le code de la base (28 dec. 2026).
+      assert.ok(/throw (new Error|Object\.assign\(new Error)\(/.test(body) || /queryProperties(Raw|WithCover)/.test(body), `${f} : erreur levee dans la fonction mise en cache`);
       assert.ok(!/console\.error|catch \(/.test(body), `${f} : aucune erreur avalee dans la fonction mise en cache`);
       const cle = /\["([a-z-]+)-v\d+"/.exec(body);
       assert.ok(cle, `${f} : cle de cache versionnee`);
