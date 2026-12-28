@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { AidePage } from "@/components/admin/aide/AidePage";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +12,7 @@ export default async function AdminLoginPage({
 }) {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_security" });
   return (
-    <div className="flex w-full max-w-md flex-col">
-    <AidePage route="/admin/login" />
+    // Ouverte a tous : aucun texte d'aide du back-office ici (28 dec. 2026).
     <div className="w-full max-w-md rounded-2xl border border-[#3D4F63]/20 bg-white p-10 shadow-xl shadow-[#3D4F63]/10">
       <div className="mb-8">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#e0af6e]">
@@ -28,7 +26,6 @@ export default async function AdminLoginPage({
         </p>
       </div>
       <AdminLoginForm searchParamsPromise={searchParams} />
-    </div>
     </div>
   );
 }

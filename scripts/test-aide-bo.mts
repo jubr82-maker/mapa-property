@@ -14,7 +14,7 @@ import { LIENS_FIXES, RUBRIQUES } from "../components/admin/admin-rubriques";
 import { ERREURS } from "../lib/admin/aide/erreurs";
 import { FERMES } from "../lib/admin/aide/fermes";
 import { LEXIQUE, LEXIQUE_PAR_CLE } from "../lib/admin/aide/lexique";
-import { PAGES_AIDE, pagesOuvrables, REDIRECTIONS } from "../lib/admin/aide/pages";
+import { PAGES_AIDE, pagesOuvrables, REDIRECTIONS, SANS_AIDE } from "../lib/admin/aide/pages";
 import { entreesRecherche } from "../lib/admin/aide/recherche";
 import { AIDE_RUBRIQUES } from "../lib/admin/aide/rubriques";
 import { STATUTS } from "../lib/admin/aide/statuts";
@@ -88,6 +88,11 @@ for (const f of pages) {
     if (!(route in REDIRECTIONS)) horsInventaire.push(`${route} (redirection)`);
     continue;
   }
+  // Page de connexion : ouverte a tous, elle ne doit porter aucune aide.
+  if (route in SANS_AIDE) {
+    if (routes.length || inventaire.has(route)) sansAide.push(`${court(f)} : ne doit avoir aucune aide`);
+    continue;
+  }
   if (!routes.length) sansAide.push(court(f));
   else if (routes.some((r) => r !== route)) sansAide.push(`${court(f)} : route ${routes.join(", ")} au lieu de ${route}`);
   if (!inventaire.has(route)) horsInventaire.push(route);
@@ -105,7 +110,8 @@ for (const f of pages) {
   });
 }
 const routesReelles = new Set(pages.map(routeDe));
-check(`${pages.length} pages lues dans app/admin, chacune avec AidePage a sa propre adresse`, sansAide);
+check("une seule page sans aide : la connexion", Object.keys(SANS_AIDE).join() === "/admin/login");
+check(`${pages.length} pages lues dans app/admin, chacune avec AidePage a sa propre adresse (sauf la connexion)`, sansAide);
 check("chaque ecran d'une page (retours anticipes compris) porte AidePage", retoursSansAide);
 check("chaque page est dans l'inventaire", horsInventaire);
 check("aucune entree d'inventaire sans page, aucune en double", [
@@ -117,7 +123,7 @@ const ids = new Set<string>(RUBRIQUES.map((r) => r.id));
 check("chaque page est rangee dans une des dix rubriques", [...PAGES_AIDE.map((p) => [p.route, p.rubrique] as const), ...Object.entries(REDIRECTIONS)].filter(([, r]) => !ids.has(r)).map(([p]) => p));
 const plan = existsSync(join(RACINE, "docs/bo/plan-menu.md")) ? lire(join(RACINE, "docs/bo/plan-menu.md")) : "";
 check("docs/bo/plan-menu.md : chaque page, sur la ligne de sa rubrique", [...routesReelles].filter((r) => {
-  const id = inventaire.get(r)?.rubrique ?? REDIRECTIONS[r];
+  const id = inventaire.get(r)?.rubrique ?? REDIRECTIONS[r] ?? SANS_AIDE[r];
   const nom = RUBRIQUES.find((x) => x.id === id)?.nom;
   return !plan.split("\n").some((l) => l.includes(`\`${r}\``) && !!nom && l.includes(`| ${nom} |`));
 }));
@@ -269,7 +275,7 @@ const chargesPar = (depart: string): Set<string> => {
 };
 const formulaires = ["AdminLoginForm", "ForgotPasswordForm", "ResetPasswordForm", "MfaGate"].map((n) => `components/admin/${n}.tsx`);
 const temoin = [...chargesPar("components/admin/ReviewForm.tsx")].map(court).includes("lib/admin/aide/fermes/index.ts");
-check("connexion : les formulaires ouverts sans compte ne chargent aucun texte interne", !temoin ? ["temoin perdu : la lecture des imports ne trouve plus fermes/index.ts"] : formulaires.flatMap((f) => [...chargesPar(f)].map(court).filter((c) => /^lib\/admin\/aide\//.test(c) && !/\/(types|libelles|fermes\/compte)\.ts$/.test(c)).map((c) => `${f} charge ${c}`)));
+check("connexion : les formulaires ouverts sans compte ne chargent aucun texte interne", !temoin ? ["temoin perdu : la lecture des imports ne trouve plus fermes/index.ts"] : formulaires.flatMap((f) => [...chargesPar(f)].map(court).filter((c) => /^lib\/admin\/aide\//.test(c) && !/\/(types|fermes\/compte)\.ts$/.test(c)).map((c) => `${f} charge ${c}`)));
 
 console.log(`\n${ok} controles reussis, ${echecs.length} echec(s).`);
 if (echecs.length) process.exitCode = 1;

@@ -2,7 +2,7 @@
 // raison juste en dessous. Aucun texte ici, ils arrivent tout prets.
 import type { ReactNode } from "react";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { AIDE } from "@/lib/admin/aide/libelles";
+import { FERME_LIBELLE } from "@/lib/admin/aide/fermes/compte";
 import type { FermeAide } from "@/lib/admin/aide/types";
 
 export function BoutonFermeVue({ ferme, enCours, texte, children, className }: { ferme: boolean; enCours: boolean; texte: FermeAide; children: ReactNode; className: string }) {
@@ -11,7 +11,7 @@ export function BoutonFermeVue({ ferme, enCours, texte, children, className }: {
       {children}
       {ferme || enCours ? (
         <span className={enCours ? "ka-ferme-note ka-ferme-patience" : "ka-ferme-note"} role="note" data-bouton-ferme>
-          <strong>{AIDE.ferme}</strong> <TexteEntier texte={texte.raison} /> <TexteEntier texte={texte.ouvrir} />
+          <strong>{FERME_LIBELLE}</strong> <TexteEntier texte={texte.raison} /> <TexteEntier texte={texte.ouvrir} />
         </span>
       ) : null}
     </span>

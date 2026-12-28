@@ -1,4 +1,6 @@
 // Libelles des composants d'aide du back-office (28 dec. 2026).
+import { FERME_LIBELLE } from "./fermes/compte";
+
 export const AIDE = {
   aQuoiSert: "À quoi sert cette page",
   aQuoiSertRubrique: "À quoi sert cette rubrique",
@@ -12,7 +14,7 @@ export const AIDE = {
   statutChange: "Ce qui le fait changer",
   statutDelai: "Délai promis au client",
   fermer: "Fermer",
-  ferme: "Fermé pour l'instant :",
+  ferme: FERME_LIBELLE,
   passe: "Ce qui s'est passé :",
   faire: "Quoi faire :",
   pagesRubrique: "Les pages de cette rubrique",

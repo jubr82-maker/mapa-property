@@ -5,7 +5,8 @@ import { Big_Shoulders, Archivo, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
+// Menu et barres : charges a la demande, jamais envoyes a la page de connexion.
+import { AdminMobileHeader, AdminMobileNav, AdminNavProvider, AdminSidebar } from "@/components/admin/CoqueAdmin";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import "../globals.css";
 // Serie 4 (26/12) : classes Tailwind de l'admin, hors de la feuille publique.
@@ -23,11 +24,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { AdminIdleWatcher } from "@/components/admin/AdminIdleWatcher";
-import { AdminMobileHeader, AdminMobileNav } from "@/components/admin/AdminMobileNav";
 import { AdminTableCards } from "@/components/admin/AdminTableCards";
 import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
-import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
 import { SuiviPages } from "./_k/SuiviPages";
 import { loadFond } from "@/lib/admin/nav-prefs";
 import { chargerMenu } from "@/lib/admin/menu-prefs";
@@ -40,9 +39,11 @@ import { adminSessionIsIdle } from "@/lib/admin/activity";
 // Tous les namespaces admin (prefixe admin_), pour les composants clients,
 // celui des bandeaux des biens (apercu dans la fiche admin) et celui des
 // types de biens (libelles de la source unique, dec. 2026).
-
-async function adminMessages() {
+// Nuit du 28 dec. 2026 : sans session complete, seulement les textes des
+// formulaires de connexion ; ceux du back-office ne partent jamais avant.
+async function adminMessages(complete: boolean) {
   const all = (await getMessages({ locale: ADMIN_LOCALE })) as Record<string, unknown>;
+  if (!complete) return { admin_security: all.admin_security };
   // status_banner : apercu du bandeau des biens (BannerFields, nov. 2026).
   // common : champ telephone a indicatif du site public (PhoneInput), repris dans la fiche contact (dec. 2026).
   return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types" || ns === "common"));
@@ -110,12 +111,18 @@ export default async function AdminLayout({
   return (
     <html lang="fr" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body data-admin className="min-h-dvh bg-bg text-ink antialiased">
-        {/* Libelles next-intl de l'admin (langue de l'admin, ADMIN_LOCALE). */}
-        <NextIntlClientProvider locale={ADMIN_LOCALE} messages={await adminMessages()}>
-          <AdminShell>{children}</AdminShell>
-        </NextIntlClientProvider>
+        <AdminShell>{children}</AdminShell>
       </body>
     </html>
+  );
+}
+
+/** Libelles next-intl de l'admin (langue de l'admin, ADMIN_LOCALE), selon la session. */
+async function Textes({ complete, children }: { complete: boolean; children: React.ReactNode }) {
+  return (
+    <NextIntlClientProvider locale={ADMIN_LOCALE} messages={await adminMessages(complete)}>
+      {children}
+    </NextIntlClientProvider>
   );
 }
 
@@ -139,9 +146,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   const tNav = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_nav" });
   if (!user || aal?.currentLevel !== "aal2") {
     return (
-      <main data-admin-auth className="flex min-h-dvh items-center justify-center px-4 py-8 sm:px-6">
-        {children}
-      </main>
+      <Textes complete={false}>
+        <main data-admin-auth className="flex min-h-dvh items-center justify-center px-4 py-8 sm:px-6">
+          {children}
+        </main>
+      </Textes>
     );
   }
 
@@ -166,6 +175,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   const responsable = estResponsableConformite(user.email, reglages);
 
   return (
+    <Textes complete>
     <AdminNavProvider
       initialDisposition={menu.disposition}
       disponible={menu.disponible}
@@ -211,5 +221,6 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
     </AdminNavProvider>
+    </Textes>
   );
 }

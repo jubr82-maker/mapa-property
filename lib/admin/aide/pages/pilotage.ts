@@ -236,19 +236,6 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     ],
   },
   {
-    route: "/admin/login",
-    titre: "Connexion",
-    rubrique: "rub.reglages",
-    horsMenu: true,
-    but: "Te connecter au back-office de l'agence.",
-    etapes: ["Écris ton adresse e-mail et ton mot de passe.", "Valide, puis suis l'écran suivant."],
-    questions: [
-      { question: "J'ai oublié mon mot de passe, que faire ?", reponse: "Clique sur le lien « Mot de passe oublié », sous le formulaire." },
-      { question: "La connexion est refusée, que faire ?", reponse: "Vérifie l'adresse, les majuscules et la langue du clavier. Si cela dure, demande à la personne qui t'a donné l'accès." },
-      { question: "Je suis client, est-ce la bonne page ?", reponse: "Non, cette page est réservée à l'équipe. Reviens à l'accueil du site." },
-    ],
-  },
-  {
     route: "/admin/forgot-password",
     titre: "Mot de passe oublié",
     rubrique: "rub.reglages",

@@ -167,7 +167,7 @@ Le contrôle `scripts/test-aide-bo.mts` vérifie que chaque page de `app/admin` 
 | Mes couleurs | `/admin/couleurs` | Statistiques et réglages | |
 | Paramètres | `/admin/settings` | Statistiques et réglages | |
 | Modèles d'annonces | `/admin/settings/modeles` | Statistiques et réglages | Fiche |
-| Connexion | `/admin/login` | Statistiques et réglages | Compte |
+| Connexion | `/admin/login` | Statistiques et réglages | Compte, sans aide : la page est ouverte à tous |
 | Mot de passe oublié | `/admin/forgot-password` | Statistiques et réglages | Compte |
 | Nouveau mot de passe | `/admin/reset-password` | Statistiques et réglages | Compte |
 | Code de connexion | `/admin/mfa` | Statistiques et réglages | Compte |

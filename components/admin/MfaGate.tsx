@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { FactorSummary } from "@/app/admin/auth-actions";
 import { MfaEnroll, MfaVerify } from "@/components/admin/MfaPanel";
 
@@ -16,11 +15,9 @@ export function MfaGate({
   redirectTo: string;
   defaultName: string;
 }) {
-  const router = useRouter();
-  const done = () => {
-    router.replace(redirectTo);
-    router.refresh();
-  };
+  // Chargement complet, comme la connexion par Passkey : le menu et les textes
+  // du back-office ne sont envoyes qu'a partir d'ici, session complete ouverte.
+  const done = () => window.location.assign(redirectTo);
   return mode === "verify" ? (
     <MfaVerify factors={factors} onSuccess={done} />
   ) : (
