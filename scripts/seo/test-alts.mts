@@ -24,7 +24,7 @@ assert.ok(!gallery.includes('alt=""') && gallery.includes("alt={it.alt ?? title}
 assert.ok(read("components/property/PropertyCard.tsx").includes("alt={property.alts?.[locale] || title}"));
 assert.ok(read("components/home/FeaturedCarousel.tsx").includes('alt={item.alts?.[locale] || item.title || ""}'));
 // Logo de la fiche imprimable : decoratif (le logo de l'en-tete porte deja "MAPA Property").
-assert.ok(read("app/[locale]/biens/[slug]/page.tsx").includes('<img src="/logos/mapa-logo-fond-clair.svg" alt="" aria-hidden="true" />'));
+assert.ok(read("app/[locale]/biens/[slug]/page.tsx").includes('<img src={LOGO_SAPIN.src} alt="" aria-hidden="true" />'));
 // Images d'article sans alt : titre de l'article, alt existant conserve, echappement.
 assert.equal(fillEmptyImageAlts('<p><img src="a.webp" alt=""></p>', 'Vivre "au" Luxembourg'), '<p><img src="a.webp" alt="Vivre &quot;au&quot; Luxembourg"></p>');
 assert.equal(fillEmptyImageAlts('<img src="a.webp">', "Titre"), '<img alt="Titre" src="a.webp">');

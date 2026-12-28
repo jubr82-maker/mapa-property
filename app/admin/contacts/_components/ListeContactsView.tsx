@@ -250,7 +250,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
             {[...new Set(lignes.map((l) => l.etape))].map((e) => <StatutExplique key={e} statut={`contacts_etape.${e}`} compact>{t(`etape.${e}`)}</StatutExplique>)}
           </div>
           <div className="kl-legende-ligne">
-            <strong>{t("col.accord")}</strong>
+            <strong><TexteEntier texte={t("col.accord")} /></strong>
             {[...new Set(lignes.map((l) => l.accord))].map((a) => <StatutExplique key={a} statut={`contacts_accord.${a}`} compact>{pastilleAccord(a)}</StatutExplique>)}
           </div>
           <div className="kl-legende-ligne">

@@ -134,7 +134,7 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
       ) : null}
       {/* Une seule raison pour toutes les lignes : elle n'est pas repetee sous chaque version fermee. */}
       {affiches.some((l) => !versionOuverte(l)) ? (
-        <p id={idVersion} className="ka-ferme-note">{t("version_colonne")}. <strong>{AIDE.ferme}</strong> <TexteEntier texte={`${raisonVersion.raison} ${raisonVersion.ouvrir}`} /></p>
+        <p id={idVersion} className="ka-ferme-note"><TexteEntier texte={t("version_colonne")} />. <strong>{AIDE.ferme}</strong> <TexteEntier texte={`${raisonVersion.raison} ${raisonVersion.ouvrir}`} /></p>
       ) : null}
       <ul className="ke-dest">
         {affiches.map((l) => {

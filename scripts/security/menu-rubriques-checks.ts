@@ -34,15 +34,15 @@ type Check = (name: string, ok: boolean, detail?: string) => void;
 /** Rubrique, page, adresse, pastille : ce que chaque administrateur doit trouver, dans l'ordre. */
 type Ligne = [id: string, href: string, pastille?: string];
 
-const ATTENDU: Record<string, { nom: string; accueil: string; pages: Ligne[]; fixes?: Ligne[] }> = {
-  "rub.jour": { nom: "Aujourd'hui", accueil: "/admin/rubrique/aujourdhui", pages: [["auj.journee", "/admin"], ["auj.rapport", "/admin/rapport-du-jour"]] },
+const ATTENDU: Record<string, { libelle: string; accueil: string; pages: Ligne[]; fixes?: Ligne[] }> = {
+  "rub.jour": { libelle: "Aujourd'hui", accueil: "/admin/rubrique/aujourdhui", pages: [["auj.journee", "/admin"], ["auj.rapport", "/admin/rapport-du-jour"]] },
   "rub.biens": {
-    nom: "Biens",
+    libelle: "Biens",
     accueil: "/admin/rubrique/biens",
     pages: [["biens.liste", "/admin/properties", "properties"], ["biens.offmarket", "/admin/offmarket", "offmarket"], ["biens.ventes", "/admin/ventes-realisees"], ["biens.documents", "/admin/documents"]],
   },
   "rub.clients": {
-    nom: "Clients",
+    libelle: "Clients",
     accueil: "/admin/rubrique/clients",
     pages: [
       ["clients.contacts", "/admin/contacts", "contacts"],
@@ -53,22 +53,22 @@ const ATTENDU: Record<string, { nom: string; accueil: string; pages: Ligne[]; fi
       ["pilot.arcova", "/admin/arcova", "arcova"],
     ],
   },
-  "rub.estimations": { nom: "Estimations et mandats", accueil: "/admin/rubrique/estimations-et-mandats", pages: [["clients.estimations", "/admin/estimations", "estimations"], ["biens.mandats", "/admin/mandats", "mandats"]] },
-  "rub.affaires": { nom: "Affaires", accueil: "/admin/rubrique/affaires", pages: [["clients.affaires", "/admin/affaires", "affaires"], ["pilot.remuneration", "/admin/remuneration"]] },
-  "rub.reseaux": { nom: "Réseaux sociaux", accueil: "/admin/rubrique/reseaux-sociaux", pages: [["comm.reseaux", "/admin/reseaux"], ["pilot.reseaux_leads", "/admin/reseaux-leads"]] },
+  "rub.estimations": { libelle: "Estimations et mandats", accueil: "/admin/rubrique/estimations-et-mandats", pages: [["clients.estimations", "/admin/estimations", "estimations"], ["biens.mandats", "/admin/mandats", "mandats"]] },
+  "rub.affaires": { libelle: "Affaires", accueil: "/admin/rubrique/affaires", pages: [["clients.affaires", "/admin/affaires", "affaires"], ["pilot.remuneration", "/admin/remuneration"]] },
+  "rub.reseaux": { libelle: "Réseaux sociaux", accueil: "/admin/rubrique/reseaux-sociaux", pages: [["comm.reseaux", "/admin/reseaux"], ["pilot.reseaux_leads", "/admin/reseaux-leads"]] },
   "rub.site": {
-    nom: "Site web",
+    libelle: "Site web",
     accueil: "/admin/rubrique/site-web",
     pages: [["comm.contenu", "/admin/contenu"], ["comm.journal", "/admin/blog"], ["comm.villes", "/admin/pages-villes"], ["comm.faq", "/admin/faq"], ["comm.avis", "/admin/reviews", "reviews"], ["comm.elena", "/admin/elena-questions", "elena_questions"]],
   },
-  "rub.emails": { nom: "E-mails", accueil: "/admin/rubrique/e-mails", pages: [["clients.emails", "/admin/emails"]] },
+  "rub.emails": { libelle: "E-mails", accueil: "/admin/rubrique/e-mails", pages: [["clients.emails", "/admin/emails"]] },
   "rub.conformite": {
-    nom: "Conformité",
+    libelle: "Conformité",
     accueil: "/admin/rubrique/conformite",
     pages: [["conf.espace", "/admin/conformite"], ["conf.kyc", "/admin/conformite/dossiers", "kyc_files"], ["conf.noms", "/admin/conformite/protection-des-noms"], ["conf.alertes", "/admin/conformite/alertes", "internal_alerts"]],
   },
   "rub.reglages": {
-    nom: "Statistiques et réglages",
+    libelle: "Statistiques et réglages",
     accueil: "/admin/rubrique/statistiques-et-reglages",
     pages: [["pilot.trafic", "/admin/trafic"], ["pilot.google", "/admin/controle-google", "google_control"], ["pilot.sante", "/admin/sante"], ["pilot.activite", "/admin/activite"], ["pilot.prix", "/admin/reglages-prix"]],
     fixes: [
@@ -98,7 +98,7 @@ export async function controlesMenuRubriques(check: Check, read: (p: string) => 
   const page = (id: string): MenuPage | undefined => MENU_TOUTES.find((p) => p.id === id);
 
   // ------------------------------------------------------------ adresses
-  check("rubriques : les dix, dans l'ordre demande, avec leur nom et leur accueil", texte(RUBRIQUES.map((r) => [r.id, r.nom, adresseRubrique(r.slug)])) === texte(Object.entries(ATTENDU).map(([id, a]) => [id, a.nom, a.accueil])));
+  check("rubriques : les dix, dans l'ordre demande, avec leur nom et leur accueil", texte(RUBRIQUES.map((r) => [r.id, r.nom, adresseRubrique(r.slug)])) === texte(Object.entries(ATTENDU).map(([id, a]) => [id, a.libelle, a.accueil])));
   pour(
     `rubriques : chacune des ${toutes.length} pages dans sa rubrique, une seule fois, a sa place, avec son adresse et sa pastille`,
     toutes
