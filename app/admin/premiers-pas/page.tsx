@@ -1,8 +1,8 @@
 // Premiers pas (28 dec. 2026) : visite guidee des dix rubriques pour un nouvel
 // agent. Aucune donnee de client. Textes : lib/admin/aide/rubriques.ts.
-import Link from "next/link";
 import { adresseRubrique, RUBRIQUES } from "@/components/admin/admin-rubriques";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { LienAide } from "@/components/admin/aide/LienAide";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { AIDE_RUBRIQUES } from "@/lib/admin/aide/rubriques";
@@ -38,11 +38,11 @@ export default async function PremiersPasPage() {
                 {aide.gestes.map((g) => (
                   <li key={g.href}>
                     <span><TexteEntier texte={g.texte} /></span>
-                    <Link className="ka-lien" href={g.href}><TexteEntier texte={g.lien} /></Link>
+                    <LienAide href={g.href} texte={g.lien} />
                   </li>
                 ))}
               </ul>
-              <Link className="ka-lien" href={adresseRubrique(r.slug)}><TexteEntier texte={TOUT} /></Link>
+              <LienAide href={adresseRubrique(r.slug)} texte={TOUT} />
             </section>
           );
         })}

@@ -1,7 +1,7 @@
 // Lexique (28 dec. 2026) : les mots du metier en francais simple, chacun avec
 // son ancre. Aucune donnee de client. Textes : lib/admin/aide/lexique.ts.
-import Link from "next/link";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { LienAide } from "@/components/admin/aide/LienAide";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { LEXIQUE } from "@/lib/admin/aide/lexique";
@@ -27,7 +27,7 @@ export default async function LexiquePage() {
               <dt><TexteEntier texte={m.mot} /></dt>
               <dd>
                 <p><TexteEntier texte={m.definition} /></p>
-                {m.lien ? <Link className="ka-lien" href={m.lien.href}><TexteEntier texte={m.lien.texte} /></Link> : null}
+                {m.lien ? <LienAide href={m.lien.href} texte={m.lien.texte} /> : null}
               </dd>
             </div>
           ))}

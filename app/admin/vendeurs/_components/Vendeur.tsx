@@ -44,7 +44,7 @@ export function Relance({ id, palier, objet, corps, crm = false }: { id: string;
   const [c, setC] = useState(corps);
   return (
     <details className="ks-relance">
-      <summary className="k-a"><TexteEntier texte={t("relire")} /></summary>
+      <summary className="k-a"><span><TexteEntier texte={t("relire")} /></span></summary>
       <div className="ks-form">
         <label className="k-field"><span className="k-lbl">{t("objet")}</span><input className="k-input" value={o} maxLength={150} onChange={(e) => setO(e.target.value)} /></label>
         <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={10} value={c} maxLength={3000} onChange={(e) => setC(e.target.value)} /></label>

@@ -150,14 +150,14 @@ export function EspaceView(p: EspaceProps) {
       case "lien":
         return (
           <Link className="k-btn k-btn-orange" href={a.action.href}>
-            <TexteEntier texte={libelle} />
+            <span><TexteEntier texte={libelle} /></span>
           </Link>
         );
       case "date":
         return (
           <span className="k-wrap">
             <a className="k-btn k-btn-orange" href="#org-goaml">
-              <TexteEntier texte={libelle} />
+              <span><TexteEntier texte={libelle} /></span>
             </a>
             {p.organisation.goamlLe && !p.organisation.suppleantPret && <span className="k-note"><TexteEntier texte={t("actions.suppleant_sql")} /></span>}
           </span>
@@ -165,13 +165,13 @@ export function EspaceView(p: EspaceProps) {
       case "ajouter":
         return (
           <Link className="k-btn k-btn-orange" href={lienAjouter(a.action.slug)}>
-            <TexteEntier texte={libelle} />
+            <span><TexteEntier texte={libelle} /></span>
           </Link>
         );
       case "listes":
         return (
           <a className="k-btn k-btn-orange" href="#listes-sanctions">
-            <TexteEntier texte={libelle} />
+            <span><TexteEntier texte={libelle} /></span>
           </a>
         );
     }
@@ -244,7 +244,7 @@ export function EspaceView(p: EspaceProps) {
                   )
                 ) : (
                   <a className="k-btn k-btn-orange" href="#action-nomination">
-                    <TexteEntier texte={t("actions.points.nomination", { gerant })} />
+                    <span><TexteEntier texte={t("actions.points.nomination", { gerant })} /></span>
                   </a>
                 )
               }
@@ -276,7 +276,7 @@ export function EspaceView(p: EspaceProps) {
                   )
                 ) : (
                   <a className="k-btn k-btn-orange" href={`#action-${doc}`}>
-                    <TexteEntier texte={t(doc === "politique" ? "actions.points.politique" : d.statut === "a_revoir" ? "actions.points.evaluation_a_revoir" : "actions.points.evaluation", { gerant })} />
+                    <span><TexteEntier texte={t(doc === "politique" ? "actions.points.politique" : d.statut === "a_revoir" ? "actions.points.evaluation_a_revoir" : "actions.points.evaluation", { gerant })} /></span>
                   </a>
                 );
               } else if (d.cle === "d02" || d.cle === "d03") {
@@ -285,10 +285,10 @@ export function EspaceView(p: EspaceProps) {
                 action = (
                   <span className="k-wrap">
                     <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele(modele, "pdf")} download>
-                      <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                      <span><TexteEntier texte={t("actions.docs.modele_pdf")} /></span>
                     </a>
                     <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele(modele, "docx")} download>
-                      <TexteEntier texte={t("actions.docs.modele_word")} />
+                      <span><TexteEntier texte={t("actions.docs.modele_word")} /></span>
                     </a>
                     <span className="k-lbl">{t("actions.docs.relu_le")}</span>
                     <DateEnLigne
@@ -304,10 +304,10 @@ export function EspaceView(p: EspaceProps) {
                   d.cle === "d01" ? (
                     <span className="k-wrap">
                       <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("questionnaire_personne", "pdf")} download>
-                        <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                        <span><TexteEntier texte={t("actions.docs.modele_pdf")} /></span>
                       </a>
                       <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("questionnaire_personne", "docx")} download>
-                        <TexteEntier texte={t("actions.docs.modele_word")} />
+                        <span><TexteEntier texte={t("actions.docs.modele_word")} /></span>
                       </a>
                       <Link className="k-a" href="/admin/affaires">
                         {t("actions.docs.ouvrir_affaires")}
@@ -346,10 +346,10 @@ export function EspaceView(p: EspaceProps) {
             {raisons.includes("chiffre") && (
               <div className="k-wrap">
                 <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("evaluation", "pdf")} download>
-                  <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                  <span><TexteEntier texte={t("actions.docs.modele_pdf")} /></span>
                 </a>
                 <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("evaluation", "docx")} download>
-                  <TexteEntier texte={t("actions.docs.modele_word")} />
+                  <span><TexteEntier texte={t("actions.docs.modele_word")} /></span>
                 </a>
               </div>
             )}
@@ -402,7 +402,7 @@ export function EspaceView(p: EspaceProps) {
               if (e.cle === "formation" && e.etat !== "ok")
                 action = (
                   <Link className="k-btn k-btn-orange k-btn-sm" href={lienAjouter("formations")}>
-                    <TexteEntier texte={`${t("actions.echeances.formation")} : ${t("actions.ajouter")}`} />
+                    <span><TexteEntier texte={`${t("actions.echeances.formation")} : ${t("actions.ajouter")}`} /></span>
                   </Link>
                 );
               else if (e.cle === "revues" && !rien)

@@ -27,6 +27,8 @@ body[data-admin] .ka-question[open] summary::before { content: "\2212"; }
 body[data-admin] .ka-question > p { padding: 0 0 12px 24px; }
 body[data-admin] .ka-liens { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 body[data-admin] .ka-lien { display: inline-flex; align-items: center; min-height: 44px; color: var(--km-sapin); font-weight: 600; text-decoration: underline; text-decoration-color: var(--km-cuivre); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* Le texte est dans un seul element (LienAide) ; il transmet le soulignement aux mots composes. */
+body[data-admin] .ka-lien > span { min-width: 0; text-decoration: inherit; }
 body[data-admin] .ka-bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--km-sapin); border-radius: 999px; background: var(--km-blanc); color: var(--km-sapin); font: 600 14px/1.3 var(--font-sans), "Archivo", sans-serif; cursor: pointer; }
 body[data-admin] .ka-bouton:hover { background: var(--km-creme); }
 

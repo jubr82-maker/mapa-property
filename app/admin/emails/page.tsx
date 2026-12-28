@@ -133,7 +133,7 @@ export default async function EmailsPage() {
         <h2 className="k-h2">{t("reglages_titre")}</h2>
         <CadenceForm initiale={cadence} desactive={!sql60} />
         <p className="k-note">{t("cadence_note")}</p>
-        <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost"><TexteEntier texte={ts("voir")} /></Link></p>
+        <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost"><span><TexteEntier texte={ts("voir")} /></span></Link></p>
       </section>
     </div>
     </>

@@ -59,7 +59,7 @@ export function ActionSigner({ document, libelle, signataire, ouvert = false, au
   return (
     <details className="k-action" open={ouvert} id={discret ? undefined : `action-${document}`}>
       <summary className={discret ? "k-btn k-btn-ghost k-btn-sm" : "k-btn k-btn-orange"}>
-        <TexteEntier texte={libelle} />
+        <span><TexteEntier texte={libelle} /></span>
       </summary>
       <div className="k-stack k-action-corps">
         <p className="k-lbl">{t("actions.panneau.etape1")}</p>

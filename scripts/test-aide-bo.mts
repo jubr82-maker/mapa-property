@@ -218,6 +218,32 @@ for (const f of tousTsx) {
     for (let p: ts.Node | undefined = n.parent; p; p = p.parent) if (ts.isJsxElement(p) && p.openingElement !== n && interdits.includes(p.openingElement.tagName.getText())) malPoses.push(`${court(f)}:${ligne(s, n)} : ${balise} dans ${p.openingElement.tagName.getText()}`);
   });
 }
+// TexteEntier rend plusieurs morceaux : directement dans un conteneur en flex, les espaces sont perdus
+// (« Rendez-vousvendeur ») ou l'ecart s'ajoute (« Puis-je   ranger »). Un seul element doit entourer le texte.
+const EN_FLEX = /(^|\s)(ka-lien|ka-bouton|ka-statut-bouton|ka-statut|ka-vide|ka-erreur|ka-ferme|k-btn|km-lien|km-bouton|km-espace-titre)(\s|$)/;
+const morceauxSepares: string[] = [];
+for (const f of tousTsx) {
+  const s = arbre(f);
+  visiter(s, (n) => {
+    if (!estBalise(n) || !["TexteEntier", "NomPropre", "TexteSaisi"].includes(n.tagName.getText()) || attribut(n, "className")) return;
+    let p: ts.Node = n.parent;
+    while (!ts.isJsxElement(p) && p.parent) p = p.parent;
+    if (!ts.isJsxElement(p)) return;
+    const o = p.openingElement;
+    const nom = o.tagName.getText();
+    if (nom === "summary" || EN_FLEX.test(texteAttribut(attribut(o, "className")) ?? "")) morceauxSepares.push(`${court(f)}:${ligne(s, n)} : dans ${nom}`);
+  });
+}
+check("liens et questions : un seul element autour du texte, aucun mot colle ni ecarte", morceauxSepares);
+const { renderToStaticMarkup } = await import("react-dom/server");
+const { createElement } = await import("react");
+const { LienAide } = await import("../components/admin/aide/LienAide");
+const enfantsDuLien = (texte: string) => {
+  const html = renderToStaticMarkup(createElement(LienAide, { href: "/admin", texte }));
+  const dedans = /^<a [^>]*><span>(.*)<\/span><\/a>$/.exec(html)?.[1];
+  return dedans?.replace(/<span class="mot-entier-souple">([^<]*)<\/span>/g, "$1").replace(/&#x27;/g, "'").replace(/\u00a0/g, " ");
+};
+check("liens : « Rendez-vous vendeur », « Demandes off-market », « E-mails clients », « Ouvrir l'off-market » s'ecrivent avec leur espace, dans un seul element", ["Rendez-vous vendeur", "Demandes off-market", "E-mails clients", "Ouvrir l'off-market"].filter((x) => enfantsDuLien(x) !== x).map((x) => `${x} : ${enfantsDuLien(x)}`));
 check("aide jamais posee dans un lien, un bouton ou un paragraphe qui la casserait", malPoses);
 check("BoutonFerme : condition et raison toujours donnees", mauvaisFermes);
 check("statuts, listes vides et erreurs : cles connues", clesInconnues);

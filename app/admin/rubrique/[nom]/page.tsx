@@ -1,10 +1,10 @@
 // Page d'accueil d'une rubrique du menu (28 dec. 2026) : a quoi elle sert,
 // puis ses pages, chacune avec une phrase. Aucune donnee de client.
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MENU_TOUTES } from "@/components/admin/admin-menu";
 import { RUBRIQUES } from "@/components/admin/admin-rubriques";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { LienAide } from "@/components/admin/aide/LienAide";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { AIDE } from "@/lib/admin/aide/libelles";
@@ -43,7 +43,7 @@ export default async function RubriquePage({ params }: { params: Promise<{ nom: 
           <ul className="ka-liste">
             {pages.map((p) => (
               <li key={p.route}>
-                <Link href={p.route} className="ka-lien"><TexteEntier texte={p.titre} /></Link>
+                <LienAide href={p.route} texte={p.titre} />
                 <span><TexteEntier texte={p.but} /></span>
               </li>
             ))}

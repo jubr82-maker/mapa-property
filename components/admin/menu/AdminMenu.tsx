@@ -303,14 +303,18 @@ export function AdminMenu({ focusRecherche = false }: { focusRecherche?: boolean
   return (
     <div className="km-corps">
       <RechercheMenu entrees={entrees} focus={focusRecherche} />
-      <nav aria-label={t("navigation")}>{personnalisation ? <MenuPersonnalisation /> : <EspacesMenu courante={courante} />}</nav>
-      <div className="km-bas">
+      {/* Sur ordinateur, seule cette zone defile : securite, compte, Premiers
+          pas et Lexique restent visibles (admin-menu.css). */}
+      <div className="km-defile">
+        <nav aria-label={t("navigation")}>{personnalisation ? <MenuPersonnalisation /> : <EspacesMenu courante={courante} />}</nav>
         {personnalisation ? null : (
           <button type="button" className="km-bouton km-bouton-large" onClick={() => setPersonnalisation(true)} data-menu-personnaliser>
             <SlidersHorizontal className="km-icone" aria-hidden />
             <span className="km-nom">{t("personnaliser")}</span>
           </button>
         )}
+      </div>
+      <div className="km-bas">
         <BlocFixe courante={courante} />
         <p className="km-version">{t("version", { year: new Date().getFullYear() })}</p>
       </div>

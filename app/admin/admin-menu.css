@@ -54,6 +54,21 @@ body[data-admin] .km-barre {
   border-right: 1px solid var(--km-filet);
 }
 body[data-admin] .km-corps { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; padding: 20px 12px 16px; }
+body[data-admin] .km-defile { display: flex; flex-direction: column; gap: 14px; }
+body[data-admin] .km-defile > * { flex: none; }
+/* Ecran d'au moins 720 px de haut (correctifs du 28 dec. 2026) : la recherche
+   et le bloc du bas (securite, compte, Premiers pas, Lexique) restent
+   toujours visibles, seules les rubriques defilent. Plus bas, ou si les
+   resultats de recherche prennent la place, tout le menu defile. La marge de
+   4 px laisse voir le contour du clavier, que le defilement couperait. */
+@media (min-height: 720px) {
+  body[data-admin] .km-barre > .km-entete { flex: none; }
+  body[data-admin] .km-barre > .km-corps { flex: 1 1 auto; min-height: 0; }
+  body[data-admin] .km-barre > .km-corps > * { flex: none; }
+  body[data-admin] .km-barre > .km-corps > .km-defile { flex: 0 1 auto; min-height: 180px; margin: 0 -4px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  body[data-admin] .km-barre .km-liens-fixes { flex-direction: row; flex-wrap: wrap; }
+  body[data-admin] .km-barre .km-liens-fixes > li { flex: 1 1 auto; }
+}
 body[data-admin] .km-entete { padding: 20px 20px 0; }
 body[data-admin] .km-marque-petit { margin: 0; font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--km-sapin-doux); }
 body[data-admin] .km-marque-grand { margin: 2px 0 0; font-family: var(--font-display), sans-serif; font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--km-sapin); }
