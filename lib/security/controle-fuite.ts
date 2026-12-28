@@ -5,7 +5,8 @@
 // rouge envoie une alerte (lib/security/alertes-securite.ts).
 //   1. tables_publiques   : avec la cle PUBLIQUE du site seulement, lire
 //                           chaque table sensible : une ligne lue = rouge ;
-//   2. espace_conformite  : lister l'espace prive « conformite » avec la cle
+//   2. espace_conformite  : lister chaque espace prive (« conformite »,
+//                           « documents », « offmarket-photos ») avec la cle
 //                           publique : un fichier vu = rouge ;
 //   3. pages_publiques    : pages du sitemap, tout e-mail ou telephone autre
 //                           que les contacts publics officiels de MAPA
@@ -45,6 +46,13 @@ export const TABLES_SENSIBLES = [
   "security_journal", "admin_connections", "admin_auth_log", "chatbot_logs", "email_log", "email_preferences", "property_search_private",
   "securite_evenements", "controles_fuite", "rapports_quotidiens", "kyc_copies_hors_ligne",
 ] as const;
+
+/** Espaces de stockage prives, avec les dossiers a regarder (audit du 28 dec. 2026, E4). */
+export const ESPACES_PRIVES: readonly (readonly [string, readonly string[]])[] = [
+  [BUCKET_CONFORMITE, ["", "pieces", "documents-signes", "preuves"]],
+  ["documents", [""]],
+  ["offmarket-photos", [""]],
+];
 
 /** Contacts publics officiels de MAPA Property (site, signature). */
 export const TELEPHONES_PUBLICS = ["+352691620127", "+352691113018"];
@@ -95,11 +103,16 @@ export async function controleEspaceConformite(opts: { url?: string; cle?: strin
   if (!pub) return { controle: "espace_conformite", etat: "orange", detail: { cle_publique: false } };
   try {
     let vus = 0;
-    for (const dossier of ["", "pieces", "documents-signes", "preuves"]) {
-      const { data, error } = await pub.storage.from(BUCKET_CONFORMITE).list(dossier, { limit: 5 });
-      if (!error && Array.isArray(data)) vus += data.filter((f) => f && f.name && f.name !== ".emptyFolderPlaceholder").length;
+    const ouverts: string[] = [];
+    for (const [espace, dossiers] of ESPACES_PRIVES) {
+      const avant = vus;
+      for (const dossier of dossiers) {
+        const { data, error } = await pub.storage.from(espace).list(dossier, { limit: 5 });
+        if (!error && Array.isArray(data)) vus += data.filter((f) => f && f.name && f.name !== ".emptyFolderPlaceholder").length;
+      }
+      if (vus > avant) ouverts.push(espace);
     }
-    return { controle: "espace_conformite", etat: vus ? "rouge" : "vert", detail: { fichiers_vus: vus }, objets: vus ? [BUCKET_CONFORMITE] : [] };
+    return { controle: "espace_conformite", etat: vus ? "rouge" : "vert", detail: { fichiers_vus: vus }, objets: ouverts };
   } catch {
     return { controle: "espace_conformite", etat: "orange", detail: { joignable: false } };
   }

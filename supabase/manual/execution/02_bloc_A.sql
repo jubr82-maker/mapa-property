@@ -419,6 +419,15 @@ lignes AS (
                 AND (p.roles = ARRAY['authenticated']::name[] OR p.cond ILIKE '%auth.%')
                 AND p.cond NOT ILIKE '%is_mapa_admin%'
              THEN 'A FAIRE dans Storage, Policies'
+           -- Audit du 28 dec. 2026 (E5) : une lecture ouverte n'est « voulue »
+           -- que si la regle cite un espace existant et seulement des espaces publics.
+           WHEN p.cmd = 'SELECT' AND p.schemaname = 'storage'
+                AND p.cond NOT ILIKE '%is_mapa_admin%'
+                AND (EXISTS (SELECT 1 FROM storage.buckets sb
+                             WHERE NOT sb.public AND p.cond LIKE '%' || quote_literal(sb.id) || '%')
+                     OR NOT EXISTS (SELECT 1 FROM storage.buckets sb
+                                    WHERE p.cond LIKE '%' || quote_literal(sb.id) || '%'))
+             THEN 'A FAIRE dans Storage, Policies'
            WHEN p.cond ILIKE '%is_mapa_admin%' THEN 'OK'
            WHEN p.cmd = 'SELECT' AND p.roles = ARRAY['authenticated']::name[] THEN 'A VERIFIER'
            WHEN p.cmd = 'SELECT' THEN 'INFO'

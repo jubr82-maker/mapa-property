@@ -1,15 +1,11 @@
-// lib/storage-signed-url.ts — URL signee a duree limitee pour les buckets
-// Supabase Storage marques prives en config (public: false) mais dont la
-// policy storage.objects est actuellement ouverte a tous les roles, y
-// compris anon (audit du 18 septembre 2026 : buckets "documents" et
-// "offmarket-photos"). Les policies seront resserrees par SQL APRES le
-// deploiement de ce code (pas avant, pour ne rien casser) — ce helper
-// anticipe cet etat cible : le code applicatif ne doit plus jamais
-// generer ni reutiliser d'URL publique permanente pour ces buckets.
+// lib/storage-signed-url.ts : URL signee a duree limitee pour les buckets
+// prives de Supabase Storage ("documents"). Le code ne genere ni ne reutilise
+// jamais d'URL publique permanente pour ces buckets. La lecture publique de
+// "offmarket-photos" est fermee par le SQL 02, celle de "documents" par
+// supabase/manual/80_fermer_lecture_documents.sql.
 //
-// Cle service_role systematiquement : createSignedUrl fonctionnerait
-// aussi avec la cle anon tant que la policy reste ouverte, mais on ne
-// veut pas dependre de cet etat transitoire des policies.
+// Cle service_role systematiquement : le lien ne depend d'aucune regle de
+// storage.objects.
 import { supabaseService } from "@/lib/supabase-service";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60; // 60 minutes
@@ -51,18 +47,14 @@ export function extractStoragePath(
 
 /**
  * Derive le chemin depuis une URL permanente stockee en base puis genere
- * une URL signee. Repli sur l'URL d'origine si l'extraction ou la
- * signature echoue (le bucket reste en lecture publique tant que les
- * policies ne sont pas resserrees en base — cf. en-tete de ce fichier) :
- * ne casse jamais l'affichage, ne retourne null que si aucune URL n'était
- * stockée pour ce champ.
+ * une URL signee. Null si l'adresse n'est pas dans ce bucket ou si la
+ * signature echoue : l'ecran affiche alors « indisponible ». Jamais de repli
+ * sur l'adresse permanente (audit du 28 dec. 2026, E8).
  */
 export async function toSignedUrl(
   bucket: string,
   storedUrl: string | null | undefined,
 ): Promise<string | null> {
   const path = extractStoragePath(bucket, storedUrl);
-  if (!path) return storedUrl ?? null;
-  const signed = await createSignedFileUrl(bucket, path);
-  return signed ?? storedUrl ?? null;
+  return path ? createSignedFileUrl(bucket, path) : null;
 }
