@@ -3,7 +3,8 @@
 // Vue sans acces a la base.
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { dateCourte } from "@/lib/crm/contacts-outils";
+import { dateCourte, montant } from "@/lib/crm/contacts-outils";
+import type { FicheComplete } from "@/lib/crm/fiche";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { FusionForm, type LigneComparaison } from "./FusionForm";
 import { budget, lib, morceauxRecherche, nomAffiche, type Recherche, type T } from "./format";
@@ -24,21 +25,40 @@ export type FicheComparee = Recherche & {
   langue: string;
   source: string | null;
   origine_table: string | null;
+  vend_types_bien: string[];
+  vend_commune: string | null;
+  vend_prix: number | null;
+  prochaine_action: string | null;
+  prochaine_action_le: string | null;
+  charge_par: string | null;
+  reference_externe: string | null;
+  /** Fiche complete : jamais montree ici, seulement le nombre de champs remplis. */
+  fiche: FicheComplete;
 };
 
 export type DoublonsProps =
   | { mode: "liste"; paires: { a: string; b: string; nomA: string | null; nomB: string | null; motifs: string[] }[]; sql50: boolean; cle: boolean }
   | { mode: "comparaison"; a: FicheComparee; b: FicheComparee; motifs: string[]; ecartee: boolean; sql50: boolean; cle: boolean };
 
-const CHAMPS = ["nom", "prenom", "telephone", "email", "adresse", "roles", "recherche", "budget", "consentement", "langue", "source"] as const;
+/** Memes lignes que CHAMPS_FUSION (lib/crm/contacts.ts), verifie par scripts/test-chantier2b-contacts.mts. */
+export const CHAMPS = ["nom", "prenom", "telephone", "email", "adresse", "roles", "recherche", "budget", "vend", "fiche", "action", "charge", "consentement", "langue", "source", "reference_externe"] as const;
 
 function valeur(t: T, tl: T, c: FicheComparee, champ: (typeof CHAMPS)[number]): string {
   switch (champ) {
+    case "vend": return [...c.vend_types_bien.map((x) => lib(tl, "types_bien_recherche", x)), c.vend_commune, c.vend_prix === null ? null : t("prix", { prix: montant(c.vend_prix) })].filter(Boolean).join(", ");
+    case "fiche": {
+      const n = Object.keys(c.fiche).length;
+      return n ? t("fusion_fiche_remplis", { n }) : "";
+    }
+    case "action": return [c.prochaine_action, c.prochaine_action && c.prochaine_action_le ? dateCourte(c.prochaine_action_le) : null].filter(Boolean).join(", ");
+    case "charge": return c.charge_par ?? "";
     case "roles": return c.roles.map((r) => lib(tl, "roles_contact", r)).join(", ");
     case "recherche": return morceauxRecherche(t, tl, { ...c, budget_min: null, budget_max: null }).join(", ");
     case "budget": return budget(t, c.budget_min, c.budget_max);
     case "consentement":
-      return c.consentement_offres === null ? "" : c.consentement_offres ? (c.consentement_le ? t("consentement_oui_depuis", { date: dateCourte(c.consentement_le) }) : t("oui")) : t("non");
+      if (c.consentement_offres === null) return "";
+      if (!c.consentement_le) return c.consentement_offres ? t("oui") : t("non");
+      return t(c.consentement_offres ? "consentement_oui_depuis" : "consentement_non_depuis", { date: dateCourte(c.consentement_le) });
     case "langue": return lib(tl, "langues", c.langue);
     case "source": return lib(tl, "sources_contact", c.source);
     default: return c[champ] ?? "";
@@ -85,7 +105,7 @@ export function DoublonsView(props: DoublonsProps) {
   const lignes: LigneComparaison[] = CHAMPS.map((champ) => {
     const va = valeur(t, tl, a, champ);
     const vb = valeur(t, tl, b, champ);
-    return { champ, libelle: t(`fusion_champ.${champ}`), a: va, b: vb, diff: va !== vb };
+    return { champ, libelle: t(`fusion_champ.${champ}`), a: va, b: vb, diff: champ === "fiche" ? JSON.stringify(a.fiche) !== JSON.stringify(b.fiche) : va !== vb };
   });
   const origineB = b.origine_table ? lib(tl, "origines_reprise", b.origine_table) : b.source ? lib(tl, "sources_contact", b.source) : "";
 
@@ -106,6 +126,7 @@ export function DoublonsView(props: DoublonsProps) {
       {!props.sql50 ? <p className="k-band k-band-jaune">{t("etat_sql50")}</p> : null}
       {!props.cle ? <p className="k-band k-band-orange">{t("etat_cle")}</p> : null}
       {props.ecartee ? <p className="k-band k-band-gris">{t("paire_ecartee")}</p> : null}
+      {a.consentement_offres !== b.consentement_offres && (a.consentement_offres === false || b.consentement_offres === false) ? <p className="k-band k-band-jaune">{t("fusion_refus_garde")}</p> : null}
 
       <div className="k-scroll">
         <div className="k-tw kc-tw-cmp">

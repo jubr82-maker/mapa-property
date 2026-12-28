@@ -17,6 +17,8 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
   try { await fn(); ok++; console.log(`OK   ${nom}`); } catch (e) { ko++; console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`); }
 };
 for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]) delete process.env[k];
+// Sans cle, le refus d'une adresse ne se lit pas et rien ne part (G1).
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 
 const db = installFakeSupabase();
 const V = await import("@/lib/crm/vendeurs");

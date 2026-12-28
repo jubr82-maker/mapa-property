@@ -17,7 +17,7 @@ import { ChoixPays } from "./ChoixPays";
 import { EffacerPersonne } from "./EffacerPersonne";
 import { SaluerPrenom } from "./SaluerPrenom";
 import { MarquagesEmails } from "./MarquagesEmails";
-import type { BiensProposes,ListeBiensProposes } from "@/lib/crm/contacts";
+import type { BiensProposes, ListeBiensProposes, PartieNonLue } from "@/lib/crm/contacts";
 import { RAYON_RECHERCHE_KM as RAYON_KM } from "@/lib/crm/biens-proximite";
 
 export type FicheProps = {
@@ -69,6 +69,8 @@ export type FicheProps = {
   complements?: React.ReactNode;
   /** « Proposer » un bien : raison du refus (admin_contacts.erreurs), null si permis (lib/email/proposer-bien.ts). */
   propositionRefus?: string | null;
+  /** Parties qu'une panne a empeche de lire : dites a l'ecran, jamais « vides » (audit I163). */
+  nonLus?: PartieNonLue[];
 };
 
 export type EmailsFiche = {
@@ -81,7 +83,7 @@ export type EmailsFiche = {
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails, complements, propositionRefus }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails, complements, propositionRefus, nonLus = [] }: FicheProps) {
   const te = useTranslations("admin_emails");
   const accord = c.consentement_offres === true ? "oui" : c.consentement_offres === false ? "non" : "a_demander";
   const tc = useTranslations("admin_contact_complet");
@@ -131,6 +133,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
       {!sql50 ? <p className="k-band k-band-jaune">{t("etat_sql50")}</p> : null}
       {!cle || illisible ? <p className="k-band k-band-orange">{t("etat_cle")}</p> : null}
+      {nonLus.map((x) => <p key={x} className="k-band k-band-orange" role="alert">{t(`non_lu.${x}`)}</p>)}
 
       <header className="k-head k-head-rule">
         <div className="k-stack" style={{ gap: 14 }}>
@@ -255,7 +258,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           <section className="k-section">
             <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("historique")}</h2>
-            {historique.length === 0 ? <ListeVide cle="contacts.historique" /> : null}
+            {historique.length === 0 && !nonLus.includes("historique") ? <ListeVide cle="contacts.historique" /> : null}
             {historique.map((h) => (
               <div key={h.id} className="kc-hist">
                 <span className="k-lbl" style={{ paddingTop: 3 }}>{dateCourte(h.le)}</span>
@@ -295,17 +298,19 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           <section className="k-stack">
             <h2 className="k-h2">{t("conformite")}</h2>
+            {nonLus.includes("conformite") ? null : (<>
             <div className="k-kv"><span>{t("kyc_identite")}</span><StatutExplique statut={`contacts_kyc.${conformite.kyc}`} compact><strong className={CLASSE_KYC[conformite.kyc]}>{t(`kyc.${conformite.kyc}`)}</strong></StatutExplique></div>
             <div className="k-kv"><span>{t("piece_identite")}</span><span>{conformite.piece_fichiers ? t("piece_chiffree", { n: conformite.piece_fichiers }) : t("piece_absente")}</span></div>
+            </>)}
             <div className="k-kv">
               <span><TexteEntier texte={t("consentement_emails")} /></span>
               <span>
                 {c.consentement_offres === true
                   ? c.consentement_le ? t("consentement_oui_depuis", { date: dateCourte(c.consentement_le) }) : t("oui")
-                  : c.consentement_offres === false ? t("non") : conformite.consentement_a_demander ? t("consentement_a_demander") : t("consentement_inconnu")}
+                  : c.consentement_offres === false ? (c.consentement_le ? t("consentement_non_depuis", { date: dateCourte(c.consentement_le) }) : t("non")) : conformite.consentement_a_demander ? t("consentement_a_demander") : t("consentement_inconnu")}
               </span>
             </div>
-            <div className="k-kv"><span>{t("conservation")}</span><span>{conformite.fin_conservation ? dateCourte(conformite.fin_conservation) : t("conservation_inconnue")}</span></div>
+            {nonLus.includes("conformite") ? null : <div className="k-kv"><span>{t("conservation")}</span><span>{conformite.fin_conservation ? dateCourte(conformite.fin_conservation) : t("conservation_inconnue")}</span></div>}
           </section>
 
           {emails ? (

@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { DateField } from "@/components/ui/DateField";
 import { sansAccents } from "@/lib/conformite/noms";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import {
   cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, MODES_PAIEMENT, PERSONNES_MAPA,
   ANCRE_CHAMP, RAISONS_NOM_USAGE, REGIMES_MATRIMONIAUX, REPONSES_PPE_FICHE, SECTEURS, TYPES_PIECE_ID, vend, villesPourCode, type Beneficiaire, type PlageCodePostal,
@@ -84,7 +85,8 @@ export type ValeursContact = {
   budget_min: string;
   budget_max: string;
   options_bien: string[];
-  consentement_offres: boolean;
+  /** null : reponse a demander (jamais confondue avec un refus, audit IA29). */
+  consentement_offres: boolean | null;
   prochaine_action: string;
   prochaine_action_le: string;
   reference_externe: string;
@@ -124,8 +126,7 @@ export type ContactFormProps = {
   villesLu: string[];
 };
 
-// Date du jour (Luxembourg) : la date de naissance n'est jamais dans le futur (regle deja verifiee par le serveur).
-const aujourdhuiIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(new Date());
+const ACCORDS: Record<string, boolean | null> = { oui: true, non: false, a_demander: null };
 const nombre = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\s/g, "")));
 const SECTION_DU_CHAMP: Record<string, string> = {
   "champ-nom-naissance": "sec-identite",
@@ -213,8 +214,11 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
       setMessage(null);
       const montrerCherche = !v.roles.length || cherche(v.roles);
       const montrerVend = vend(v.roles);
+      // L'accord ne part que s'il a change ici : une desinscription recue entre-temps n'est jamais ecrasee.
+      const { consentement_offres: accord, ...reste } = v;
       const saisie = {
-        ...v,
+        ...reste,
+        ...(accord !== initial.consentement_offres ? { consentement_offres: accord } : {}),
         prenom: societe ? "" : v.prenom,
         source: v.source || null,
         projet: montrerCherche ? v.projet || null : null,
@@ -233,7 +237,9 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
         vend_prix: montrerVend ? nombre(v.vend_prix) : null,
         fiche: ficheEnvoyee(v.fiche),
       };
-      const r = await enregistrerContactAction({ reference, forcer, saisie }).catch(() => ({ ok: false as const, erreur: "inconnue", doublons: undefined }));
+      const envoi = (accordConfirme: boolean) => enregistrerContactAction({ reference, forcer, accordConfirme, saisie }).catch(() => ({ ok: false as const, erreur: "inconnue", doublons: undefined }));
+      let r = await envoi(false);
+      if (!r.ok && r.erreur === "accord_a_confirmer" && window.confirm(t("accord_confirme"))) r = await envoi(true);
       if (!r.ok) {
         if (r.erreur === "doublon" && r.doublons?.length) {
           setDoublons(r.doublons);
@@ -251,7 +257,15 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
     <div className="k-wrap" role={multiple ? "group" : "radiogroup"} aria-label={nom}>
       {codes.map((code) => (
         <label key={code} className="k-chip">
-          <input type={multiple ? "checkbox" : "radio"} name={`${liste}`} checked={choisis.includes(code)} onChange={() => onClic(code)} />
+          {/* Un bouton radio deja choisi n'a pas de « change » : un second clic retire le choix quand la ligne peut rester vide. */}
+          <input
+            type={multiple ? "checkbox" : "radio"}
+            name={nom}
+            value={code}
+            checked={choisis.includes(code)}
+            onChange={() => onClic(code)}
+            onClick={multiple ? undefined : () => { if (choisis.includes(code)) onClic(code); }}
+          />
           {libelle ? libelle(code) : lib(tl, liste, code)}
         </label>
       ))}
@@ -409,7 +423,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
                 <span className="k-note">{tc("prenoms_aide")}</span>
               </div>
               <div className="k-grid-fields">
-                {dateChamp("champ-date-naissance", tc("champ.date_naissance"), f.date_naissance, (x) => majF("date_naissance", x), aujourdhuiIso())}
+                {dateChamp("champ-date-naissance", tc("champ.date_naissance"), f.date_naissance, (x) => majF("date_naissance", x), luxembourgIsoDate())}
                 {texte("champ-lieu-naissance", tc("champ.ville_naissance"), f.ville_naissance, (x) => majF("ville_naissance", x), 120)}
                 {choixPays(tc("champ.pays_naissance"), f.pays_naissance, (x) => majF("pays_naissance", x))}
               </div>
@@ -598,10 +612,10 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
 
       <section className="k-stack" style={{ gap: 16 }}>
         <h2 className="k-h2"><TexteEntier texte={t("form_suivi")} /></h2>
-        <label className="k-wrap" style={{ gap: 12, fontSize: 15 }}>
-          <input type="checkbox" className="k-box" checked={v.consentement_offres} onChange={(e) => maj("consentement_offres", e.target.checked)} />
-          <TexteEntier texte={t("champ_consentement_long")} />
-        </label>
+        <div className="k-field">
+          <span className="k-lbl"><TexteEntier texte={t("champ_consentement_long")} /></span>
+          {puces(t("champ_consentement_long"), Object.keys(ACCORDS), "consentement", [Object.keys(ACCORDS).find((k) => ACCORDS[k] === v.consentement_offres) ?? "a_demander"], (c) => maj("consentement_offres", ACCORDS[c]), false, (c) => t(`consentement_choix.${c}`))}
+        </div>
         <div className="k-grid-fields">
           <label className="k-field">
             <span className="k-lbl">{t("champ_prochaine_action")}</span>

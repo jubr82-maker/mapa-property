@@ -89,6 +89,14 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | IA3, IA4, IA6, IA7, IA12 : coupure du réseau muette, « Voir » quitte la page, dates en temps universel, compromis signé « prévu », second envoi par erreur | CORRIGÉ | Même contrôle |
 | G38 (demande du lot 2) : l'e-mail part dans la langue du client, l'aperçu restait en français | CORRIGÉ | Même contrôle : aperçu et e-mail envoyé identiques, objet et texte, en fr, en et de, pour les 7 combinaisons de documents ; en échec avant |
 | IA13 : la page se recharge en entier après une action | RESTANT, gardé exprès : le formulaire relit ainsi les valeurs enregistrées. Aucun risque pour les données | Lecture |
+| IA29, G5 : modifier une fiche notait « non » à une personne jamais interrogée ; un refus s'effaçait d'un clic, sans date ni trace | CORRIGÉ : trois choix, confirmation pour lever un refus, date et ligne au journal avant l'écriture | `scripts/test-audit-1-accord-fusion.mts` : 16 échecs sur 16 avant, 16 réussis après |
+| G3, F7 (côté fiches) : une fiche créée pour une adresse désinscrite était « à demander » | CORRIGÉ : elle naît en refus (saisie, inscription, reprise, import Apimo) | Même contrôle |
+| F11 : l'accord d'une inscription était lu dans le texte du visiteur | CORRIGÉ : date écrite par le serveur et formulaire d'origine | Même contrôle et `scripts/test-acquereurs.mts` |
+| I156 : une fusion perdait l'adresse, le bien à vendre, la fiche complète, l'action et le chargé | CORRIGÉ : tout est montré, choisi, réuni, et le reste est noté dans l'historique. Un refus gagne toujours | Même contrôle |
+| I153, G16, I154 : une panne ou un lien oublié pouvait proposer d'anonymiser un client | CORRIGÉ : panne ou lien avec une affaire, une société ou un bénéficiaire, jamais proposé | Même contrôle |
+| I155 (fusion, historique, listes de l'import) | CORRIGÉ : tout est lu et déplacé par pages | Même contrôle, 1 200 lignes |
+| I163, I176 (contacts), I177, I172 : panne dite « introuvable » ou « vide », fiche abîmée ouverte vide, enregistrement à moitié fait | CORRIGÉ : dit à l'écran, fiche abîmée refusée, une seule écriture | Même contrôle |
+| IA35, H32 (ContactForm) : choix à puces sans nom de champ, date en temps universel | CORRIGÉ | `app/admin/contacts/_components/ContactForm.tsx` |
 
 ## Demandes à un autre lot
 

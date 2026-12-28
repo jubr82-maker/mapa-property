@@ -1,12 +1,13 @@
 // Avant-premiere de 24 h (25 dec. 2026) : attente avant publication,
-// annulation, creation du contact depuis une inscription, et desinscription
-// du site reportee sur la fiche contact. Serveur seulement.
+// annulation, creation du contact depuis une inscription. Serveur seulement.
+// Desinscription du site reportee sur la fiche contact : lib/email/refus.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminLuPlaces } from "@/lib/admin/property-location";
-import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { enregistrerContact } from "@/lib/crm/contacts";
 import { communesDe, criteresDuMessage } from "@/lib/crm/recherche-acquereur";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { luxembourgIsoDate } from "@/lib/datetime";
+import { lirePreference } from "@/lib/email/preferences";
 import { openLead } from "@/lib/security/lead-crypto";
 
 const JOUR_MS = 86_400_000;
@@ -60,16 +61,18 @@ export type Conversion = { ok: true; reference: string } | { ok: false; erreur: 
 
 /** Cree le contact d'une inscription : recherche et accord date repris tels quels. Jamais de fiche ecrasee. */
 export async function contactDepuisInscription(svc: SupabaseClient, qui: string, leadId: string, enregistrer: typeof enregistrerContact = enregistrerContact): Promise<Conversion> {
-  const { data, error } = await svc.from("leads").select("id,email,first_name,last_name,message,lang,rgpd_consent_at").eq("id", leadId).eq("type", "waitlist").limit(1);
+  const { data, error } = await svc.from("leads").select("id,source,email,first_name,last_name,message,lang,rgpd_consent_at").eq("id", leadId).eq("type", "waitlist").limit(1);
   const brut = ((data ?? []) as Record<string, string | null>[])[0];
   if (error || !brut) return { ok: false, erreur: "introuvable" };
   const l = openLead(brut);
   const r = criteresDuMessage(l.message, adminLuPlaces());
   if (!r) return { ok: false, erreur: "sans_criteres" };
-  const pref = await svc.from("email_preferences").select("unsubscribed_all").eq("email", String(l.email ?? "").trim().toLowerCase()).limit(1);
-  if (pref.error) return { ok: false, erreur: "echec" };
-  if (((pref.data ?? []) as { unsubscribed_all: boolean }[])[0]?.unsubscribed_all) return { ok: false, erreur: "desinscrit" };
-  const accord = /^\[AVANT_PREMIERE\] accord donné le (\S+)$/m.exec(l.message ?? "")?.[1] ?? null;
+  const pref = await lirePreference(svc, String(l.email ?? ""));
+  if (pref === "illisible") return { ok: false, erreur: "echec" };
+  if (pref.desinscrit) return { ok: false, erreur: "desinscrit" };
+  // Accord (F11) : date et formulaire ecrits par le serveur, jamais lus dans
+  // le texte du message, que le visiteur peut remplir a sa guise.
+  const accord = brut.source === "waitlist-home" && brut.rgpd_consent_at && !Number.isNaN(Date.parse(brut.rgpd_consent_at)) ? luxembourgIsoDate(brut.rgpd_consent_at) : null;
   const c = await enregistrer(svc, qui, {
     type_contact: "personne_physique", nom: l.last_name ?? "", prenom: l.first_name ?? "", email: l.email ?? "", langue: l.lang === "en" || l.lang === "de" ? l.lang : "fr",
     roles: [r.projet === "achat" ? "acheteur" : "locataire"], projet: r.projet, types_bien: r.types, communes: communesDe(r), chambres_min: r.chambres || null, budget_max: r.budget,
@@ -82,31 +85,9 @@ export async function contactDepuisInscription(svc: SupabaseClient, qui: string,
   const d = await svc.from("crm_recherche_details").upsert({ contact_id: c.valeur.id, delai: r.delai, villages: r.lieux.map(villageLu), source: "avant_premiere" }, { onConflict: "contact_id" });
   if (d.error) console.warn("[avant-premiere] delai et villages", { code: d.error.code });
   // Date de l'accord : celle de l'inscription, pas celle de la creation de la fiche.
-  if (accord && !Number.isNaN(Date.parse(accord))) {
-    const { error: e } = await svc.from("crm_contacts").update({ consentement_le: accord.slice(0, 10) }).eq("reference", c.valeur.reference);
+  if (accord) {
+    const { error: e } = await svc.from("crm_contacts").update({ consentement_le: accord }).eq("reference", c.valeur.reference);
     if (e) console.warn("[avant-premiere] date de l'accord", { code: e.code });
   }
   return { ok: true, reference: c.valeur.reference };
-}
-
-/**
- * Desinscription du site : le meme refus sur la fiche contact, pour qu'aucun
- * envoi du CRM ne parte. L'adresse est relue par le jeton, jamais fournie par
- * le visiteur. Un echec est journalise sans donnee et n'annule pas la
- * desinscription deja enregistree.
- */
-export async function reporterRefus(svc: SupabaseClient, jeton: string, empreinteDe: (e: string) => string | null = empreinteEmail): Promise<boolean> {
-  try {
-    const p = await svc.from("email_preferences").select("email,unsubscribed_all").eq("token", jeton).limit(1);
-    const l = ((p.data ?? []) as { email: string; unsubscribed_all: boolean }[])[0];
-    if (p.error || !l?.unsubscribed_all) return false;
-    const empreinte = empreinteDe(l.email);
-    if (!empreinte) return false;
-    const { error } = await svc.from("crm_contacts").update({ consentement_offres: false, consentement_le: null }).eq("empreinte_email", empreinte);
-    if (error) console.warn("[desinscription] fiche contact", { code: error.code });
-    return !error;
-  } catch {
-    console.warn("[desinscription] fiche contact non mise a jour");
-    return false;
-  }
 }

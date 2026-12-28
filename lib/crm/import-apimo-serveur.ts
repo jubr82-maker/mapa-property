@@ -30,6 +30,8 @@ import { chargerEffaces, empreinteRefApimo } from "@/lib/crm/effacement";
 import { toutesPages } from "@/lib/crm/pages";
 import { rechercheDeDemande } from "@/lib/crm/liste-filtres";
 import { adresseEnLigne, lireFicheJson, type FicheComplete } from "@/lib/crm/fiche";
+import { luxembourgIsoDate } from "@/lib/datetime";
+import { lireDesinscrits, lirePreference } from "@/lib/email/preferences";
 import { nomPays } from "@/lib/geo/pays";
 import { preparerLigne, type DemandePreparee, type EtatTelephone, type LignePreparee, type OptionsLigne, type ProblemeLigne } from "@/lib/crm/import-apimo-lignes";
 import { cleValeur, LISTES_DEMANDE, type ChoixDoublon, type GenreFichier, type LigneBrute, type ListeDemande, type TypeFichier } from "@/lib/crm/import-apimo";
@@ -60,9 +62,12 @@ export async function sql59Present(svc: SupabaseClient): Promise<boolean> {
 /** Valeurs des listes fermees des demandes deja dans le CRM (SQL 59). */
 export async function valeursListes(svc: SupabaseClient): Promise<Record<ListeDemande, string[]>> {
   const out = Object.fromEntries(LISTES_DEMANDE.map((l) => [l, [] as string[]])) as Record<ListeDemande, string[]>;
-  const { data, error } = await svc.from("crm_demandes_valeurs").select("liste,valeur").order("valeur", { ascending: true }).limit(5000);
-  if (error || !data) return out;
-  for (const r of data as Brut[]) {
+  const { data, error } = await toutesPages((de, a) => svc.from("crm_demandes_valeurs").select("liste,valeur").order("valeur", { ascending: true }).order("id", { ascending: true }).range(de, a));
+  if (error) {
+    console.error("[crm/import] listes fermees illisibles", { code: error.code });
+    return out;
+  }
+  for (const r of data) {
     const l = String(r.liste) as ListeDemande;
     if (out[l] && typeof r.valeur === "string") out[l].push(r.valeur);
   }
@@ -194,12 +199,13 @@ export function referenceDemande(p: LignePreparee): string | null {
   return empreinteImport(JSON.stringify(["demande", p.identifiant ?? p.saisie?.email ?? p.saisie?.nom ?? null, d.recue_le, d.creee_le, d.produit_id, d.message ? empreinteImport(d.message) : null]));
 }
 
-/** References de demandes deja dans le CRM (source Apimo), parmi celles donnees. */
-async function demandesConnues(svc: SupabaseClient, refs: readonly string[]): Promise<Set<string>> {
+/** References de demandes deja dans le CRM (source Apimo), parmi celles donnees. null : lecture en panne. */
+async function demandesConnues(svc: SupabaseClient, refs: readonly string[]): Promise<Set<string> | null> {
   const out = new Set<string>();
   const uniques = [...new Set(refs)];
   for (let i = 0; i < uniques.length; i += 200) {
-    const { data } = await svc.from("crm_demandes").select("reference_source").eq("source", "apimo").in("reference_source", uniques.slice(i, i + 200));
+    const { data, error } = await svc.from("crm_demandes").select("reference_source").eq("source", "apimo").in("reference_source", uniques.slice(i, i + 200));
+    if (error && !sqlAbsent(error)) return null;
     for (const r of (data as Brut[] | null) ?? []) out.add(String(r.reference_source));
   }
   return out;
@@ -213,6 +219,7 @@ export async function analyserLignes(svc: SupabaseClient, brutes: readonly Ligne
   const preparees = brutes.map((b) => preparerLigne(b, opts));
   const refs = preparees.map(referenceDemande).filter((r): r is string => !!r);
   const connues = opts.genre === "demandes" && refs.length ? await demandesConnues(svc, refs) : new Set<string>();
+  if (!connues) return { ok: false, erreur: "lecture" };
   return {
     ok: true,
     valeur: preparees.map((p) => {
@@ -428,6 +435,12 @@ async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete, p: 
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
+  // Adresse ajoutee deja desinscrite du site : la fiche passe en refus (G3). Reponse illisible : la ligne n'est pas importee.
+  if (typeof colonnes.email === "string" && c.consentement_offres !== false) {
+    const p = await lirePreference(svc, colonnes.email);
+    if (p === "illisible") return { ok: false, erreur: "lecture" };
+    if (p.desinscrit) Object.assign(scellee, { consentement_offres: false, consentement_le: luxembourgIsoDate(), consentement_a_demander: false });
+  }
   const { error: e2 } = await svc.from("crm_contacts").update(scellee).eq("id", ref.id);
   if (e2) return { ok: false, erreur: e2.code === "23505" ? "reference_apimo_prise" : "ecriture" };
   const suivis = Object.entries(colonnes).filter(([k]) => k !== "langue" && k !== "langue_a_corriger");
@@ -446,7 +459,6 @@ async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete, p: 
 // Demandes (SQL 59)
 // ---------------------------------------------------------------------------
 
-/** Bien du site relie : identifiant Apimo du produit egal a properties.apimo_id. */
 /**
  * Recherche vide du contact remplie par sa demande (liste-filtres.ts,
  * rechercheDeDemande) : projet, type de bien (bien relie, sinon libelle),
@@ -473,6 +485,7 @@ async function rechercheDepuisDemande(svc: SupabaseClient, contactId: string, d:
   return { champs, modifie_le: String((maj as Brut | null)?.modifie_le ?? "") };
 }
 
+/** Bien du site relie : identifiant Apimo du produit egal a properties.apimo_id. */
 async function biensParProduit(svc: SupabaseClient, ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const uniques = [...new Set(ids.filter((x) => /^[A-Za-z0-9_-]{1,60}$/.test(x)))];
@@ -596,6 +609,9 @@ export async function importerLignes(
   }
   const biens = demandes ? await biensParProduit(svc, preparees.map((p) => p.demande?.produit_id ?? "").filter(Boolean)) : new Map<string, string>();
   const connues = demandes ? await demandesConnues(svc, preparees.map(referenceDemande).filter((r): r is string => !!r)) : new Set<string>();
+  if (!connues) return { ok: false, erreur: "lecture" };
+  // Adresses desinscrites du site, lues une fois : une fiche importee avec l'une d'elles nait en refus (G3).
+  const desinscrits = await lireDesinscrits(svc);
 
   // Detail et nombres du lot, enregistres apres chaque ligne ecrite.
   const sauver = async (): Promise<boolean> => {
@@ -668,7 +684,7 @@ export async function importerLignes(
       // SQL 59 : reference Apimo du contact, numero a verifier, langue lue dans le fichier.
       if (p.identifiant) colonnes.reference_apimo = p.identifiant;
       if (p.telephone_a_verifier) colonnes.telephone_a_verifier = true;
-      const r = await enregistrerContact(svc, qui, saisie, { maintenant: opts.maintenant, import: { colonnes, garderTelephone: p.telephone_a_verifier } });
+      const r = await enregistrerContact(svc, qui, saisie, { maintenant: opts.maintenant, import: { colonnes, garderTelephone: p.telephone_a_verifier, desinscrits } });
       if (!r.ok) {
         bilan.erreurs.push({ n: p.n, champ: "nom", code: r.erreur === "cle_absente" ? "cle_absente" : "ecriture" });
         if (r.erreur === "cle_absente") break;

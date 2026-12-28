@@ -9,6 +9,7 @@ import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { estDelai } from "@/lib/crm/vendeurs-projet";
 import type { DelaiVente } from "@/components/forms/estimate-questionnaire-logic";
+import { lirePreference } from "@/lib/email/preferences";
 import { sendMail } from "@/lib/email/smtp";
 import { envoyerUneFois, lireEnvois, vueEnvoi, type Envoi, type GenreEnvoi, type VueEnvoi } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
@@ -154,10 +155,10 @@ export async function changerStatut(svc: SupabaseClient, id: string, statut: Sta
 
 /** Refus enregistre ailleurs : page de preferences des e-mails ou fiche du contact. */
 export async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (e: string) => string | null): Promise<boolean | "illisible"> {
-  const pref = await svc.from("email_preferences").select("unsubscribed_all").eq("email", email.trim().toLowerCase()).limit(1);
-  // Lecture impossible : dans le doute, pas d'envoi.
-  if (pref.error) return "illisible";
-  if (((pref.data ?? []) as { unsubscribed_all: boolean }[]).some((p) => p.unsubscribed_all)) return true;
+  // En clair ou par empreinte (SQL 81). Lecture impossible : dans le doute, pas d'envoi.
+  const pref = await lirePreference(svc, email);
+  if (pref === "illisible") return "illisible";
+  if (pref.desinscrit) return true;
   let empreinte: string | null;
   try { empreinte = empreinteDe(email); } catch { return "illisible"; }
   if (!empreinte) return "illisible";

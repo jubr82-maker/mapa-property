@@ -12,7 +12,7 @@
 // Aucune donnee ne part vers une IA : ce fichier n'importe ni
 // lib/claude/client.ts ni lib/conformite/versia.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { biensCorrespondants, chargerBiens, chargerListe, cleDisponible, lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
+import { biensCorrespondants, chargerBiens, chargerListe, cleDisponible, contactLu, lireContactOuPanne, type ContactLu } from "@/lib/crm/contacts";
 import { lieuCherche, verdictLieu, situerBien } from "@/lib/crm/biens-proximite";
 import { sqlAbsent, typeBienDeSlug, type BienCandidat } from "@/lib/crm/contacts-outils";
 import { etapeDuContact, projetDuContact, type KycListe, type LigneListe } from "@/lib/crm/liste-filtres";
@@ -37,14 +37,51 @@ async function toutes(fabrique: (de: number, a: number) => PromiseLike<{ data: u
   return { lignes, erreur: null };
 }
 
-/** Identifiants en paquets (filtre « in » borne). */
-async function parPaquets(ids: readonly string[], lire: (paquet: string[]) => PromiseLike<{ data: unknown; error: Erreur }>): Promise<Brut[]> {
+/** Identifiants en paquets (filtre « in » borne). Une panne est signalee a `verifier` (I153). */
+async function parPaquets(ids: readonly string[], lire: (paquet: string[]) => PromiseLike<{ data: unknown; error: Erreur }>, verifier: (e: Erreur) => void): Promise<Brut[]> {
   const out: Brut[] = [];
   for (let i = 0; i < ids.length; i += 200) {
     const { data, error } = await lire(ids.slice(i, i + 200));
+    verifier(error);
     if (!error) out.push(...((data as Brut[] | null) ?? []));
   }
   return out;
+}
+
+/**
+ * Contacts lies a la conformite sans etre eux-memes partie (I154) : societe
+ * representee par un mandataire, beneficiaire effectif, representant ou
+ * beneficiaire cite dans la fiche d'une societe cliente. Jamais a anonymiser.
+ * null : reponse impossible (panne ou fiche illisible), rien n'est propose.
+ */
+async function liesALaConformite(svc: SupabaseClient, contacts: ReadonlyMap<string, ContactLu>, seulement: string[] | null): Promise<Set<string> | null> {
+  const lies = new Set<string>();
+  let panne = false;
+  const verifier = (e: Erreur) => { if (e && !sqlAbsent(e)) panne = true; };
+  const colonne = async (table: string, col: string) => {
+    const r = await toutes((de, a) => {
+      const q = svc.from(table).select(`id,${col}`);
+      return (seulement ? q.in(col, seulement) : q.not(col, "is", null)).order("id").range(de, a);
+    });
+    verifier(r.erreur);
+    for (const x of r.lignes) lies.add(String(x[col]));
+  };
+  await Promise.all([colonne("crm_parties", "societe_representee_id"), colonne("kyc_beneficiaires", "personne_id"), colonne("kyc_beneficiaires", "societe_id")]);
+
+  const parReference = new Map([...contacts.values()].map((c) => [c.reference, c.id]));
+  const societes = await toutes((de, a) => svc.from("crm_contacts").select("id,fiche_complete").eq("type_contact", "societe").not("fiche_complete", "is", null).order("id").range(de, a));
+  verifier(societes.erreur);
+  const cites = new Map<string, string[]>();
+  for (const s of societes.lignes) {
+    const c = contactLu(s);
+    if (c.illisibles.length) panne = true;
+    const ids = [...(c.fiche.representants ?? []), ...(c.fiche.beneficiaires ?? []).map((b) => b.reference)].map((r) => parReference.get(r)).filter((x): x is string => !!x);
+    if (ids.length) cites.set(c.id, ids);
+  }
+  for (const col of ["contact_id", "societe_representee_id"]) {
+    for (const p of await parPaquets([...cites.keys()], (l) => svc.from("crm_parties").select(col).in(col, l), verifier)) for (const id of cites.get(String(p[col])) ?? []) lies.add(id);
+  }
+  return panne ? null : lies;
 }
 
 const TYPES_VENANT_DE_LUI = ["email_recu", "demande", "visite", "rendez_vous"];
@@ -88,9 +125,12 @@ export async function chargerListeEnrichie(svc: SupabaseClient, maintenant = new
 
 /** Quelques contacts seulement, par reference (envoi un par un, apercu). */
 export async function chargerContactsEnrichis(svc: SupabaseClient, refs: readonly string[], maintenant = new Date()): Promise<ListeEnrichie> {
-  const lus = (await Promise.all(refs.slice(0, 50).map((r) => lireContactParReference(svc, r)))).filter((x): x is NonNullable<typeof x> => !!x);
-  const contacts = lus.map((x) => x.contact).filter((c) => !c.fusionne_dans);
-  return enrichir(svc, { sql50: true, cle: cleDisponible(), erreur: null, contacts }, maintenant, true);
+  const lus = await Promise.all(refs.slice(0, 50).map((r) => lireContactOuPanne(svc, r)));
+  const contacts = lus.flatMap((x) => (x.ok && !x.valeur.contact.fusionne_dans ? [x.valeur.contact] : []));
+  // Un contact qu'une panne empeche de lire n'est pas un contact absent.
+  const panne = lus.some((x) => !x.ok && x.erreur === "lecture");
+  const e = await enrichir(svc, { sql50: true, cle: cleDisponible(), erreur: panne ? "lecture" : null, contacts }, maintenant, true);
+  return panne ? { ...e, incomplet: true, lignes: e.lignes.map((l) => ({ ...l, a_anonymiser: false })) } : e;
 }
 
 async function enrichir(
@@ -116,12 +156,13 @@ async function enrichir(
   let sql61 = true;
   const extra = new Map<string, { saluer: boolean; anonymise: boolean; clientMapa: boolean; connu: boolean }>();
   {
-    let r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le,client_mapa,connu_personnellement"), "id").range(de, a));
+    let r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le,client_mapa,connu_personnellement"), "id").order("id").range(de, a));
     if (r.erreur && sqlAbsent(r.erreur)) {
       sql61 = false;
-      r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le"), "id").range(de, a));
+      r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le"), "id").order("id").range(de, a));
     }
-    if (r.erreur) sql60 = false;
+    if (r.erreur) sql60 = !sqlAbsent(r.erreur);
+    verifier(r.erreur);
     for (const x of r.lignes) extra.set(String(x.id), { saluer: x.saluer_prenom === true, anonymise: !!txt(x.anonymise_le), clientMapa: x.client_mapa === true, connu: x.connu_personnellement === true });
   }
 
@@ -129,7 +170,7 @@ async function enrichir(
   let sql59 = true;
   const demandes = new Map<string, DemandeCourte[]>();
   {
-    const r = await toutes((de, a) => seul(svc.from("crm_demandes").select("id,contact_id,recue_le,creee_le,origine,type,categorie,etape,ville,produit,bien_id")).range(de, a));
+    const r = await toutes((de, a) => seul(svc.from("crm_demandes").select("id,contact_id,recue_le,creee_le,origine,type,categorie,etape,ville,produit,bien_id")).order("id").range(de, a));
     if (r.erreur) sql59 = !sqlAbsent(r.erreur);
     verifier(r.erreur);
     for (const x of r.lignes) {
@@ -142,20 +183,22 @@ async function enrichir(
   }
 
   // Affaires et parties : clients (affaire conclue), etape, KYC.
-  const parties = await toutes((de, a) => seul(svc.from("crm_parties").select("id,affaire_id,contact_id,role")).range(de, a));
+  const parties = await toutes((de, a) => seul(svc.from("crm_parties").select("id,affaire_id,contact_id,role")).order("id").range(de, a));
   verifier(parties.erreur);
   const affIds = [...new Set(parties.lignes.map((p) => String(p.affaire_id)))];
-  const affairesBrut = await parPaquets(affIds, (p) => svc.from("crm_affaires").select("id,statut,type_affaire,property_id").in("id", p));
+  const affairesBrut = await parPaquets(affIds, (p) => svc.from("crm_affaires").select("id,statut,type_affaire,property_id").in("id", p), verifier);
   const affaireDe = new Map(affairesBrut.map((a) => [String(a.id), a]));
   const partIds = parties.lignes.map((p) => String(p.id));
-  const dossiers = await parPaquets(partIds, (p) => svc.from("kyc_dossiers").select("partie_id,decision,valide_le").in("partie_id", p));
+  const dossiers = await parPaquets(partIds, (p) => svc.from("kyc_dossiers").select("partie_id,decision,valide_le").in("partie_id", p), verifier);
+  const lies = await liesALaConformite(svc, contacts, restreint ? filtreIds : null);
+  if (!lies) incomplet = true;
   const dossierDe = new Map<string, Brut[]>();
   for (const d of dossiers) dossierDe.set(String(d.partie_id), [...(dossierDe.get(String(d.partie_id)) ?? []), d]);
 
   // Biens lies (demandes et affaires) : titre, type, commune.
   const biensLies = [...new Set([...[...demandes.values()].flat().map((d) => d.bien_id), ...affairesBrut.map((a) => txt(a.property_id))].filter((x): x is string => !!x))];
   const biensInfos = new Map<string, { reference: string | null; titre: string | null; type: string | null; commune: string | null }>();
-  for (const b of await parPaquets(biensLies, (p) => svc.from("properties").select("id,reference,title_fr,property_type,city").in("id", p))) {
+  for (const b of await parPaquets(biensLies, (p) => svc.from("properties").select("id,reference,title_fr,property_type,city").in("id", p), verifier)) {
     biensInfos.set(String(b.id), { reference: txt(b.reference), titre: txt(b.title_fr), type: typeBienDeSlug(txt(b.property_type)), commune: txt(b.city) });
   }
 
@@ -188,7 +231,7 @@ async function enrichir(
   const venant = new Map<string, string>();
   const visites = new Set<string>();
   {
-    const r = await toutes((de, a) => seul(svc.from("crm_historique").select("contact_id,le,type_echange").in("type_echange", TYPES_VENANT_DE_LUI)).range(de, a), 100000);
+    const r = await toutes((de, a) => seul(svc.from("crm_historique").select("contact_id,le,type_echange").in("type_echange", TYPES_VENANT_DE_LUI)).order("id").range(de, a), 100000);
     verifier(r.erreur);
     for (const x of r.lignes) {
       const cid = String(x.contact_id);
@@ -202,9 +245,10 @@ async function enrichir(
   const suiviEnvoye = new Set<string>();
   const choixLe = new Map<string, string>();
   if (sql60) {
-    const envois = await toutes((de, a) => svc.from("email_envois").select("id,modele").range(de, a));
+    const envois = await toutes((de, a) => svc.from("email_envois").select("id,modele").order("id").range(de, a));
+    verifier(envois.erreur);
     const suivis = new Set(envois.lignes.filter((e) => e.modele === "suivi-demande").map((e) => String(e.id)));
-    const r = await toutes((de, a) => seul(svc.from("email_envoi_destinataires").select("envoi_id,contact_id,etat,choix_le").or("etat.eq.envoye,choix_le.not.is.null")).range(de, a), 200000);
+    const r = await toutes((de, a) => seul(svc.from("email_envoi_destinataires").select("envoi_id,contact_id,etat,choix_le").or("etat.eq.envoye,choix_le.not.is.null")).order("envoi_id").order("contact_id").range(de, a), 200000);
     verifier(r.erreur);
     for (const x of r.lignes) {
       const cid = String(x.contact_id);
@@ -261,7 +305,8 @@ async function enrichir(
       client_mapa: clientMapa,
       connu_perso: ex?.connu ?? false,
       anonymise,
-      a_anonymiser: aAnonymiser({ client: client || !!pc, anonymise, dernierContactLe: dernier }, maintenant),
+      // Une panne de lecture, ou un lien avec la conformite : jamais propose a l'anonymisation (I153, I154).
+      a_anonymiser: !incomplet && !lies?.has(id) && aAnonymiser({ client: client || !!pc, anonymise, dernierContactLe: dernier }, maintenant),
       de_demande: ds.length > 0 || c.origine_table === "leads" || c.origine_table === "estimations",
       suivi_envoye: suiviEnvoye.has(id),
       dernier_contact_le: dernier,

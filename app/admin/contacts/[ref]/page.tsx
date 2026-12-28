@@ -112,6 +112,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
       doublons={f.doublons}
       conformite={f.conformite}
       demandes={f.demandes}
+      nonLus={f.nonLus}
       fusions={f.fusions}
       typesEchange={TYPES_ECHANGE_SAISIS.map((x) => x.code)}
       maintenantIso={new Date().toISOString()}

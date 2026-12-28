@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteImport, sceller } from "@/lib/conformite/chiffrement";
 import { journaliser } from "@/lib/conformite/journal";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import {
   CHAMPS_FORMULAIRES, CHAMPS_JSON_FORMULAIRES, cleFormulaire, empreintesRecherche, scellerFormulaire, TABLES_FORMULAIRES, type TableFormulaire,
 } from "@/lib/security/formulaires-crypto";
@@ -61,6 +62,10 @@ export const TABLES_PERSONNES: Record<string, "effacable" | "a_garder" | "a_la_m
   ...Object.fromEntries(TABLES_FORMULAIRES.map((t) => [t, "effacable"] as const)),
   // Refus des e-mails : gardes, sinon on ecrirait de nouveau a la personne.
   email_preferences: "a_garder",
+  email_preferences_jetons: "a_garder",
+  // Copies de retour arriere des SQL 81 et 81b, retirees par Julien.
+  email_preferences_sauvegarde_81: "a_garder",
+  email_preferences_sauvegarde_81b: "a_garder",
   // Operations et conformite : 5 ans apres la fin de la relation.
   crm_affaires: "a_garder",
   crm_parties: "a_garder",
@@ -404,11 +409,18 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<R
   if (!forms.ok) return forms;
   for (const f of forms.valeur) lignes.push({ table: f.table, id: f.id, reference: null, nombre: 1, decision: f.decision, raison: f.raison });
 
-  // Refus des e-mails : garde (l'adresse saisie seulement, la table est en clair).
+  // Refus des e-mails : garde. Adresse en clair, ou par son empreinte (SQL 81 ; colonne absente avant lui).
   if (s.email) {
-    const p = await toutLire(svc, "email_preferences", "email", "email", "email", [texte.toLowerCase()]);
-    if (!p.ok) return p;
-    if (p.valeur.length) lignes.push({ table: "email_preferences", id: "adresse", reference: null, nombre: p.valeur.length, decision: "a_garder", raison: "refus" });
+    let nombre = 0;
+    for (const [col, v] of [["email", texte.toLowerCase()], ["email_empreinte", s.email]] as const) {
+      const { data, error } = await svc.from("email_preferences").select(col).eq(col, v).limit(10);
+      if (error && !sqlAbsent(error)) {
+        console.error("[crm/effacement] lecture impossible", { table: "email_preferences", code: error.code });
+        return { ok: false, erreur: "lecture_incomplete" };
+      }
+      nombre = Math.max(nombre, (data ?? []).length);
+    }
+    if (nombre) lignes.push({ table: "email_preferences", id: "adresse", reference: null, nombre, decision: "a_garder", raison: "refus" });
   }
   lignes.sort((a, b) => `${a.table}|${a.id}`.localeCompare(`${b.table}|${b.id}`));
   const signature = createHash("sha256").update(JSON.stringify([s, lignes])).digest("hex");

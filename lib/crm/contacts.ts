@@ -23,12 +23,14 @@ import {
 } from "@/lib/conformite/listes";
 import { LU_COMMUNES } from "@/lib/geo/lu-localities";
 import { LEAD_LOCKED, openLeads } from "@/lib/security/lead-crypto";
-import { adresseEnLigne, cherche, codePostalLu, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
+import { adresseEnLigne, champsDeFiche, cherche, codePostalLu, ficheAbimee, ficheReunie, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
 import { validerAdresse } from "@/lib/crm/fiche-adresse";
 import { demandesDuContact, type DemandesFiche } from "@/lib/crm/demandes";
 import { chargerEffaces, NOM_ANONYME } from "@/lib/crm/effacement";
 import { toutesPages } from "@/lib/crm/pages";
 import { lieuCherche, situerBien, verdictLieu } from "@/lib/crm/biens-proximite";
+import { luxembourgIsoDate } from "@/lib/datetime";
+import { lirePreference } from "@/lib/email/preferences";
 import { nomPays } from "@/lib/geo/pays";
 import {
   clePaire, clesRapprochement, estRefBien, estRefContact, estUuid, paireRangee, scoreBien, sqlAbsent,
@@ -167,7 +169,8 @@ export function contactLu(brut: Brut): ContactLu {
     rbe_depose_le: txt(o.rbe_depose_le),
     dernier_controle_le: txt(o.dernier_controle_le),
     dernier_controle_etat: txt(o.dernier_controle_etat),
-    illisibles: o.illisibles ?? [],
+    // Fiche complete abimee : illisible, comme une valeur mal chiffree (I177).
+    illisibles: [...(o.illisibles ?? []), ...(ficheAbimee(txt(o.fiche_complete)) ? ["fiche_complete"] : [])],
   };
 }
 
@@ -223,11 +226,16 @@ const actifs = (q: Requete, sql50: boolean): PromiseLike<Reponse> => {
 /** Fiche videe par l'effacement : elle ne ressemble a personne. */
 const videe = (c: ContactLu) => c.nom === NOM_ANONYME && !c.prenom && !c.telephone && !c.email;
 
-async function idDeReference(svc: SupabaseClient, ref: string): Promise<{ id: string; reference: string } | null> {
-  if (!estRefContact(ref)) return null;
+/** Contact par sa reference ; une panne n'est jamais dite « introuvable » (I176). */
+async function idDeReference(svc: SupabaseClient, ref: string): Promise<{ ok: true; id: string; reference: string } | { ok: false; erreur: "introuvable" | "lecture" }> {
+  if (!estRefContact(ref)) return { ok: false, erreur: "introuvable" };
   const { data, error } = await svc.from("crm_contacts").select("id,reference").eq("reference", ref).maybeSingle();
-  if (error || !data) return null;
-  return { id: String((data as Brut).id), reference: String((data as Brut).reference) };
+  if (error) {
+    console.error("[crm/contacts] reference illisible", { code: error.code });
+    return { ok: false, erreur: "lecture" };
+  }
+  if (!data) return { ok: false, erreur: "introuvable" };
+  return { ok: true, id: String((data as Brut).id), reference: String((data as Brut).reference) };
 }
 
 /**
@@ -235,11 +243,17 @@ async function idDeReference(svc: SupabaseClient, ref: string): Promise<{ id: st
  * au journal (l'appelant journalise : controles, validation, pack).
  */
 export async function lireContactParReference(svc: SupabaseClient, ref: string): Promise<{ contact: ContactLu; sql53: boolean; sql54: boolean } | null> {
+  const r = await lireContactOuPanne(svc, ref);
+  return r.ok ? r.valeur : null;
+}
+
+/** Comme lireContactParReference, mais une panne (« lecture ») n'est pas confondue avec « introuvable ». */
+export async function lireContactOuPanne(svc: SupabaseClient, ref: string): Promise<Resultat<{ contact: ContactLu; sql53: boolean; sql54: boolean }>> {
   const cible = await idDeReference(svc, ref);
-  if (!cible) return null;
+  if (!cible.ok) return cible;
   const lu = await lireContacts(svc, (q) => q.eq("id", cible.id).limit(1));
-  if (!lu.lignes.length) return null;
-  return { contact: contactLu(lu.lignes[0]), sql53: lu.sql53, sql54: lu.sql54 };
+  if (!lu.lignes.length) return { ok: false, erreur: lu.erreur ? "lecture" : "introuvable" };
+  return { ok: true, valeur: { contact: contactLu(lu.lignes[0]), sql53: lu.sql53, sql54: lu.sql54 } };
 }
 
 // ---------------------------------------------------------------------------
@@ -328,28 +342,40 @@ export type FicheContact = {
   demandes: DemandesFiche;
   biens: BiensProposes;
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
+  /** Parties de la fiche qu'une panne a empeche de lire : l'ecran le dit, jamais « vide » (I163). */
+  nonLus: PartieNonLue[];
 };
+export type PartieNonLue = "historique" | "conformite" | "demandes";
 
-async function chargerHistorique(svc: SupabaseClient, contactId: string): Promise<LigneHistorique[]> {
-  const { data, error } = await svc.from("crm_historique").select("id,le,type_echange,texte,par").eq("contact_id", contactId).order("le", { ascending: false }).limit(300);
-  if (error || !data) return [];
-  return (data as Brut[]).map((r) => {
+/** Historique complet, page par page. null : lecture en panne. */
+async function chargerHistorique(svc: SupabaseClient, contactId: string): Promise<LigneHistorique[] | null> {
+  const { data, error } = await toutesPages((de, a) => svc.from("crm_historique").select("id,le,type_echange,texte,par").eq("contact_id", contactId).order("le", { ascending: false }).order("id", { ascending: true }).range(de, a));
+  if (error) return sqlAbsent(error) ? [] : nonLu("historique", error);
+  return data.map((r) => {
     const o = ouvrir("crm_historique", r) as Brut;
     return { id: String(o.id), le: String(o.le ?? ""), type_echange: String(o.type_echange ?? "note"), texte: txt(o.texte), par: txt(o.par) };
   });
 }
 
-async function chargerConformite(svc: SupabaseClient, contactId: string): Promise<FicheContact["conformite"]> {
+function nonLu(quoi: string, error: { code?: string }): null {
+  console.error("[crm/contacts] partie de la fiche illisible", { quoi, code: error.code });
+  return null;
+}
+
+async function chargerConformite(svc: SupabaseClient, contactId: string): Promise<FicheContact["conformite"] | null> {
   const vide = { kyc: "aucun" as EtatKyc, piece_fichiers: 0, fin_conservation: null };
   const { data: parts, error } = await svc.from("crm_parties").select("id").eq("contact_id", contactId).limit(500);
-  if (error || !parts?.length) return vide;
-  const { data: dossiers } = await svc.from("kyc_dossiers").select("id,decision,valide_le,fin_conservation").in("partie_id", (parts as Brut[]).map((p) => String(p.id)));
+  if (error) return sqlAbsent(error) ? vide : nonLu("crm_parties", error);
+  if (!parts?.length) return vide;
+  const { data: dossiers, error: ed } = await svc.from("kyc_dossiers").select("id,decision,valide_le,fin_conservation").in("partie_id", (parts as Brut[]).map((p) => String(p.id)));
+  if (ed && !sqlAbsent(ed)) return nonLu("kyc_dossiers", ed);
   const ds = (dossiers as Brut[] | null) ?? [];
   if (!ds.length) return vide;
   const decisions = ds.map((d) => (d.valide_le ? String(d.decision ?? "") : ""));
   const kyc: EtatKyc = decisions.some((d) => d === "accepter" || d === "sous_conditions") ? "verifie" : decisions.some((d) => d === "refuser") ? "refuse" : "en_cours";
   const fins = ds.map((d) => txt(d.fin_conservation)).filter((x): x is string => !!x).sort();
-  const { data: pieces } = await svc.from("kyc_pieces").select("id,fichier_chemin").in("dossier_id", ds.map((d) => String(d.id))).eq("type_piece", "piece_identite");
+  const { data: pieces, error: ep } = await svc.from("kyc_pieces").select("id,fichier_chemin").in("dossier_id", ds.map((d) => String(d.id))).eq("type_piece", "piece_identite");
+  if (ep && !sqlAbsent(ep)) return nonLu("kyc_pieces", ep);
   const fichiers = ((pieces as Brut[] | null) ?? []).filter((p) => typeof p.fichier_chemin === "string" && p.fichier_chemin).length;
   return { kyc, piece_fichiers: fichiers, fin_conservation: fins.length ? fins[fins.length - 1] : null };
 }
@@ -379,7 +405,10 @@ export async function chargerBiens(svc: SupabaseClient): Promise<BienCandidat[]>
         pays: txt(r.country),
       }));
     }
-    if (!sqlAbsent(error) && !/column/i.test(error.message ?? "")) break;
+    if (!sqlAbsent(error) && !/column/i.test(error.message ?? "")) {
+      nonLu("properties", error);
+      break;
+    }
   }
   return [];
 }
@@ -448,10 +477,10 @@ async function doublonsDe(svc: SupabaseClient, c: ContactLu): Promise<FicheConta
 export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string, opts: { maintenant?: Date } = {}): Promise<Resultat<FicheContact>> {
   if (!estRefContact(ref)) return { ok: false, erreur: "reference" };
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
+  if (!cible.ok) return cible;
   if (!(await journaliser(svc, { qui, objet: "contact", action: "ouverture", cible_id: cible.id, cible_reference: cible.reference }))) return { ok: false, erreur: "journal" };
   const lu = await lireContacts(svc, (q) => q.eq("id", cible.id).limit(1));
-  if (!lu.lignes.length) return { ok: false, erreur: "introuvable" };
+  if (!lu.lignes.length) return { ok: false, erreur: lu.erreur ? "lecture" : "introuvable" };
   const cle = cleDisponible();
   const contact = contactLu(lu.lignes[0]);
   if (contact.fusionne_dans) {
@@ -471,7 +500,18 @@ export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string,
     lu.sql50 ? fusionsAnnulables(svc, contact.id, maintenant) : Promise.resolve([]),
   ]);
   const [importApimo, demandes] = await Promise.all([chargerImport(svc, contact.id), demandesDuContact(svc, contact.id)]);
-  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite: { ...conformite, ...importApimo }, demandes, biens: biensProposes(contact, biens), doublons, fusions } };
+  const nonLus: PartieNonLue[] = [];
+  if (!historique) nonLus.push("historique");
+  if (!conformite) nonLus.push("conformite");
+  if (demandes.nonLu) nonLus.push("demandes");
+  return {
+    ok: true,
+    valeur: {
+      sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique: historique ?? [],
+      conformite: { ...(conformite ?? { kyc: "aucun", piece_fichiers: 0, fin_conservation: null }), ...importApimo },
+      demandes, biens: biensProposes(contact, biens), doublons, fusions, nonLus,
+    },
+  };
 }
 
 /** Import Apimo (SQL 57 et 59) : consentement a demander, import d'origine, reference Apimo, numero a verifier ; SQL absent : rien. */
@@ -510,10 +550,10 @@ async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenan
 /** Contact a modifier : journal d'ouverture d'abord, comme la fiche. */
 export async function ouvrirPourModifier(svc: SupabaseClient, qui: string, ref: string): Promise<Resultat<{ sql50: boolean; sql53: boolean; sql54: boolean; cle: boolean; contact: ContactLu }>> {
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
+  if (!cible.ok) return cible;
   if (!(await journaliser(svc, { qui, objet: "contact", action: "ouverture", cible_id: cible.id, cible_reference: cible.reference }))) return { ok: false, erreur: "journal" };
   const lu = await lireContacts(svc, (q) => q.eq("id", cible.id).limit(1));
-  if (!lu.lignes.length) return { ok: false, erreur: "introuvable" };
+  if (!lu.lignes.length) return { ok: false, erreur: lu.erreur ? "lecture" : "introuvable" };
   const contact = contactLu(lu.lignes[0]);
   if (contact.fusionne_dans) return { ok: false, erreur: "fusionne" };
   // Une valeur illisible (cle absente ou changee) serait effacee a l'enregistrement : refus.
@@ -585,7 +625,8 @@ export function validerSaisie(s: SaisieComplete): Resultat<SaisieComplete> {
 
 const vide = (v: string | null | undefined) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-function colonnes2B(s: SaisieComplete, consentementAvant: { offres: boolean | null; le: string | null } | null, aujourdhui: string): Brut {
+/** consentement : absent, la colonne n'est pas touchee ; oui ou non, date du jour ; null (a demander), sans date. */
+function colonnes2B(s: SaisieComplete, consentement: boolean | null | undefined, aujourdhui: string): Brut {
   // Contact complet : un bloc masque par le role est vide a l'enregistrement
   // (sans role du tout, la recherche saisie est gardee, comme avant).
   const roles = s.roles ?? [];
@@ -604,18 +645,31 @@ function colonnes2B(s: SaisieComplete, consentementAvant: { offres: boolean | nu
     reference_externe: vide(s.reference_externe),
     charge_par: vide(s.charge_par),
   };
-  if (s.consentement_offres !== undefined) {
-    out.consentement_offres = s.consentement_offres;
-    out.consentement_le = s.consentement_offres ? (consentementAvant?.offres && consentementAvant.le ? consentementAvant.le : aujourdhui) : null;
+  if (consentement !== undefined) {
+    out.consentement_offres = consentement;
+    out.consentement_le = consentement === null ? null : aujourdhui;
   }
   return out;
+}
+
+const motAccord = (v: boolean | null) => (v === null ? "a_demander" : v ? "oui" : "non");
+
+/** Adresse desinscrite sur le site ? null : reponse impossible a lire. */
+async function adresseRefusee(svc: SupabaseClient, email: string): Promise<boolean | null> {
+  const p = await lirePreference(svc, email);
+  return p === "illisible" ? null : p.desinscrit;
 }
 
 /**
  * Cree (sans reference) ou modifie (avec reference) un contact. Creation :
  * creerContact (doublon par telephone ou e-mail refuse sauf `forcer`).
  * Modification : preparerContact (empreintes recalculees). Journal :
- * creation ou modification.
+ * creation ou modification. Tout part en UNE ecriture (I172) : jamais une
+ * fiche a moitie enregistree.
+ * Accord (IA29, G5, G3) : absent de la saisie, il ne change pas ; un refus ne
+ * devient autre chose que sur confirmation (accordConfirme) ; une adresse
+ * desinscrite du site ne recoit jamais un « oui » ; chaque changement est au
+ * journal AVANT d'etre ecrit.
  */
 export async function enregistrerContact(
   svc: SupabaseClient,
@@ -625,13 +679,15 @@ export async function enregistrerContact(
     reference?: string | null;
     forcer?: boolean;
     maintenant?: Date;
-    /** Import Apimo : doublons deja cherches, colonnes techniques a la creation, journal tenu par l'import (une ligne de nombres). */
-    import?: { colonnes: Record<string, unknown>; garderTelephone?: boolean };
+    /** L'administrateur confirme qu'une personne qui avait refuse a change d'avis. */
+    accordConfirme?: boolean;
+    /** Import Apimo : doublons deja cherches, colonnes techniques a la creation, adresses desinscrites deja lues, journal tenu par l'import (une ligne de nombres). */
+    import?: { colonnes: Record<string, unknown>; garderTelephone?: boolean; desinscrits?: ((email: string) => boolean) | null };
   } = {},
 ): Promise<Resultat<{ reference: string; sql50: boolean; sql53?: boolean; sql54?: boolean; id?: string }>> {
   const v = validerSaisie(saisie);
   if (!v.ok) return v;
-  const aujourdhui = (opts.maintenant ?? new Date()).toISOString().slice(0, 10);
+  const aujourdhui = luxembourgIsoDate(opts.maintenant ?? new Date());
   // Contact complet : telephone au format international (+352...), adresse
   // sur une ligne recomposee depuis les 4 champs, fiche nettoyee (champs
   // masques retires), valeurs reprises dans les anciennes colonnes (documents).
@@ -657,66 +713,7 @@ export async function enregistrerContact(
     ...(fiche?.ville_naissance || fiche?.pays_naissance ? { lieu_naissance: [fiche.ville_naissance, fiche.pays_naissance ? nomPays(fiche.pays_naissance, "fr") : null].filter(Boolean).join(", ") } : {}),
     ...(fiche?.nationalites?.length ? { nationalite: fiche.nationalites.map((n) => nomPays(n, "fr")).join(", ") } : {}),
   };
-  let id: string;
-  let reference: string;
-  let avant: { offres: boolean | null; le: string | null } | null = null;
-  // Charge du contact : liste fermee (Julien Brebion, Frederic Mannis) ;
-  // une ancienne valeur libre reste acceptee tant qu'elle ne change pas.
-  const charge = vide(saisie.charge_par);
-  const chargeLibre = !!charge && !(PERSONNES_MAPA as readonly string[]).includes(charge);
-  if (!opts.reference) {
-    if (chargeLibre) return { ok: false, erreur: "charge_par" };
-    const r = await creerContact(svc, perso, opts.import ? { forcer: true, dejaVerifie: true, colonnesEnPlus: opts.import.colonnes } : { forcer: opts.forcer === true });
-    if (!r.ok) {
-      if (r.erreur.startsWith("doublon:")) return { ok: false, erreur: "doublon", doublons: r.erreur.slice(8).split(",").filter(estRefContact) };
-      return { ok: false, erreur: r.erreur === "cle_absente" ? "cle_absente" : "ecriture" };
-    }
-    id = r.valeur.id;
-    reference = r.valeur.reference;
-  } else {
-    const cible = await idDeReference(svc, opts.reference);
-    if (!cible) return { ok: false, erreur: "introuvable" };
-    id = cible.id;
-    reference = cible.reference;
-    const { data } = await svc.from("crm_contacts").select("consentement_offres,consentement_le,charge_par,empreinte_telephone").eq("id", id).maybeSingle();
-    if (data) avant = { offres: (data as Brut).consentement_offres === true, le: txt((data as Brut).consentement_le) };
-    if (chargeLibre && charge !== txt((data as Brut | null)?.charge_par)) return { ok: false, erreur: "charge_par" };
-    let ligne: Brut;
-    try {
-      ligne = preparerContact(perso);
-    } catch {
-      return { ok: false, erreur: "cle_absente" };
-    }
-    const { error } = await svc.from("crm_contacts").update(ligne).eq("id", id);
-    if (error) return { ok: false, erreur: "ecriture" };
-    // Import Apimo complet (SQL 59) : une fiche enregistree a la main garde sa langue (plus jamais
-    // corrigee par un import) ; un numero change a la main n'est plus « a verifier ».
-    const marques: Brut = { langue_a_corriger: false };
-    if ((ligne.empreinte_telephone ?? null) !== (txt((data as Brut | null)?.empreinte_telephone) ?? null)) marques.telephone_a_verifier = false;
-    const { error: e59 } = await svc.from("crm_contacts").update(marques).eq("id", id);
-    if (e59 && !sqlAbsent(e59)) return { ok: false, erreur: "ecriture" };
-  }
-  let sql50 = true;
-  let ligne2B: Brut;
-  try {
-    ligne2B = sceller("crm_contacts", colonnes2B(saisie, avant, aujourdhui));
-  } catch {
-    return { ok: false, erreur: "cle_absente" };
-  }
-  // Import Apimo (SQL 57) : un « oui » enregistre retire « consentement a demander ».
-  if (saisie.consentement_offres === true && !opts.import) ligne2B.consentement_a_demander = false;
-  let { error: e2 } = await svc.from("crm_contacts").update(ligne2B).eq("id", id);
-  if (e2 && sqlAbsent(e2) && "consentement_a_demander" in ligne2B) {
-    delete ligne2B.consentement_a_demander;
-    ({ error: e2 } = await svc.from("crm_contacts").update(ligne2B).eq("id", id));
-  }
-  if (e2) {
-    if (!sqlAbsent(e2)) return { ok: false, erreur: "ecriture" };
-    sql50 = false;
-  }
-  // Contact complet (SQL 53 et 54) : chaque partie absente de la base est ignoree (lecture degradee).
-  let sql53: boolean | undefined;
-  let sql54: boolean | undefined;
+  // Contact complet (SQL 53 et 54) : absent de la saisie, inchange.
   const roles = saisie.roles ?? [];
   const l53: Brut = {};
   if (adresse4) Object.assign(l53, { adresse_rue: adresse4.rue, adresse_code_postal: adresse4.code_postal, adresse_ville: adresse4.ville, adresse_pays: adresse4.pays });
@@ -724,24 +721,109 @@ export async function enregistrerContact(
     const garde = vend(roles);
     Object.assign(l53, { vend_types_bien: garde ? saisie.vend_types_bien : [], vend_commune: garde ? (saisie.vend_commune ?? null) : null, vend_prix: garde ? (saisie.vend_prix ?? null) : null });
   }
-  for (const [ligne, marque] of [[l53, "53"], [fiche ? { fiche_complete: JSON.stringify(fiche) } : {}, "54"]] as const) {
-    if (!Object.keys(ligne).length) continue;
-    let scellee: Brut;
+  /** Colonnes par SQL, chiffrees : ecrites ensemble, ou une a une si un SQL n'est pas encore passe. */
+  const parties = (consentement: boolean | null | undefined): { p50: Brut; p53: Brut; p54: Brut; p57: Brut } | null => {
     try {
-      scellee = sceller("crm_contacts", ligne);
+      return {
+        p50: sceller("crm_contacts", colonnes2B(saisie, consentement, aujourdhui)),
+        p53: sceller("crm_contacts", l53),
+        p54: sceller("crm_contacts", fiche ? { fiche_complete: JSON.stringify(fiche) } : ({} as Brut)),
+        // Import Apimo (SQL 57) : une reponse notee retire « consentement a demander ».
+        p57: typeof consentement === "boolean" ? { consentement_a_demander: false } : {},
+      };
+    } catch {
+      return null;
+    }
+  };
+  /** SQL absent : chaque partie a part, celles que la base ne connait pas sont ignorees. null : echec. */
+  const aPart = async (cible: string, p: { p50: Brut; p53: Brut; p54: Brut; p57: Brut }): Promise<{ sql50: boolean; sql53: boolean; sql54: boolean } | null> => {
+    const vus: boolean[] = [];
+    for (const ligne of [p.p50, p.p53, p.p54, p.p57]) {
+      const { error } = Object.keys(ligne).length ? await svc.from("crm_contacts").update(ligne).eq("id", cible) : { error: null };
+      if (error && !sqlAbsent(error)) return null;
+      vus.push(!error);
+    }
+    return { sql50: vus[0], sql53: vus[1], sql54: vus[2] };
+  };
+  let id: string;
+  let reference: string;
+  let sql = { sql50: true, sql53: true, sql54: true };
+  // Charge du contact : liste fermee (Julien Brebion, Frederic Mannis) ;
+  // une ancienne valeur libre reste acceptee tant qu'elle ne change pas.
+  const charge = vide(saisie.charge_par);
+  const chargeLibre = !!charge && !(PERSONNES_MAPA as readonly string[]).includes(charge);
+  if (!opts.reference) {
+    if (chargeLibre) return { ok: false, erreur: "charge_par" };
+    if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
+    // Adresse desinscrite du site : la fiche nait en refus (G3, F7).
+    let accord = saisie.consentement_offres;
+    if (perso.email) {
+      const refus = opts.import ? (opts.import.desinscrits?.(perso.email) ?? false) : await adresseRefusee(svc, perso.email);
+      if (refus === null && accord === true) return { ok: false, erreur: "lecture" };
+      if (refus) accord = false;
+    }
+    const p = parties(accord);
+    if (!p) return { ok: false, erreur: "cle_absente" };
+    const technique = opts.import?.colonnes ?? {};
+    const creer = (colonnes: Brut) => creerContact(svc, perso, opts.import ? { forcer: true, dejaVerifie: true, colonnesEnPlus: colonnes } : { forcer: opts.forcer === true, colonnesEnPlus: colonnes });
+    let r = await creer({ ...technique, ...p.p50, ...p.p53, ...p.p54, ...p.p57 });
+    const incomplete = !r.ok && sqlAbsent({ code: r.erreur });
+    if (incomplete) r = await creer(technique);
+    if (!r.ok) {
+      if (r.erreur.startsWith("doublon:")) return { ok: false, erreur: "doublon", doublons: r.erreur.slice(8).split(",").filter(estRefContact) };
+      return { ok: false, erreur: r.erreur === "cle_absente" ? "cle_absente" : r.erreur === "lecture" ? "lecture" : "ecriture" };
+    }
+    id = r.valeur.id;
+    reference = r.valeur.reference;
+    if (incomplete) {
+      const s = await aPart(id, p);
+      if (!s) return { ok: false, erreur: "ecriture" };
+      sql = s;
+    }
+    if (!opts.import && !(await journaliser(svc, { qui, objet: "contact", action: "creation", cible_id: id, cible_reference: reference, detail: typeof accord === "boolean" ? `consentement:a_demander>${motAccord(accord)}` : undefined }))) console.error("[crm/contacts] journal indisponible apres enregistrement");
+  } else {
+    const cible = await idDeReference(svc, opts.reference);
+    if (!cible.ok) return cible;
+    id = cible.id;
+    reference = cible.reference;
+    const { data, error: el } = await svc.from("crm_contacts").select("consentement_offres,charge_par,empreinte_telephone,empreinte_email").eq("id", id).maybeSingle();
+    // Ancien accord illisible : rien n'est enregistre (un refus pourrait etre efface).
+    if (el && !sqlAbsent(el)) return { ok: false, erreur: "lecture" };
+    const avant = (data as Brut | null) ?? {};
+    if (chargeLibre && charge !== txt(avant.charge_par)) return { ok: false, erreur: "charge_par" };
+    let ligne: Brut;
+    try {
+      ligne = preparerContact(perso);
     } catch {
       return { ok: false, erreur: "cle_absente" };
     }
-    const { error } = await svc.from("crm_contacts").update(scellee).eq("id", id);
+    const ancien = typeof avant.consentement_offres === "boolean" ? avant.consentement_offres : null;
+    let accord = saisie.consentement_offres === ancien ? undefined : saisie.consentement_offres;
+    if (accord !== undefined && ancien === false && !opts.accordConfirme) return { ok: false, erreur: "accord_a_confirmer" };
+    if (perso.email && (accord === true || (ligne.empreinte_email ?? null) !== (avant.empreinte_email ?? null))) {
+      const refus = await adresseRefusee(svc, perso.email);
+      if (refus === null && (accord === undefined ? ancien : accord) === true) return { ok: false, erreur: "lecture" };
+      if (refus && accord === true) return { ok: false, erreur: "adresse_desinscrite" };
+      if (refus) accord = ancien === false ? undefined : false;
+    }
+    const p = parties(accord);
+    if (!p) return { ok: false, erreur: "cle_absente" };
+    if (!(await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: id, cible_reference: reference, detail: accord === undefined ? undefined : `consentement:${motAccord(ancien)}>${motAccord(accord)}` }))) return { ok: false, erreur: "journal" };
+    // Import Apimo complet (SQL 59) : une fiche enregistree a la main garde sa langue (plus jamais
+    // corrigee par un import) ; un numero change a la main n'est plus « a verifier ».
+    const p59: Brut = { langue_a_corriger: false };
+    if ((ligne.empreinte_telephone ?? null) !== (avant.empreinte_telephone ?? null)) p59.telephone_a_verifier = false;
+    const { error } = await svc.from("crm_contacts").update({ ...ligne, ...p.p50, ...p.p53, ...p.p54, ...p.p57, ...p59 }).eq("id", id);
     if (error && !sqlAbsent(error)) return { ok: false, erreur: "ecriture" };
-    if (marque === "53") sql53 = !error;
-    else sql54 = !error;
+    if (error) {
+      const base = await svc.from("crm_contacts").update(ligne).eq("id", id);
+      const s = base.error ? null : await aPart(id, p);
+      const marques = await svc.from("crm_contacts").update(p59).eq("id", id);
+      if (!s || (marques.error && !sqlAbsent(marques.error))) return { ok: false, erreur: "ecriture" };
+      sql = s;
+    }
   }
-  if (!opts.import) {
-    const trace = await journaliser(svc, { qui, objet: "contact", action: opts.reference ? "modification" : "creation", cible_id: id, cible_reference: reference });
-    if (!trace) console.error("[crm/contacts] journal indisponible apres enregistrement");
-  }
-  return { ok: true, valeur: { reference, sql50, sql53, sql54, id } };
+  return { ok: true, valeur: { reference, sql50: sql.sql50, sql53: Object.keys(l53).length ? sql.sql53 : undefined, sql54: fiche ? sql.sql54 : undefined, id } };
 }
 
 // ---------------------------------------------------------------------------
@@ -761,6 +843,12 @@ async function ecrireHistorique(svc: SupabaseClient, ligne: { contact_id: string
   return { id: String((data as Brut).id) };
 }
 
+/** Date du dernier echange ; l'echange est deja ecrit, un echec est journalise. */
+async function noterDernierEchange(svc: SupabaseClient, id: string, le: string): Promise<void> {
+  const { error } = await svc.from("crm_contacts").update({ dernier_echange_le: le }).eq("id", id);
+  if (error) console.error("[crm/contacts] dernier echange non note", { code: error.code });
+}
+
 /**
  * Import Apimo (15 dec. 2026) : note d'import dans l'historique (texte
  * chiffre), sans toucher au dernier echange ni au journal (l'import tient
@@ -777,11 +865,11 @@ export async function ajouterEchange(svc: SupabaseClient, qui: string, ref: stri
   if (texte !== null && (typeof texte !== "string" || texte.length > 2000)) return { ok: false, erreur: "texte" };
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
+  if (!cible.ok) return cible;
   const le = (opts.maintenant ?? new Date()).toISOString();
   const h = await ecrireHistorique(svc, { contact_id: cible.id, type_echange: type, texte: vide(texte), par: qui, le });
   if (!h) return { ok: false, erreur: "ecriture" };
-  await svc.from("crm_contacts").update({ dernier_echange_le: le }).eq("id", cible.id);
+  await noterDernierEchange(svc, cible.id, le);
   await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: cible.id, cible_reference: cible.reference, detail: `echange:${type}` });
   return { ok: true, valeur: true };
 }
@@ -791,7 +879,7 @@ export async function definirProchaineAction(svc: SupabaseClient, qui: string, r
   if (!propre || propre.length > 300) return { ok: false, erreur: "texte" };
   if (le !== null && Number.isNaN(new Date(le).getTime())) return { ok: false, erreur: "date" };
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
+  if (!cible.ok) return cible;
   let ligne: Brut;
   try {
     ligne = sceller("crm_contacts", { prochaine_action: propre, prochaine_action_le: le });
@@ -807,9 +895,10 @@ export async function definirProchaineAction(svc: SupabaseClient, qui: string, r
 /** « Marquer comme fait » : ligne action_faite (texte rechiffre pour l'historique), prochaine action videe. */
 export async function marquerFait(svc: SupabaseClient, qui: string, ref: string, opts: { maintenant?: Date } = {}): Promise<Resultat<true>> {
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
+  if (!cible.ok) return cible;
   const { data, error } = await svc.from("crm_contacts").select("id,prochaine_action").eq("id", cible.id).maybeSingle();
-  if (error || !data) return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "introuvable" };
+  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "lecture" };
+  if (!data) return { ok: false, erreur: "introuvable" };
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
   const texte = txt((ouvrir("crm_contacts", data as Brut) as Brut).prochaine_action);
   const le = (opts.maintenant ?? new Date()).toISOString();
@@ -826,13 +915,14 @@ export async function proposerBien(svc: SupabaseClient, qui: string, ref: string
   if (!estRefBien(bienRef)) return { ok: false, erreur: "bien" };
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
   const cible = await idDeReference(svc, ref);
-  if (!cible) return { ok: false, erreur: "introuvable" };
-  const { data: bien } = await svc.from("properties").select("id").eq("reference", bienRef).maybeSingle();
+  if (!cible.ok) return cible;
+  const { data: bien, error: eb } = await svc.from("properties").select("id").eq("reference", bienRef).maybeSingle();
+  if (eb) return { ok: false, erreur: "lecture" };
   if (!bien) return { ok: false, erreur: "bien" };
   const le = new Date().toISOString();
   const h = await ecrireHistorique(svc, { contact_id: cible.id, type_echange: "note", texte: texte.slice(0, 300), par: qui, le });
   if (!h) return { ok: false, erreur: "ecriture" };
-  await svc.from("crm_contacts").update({ dernier_echange_le: le }).eq("id", cible.id);
+  await noterDernierEchange(svc, cible.id, le);
   await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: cible.id, cible_reference: cible.reference, detail: `bien_propose:${bienRef}` });
   return { ok: true, valeur: true };
 }
@@ -848,7 +938,8 @@ export async function chargerComparaison(svc: SupabaseClient, qui: string, refA:
   if (!estRefContact(refA) || !estRefContact(refB) || refA === refB) return { ok: false, erreur: "reference" };
   const x = await idDeReference(svc, refA);
   const y = await idDeReference(svc, refB);
-  if (!x || !y) return { ok: false, erreur: "introuvable" };
+  if (!x.ok) return x;
+  if (!y.ok) return y;
   for (const c of [x, y]) {
     if (!(await journaliser(svc, { qui, objet: "contact", action: "ouverture", cible_id: c.id, cible_reference: c.reference, detail: "comparaison" }))) return { ok: false, erreur: "journal" };
   }
@@ -856,7 +947,7 @@ export async function chargerComparaison(svc: SupabaseClient, qui: string, refA:
   const parId = new Map(lu.lignes.map((l) => [String(l.id), contactLu(l)]));
   let a = parId.get(x.id);
   let b = parId.get(y.id);
-  if (!a || !b) return { ok: false, erreur: "introuvable" };
+  if (!a || !b) return { ok: false, erreur: lu.erreur ? "lecture" : "introuvable" };
   if (a.fusionne_dans || b.fusionne_dans) return { ok: false, erreur: "deja_fusionne" };
   if (String(b.cree_le ?? "") < String(a.cree_le ?? "")) [a, b] = [b, a];
   const cle = cleDisponible();
@@ -869,28 +960,39 @@ export async function ecarterDoublon(svc: SupabaseClient, qui: string, refA: str
   if (!estRefContact(refA) || !estRefContact(refB) || refA === refB) return { ok: false, erreur: "reference" };
   const x = await idDeReference(svc, refA);
   const y = await idDeReference(svc, refB);
-  if (!x || !y) return { ok: false, erreur: "introuvable" };
+  if (!x.ok) return x;
+  if (!y.ok) return y;
   const { error } = await svc.from("crm_doublons_ecartes").insert({ ...paireRangee(x.id, y.id), par: qui });
   if (error && error.code !== "23505") return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "ecriture" };
   await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: x.id, cible_reference: x.reference, detail: `doublon_ecarte:${y.reference}` });
   return { ok: true, valeur: true };
 }
 
-export const CHAMPS_FUSION = ["nom", "prenom", "telephone", "email", "adresse", "roles", "recherche", "budget", "consentement", "langue", "source"] as const;
+/** Tout ce qu'une fiche porte et qu'une fusion pouvait perdre (audit I156). */
+export const CHAMPS_FUSION = ["nom", "prenom", "telephone", "email", "adresse", "roles", "recherche", "budget", "vend", "fiche", "action", "charge", "consentement", "langue", "source", "reference_externe"] as const;
 export type ChampFusion = (typeof CHAMPS_FUSION)[number];
 export const COLONNES_FUSION: Record<ChampFusion, string[]> = {
   nom: ["nom"],
   prenom: ["prenom"],
   telephone: ["telephone", "empreinte_telephone"],
   email: ["email", "empreinte_email"],
-  adresse: ["adresse"],
+  adresse: ["adresse", "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays"],
   roles: ["roles"],
   recherche: ["projet", "types_bien", "communes", "chambres_min", "options_bien"],
   budget: ["budget_min", "budget_max"],
+  vend: ["vend_types_bien", "vend_commune", "vend_prix"],
+  // Fiche complete : reunie champ par champ (ficheReunie), jamais copiee en bloc.
+  fiche: [],
+  action: ["prochaine_action", "prochaine_action_le"],
+  charge: ["charge_par"],
   consentement: ["consentement_offres", "consentement_le"],
   langue: ["langue"],
   source: ["source"],
+  reference_externe: ["reference_externe"],
 };
+/** Anciennes colonnes de conformite et marque « client » : completees si la fiche gardee ne les a pas. */
+const COLONNES_COMPLETEES = ["date_naissance", "lieu_naissance", "nationalite"];
+const COLONNES_CLIENT = ["client_mapa", "client_mapa_le", "client_mapa_par"];
 export type ChoixFusion = Partial<Record<ChampFusion, "a" | "b">>;
 
 export function choixValide(v: unknown): v is ChoixFusion {
@@ -905,8 +1007,27 @@ function valeurLisible(c: ContactLu, champ: ChampFusion): string {
     case "recherche": return [c.projet, ...c.types_bien, ...c.communes, c.chambres_min !== null ? `${c.chambres_min}+` : null, ...c.options_bien].filter(Boolean).join(", ");
     case "budget": return [c.budget_min, c.budget_max].map((x) => (x === null ? "" : String(x))).join(" - ").replace(/^ - $/, "");
     case "consentement": return c.consentement_offres === null ? "" : `${c.consentement_offres ? "oui" : "non"}${c.consentement_le ? ` ${c.consentement_le}` : ""}`;
+    case "adresse": return (c.adresse4.rue || c.adresse4.ville ? adresseEnLigne(c.adresse4, (p) => nomPays(p, "fr")) : c.adresse) ?? "";
+    case "vend": return [...c.vend_types_bien, c.vend_commune, c.vend_prix].filter((x) => x !== null).join(", ");
+    case "action": return [c.prochaine_action, c.prochaine_action ? c.prochaine_action_le : null].filter(Boolean).join(", ");
+    case "charge": return c.charge_par ?? "";
+    // Comparee champ par champ (ficheReunie).
+    case "fiche": return "";
     default: return String((c as unknown as Brut)[champ] ?? "");
   }
+}
+
+/** Texte d'historique de 2 000 caracteres au plus : autant de lignes que necessaire, aucune valeur perdue. */
+function enLignes(titre: string, valeurs: readonly string[]): string[] {
+  const out = [titre.slice(0, 2000)];
+  for (const v of valeurs) {
+    for (let i = 0; i < v.length; i += 1900) {
+      const m = v.slice(i, i + 1900);
+      if (out[out.length - 1].length + 1 + m.length > 2000) out.push(m);
+      else out[out.length - 1] += `\n${m}`;
+    }
+  }
+  return out;
 }
 
 type LigneFusion = { id: string; garde_id: string; absorbe_id: string; avant_garde: Brut; avant_absorbe: Brut; parties_deplacees: string[]; historique_deplace: string[]; annulee_le: string | null; annulable_jusqu: string };
@@ -922,8 +1043,8 @@ async function restaurer(svc: SupabaseClient, f: LigneFusion): Promise<boolean> 
     const p2 = await svc.from("crm_parties").update({ societe_representee_id: f.absorbe_id }).in("id", f.parties_deplacees).eq("societe_representee_id", f.garde_id);
     ok = ok && !p1.error && !p2.error;
   }
-  if (f.historique_deplace.length) {
-    const h = await svc.from("crm_historique").update({ contact_id: f.absorbe_id }).in("id", f.historique_deplace);
+  for (let i = 0; i < f.historique_deplace.length; i += 100) {
+    const h = await svc.from("crm_historique").update({ contact_id: f.absorbe_id }).in("id", f.historique_deplace.slice(i, i + 100));
     ok = ok && !h.error;
   }
   return ok;
@@ -934,7 +1055,9 @@ async function restaurer(svc: SupabaseClient, f: LigneFusion): Promise<boolean> 
  * par ligne. Instantane des deux lignes (valeurs chiffrees copiees telles
  * quelles) dans crm_fusions, parties et historique rattaches, fiche absorbee
  * marquee, valeurs non retenues gardees dans l'historique (chiffrees).
- * En cas d'echec en cours de route : remise en etat immediate.
+ * Un refus des envois gagne toujours, quel que soit le choix.
+ * En cas d'echec en cours de route : remise en etat immediate ; si elle
+ * echoue aussi, la fusion reste annulable (fusion_partielle).
  */
 export async function fusionner(
   svc: SupabaseClient,
@@ -950,9 +1073,11 @@ export async function fusionner(
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
   const g = await idDeReference(svc, refGarde);
   const a = await idDeReference(svc, refAbsorbe);
-  if (!g || !a) return { ok: false, erreur: "introuvable" };
+  if (!g.ok) return g;
+  if (!a.ok) return a;
   const { data: lignes, error } = await svc.from("crm_contacts").select("*").in("id", [g.id, a.id]);
-  if (error || !lignes || lignes.length !== 2) return { ok: false, erreur: "introuvable" };
+  if (error) return { ok: false, erreur: "lecture" };
+  if (!lignes || lignes.length !== 2) return { ok: false, erreur: "introuvable" };
   const brutG = (lignes as Brut[]).find((l) => String(l.id) === g.id)!;
   const brutA = (lignes as Brut[]).find((l) => String(l.id) === a.id)!;
   if (!("fusionne_dans" in brutG)) return { ok: false, erreur: "sql50" };
@@ -964,6 +1089,25 @@ export async function fusionner(
     return { ok: false, erreur: "reference" };
   }
   if (brutG.fusionne_dans || brutA.fusionne_dans) return { ok: false, erreur: "deja_fusionne" };
+  const cg = contactLu(brutG);
+  const ca = contactLu(brutA);
+  // Une valeur illisible serait perdue sans trace : pas de fusion.
+  if (cg.illisibles.length || ca.illisibles.length) return { ok: false, erreur: "illisible" };
+
+  // Fiche retenue pour chaque ligne. Un refus des envois gagne toujours (G3).
+  const cote = (champ: ChampFusion): "a" | "b" => {
+    if (champ === "consentement" && cg.consentement_offres !== ca.consentement_offres && (cg.consentement_offres === false || ca.consentement_offres === false)) return cg.consentement_offres === false ? "a" : "b";
+    if (champ === "reference_externe" && !cg.reference_externe) return "b";
+    return choix[champ] === "b" ? "b" : "a";
+  };
+  const memeType = cg.type_contact === ca.type_contact;
+  const ficheB = memeType && cote("fiche") === "b";
+  const reunie = memeType ? ficheReunie(ficheB ? ca.fiche : cg.fiche, ficheB ? cg.fiche : ca.fiche) : { fiche: cg.fiche, perdues: champsDeFiche(ca.fiche) };
+  // Pays de l'indicatif : celui du telephone garde.
+  const pays = (cote("telephone") === "b" ? ca : cg).fiche.telephone_pays;
+  const fiche: FicheComplete = { ...reunie.fiche };
+  if (pays) fiche.telephone_pays = pays;
+  else delete fiche.telephone_pays;
 
   // Parties a rattacher ; conflits refuses avant toute ecriture.
   const { data: pc, error: ep } = await svc.from("crm_parties").select("id,affaire_id,role,contact_id,societe_representee_id").in("contact_id", [g.id, a.id]);
@@ -979,9 +1123,9 @@ export async function fusionner(
   if (conflit) return { ok: false, erreur: "parties_conflit" };
   const partiesIds = [...new Set([...versContact, ...versSociete].map((p) => String(p.id)))];
 
-  const { data: hs, error: eh } = await svc.from("crm_historique").select("id").eq("contact_id", a.id).limit(5000);
+  const { data: hs, error: eh } = await toutesPages((de, x) => svc.from("crm_historique").select("id").eq("contact_id", a.id).order("id", { ascending: true }).range(de, x));
   if (eh) return { ok: false, erreur: sqlAbsent(eh) ? "sql50" : "lecture" };
-  const historiqueIds = ((hs as Brut[] | null) ?? []).map((h) => String(h.id));
+  const historiqueIds = hs.map((h) => String(h.id));
 
   if (!(await journaliser(svc, { qui, objet: "contact", action: "fusion", cible_id: g.id, cible_reference: g.reference, detail: `absorbe:${a.reference}` }))) return { ok: false, erreur: "journal" };
 
@@ -1004,11 +1148,16 @@ export async function fusionner(
       if (r.error) return false;
     }
     if (historiqueIds.length) {
-      const r = await svc.from("crm_historique").update({ contact_id: g.id }).in("id", historiqueIds);
+      const r = await svc.from("crm_historique").update({ contact_id: g.id }).eq("contact_id", a.id);
       if (r.error) return false;
     }
     const maj: Brut = {};
-    for (const champ of CHAMPS_FUSION) if (choix[champ] === "b") for (const col of COLONNES_FUSION[champ]) maj[col] = brutA[col] ?? null;
+    // Une colonne que la base n'a pas encore (SQL absent) n'est jamais ecrite.
+    for (const champ of CHAMPS_FUSION) if (cote(champ) === "b") for (const col of COLONNES_FUSION[champ]) if (col in brutG) maj[col] = brutA[col] ?? null;
+    if (memeType) for (const col of COLONNES_COMPLETEES) if (col in brutG && !brutG[col] && brutA[col]) maj[col] = brutA[col];
+    if (brutG.client_mapa === false && brutA.client_mapa === true) for (const col of COLONNES_CLIENT) if (col in brutG) maj[col] = brutA[col] ?? null;
+    if ("fiche_complete" in brutG && JSON.stringify(fiche) !== JSON.stringify(cg.fiche)) maj.fiche_complete = sceller("crm_contacts", { fiche_complete: JSON.stringify(fiche) }).fiche_complete;
+    if ("consentement_a_demander" in brutG && (cote("consentement") === "b" ? ca : cg).consentement_offres !== null) maj.consentement_a_demander = false;
     const derniers = [brutG.dernier_echange_le, brutA.dernier_echange_le].filter((x): x is string => typeof x === "string").sort();
     if (derniers.length) maj.dernier_echange_le = derniers[derniers.length - 1];
     if (Object.keys(maj).length) {
@@ -1018,30 +1167,48 @@ export async function fusionner(
     const r2 = await svc.from("crm_contacts").update({ fusionne_dans: g.id, fusionne_le: maintenant }).eq("id", a.id);
     if (r2.error) return false;
     // Valeurs non retenues : gardees dans l'historique de la fiche gardee (chiffrees).
-    const cg = contactLu(brutG);
-    const ca = contactLu(brutA);
     const nonRetenues = CHAMPS_FUSION.map((champ) => {
-      const perdue = choix[champ] === "b" ? valeurLisible(cg, champ) : valeurLisible(ca, champ);
-      const gardee = choix[champ] === "b" ? valeurLisible(ca, champ) : valeurLisible(cg, champ);
+      const perdue = valeurLisible(cote(champ) === "b" ? cg : ca, champ);
+      const gardee = valeurLisible(cote(champ) === "b" ? ca : cg, champ);
       return perdue && perdue !== gardee ? `${libelles[champ]} : ${perdue}` : null;
-    }).filter(Boolean);
-    const texte = [`${libelles.titre} ${a.reference}.`, ...nonRetenues].join("\n").slice(0, 2000);
-    return !!(await ecrireHistorique(svc, { contact_id: g.id, type_echange: "fusion", texte, par: qui, le: maintenant }));
+    }).filter((x): x is string => !!x);
+    for (const texte of enLignes(`${libelles.titre} ${a.reference}.`, [...nonRetenues, ...reunie.perdues])) {
+      if (!(await ecrireHistorique(svc, { contact_id: g.id, type_echange: "fusion", texte, par: qui, le: maintenant }))) return false;
+    }
+    return true;
   };
 
   if (!(await etapes())) {
-    await restaurer(svc, fusion);
-    await svc.from("crm_fusions").update({ annulee_le: new Date().toISOString() }).eq("id", fusion.id);
+    if (!(await restaurer(svc, fusion))) {
+      console.error("[crm/contacts] fusion interrompue, remise en etat incomplete");
+      return { ok: false, erreur: "fusion_partielle" };
+    }
+    const { error: ea } = await svc.from("crm_fusions").update({ annulee_le: new Date().toISOString() }).eq("id", fusion.id);
+    if (ea) console.error("[crm/contacts] fusion remise en etat mais non close", { code: ea.code });
     return { ok: false, erreur: "ecriture" };
   }
   return { ok: true, valeur: { fusionId: fusion.id, garde: g.reference } };
 }
 
-/** Annulation d'une fusion dans les 30 jours : deux fiches, parties et historique remis. */
-export async function annulerFusion(svc: SupabaseClient, qui: string, fusionId: string, opts: { maintenant?: Date } = {}): Promise<Resultat<{ garde: string | null; absorbe: string | null }>> {
+/** Ecart entre la fusion et ses propres ecritures (controles relances) : ce n'est pas une modification de l'administrateur. */
+const MARGE_FUSION_MS = 60_000;
+
+/**
+ * Annulation d'une fusion dans les 30 jours : deux fiches, parties et
+ * historique remis. Fiche modifiee depuis la fusion : confirmation demandee
+ * (fusion_modifiee), et les valeurs remplacees sont notees dans l'historique.
+ * Un refus des envois recu depuis la fusion est garde.
+ */
+export async function annulerFusion(
+  svc: SupabaseClient,
+  qui: string,
+  fusionId: string,
+  opts: { maintenant?: Date; confirmee?: boolean; titre?: string; libelles?: Partial<Record<ChampFusion, string>> } = {},
+): Promise<Resultat<{ garde: string | null; absorbe: string | null }>> {
   if (!estUuid(fusionId)) return { ok: false, erreur: "saisie" };
   const { data, error } = await svc.from("crm_fusions").select("*").eq("id", fusionId).maybeSingle();
-  if (error || !data) return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "introuvable" };
+  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "lecture" };
+  if (!data) return { ok: false, erreur: "introuvable" };
   const r = data as Brut;
   const f: LigneFusion = {
     id: String(r.id),
@@ -1059,8 +1226,33 @@ export async function annulerFusion(svc: SupabaseClient, qui: string, fusionId: 
   if (!(new Date(f.annulable_jusqu).getTime() > maintenant.getTime())) return { ok: false, erreur: "delai_depasse" };
   const refG = txt(f.avant_garde.reference);
   const refA = txt(f.avant_absorbe.reference);
+  const { data: actuelles, error: ea } = await svc.from("crm_contacts").select("*").in("id", [f.garde_id, f.absorbe_id]);
+  const garde = ((actuelles as Brut[] | null) ?? []).find((l) => String(l.id) === f.garde_id);
+  const absorbe = ((actuelles as Brut[] | null) ?? []).find((l) => String(l.id) === f.absorbe_id);
+  if (ea || !garde || !absorbe) return { ok: false, erreur: "lecture" };
+  // La fiche gardee a elle-meme ete fusionnee depuis : defaire d'abord la derniere fusion.
+  if (garde.fusionne_dans) return { ok: false, erreur: "deja_fusionne" };
+  const fusionLe = new Date(String(absorbe.fusionne_le ?? r.fusionne_le ?? "")).getTime();
+  const modifiee = new Date(String(garde.modifie_le ?? "")).getTime() > fusionLe + MARGE_FUSION_MS;
+  if (modifiee && !opts.confirmee) return { ok: false, erreur: "fusion_modifiee" };
   if (!(await journaliser(svc, { qui, objet: "contact", action: "fusion", cible_id: f.garde_id, cible_reference: refG, detail: `annulation:${refA ?? ""}` }))) return { ok: false, erreur: "journal" };
-  if (!(await restaurer(svc, f))) return { ok: false, erreur: "ecriture" };
+  if (modifiee) {
+    const la = contactLu(garde);
+    const avant = contactLu(f.avant_garde);
+    const remplacees = CHAMPS_FUSION.flatMap((champ) => {
+      const v = valeurLisible(la, champ);
+      return v && v !== valeurLisible(avant, champ) ? [`${opts.libelles?.[champ] ?? champ} : ${v}`] : [];
+    });
+    for (const texte of enLignes(opts.titre ?? "", [...remplacees, ...champsDeFiche(la.fiche, avant.fiche)])) {
+      if (!(await ecrireHistorique(svc, { contact_id: f.garde_id, type_echange: "fusion", texte, par: qui, le: maintenant.toISOString() }))) return { ok: false, erreur: "ecriture" };
+    }
+  }
+  // Refus recu depuis la fusion (et non repris de l'autre fiche par la fusion) : jamais remplace par un ancien oui.
+  const avecRefus = (avant: Brut, la: Brut): Brut => {
+    const vientDeLaFusion = f.avant_absorbe.consentement_offres === false && f.avant_absorbe.consentement_le === la.consentement_le;
+    return la.consentement_offres === false && avant.consentement_offres !== false && !vientDeLaFusion ? { ...avant, consentement_offres: false, consentement_le: la.consentement_le ?? null } : avant;
+  };
+  if (!(await restaurer(svc, { ...f, avant_garde: avecRefus(f.avant_garde, garde), avant_absorbe: avecRefus(f.avant_absorbe, absorbe) }))) return { ok: false, erreur: "fusion_partielle" };
   const { error: e2 } = await svc.from("crm_fusions").update({ annulee_le: maintenant.toISOString() }).eq("id", f.id);
   if (e2) return { ok: false, erreur: "ecriture" };
   return { ok: true, valeur: { garde: refG, absorbe: refA } };
@@ -1258,9 +1450,12 @@ export async function executerReprise(svc: SupabaseClient, qui: string, demandes
     }
     if (d.etat === "nouveau") {
       let ligne: Brut;
+      // Adresse desinscrite du site : la fiche nait en refus (G3). Reponse illisible : accord a demander, relu avant chaque envoi.
+      const refus = d.email ? (await adresseRefusee(svc, d.email)) === true : false;
       try {
         ligne = preparerContact({
           type_contact: "personne_physique",
+          ...(refus ? { consentement_offres: false, consentement_le: luxembourgIsoDate() } : {}),
           nom: d.nom,
           prenom: d.prenom,
           telephone: d.telephone,

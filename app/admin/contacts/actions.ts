@@ -7,9 +7,9 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
-import { lireContactParReference,
+import {
   ajouterEchange, annulerFusion, CHAMPS_FUSION, choixValide, definirProchaineAction, ecarterDoublon, enregistrerContact,
-  executerReprise, fusionner, marquerFait, proposerBien, type ChampFusion, type SaisieComplete,
+  executerReprise, fusionner, lireContactOuPanne, marquerFait, proposerBien, type ChampFusion, type SaisieComplete,
 } from "@/lib/crm/contacts";
 import { depuisSaisieLocale, estRefBien, estRefContact, estUuid } from "@/lib/crm/contacts-outils";
 import { apresModification } from "@/lib/crm/controles";
@@ -66,7 +66,8 @@ function lireSaisie(v: Record<string, unknown>): SaisieComplete | null {
     options_bien: chaines(v.options_bien),
     prochaine_action: action,
     prochaine_action_le: actionLe,
-    consentement_offres: v.consentement_offres === true ? true : v.consentement_offres === false ? false : null,
+    // Absent : inchange. null : a demander (IA29).
+    ...(v.consentement_offres === undefined ? {} : { consentement_offres: typeof v.consentement_offres === "boolean" ? v.consentement_offres : null }),
     reference_externe: chaine(v.reference_externe, 80),
     charge_par: chaine(v.charge_par, 100),
     ...lireComplet(v),
@@ -102,7 +103,7 @@ function creationIncomplete(s: SaisieComplete): string | null {
 }
 
 /** Creation (sans reference) ou modification (avec reference) d'un contact. */
-export async function enregistrerContactAction(input: { reference?: string | null; forcer?: boolean; saisie: Record<string, unknown> }): Promise<Reussite<{ reference: string }> | Echec> {
+export async function enregistrerContactAction(input: { reference?: string | null; forcer?: boolean; accordConfirme?: boolean; saisie: Record<string, unknown> }): Promise<Reussite<{ reference: string }> | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!input || typeof input !== "object" || !input.saisie || typeof input.saisie !== "object") return { ok: false, erreur: "saisie" };
@@ -117,10 +118,13 @@ export async function enregistrerContactAction(input: { reference?: string | nul
   // Representants et beneficiaires : modifies depuis la fiche seulement ; les
   // liens deja enregistres sont gardes (un formulaire reste ouvert ne les efface pas).
   if (input.reference && saisie.fiche) {
-    const avant = await lireContactParReference(svc, input.reference);
-    if (avant) saisie.fiche = { ...saisie.fiche, representants: avant.contact.fiche.representants ?? [], beneficiaires: avant.contact.fiche.beneficiaires ?? [] };
+    const avant = await lireContactOuPanne(svc, input.reference);
+    if (!avant.ok) return { ok: false, erreur: avant.erreur };
+    // Ancienne fiche illisible : l'enregistrer effacerait ses liens (I177).
+    if (avant.valeur.contact.illisibles.length) return { ok: false, erreur: "illisible" };
+    saisie.fiche = { ...saisie.fiche, representants: avant.valeur.contact.fiche.representants ?? [], beneficiaires: avant.valeur.contact.fiche.beneficiaires ?? [] };
   }
-  const r = await enregistrerContact(svc, qui(admin.user.email), saisie, { reference: input.reference ?? null, forcer: input.forcer === true });
+  const r = await enregistrerContact(svc, qui(admin.user.email), saisie, { reference: input.reference ?? null, forcer: input.forcer === true, accordConfirme: input.accordConfirme === true });
   if (!r.ok) return { ok: false, erreur: r.erreur, doublons: r.doublons };
   // Contact complet : un champ utile change, controles relances et validation retiree.
   if (input.reference) await apresModification(svc, qui(admin.user.email), r.valeur.reference);
@@ -191,19 +195,28 @@ export async function fusionnerAction(input: { a: string; b: string; choix: Reco
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!input || !estRefContact(input.a) || !estRefContact(input.b) || input.a === input.b || !choixValide(input.choix)) return { ok: false, erreur: "saisie" };
-  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
-  const libelles = Object.fromEntries(CHAMPS_FUSION.map((c) => [c, t(`fusion_champ.${c}`)])) as Record<ChampFusion, string>;
-  const r = await fusionner(supabaseService(), qui(admin.user.email), input.a, input.b, input.choix, { ...libelles, titre: t("historique_fusion_titre") });
+  const { t, libelles } = await textesFusion();
+  const svc = supabaseService();
+  const r = await fusionner(svc, qui(admin.user.email), input.a, input.b, input.choix, { ...libelles, titre: t("historique_fusion_titre") });
   if (!r.ok) return { ok: false, erreur: r.erreur };
+  // Comme une modification : un champ utile a pu changer, controles relances et validation retiree.
+  await apresModification(svc, qui(admin.user.email), r.valeur.garde);
   revalidatePath("/admin/contacts");
   return { ok: true, reference: r.valeur.garde };
 }
 
-export async function annulerFusionAction(input: { fusionId: string }): Promise<Reussite<{ reference: string | null }> | Echec> {
+async function textesFusion() {
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
+  return { t, libelles: Object.fromEntries(CHAMPS_FUSION.map((c) => [c, t(`fusion_champ.${c}`)])) as Record<ChampFusion, string> };
+}
+
+/** confirmee : la fiche gardee a change depuis la fusion, l'administrateur le sait. */
+export async function annulerFusionAction(input: { fusionId: string; confirmee?: boolean }): Promise<Reussite<{ reference: string | null }> | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!input || !estUuid(input.fusionId)) return { ok: false, erreur: "saisie" };
-  const r = await annulerFusion(supabaseService(), qui(admin.user.email), input.fusionId);
+  const { t, libelles } = await textesFusion();
+  const r = await annulerFusion(supabaseService(), qui(admin.user.email), input.fusionId, { confirmee: input.confirmee === true, titre: t("historique_annulation_titre"), libelles });
   if (!r.ok) return { ok: false, erreur: r.erreur };
   revalidatePath("/admin/contacts");
   return { ok: true, reference: r.valeur.garde };
@@ -224,8 +237,9 @@ export async function saluerPrenomAction(ref: string, valeur: boolean): Promise<
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
   const svc = supabaseService();
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const l = await lireContactOuPanne(svc, ref);
+  if (!l.ok) return { ok: false, erreur: l.erreur };
+  const lu = l.valeur;
   if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: ref, detail: `saluer_prenom:${valeur ? "oui" : "non"}` }))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("crm_contacts").update({ saluer_prenom: valeur && lu.contact.type_contact !== "societe" }).eq("id", lu.contact.id);
   if (error) return { ok: false, erreur: "ecriture" };
@@ -242,9 +256,9 @@ export async function clientMapaAction(ref: string, valeur: boolean): Promise<{ 
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
   const svc = supabaseService();
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
-  const r = await marquerClientMapa(svc, qui(admin.user.email), { id: lu.contact.id, reference: ref }, valeur, new Date(), "fiche");
+  const lu = await lireContactOuPanne(svc, ref);
+  if (!lu.ok) return { ok: false, erreur: lu.erreur };
+  const r = await marquerClientMapa(svc, qui(admin.user.email), { id: lu.valeur.contact.id, reference: ref }, valeur, new Date(), "fiche");
   if (!r.ok) return r;
   revalidatePath(`/admin/contacts/${ref}`);
   return { ok: true };
@@ -256,9 +270,9 @@ export async function connuPersoAction(ref: string, valeur: boolean): Promise<{ 
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
   const svc = supabaseService();
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
-  const r = await marquerConnu(svc, qui(admin.user.email), { id: lu.contact.id, reference: ref }, valeur);
+  const lu = await lireContactOuPanne(svc, ref);
+  if (!lu.ok) return { ok: false, erreur: lu.erreur };
+  const r = await marquerConnu(svc, qui(admin.user.email), { id: lu.valeur.contact.id, reference: ref }, valeur);
   if (!r.ok) return r;
   revalidatePath(`/admin/contacts/${ref}`);
   return { ok: true };
@@ -319,11 +333,14 @@ export async function apercuContactAction(ref: string): Promise<{ ok: true; aper
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estRefContact(ref)) return { ok: false, erreur: "saisie" };
   const svc = supabaseService();
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const r = await lireContactOuPanne(svc, ref);
+  if (!r.ok) return { ok: false, erreur: r.erreur };
+  const lu = r.valeur;
   if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "contact", action: "ouverture", cible_id: lu.contact.id, cible_reference: ref, detail: "apercu_liste" }))) return { ok: false, erreur: "journal" };
   const c = lu.contact;
   const [d, biens] = await Promise.all([demandesDuContact(svc, c.id), chargerBiens(svc)]);
+  // Panne : jamais un apercu qui dirait « aucune demande » (I163).
+  if (d.nonLu) return { ok: false, erreur: "lecture" };
   const prop = biensCorrespondants(c, biens, { memePays: true, max: 5 });
   const d0 = d.demandes[0] ?? null;
   return {

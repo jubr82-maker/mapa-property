@@ -99,6 +99,14 @@ const ficheA: FicheComparee = {
   langue: "fr",
   source: "site_internet",
   origine_table: null,
+  vend_types_bien: ["maison"],
+  vend_commune: "Mamer",
+  vend_prix: 900000,
+  prochaine_action: null,
+  prochaine_action_le: null,
+  charge_par: "Julien Brebion",
+  reference_externe: null,
+  fiche: { profession: "Profession exemple" },
 };
 const ficheB: FicheComparee = {
   ...ficheA,

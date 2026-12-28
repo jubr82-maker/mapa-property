@@ -80,7 +80,7 @@ const QUI = ADMIN.email;
 const contacts = () => db.tables.crm_contacts as Ligne[];
 const parRef = (ref: string) => contacts().find((c) => c.reference === ref)!;
 const journal = () => db.tables.journal_acces_conformite as Ligne[];
-const LIBELLES = { nom: "Nom", prenom: "Prénom", telephone: "Téléphone", email: "E-mail", adresse: "Adresse", roles: "Rôles", recherche: "Recherche", budget: "Budget", consentement: "Consentement", langue: "Langue", source: "Source", titre: "Fusion avec la fiche" };
+const LIBELLES = { nom: "Nom", prenom: "Prénom", telephone: "Téléphone", email: "E-mail", adresse: "Adresse", roles: "Rôles", recherche: "Recherche", budget: "Budget", consentement: "Consentement", langue: "Langue", source: "Source", vend: "Bien", fiche: "Fiche", action: "Action", charge: "Chargé", reference_externe: "Référence", titre: "Fusion avec la fiche" };
 
 const creer = async (nom: string, prenom: string, telephone: string | null, email: string | null, opts: { forcer?: boolean } = {}) => {
   const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom, prenom, telephone, email, langue: "fr", roles: ["acheteur"], communes: ["Mamer"], prochaine_action: "Rappeler pour la visite" }, opts);

@@ -247,14 +247,47 @@ export function nettoyerFiche(f: FicheComplete, typeContact: string, roles: read
   return out;
 }
 
-export function lireFicheJson(texte: string | null | undefined): FicheComplete {
+/** Fiche lue ; null : texte abime (jamais confondu avec une fiche vide, audit I177). */
+function ficheOuNull(texte: string | null | undefined): FicheComplete | null {
   if (!texte) return {};
   try {
     const v = JSON.parse(texte) as unknown;
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as FicheComplete) : {};
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as FicheComplete) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+export const lireFicheJson = (texte: string | null | undefined): FicheComplete => ficheOuNull(texte) ?? {};
+export const ficheAbimee = (texte: string | null | undefined): boolean => ficheOuNull(texte) === null;
+
+/** Champs qui vont ensemble : jamais le numero d'une piece avec le type d'une autre. */
+const GROUPES_FICHE: (keyof FicheComplete)[][] = [
+  ["piece_type", "piece_numero", "piece_pays", "piece_expiration"],
+  ["nom_usage", "raison_nom_usage"],
+  ["ville_naissance", "pays_naissance"],
+  ["etat_civil", "regime_matrimonial"],
+  ["origine_fonds", "origine_fonds_precision"],
+  ["banque", "banque_pays"],
+  ["rcs_numero", "rcs_pays"],
+];
+
+const enTexte = (k: string, v: unknown) => `${k.replaceAll("_", " ")} : ${typeof v === "string" ? v : JSON.stringify(v)}`;
+/** Champs d'une fiche en texte (historique chiffre), sauf ceux que `sauf` porte deja a l'identique. */
+export const champsDeFiche = (f: FicheComplete, sauf: FicheComplete = {}): string[] =>
+  Object.entries(f).flatMap(([k, v]) => (JSON.stringify((sauf as Record<string, unknown>)[k]) === JSON.stringify(v) ? [] : [enTexte(k, v)]));
+
+/** Fusion de deux fiches (audit I156) : `gagne` garde tout, ses vides sont completes par `autre` ; `perdues` : valeurs differentes, a noter dans l'historique. */
+export function ficheReunie(gagne: FicheComplete, autre: FicheComplete): { fiche: FicheComplete; perdues: string[] } {
+  const fiche: Record<string, unknown> = { ...gagne };
+  const perdues: string[] = [];
+  const pleine = (v: unknown) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length);
+  for (const [k, v] of Object.entries(autre)) {
+    if (!pleine(v)) continue;
+    const groupe: string[] = GROUPES_FICHE.find((g) => (g as string[]).includes(k)) ?? [k];
+    if (!groupe.some((x) => pleine((gagne as Record<string, unknown>)[x]))) fiche[k] = v;
+    else if (JSON.stringify((gagne as Record<string, unknown>)[k]) !== JSON.stringify(v)) perdues.push(enTexte(k, v));
+  }
+  return { fiche: fiche as FicheComplete, perdues };
 }
 
 // ---------------------------------------------------------------------------

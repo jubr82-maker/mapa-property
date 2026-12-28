@@ -143,6 +143,11 @@ export function Proposer({ reference, bien }: { reference: string; bien: string 
 /** « Défaire la fusion » (30 jours). */
 export function DefaireFusion({ fusionId }: { fusionId: string }) {
   const { t, enCours, message, envoyer } = useEnvoi();
+  // Fiche modifiee depuis la fusion : seconde question, les valeurs remplacees vont dans l'historique.
+  const defaire = async () => {
+    const r = await annulerFusionAction({ fusionId });
+    return !r.ok && r.erreur === "fusion_modifiee" && window.confirm(t("defaire_confirmer_modifiee")) ? annulerFusionAction({ fusionId, confirmee: true }) : r;
+  };
   return (
     <span className="k-stack" style={{ gap: 4 }}>
       <BoutonFerme enCours={enCours}>
@@ -151,7 +156,7 @@ export function DefaireFusion({ fusionId }: { fusionId: string }) {
         className="k-btn k-btn-ghost k-btn-sm kc-btn-plat"
         disabled={enCours}
         onClick={() => {
-          if (window.confirm(t("defaire_confirmer"))) envoyer(() => annulerFusionAction({ fusionId }));
+          if (window.confirm(t("defaire_confirmer"))) envoyer(defaire);
         }}
       >
         {t("defaire_fusion")}

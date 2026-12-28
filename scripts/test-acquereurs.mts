@@ -3,6 +3,7 @@
 // Fausse base, aucun reseau. Lancement : node --import tsx scripts/test-acquereurs.mts
 import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
@@ -14,6 +15,8 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
   try { await fn(); ok++; console.log(`OK   ${nom}`); } catch (e) { ko++; console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`); }
 };
 for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY"]) delete process.env[k];
+// Sans cle, le refus d'une adresse ne se lit pas et rien n'est cree (G1).
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const db = installFakeSupabase();
 const R = await import("@/lib/crm/recherche-acquereur");
 const AP = await import("@/lib/crm/avant-premiere");
@@ -101,7 +104,7 @@ await test("defaut 7 du controle : restaurer un bien archive ne contourne pas l'
 await test("inscription vers contact : recherche et date de l'accord reprises ; desinscrit ou doublon : rien", async () => {
   const recu: Record<string, unknown>[] = [];
   const enregistrer = (async (_s: unknown, _q: string, x: Record<string, unknown>) => { recu.push(x); db.tables.crm_contacts = [{ id: "1", reference: "C-2026-0001" }]; return { ok: true, valeur: { reference: "C-2026-0001", sql50: true } }; }) as never;
-  const poser = (message: string) => { vider(); recu.length = 0; db.tables.leads = [{ id: LEAD, type: "waitlist", email: "exemple1@domaine-test.lu", first_name: "Client", last_name: "Exemple 1", lang: "de", message }]; };
+  const poser = (message: string) => { vider(); recu.length = 0; db.tables.leads = [{ id: LEAD, type: "waitlist", email: "exemple1@domaine-test.lu", first_name: "Client", last_name: "Exemple 1", lang: "de", message, source: "waitlist-home", rgpd_consent_at: "2026-12-01T10:00:00.000Z" }]; };
   const msg = `[BUDGET] 900 000 €\n\n${R.ligneCriteres(BONNE as never)}\n[AVANT_PREMIERE] accord donné le 2026-12-01T10:00:00.000Z\n[OBJET] x`;
   poser(msg);
   assert.deepEqual(await AP.contactDepuisInscription(supabaseService(), "admin", LEAD, enregistrer), { ok: true, reference: "C-2026-0001" });
@@ -109,6 +112,10 @@ await test("inscription vers contact : recherche et date de l'accord reprises ; 
   assert.equal(db.tables.crm_contacts[0].consentement_le, "2026-12-01");
   const { validerSaisie } = await import("@/lib/crm/contacts");
   assert.equal(validerSaisie(recu[0] as never).ok, true, "accepte par la fiche contact");
+  // F11 : une date ecrite dans le message, par n'importe qui, n'est pas un accord.
+  poser(msg); db.tables.leads[0].rgpd_consent_at = null;
+  assert.equal((await AP.contactDepuisInscription(supabaseService(), "admin", LEAD, enregistrer)).ok, true);
+  assert.equal("consentement_offres" in recu[0], false, "sans date du serveur : a demander");
   poser(msg); db.tables.email_preferences = [{ email: "exemple1@domaine-test.lu", unsubscribed_all: true }];
   assert.deepEqual(await AP.contactDepuisInscription(supabaseService(), "admin", LEAD, enregistrer), { ok: false, erreur: "desinscrit" });
   poser("[RECHERCHE]\nancien texte libre");
@@ -118,11 +125,13 @@ await test("inscription vers contact : recherche et date de l'accord reprises ; 
 
 await test("desinscription du site : la fiche contact passe en refus ; jeton encore abonne : rien", async () => {
   vider();
-  const e = (x: string) => `empreinte-${x}`;
+  const { reporterRefus } = await import("@/lib/email/refus");
+  const { empreinteEmail } = await import("@/lib/conformite/chiffrement");
   db.tables.email_preferences = [{ token: "a", email: "exemple1@domaine-test.lu", unsubscribed_all: true }, { token: "b", email: "exemple2@domaine-test.lu", unsubscribed_all: false }];
-  db.tables.crm_contacts = [1, 2].map((n) => ({ id: String(n), empreinte_email: `empreinte-exemple${n}@domaine-test.lu`, consentement_offres: true }));
-  assert.equal(await AP.reporterRefus(supabaseService(), "a", e), true);
-  assert.equal(await AP.reporterRefus(supabaseService(), "b", e), false);
+  db.rpc.email_preferences_get = (a) => db.tables.email_preferences.filter((l) => l.token === a.p_token);
+  db.tables.crm_contacts = [1, 2].map((n) => ({ id: String(n), empreinte_email: empreinteEmail(`exemple${n}@domaine-test.lu`), consentement_offres: true }));
+  assert.equal(await reporterRefus(supabaseService(), "a"), true);
+  assert.equal(await reporterRefus(supabaseService(), "b"), false);
   assert.deepEqual(db.tables.crm_contacts.map((c) => c.consentement_offres), [false, true]);
   for (const f of ["app/api/email-preferences/route.ts", "app/api/email-preferences/un-clic/[token]/route.ts"]) assert.match(lire(f), /reporterRefus\(supabaseService\(\)/, f);
 });

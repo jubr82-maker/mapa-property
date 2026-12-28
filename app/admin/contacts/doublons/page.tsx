@@ -32,6 +32,14 @@ const comparee = (c: ContactLu): FicheComparee => ({
   langue: c.langue,
   source: c.source,
   origine_table: c.origine_table,
+  vend_types_bien: c.vend_types_bien,
+  vend_commune: c.vend_commune,
+  vend_prix: c.vend_prix,
+  prochaine_action: c.prochaine_action,
+  prochaine_action_le: c.prochaine_action_le,
+  charge_par: c.charge_par,
+  reference_externe: c.reference_externe,
+  fiche: c.fiche,
 });
 
 export default async function DoublonsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -55,6 +63,7 @@ export default async function DoublonsPage({ searchParams }: { searchParams: Pro
   }
 
   const liste = await chargerListe(svc);
+  if (liste.erreur) return <><AidePage route="/admin/contacts/doublons" /><MessageView code="lecture" /></>;
   await logSensitive({ actor: user.email, action: "list", target: "contacts", count: liste.paires.length });
   const nom = new Map(liste.contacts.map((c) => [c.reference, [c.prenom, c.nom].filter(Boolean).join(" ") || null]));
   return (
