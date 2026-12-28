@@ -65,6 +65,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I155 (contacts, import, reprise) : lectures limitées sans le dire | CORRIGÉ : lecture page par page, une panne arrête l'opération | `lib/crm/pages.ts` |
 | I66 (export des contacts) : une panne donnait un fichier vide | CORRIGÉ : refus 503 avec un message | `app/api/admin/exports/contacts/route.ts` |
 | IA63 | CORRIGÉ par le commit 54999e4 | `app/admin/contacts/_components/CompatiblesBien.tsx` |
+| A5 : règles d'ajout ouvertes aux visiteurs anonymes | PRÉPARÉ POUR JULIEN : `supabase/manual/78c_fermer_ajouts_anonymes.sql`, à tout moment | `scripts/test-audit-1-ajout-anonyme.mts` : rejoue toutes les règles des SQL du dépôt, en échec avant, 9 réussis après |
 
 ## Demandes à un autre lot
 
