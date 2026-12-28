@@ -27,8 +27,15 @@ export const RESERVES = {
 export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restauration/verifier-sauvegarde.mjs", "scripts/restauration/rejouer-effacements.mts"];
 /** Tests qui citent des commandes interdites comme exemples, en texte, sans jamais les executer. */
 export const EXEMPLES_EN_TEXTE = ["scripts/test-garde-ia.mts"];
-/** Appel exact permis : il charge un FAUX fichier, ecrit par le test dans un dossier temporaire. Tout autre appel du meme test reste refuse. */
-export const FAUX_FICHIER = { "scripts/test-serveur-protege.mts": "nextEnv.loadEnvConfig" + "(faux, false, " };
+/**
+ * Texte exact permis, une fois. test-serveur-protege charge un FAUX fichier, ecrit
+ * dans un dossier temporaire ; test-regle-admin retire ce nom du texte des scripts
+ * qu'il relit. Tout autre appel des memes tests reste refuse.
+ */
+export const FAUX_FICHIER = {
+  "scripts/test-serveur-protege.mts": "nextEnv.loadEnvConfig" + "(faux, false, ",
+  "scripts/test-regle-admin.mts": '.replaceAll("aucun .env' + '.local", "")',
+};
 /** Sous ce nombre, la recherche des tests est cassee. A monter avec le projet. */
 export const MINIMUM = 200;
 /** Temps laisse a chaque test : certains (estimation, tous les cas) durent plusieurs minutes. */

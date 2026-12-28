@@ -5,7 +5,7 @@
 //   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sauvegarde.mts
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -13,6 +13,7 @@ import { exportDatabase, type BackupPayload } from "../lib/backup/export";
 import { runNightlyBackup } from "../lib/backup/nightly";
 import * as rotation from "../lib/backup/rotation";
 import * as rapport from "../lib/backup/report";
+import { TABLES_PRIVEES, tablesDesSql } from "../lib/security/tables-base.mjs";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -99,6 +100,45 @@ await test("I84 : une ligne ajoutee pendant la lecture n'est pas une erreur", as
   const b = fausseBase({ liens_clics: { cle: ["code", "jour"], lignes } }, { pendant: (_, n) => { if (n === 2) lignes.push({ code: "c9", jour: "j99999" }); } });
   const p = await exportDatabase(b.sb, loin);
   assert.ok(p.data.liens_clics.length >= 2400);
+});
+
+// ---------------------------------------------------------------------------
+// Tables creees par les SQL de l'audit (78 et suivants) : la copie de la nuit
+// lit TOUTES les tables de la base et s'arrete si une seule est refusee.
+// ---------------------------------------------------------------------------
+/** Tables creees par un SQL, celles dont le nom est compose dans une boucle comprises. */
+function tablesCreees(sql: string): string[] {
+  const directes = tablesDesSql([sql]);
+  if (!/CREATE TABLE public\.%I/.test(sql)) return directes;
+  const suffixe = sql.match(/:= t \|\| '(_sauvegarde_\w+)'/)?.[1];
+  const liste = sql.match(/FOREACH t IN ARRAY ARRAY\[([^\]]+)\]/)?.[1];
+  assert.ok(suffixe && liste, "table au nom compose, non comprise par ce controle");
+  return [...directes, ...[...liste.matchAll(/'(\w+)'/g)].map((m) => m[1] + suffixe)];
+}
+/** La cle du serveur garde-t-elle la lecture, apres le dernier retrait de droits ? */
+function lisibleParLeServeur(sql: string, table: string): boolean {
+  const propre = sql.replace(/--[^\n]*/g, " ");
+  const objet = `(?:TABLE )?public\\.(?:${table}|%I)(?![\\w])`;
+  const dernier = (re: string) => [...propre.matchAll(new RegExp(re, "g"))].at(-1)?.index ?? -1;
+  return dernier(`GRANT (?:ALL|[A-Z, ]*SELECT[A-Z, ]*) ON ${objet} TO [^;']*service_role`) > dernier(`REVOKE (?:ALL|[A-Z, ]*SELECT[A-Z, ]*) ON ${objet} FROM [^;']*service_role`);
+}
+await test("SQL 78 et suivants : chaque table nouvelle, copies comprises, est classee, lisible par la cle du serveur et prise par la sauvegarde", async () => {
+  const sqls = readdirSync(join(root, "supabase/manual")).filter((f) => /^(?:7[89]|[89]\d)[a-z]?_.*\.sql$/.test(f)).map((f) => read(`supabase/manual/${f}`));
+  assert.ok(sqls.length >= 14, `${sqls.length} SQL lus`);
+  const noms: string[] = [];
+  for (const sql of sqls) for (const t of tablesCreees(sql)) {
+    noms.push(t);
+    assert.ok((TABLES_PRIVEES as string[]).includes(t), `${t} : non classee`);
+    assert.ok(lisibleParLeServeur(sql, t), `${t} : la sauvegarde de la nuit ne pourrait pas la lire et s'arreterait`);
+  }
+  assert.deepEqual(noms.sort(), ["effacements", "elena_textes_sauvegarde_83", "email_preferences_jetons", "email_preferences_sauvegarde_81", "email_preferences_sauvegarde_81b", "mandats_sauvegarde_78", "property_search_private_sauvegarde_78"]);
+  const b = fausseBase(Object.fromEntries(noms.map((t) => [t, { cle: ["id"], lignes: [{ id: "1" }] }])));
+  assert.deepEqual(Object.keys((await exportDatabase(b.sb, loin)).data).sort(), noms);
+  // Le controle voit bien un droit oublie ou retire apres coup.
+  const oubli = "CREATE TABLE public.essai (id int); REVOKE ALL ON TABLE public.essai FROM PUBLIC, service_role;";
+  assert.equal(lisibleParLeServeur(oubli, "essai"), false);
+  assert.equal(lisibleParLeServeur(`${oubli} GRANT SELECT ON TABLE public.essai TO service_role;`, "essai"), true);
+  assert.equal(lisibleParLeServeur(`GRANT SELECT ON TABLE public.essai TO service_role; ${oubli}`, "essai"), false);
 });
 
 const cleB64 = randomBytes(32).toString("base64");

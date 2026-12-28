@@ -70,6 +70,15 @@ test("D6 : un test qui ouvre les cles, directement ou par un import, arrete tout
     writeFileSync(join(dir, exempte), `${permis}{});\nnextEnv.${charge}(process.cwd());`);
     assert.equal(t.ouvreLesCles(exempte, dir), exempte);
     rmSync(join(dir, exempte));
+    // Le test qui cite le nom du fichier dans un texte a retirer : une vraie lecture reste refusee.
+    assert.deepEqual(Object.keys(t.FAUX_FICHIER), [exempte, "scripts/test-regle-admin.mts"]);
+    const [cite, citation] = Object.entries(t.FAUX_FICHIER as Record<string, string>)[1];
+    const lire = "readFile" + "Sync";
+    writeFileSync(join(dir, cite), `const src = ${lire}(join(root, f), "utf8")${citation};`);
+    assert.equal(t.ouvreLesCles(cite, dir), null);
+    writeFileSync(join(dir, cite), `const src = ${lire}(join(root, f), "utf8")${citation};\nconst x = ${lire}("${nom}");`);
+    assert.equal(t.ouvreLesCles(cite, dir), cite);
+    rmSync(join(dir, cite));
     const r = t.choisir(t.trouverTests(dir), "test-", { racine: dir, minimum: 1 });
     const cles = r.erreurs.filter((e: string) => /ouvre un fichier de cles/.test(e));
     assert.equal(cles.length, 2, r.erreurs.join(" | "));

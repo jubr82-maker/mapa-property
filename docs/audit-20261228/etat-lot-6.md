@@ -103,20 +103,24 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | E11, E35 | CORRIGÉ par le lot 1 | Son état |
 | E32 | CORRIGÉ par le lot 3 | Son état |
 | E12, E13, E30, C16, C20 | CORRIGÉ par le lot 8 | Commit 17cc77e |
-| C3, C8, D5, D7, D27, D35, D37 | RESTANT pour le lot 6, fichiers du lot 9 | D7 : fait (commit e5f931e). Les autres : voir « Demandes » |
+| Tables des SQL 78 à 85 dans la sauvegarde (demande du coordinateur) | VÉRIFIÉ, contrôle ajouté | Sept tables nouvelles, copies `_sauvegarde_` comprises : toutes classées, lisibles par la clé du serveur et prises par la sauvegarde, qui n'a aucune liste à tenir. `test-audit-6-sauvegarde`, 14 réussis. Aucun SQL 84 ni 86 n'existe |
+| Ligne « à effacer » du rapport du matin (demande du lot 2) | CORRIGÉ | `lib/security/rapport-quotidien.ts` : nombre de dossiers dont les 5 ans sont finis, référence KYC et date seulement, lien vers la liste. Panne = orange et « non disponible ». `test-audit-6-rapport` : 2 échecs avant, 9 réussis après ; il cherche nom, prénom, e-mail, téléphone et référence du contact dans le contenu, le texte et le HTML, en trois langues |
+| Console de `lib/admin/connections.ts` (demande du lot 2) | CORRIGÉ | Code de l'erreur seulement, parti dans le commit ccaecf6 |
+| D5, D7, D37, C5 (pages exécutées) | CORRIGÉ par le lot 9 | Commits f293b72, e5f931e, 327ee14 et 3f76479 |
+| C3, C8, D27, D35 | RESTANT pour le lot 6, fichiers du lot 9 | Son état ne les cite pas : à confirmer par lui |
 | C23, D15, E27, E36 | RESTANT pour le lot 6, fichiers du lot 8 | Voir « Demandes » |
 | E38 | RESTANT, Julien | Effacer à la main, dans Storage, l'espace `property-videos`, après avoir vérifié que chaque vidéo s'ouvre sur le site. Suppression de fichiers : jamais par Claude |
 
 ## Demandes à un autre lot
 
-- Lot 9 : C3, C8, D5, D27 (`package.json`), D35, D37, et la part « à vérifier » comptée réussie de `scripts/securite/test-attaque-exterieure.mjs` (H18). Les scripts `clear-contacts-from-descriptions.mjs` et `migrate-videos-supabase-to-r2.mjs` sont retirés : enlever leur commande de `package.json` s'il y en a une.
+- Lots 3, 7 et 8 : `test-etape0-securite`, dernier échec (contrôle durci par le lot 9, f293b72) : message d'erreur brut en console, 17 lignes dans `app/[locale]/biens/[slug]/page.tsx`, `app/[locale]/off-market/[id]/page.tsx`, `app/admin/contenu/page.tsx`, `app/admin/properties/page.tsx`, `lib/admin/offmarket-server.ts`, `lib/blog/standard-ending-data.ts`, `lib/elena/qa.ts`, `lib/faq/data.ts`, `lib/listing/model-server.ts`, `lib/listing/public-templates.ts`, `lib/published-property-keys.ts`, `lib/searches/data.ts`, `lib/site-content.ts`. Remède : `safeError` de `lib/security/safe-log.ts`. Aucune dans les fichiers du lot 6.
+- Lot 9 : C3, C8, D27 (`package.json`), D35, et la part « à vérifier » comptée réussie de `scripts/securite/test-attaque-exterieure.mjs` (H18). Les scripts `clear-contacts-from-descriptions.mjs` et `migrate-videos-supabase-to-r2.mjs` sont retirés : enlever leur commande de `package.json` s'il y en a une.
 - Lot 8 : C23, D15, E27, E36. I203 : montrer « lecture impossible » sur l'accueil et sur `/admin/journal`, avec `lireAlertesConnexion` (`lib/admin/connections.ts`) et `lireJournalConnexions` (`lib/admin/auth-log.ts`). F38 : le temps de réponse de `app/admin/auth/callback`. IA61 : `app/admin/mfa/page.tsx` ne regarde pas l'erreur de `listFactors`. `components/admin/DocumentsManager.tsx`, lignes 25 et 26 : commentaire dépassé.
-- Lot 2 : `app/admin/conformite/documents-actions.ts` et `dossiers/actions.ts` suppriment sans ligne `delete` au journal de sécurité (`test-etape1-journal`, 1 échec).
 - Lot 1 : `biensPubliesAvecContacts` (`lib/crm/croisements.ts`, lignes 72 et 75) cache une panne de lecture.
 - Lot 5 : `preparerFetes` (`campagnes.ts`, lignes 805 et 812) cache une panne. Le rapport du jour compense par un second compte, pour ce point et le précédent.
 - Lot 3 : `luxDayKey` (`lib/claude/spend.ts`) n'est plus utilisé par mes fichiers.
 
-Demandes reçues, toutes traitées : lot 1 (A35 par le lot 8, table `effacements`, copies `_sauvegarde_78`), lot 3 et 4 (D18, F36), lot 5 (`reprendreRefus`, tables `email_preferences_*`), coordinateur (dix minutes par contrôle).
+Demandes reçues, toutes traitées : lot 1 (A35 par le lot 8, table `effacements`, copies `_sauvegarde_78`), lot 2 (rapport du matin, console), lots 3 et 4 (D18, F36), lot 5 (`reprendreRefus`, tables `email_preferences_*`), coordinateur (dix minutes par contrôle).
 
 ## Décisions de Julien
 
@@ -125,8 +129,15 @@ Demandes reçues, toutes traitées : lot 1 (A35 par le lot 8, table `effacements
 - Vidéos du bucket R2 public : non copiées. Les copier aussi, ou garder la copie mensuelle à la main ?
 - La copie agrandit le bucket R2 des sauvegardes, et la première copie compte dans le volume de sortie de Supabase. Regarder les deux compteurs après la première semaine.
 - Le SQL 80b ajoute à la sauvegarde chiffrée l'identifiant et l'e-mail des comptes de l'admin, pour les relier après une restauration. Jamais de mot de passe.
-- SQL à lancer, dans l'ordre : 80 et 80c tout de suite, 80b avant la prochaine nuit, 48b et 80d à tout moment (80d après le SQL 45), 80e seulement APRÈS la mise en ligne.
-- Après la mise en ligne : `scripts/chiffrer-documents.mts`, essai d'abord, puis pour de vrai.
+- Ordre de lancement des SQL et des reprises (aucun n'a été lancé) :
+  1. Avant la mise en ligne : 80, 80c, 80b, 78, 78b, 78c.
+  2. À tout moment : 48b, 80d (après le SQL 45), 83, 85.
+  3. Mise en ligne, puis 80e.
+  4. `scripts/chiffrer-documents.mts` : essai d'abord, puis pour de vrai.
+  5. `scripts/chiffrer-existant.mts` (essai, `--appliquer`, nouvel essai à 0), puis 79.
+  6. Une sauvegarde, puis `scripts/chiffrer-existant-kyc.mts` (essai, `--appliquer`, nouvel essai à 0), puis 82.
+  7. 81, puis `scripts/chiffrer-preferences.mts` (même façon), puis 81b.
+  8. Après vérification : supprimer les copies en clair des SQL 78, 81, 81b et 83 (lignes à la fin de chaque fichier). Tant qu'elles existent, elles entrent aussi, chiffrées, dans la sauvegarde de la nuit.
 - Vidéos : limite de 4 Mo, celle de l'hébergeur. Un envoi direct vers R2 permettrait plus, mais la position GPS ne serait plus retirée. Garder ainsi ?
 - Les vidéos déjà en ligne peuvent contenir la position GPS du bien : les remplacer ? Essayer aussi une vraie vidéo d'iPhone.
 - Rapport du jour : un contrôle de fuite de plus de 36 heures, ou un contrôle du site de plus de 31 jours, passe à l'orange. Ces délais conviennent-ils ?
@@ -137,7 +148,10 @@ Demandes reçues, toutes traitées : lot 1 (A35 par le lot 8, table `effacements
 
 - Écart : la toute première commande de l'agent a lu les consignes avec des commandes de lecture du terminal, avant de savoir que c'était interdit. Depuis, lecture par l'outil prévu seulement.
 - Écarts de la vague 3 dans le terminal : `printf` et `print` dans des boucles qui enchaînent des contrôles ; `git stripspace` et `cat` à la fin de commandes git, pour éviter la pagination ; un `git blame -L` avec un motif sur les fichiers de textes, ce qui revient à une recherche ; `git grep --version` une fois (échec, rien lu).
-- `test-tout` : une exception exacte pour `test-serveur-protege` (lot 9), qui charge un faux fichier écrit dans un dossier temporaire. Tout autre appel du même contrôle reste refusé, et c'est essayé.
+- `test-tout` : une exception exacte pour `test-serveur-protege` (lot 9), qui charge un faux fichier écrit dans un dossier temporaire. Tout autre appel du même contrôle reste refusé, et c'est essayé. Une seconde, de même nature, pour `test-regle-admin` (lot 9), qui cite le nom du fichier de clés dans une phrase sans l'ouvrir.
+- Autres écarts de fin de vague : un `git log -L` avec un motif pour retrouver un texte, ce qui revient à une recherche, non répété ; sorties de contrôles redirigées une fois vers le dossier temporaire ; `git diff` lu sur les consignes et les textes.
+- « SQL 78 et suivants » : contrôle passé du premier coup, c'est une vérification, aucun défaut trouvé.
+- « À effacer » : après la correction, mon contrôle prenait « KYC-2020 » pour une référence de contact « C-2020 » ; motif rendu exact, champs du client toujours cherchés un par un.
 - Fichiers du lot 9 modifiés parce que mes corrections les touchaient, sans rien assouplir : `test-barriere-ia`, `test-avis-actions`, `test-backup`, `test-etape1-connexions`, `test-etape1-portes`, `test-etape1-journal`, `test-etape0-securite`, `test-etape1d-sql`. Petit ajout dans `lib/pilotage/alerts.ts` (lot 8).
 - Tâche du matin (F7) : la correction a été écrite juste avant son contrôle.
 - Des textes de mes corrections sont partis dans des commits d'autres lots (`messages/*.json` est commun), dont 5b2d5d7 et 17cc77e.
