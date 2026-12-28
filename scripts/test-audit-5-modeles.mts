@@ -78,6 +78,17 @@ await test("G31 : mail de test avec ses accents", async () => {
   assert.match(partis[0].text, /envoyé depuis/);
   assert.match(partis[0].text, /arrivé/);
 });
+await test("G41 : relance d'un vendeur, avec ou sans commune connue, dans les trois langues", async () => {
+  const { texteRelance, defautRelance, PALIERS } = await import("../lib/crm/vendeurs");
+  for (const palier of PALIERS) for (const l of ["fr", "en", "de"] as const) {
+    const avec = await texteRelance(palier, l, "Mamer");
+    const sans = await texteRelance(palier, l, null);
+    assert.match(avec.corps, /\sMamer\b/, `${palier} ${l} : ${avec.corps}`);
+    for (const t of [avec, sans]) assert.equal(defautRelance(t.objet, t.corps), null, `${palier} ${l} mal formee : ${t.corps}`);
+    assert.doesNotMatch(sans.corps, /à votre commune|aucune? sur| {2}| \./, `${palier} ${l} : ${sans.corps}`);
+    if (l === "fr") assert.match(sans.corps, /votre bien( sur|\.)/, palier);
+  }
+});
 await test("aucun appel reseau exterieur", () => assert.deepEqual(db.blocked, []));
 
 vraiLog(`\n${ok} OK, ${ko} ECHEC`);
