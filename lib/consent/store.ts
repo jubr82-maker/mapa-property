@@ -8,12 +8,13 @@ import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
  * Pattern calqué sur lib/use-favorites.ts (localStorage + CustomEvent pour
  * synchroniser les composants sans prop-drilling).
  *
- * 3 catégories : necessary (toujours true, non stocké — implicite), stats
- * (tracking_events, Vercel Analytics, GA4 à venir), marketing (Meta Pixel,
- * Google Ads à venir — pas encore de script monté, mais le gate existe déjà).
+ * 2 catégories : necessary (toujours true, non stockée, implicite) et stats
+ * (tracking_events, Vercel Analytics, Speed Insights, Cloudflare, GA4).
+ * marketing reste dans l'enregistrement, toujours à false : aucun outil
+ * marketing n'existe, l'accord n'est donc plus demandé (28 déc. 2026).
  *
- * Tant qu'aucune décision n'est stockée, hasStatsConsent()/hasMarketingConsent()
- * renvoient false : rien ne se déclenche avant un choix explicite.
+ * Tant qu'aucune décision n'est stockée, hasStatsConsent() renvoie false :
+ * rien ne se déclenche avant un choix explicite.
  */
 
 export interface ConsentState {
@@ -81,12 +82,8 @@ export function hasStatsConsent(): boolean {
   return read()?.stats === true;
 }
 
-export function hasMarketingConsent(): boolean {
-  return read()?.marketing === true;
-}
-
 export function acceptAll(): void {
-  write({ stats: true, marketing: true });
+  write({ stats: true, marketing: false });
 }
 
 export function rejectAll(): void {
