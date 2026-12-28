@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
+import { autreSite } from "@/lib/forms/saisie";
 import { rateLimit } from "@/lib/rate-limit";
-import { viewFingerprint } from "@/lib/security/fingerprint";
-import { supabaseService } from "@/lib/supabase-service";
-import { safeError } from "@/lib/security/safe-log";
+import { compterVue, cookieSuiviRecu } from "@/lib/tracking/vue-bien";
 import { readJsonBody } from "@/lib/validators/input";
 
 export const runtime = "nodejs"; // node:crypto requis
 export const dynamic = "force-dynamic";
 
+/**
+ * Ancienne adresse du compteur de vues : le site passe maintenant par
+ * /api/track, avec la meme regle (compterVue). Sans l'accord « Statistiques »
+ * (cookie de suivi), ou depuis un autre site, rien n'est compte.
+ */
 export async function POST(req: Request) {
   const body = (await readJsonBody<{ propertyId?: string; locale?: string }>(req, 4096)) ?? {};
 
@@ -26,29 +30,7 @@ export async function POST(req: Request) {
   }
   const locale = typeof body.locale === "string" && ["fr", "en", "de"].includes(body.locale) ? body.locale : null;
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0";
-  const ua = req.headers.get("user-agent") ?? "";
-  const referer = req.headers.get("referer")?.slice(0, 500) ?? null;
-  // Sans sel secret (TRACKING_IP_SALT), aucune empreinte : la vue n'est pas comptee.
-  const visitorHash = viewFingerprint(ip, ua);
-  if (!visitorHash) return NextResponse.json({ ok: true });
-
-  try {
-    const sb = supabaseService();
-    const { error } = await sb.from("property_views").insert({
-      property_id: body.propertyId,
-      visitor_hash: visitorHash,
-      locale,
-      referer,
-    });
-    // Ignore unique-violation (23505) = vue déjà comptée aujourd'hui.
-    // Ignore aussi 42P01 (relation absente) = table pas encore migrée.
-    if (error && error.code !== "23505" && error.code !== "42P01") {
-      console.error("[track-view]", safeError(error));
-    }
-  } catch (e) {
-    console.error("[track-view] exception", safeError(e));
-  }
+  if (cookieSuiviRecu(req) && !autreSite(req)) await compterVue(req, body.propertyId, locale);
 
   return NextResponse.json({ ok: true });
 }

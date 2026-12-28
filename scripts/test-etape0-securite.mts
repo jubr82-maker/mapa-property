@@ -100,6 +100,8 @@ await test("chiffrement : utilise par les formulaires, la conformite, la barrier
     "lib/conformite/chiffrement.ts": [/out\[champ\] = encryptField\(String\(v\)\.trim\(\), \{ key, context: contexte\(table, champ\) \}\)/, /out\[champ\] = decryptField\(v, \{ key, context: contexte\(table, champ\) \}\)/],
     "lib/conformite/fichiers.ts": [/createCipheriv\("aes-256-gcm", key, iv\)/, /createDecipheriv\("aes-256-gcm", key, iv\)/],
     "lib/ia/contacts-base.ts": [/return decryptField\(v, \{ key, context: /],
+    // Audit du 28 dec. 2026 (A3) : demande seulement si la cle existe, pour alerter.
+    "lib/lead-insert.ts": [/if \(!isFieldCryptoConfigured\(\) && process\.env\.VERCEL_ENV === "production"\) await/],
     "lib/pilotage/journee.ts": [/from\("admin_taches"\)\.insert\(\{ libelle: encryptField\(net, CONTEXTE\) \}\)/, /libelle = decryptField\(m\.libelle, CONTEXTE\)/],
     "lib/security/controle-fuite.ts": [],
     "lib/security/formulaires-crypto.ts": [/\? encryptField\(v, \{ key, context: ctx \}\) : v;/, /return decryptField\(v, \{ key, context: ctx \}\)/],
@@ -107,7 +109,7 @@ await test("chiffrement : utilise par les formulaires, la conformite, la barrier
   // Toute forme d'import compte (statique, a la demande, require).
   const users = code.filter((f) => f !== "lib/security/field-crypto.ts" && /(from|import|\()\s*["'`][^"'`\n]*field-crypto(\.ts)?["'`]/.test(read(f))).sort();
   assert.deepEqual(users, Object.keys(attendus).sort());
-  assert.ok(/import \{ isFieldCryptoConfigured \} from "@\/lib\/security\/field-crypto"/.test(read("lib/security/controle-fuite.ts")));
+  for (const f of ["lib/security/controle-fuite.ts", "lib/lead-insert.ts"]) assert.ok(/import \{ isFieldCryptoConfigured \} from "@\/lib\/security\/field-crypto"/.test(read(f)), f);
   const absentes = Object.entries(attendus).flatMap(([f, res]) => res.filter((re) => !ligneDe(f, re)).map((re) => `${f} : ligne absente ${re}`));
   assert.deepEqual(absentes, []);
 });

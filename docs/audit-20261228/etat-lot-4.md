@@ -52,6 +52,17 @@ Contrôle des sept routes de formulaire : `scripts/test-audit-4-routes.mts`, 0 O
 | I27 (`LuLocalityPicker.tsx`) | RESTANT | Couleurs du seul mode « admin », les mêmes que tout l'admin, qui n'a pas de variable. Agit : lot 8, avec le reste de l'admin |
 | G32, I72, I79 | CORRIGÉ | Plus de tiret long dans les e-mails internes, plus de copie du code d'accord, commentaires à jour |
 
+Mesure d'audience : `scripts/test-audit-4-mesure.mts`, 0 OK et 9 ECHEC avant, 9 OK et 0 ECHEC après.
+
+| Défaut | État | Preuve |
+|---|---|---|
+| F16, B14 (notre table) | CORRIGÉ | Le texte tapé dans la recherche ne sort plus du navigateur, et la route le retire encore si une ancienne page l'envoie (`lib/tracking/nettoyer.ts`) |
+| A17 | CORRIGÉ | Recherche : seulement les lieux du registre et les filtres. Tout autre texte passe par le masquage des données personnelles |
+| J30 (part du serveur) | CORRIGÉ | Revenus, charges, apport, taux et capacité refusés ; seule la durée du prêt reste |
+| F29, I77 | CORRIGÉ | Une vue compte si le bien est publié (off-market compris), avec le cookie posé par l'accord, une fois par visiteur et 5 au plus par adresse et par jour. Erreurs de la base lues et notées |
+| I181, I195 | CORRIGÉ | Commentaire vrai ; une seule durée pour le cookie de suivi |
+| I194 (`lib/rate-limit.ts`) | CORRIGÉ | Sans `x-forwarded-for`, `x-real-ip` sert de repère au lieu d'un compteur commun à tous |
+
 ### Valeurs `type` et `source` relevées dans les vrais formulaires (avant F5 et F11)
 
 | Page | `type` | `source` | Bien |

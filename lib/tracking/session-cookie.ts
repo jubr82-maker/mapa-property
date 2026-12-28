@@ -6,10 +6,9 @@
 // COOKIES_SUIVI. Effaces au refus ou au retrait de l'accord statistiques, et
 // a chaque page chargee sans accord, avec les cookies Google Analytics
 // (_ga, _ga_*, 23 dec. 2026).
-import { SESSION_COOKIE_NAME } from "./types";
+import { SESSION_COOKIE_NAME, SESSION_TTL_DAYS } from "./types";
 
 export const COOKIES_SUIVI = [SESSION_COOKIE_NAME] as const;
-const DUREE_JOURS = 90;
 
 export function lireCookieSuivi(): string | null {
   if (typeof document === "undefined") return null;
@@ -19,7 +18,7 @@ export function lireCookieSuivi(): string | null {
 
 export function poserCookieSuivi(valeur: string): void {
   if (typeof document === "undefined") return;
-  const expire = new Date(Date.now() + DUREE_JOURS * 86400 * 1000).toUTCString();
+  const expire = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000).toUTCString();
   document.cookie = `${SESSION_COOKIE_NAME}=${valeur}; expires=${expire}; path=/; SameSite=Lax`;
 }
 

@@ -71,7 +71,8 @@ export async function hitLimit(value: string, { windowMs, max, namespace, shared
 
 /** Limite par visiteur d'une route API. */
 export async function rateLimit(req: Request, options: RateLimitOptions): Promise<RateLimitResult> {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  // Sans x-forwarded-for : x-real-ip, pour ne pas compter tout le monde ensemble (I194).
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown";
   return hitLimit(ip, options);
 }
 

@@ -59,9 +59,9 @@ await test("Sentry : plus aucun fichier ni import", () => {
 });
 
 // --------------------------------------------------------- comportement reel
-const db = installFakeSupabase({ leads: [], property_views: [], tracking_events: [], offmarket_requests: [], form_events: [], chatbot_logs: [] });
-const req = (path: string, body: unknown, ip = "203.0.113.9", ua = "Mozilla/5.0 (Test)") =>
-  new Request(`https://site.test${path}`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip, "user-agent": ua }, body: JSON.stringify(body) });
+const db = installFakeSupabase({ properties: [{ id: "bien-fictif", slug: "bien-fictif", property_type: "maison", transaction: "sale", city: "Mamer", price: 1, is_published: true }], leads: [], property_views: [], tracking_events: [], offmarket_requests: [], form_events: [], chatbot_logs: [] });
+const req = (path: string, body: unknown, ip = "203.0.113.9", ua = "Mozilla/5.0 (Test)", cookie = "") =>
+  new Request(`https://site.test${path}`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip, "user-agent": ua, ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
 const setEnv = (k: string, v: string | undefined) => {
   if (v === undefined) delete process.env[k];
   else process.env[k] = v;
@@ -81,17 +81,24 @@ await test("empreintes : avec sel secret, differentes si le sel change, nulles s
   setEnv("TRACKING_IP_SALT", "sel-b");
   assert.notEqual(viewFingerprint("203.0.113.9", "ua"), a);
 });
-await test("suivi : sans sel rien n'est ecrit ; avec sel la vue porte l'empreinte v2", async () => {
+await test("suivi : sans sel ou sans cookie d'accord rien n'est ecrit ; avec les deux la vue porte l'empreinte v2", async () => {
   const { POST: track } = await import("../app/api/track/route");
   const { POST: view } = await import("../app/api/track-view/route");
   const ev = { session_id: "s1", event_type: "property_view", event_data: { property_id: "bien-fictif" } };
+  // Audit du 28 dec. 2026 (F29) : le cookie de suivi, pose apres l'accord, est exige.
+  const essai = async (cookie: string) => {
+    rl.resetRateLimitMemory();
+    assert.equal((await track(req("/api/track", ev, undefined, undefined, cookie))).status, 200);
+    rl.resetRateLimitMemory(); // autre instance : la meme vue est rejugee
+    assert.equal((await view(req("/api/track-view", { propertyId: "bien-fictif" }, undefined, undefined, cookie))).status, 200);
+  };
   setEnv("TRACKING_IP_SALT", undefined);
-  assert.equal((await track(req("/api/track", ev))).status, 200);
-  assert.equal((await view(req("/api/track-view", { propertyId: "bien-fictif" }))).status, 200);
+  await essai("mp_sess=s1");
   assert.deepEqual([db.tables.property_views.length, db.tables.tracking_events.length], [0, 0]);
   setEnv("TRACKING_IP_SALT", "sel-de-test");
-  await track(req("/api/track", ev));
-  await view(req("/api/track-view", { propertyId: "bien-fictif" }));
+  await essai("");
+  assert.deepEqual([db.tables.property_views.length, db.tables.tracking_events.length], [0, 0]);
+  await essai("mp_sess=s1");
   assert.equal(db.tables.property_views.length, 2);
   assert.ok(db.tables.property_views.every((r) => String(r.visitor_hash).startsWith("v2")));
   assert.equal(db.tables.property_views[0].visitor_hash, db.tables.property_views[1].visitor_hash);
@@ -120,7 +127,7 @@ await test("limite commune absente (SQL 45 non execute) : la memoire continue, s
 });
 await test("limite commune : toutes les portes publiques l'utilisent (audience exceptee)", () => {
   const local = having(/shared: false/).sort();
-  assert.deepEqual(local, ["app/api/csp-report/route.ts", "app/api/track-view/route.ts", "app/api/track/route.ts"]);
+  assert.deepEqual(local, ["app/api/csp-report/route.ts", "app/api/track-view/route.ts", "app/api/track/route.ts", "lib/tracking/vue-bien.ts"]);
   assert.deepEqual(having(/[^t] rateLimit\(req/).filter((f) => f.startsWith("app/")), [], "appel sans await");
 });
 
@@ -167,7 +174,7 @@ await test("leads : formulaire de contact chiffre en base, puis export admin en 
   setEnv("FIELD_ENCRYPTION_KEY", key);
   rl.resetRateLimitMemory();
   const { POST: contact } = await import("../app/api/contact/route");
-  const r = await contact(req("/api/contact", { email: "exemple161@domaine-test.lu", name: "Clientine Fictive", phone: "+352 000 000 010", message: "Texte inventé" }));
+  const r = await contact(req("/api/contact", { email: "exemple161@domaine-test.lu", name: "Clientine Fictive", phone: "+352 621 000 001", message: "Texte inventé", rgpd_consent: true }));
   assert.equal(r.status, 200);
   const saved = db.tables.leads[0];
   assert.ok(String(saved.phone).startsWith("f1:") && String(saved.message).startsWith("f1:"));
@@ -177,7 +184,7 @@ await test("leads : formulaire de contact chiffre en base, puis export admin en 
   saved.id = "00000000-0000-4000-8000-0000000000b1";
   const out = (await exportLead(String(saved.id))) as { ok: boolean; data?: { lead: Record<string, unknown> } };
   assert.equal(out.ok, true);
-  assert.equal(out.data?.lead.phone, "+352 000 000 010");
+  assert.equal(out.data?.lead.phone, "+352 621 000 001");
   const old = (await exportLead("00000000-0000-4000-8000-0000000000b2")) as { data?: { lead: Record<string, unknown> } };
   assert.equal(old.data?.lead.message, "Ancien en clair");
   setEnv("FIELD_ENCRYPTION_KEY", undefined);

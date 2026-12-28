@@ -30,4 +30,5 @@ export interface TrackEventPayload {
 }
 
 export const SESSION_COOKIE_NAME = "mp_sess";
+/** Duree du cookie de suivi, seule source (posee par session-cookie.ts). */
 export const SESSION_TTL_DAYS = 90;

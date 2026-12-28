@@ -6,7 +6,8 @@
  *   track("cta_click", { label: "mandat_exclusif", location: "footer" });
  *
  * - Fire-and-forget : ne bloque jamais le rendu.
- * - Best-effort : si l'endpoint /api/track échoue, on log en console et on continue.
+ * - Best-effort : si l'endpoint /api/track échoue, on continue sans rien afficher
+ *   (la route journalise elle-même un enregistrement refusé).
  * - Opt-in strict (RGPD) : aucun événement n'est envoyé tant que le visiteur
  *   n'a pas explicitement accepté la catégorie "Statistiques" via la
  *   bannière cookies (cf. lib/consent/store.ts). Pas de décision ⇒ pas de
@@ -22,6 +23,7 @@
 
 "use client";
 
+import { adresseMesuree, rechercheMesuree } from "@/lib/consent/mesure";
 import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { hasStatsConsent } from "@/lib/consent/store";
 import { lireCookieSuivi, poserCookieSuivi } from "./session-cookie";
@@ -147,8 +149,9 @@ export function track(
     session_id: sessionId,
     event_type: eventType,
     event_data: eventData,
-    page: window.location.pathname + window.location.search,
-    referrer: document.referrer || undefined,
+    // Jamais le texte tape dans la recherche (F16, B14) : filtres connus seulement.
+    page: window.location.pathname + rechercheMesuree(window.location.search),
+    referrer: adresseMesuree(document.referrer) || undefined,
     locale: document.documentElement.lang || undefined,
   };
 
