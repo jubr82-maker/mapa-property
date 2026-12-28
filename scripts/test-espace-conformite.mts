@@ -40,37 +40,64 @@ const test = async (name: string, fn: () => Promise<void> | void) => {
 // Remplacants : garde admin et client de service (aucune vraie base)
 // ---------------------------------------------------------------------------
 
-type Etat = { admin: boolean; appelsService: number; ecrits: { table: string; op: string; valeurs: unknown }[]; fichiers: { chemin: string; octets: number; contenu: Buffer }[]; journalRecents: number; concurrent: boolean };
-const etat: Etat = { admin: false, appelsService: 0, ecrits: [], fichiers: [], journalRecents: 0, concurrent: false };
+type Etat = { admin: boolean; appelsService: number; ecrits: { table: string; op: string; valeurs: unknown }[]; fichiers: { chemin: string; octets: number; contenu: Buffer }[]; journalRecents: number; concurrent: boolean; panne: string | null };
+const etat: Etat = { admin: false, appelsService: 0, ecrits: [], fichiers: [], journalRecents: 0, concurrent: false, panne: null };
+/** Lignes des journaux ecrites pendant TOUS les essais (reinit ne les efface pas). */
+const journaux: string[] = [];
+
+type LigneJournal = { id: string; le: string; detail: string };
+const ilYA = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+/**
+ * Contenu du journal au moment de la lecture. Toujours presentes, et que la
+ * demande doit ecarter elle-meme : une demande de plus de 6 minutes et une
+ * ligne recente d'une autre nature.
+ */
+function lignesDuJournal(): LigneJournal[] {
+  const nos = etat.ecrits.filter((e) => e.table === "journal_acces_conformite" && e.op === "insert").map((e, i) => ({ id: `n${i}`, le: new Date().toISOString(), detail: (e.valeurs as { detail: string }).detail }));
+  return [
+    ...nos,
+    // Ecrite juste avant la notre, visible seulement apres notre ecriture.
+    ...(etat.concurrent && nos.length ? [{ id: "c", le: ilYA(0.01), detail: "listes_sanctions:demande:concurrente" }] : []),
+    ...(etat.journalRecents ? [{ id: "a", le: ilYA(5.5), detail: "listes_sanctions:demande:autre" }] : []),
+    { id: "v", le: ilYA(6.5), detail: "listes_sanctions:demande:ancienne" },
+    { id: "b", le: ilYA(1), detail: "listes_sanctions:ue=a_jour,onu=a_jour" },
+  ];
+}
 
 function fauxService() {
   etat.appelsService++;
   const from = (table: string) => {
     const q: Record<string, unknown> = {};
     let op = "select";
+    // Les filtres du journal sont vraiment appliques (audit H20).
+    const filtres: ((l: Record<string, string>) => boolean)[] = [];
+    const tri: { col: string; sens: number }[] = [];
+    let max = Infinity;
     const fin = () => {
+      if (op !== "select" && etat.panne === table) return { data: null, error: { code: "42501", message: "refus pour Gérant Test, Dupont-Jean-signe.pdf" } };
       if (table === "journal_acces_conformite" && op === "select") {
-        // Demandes recentes, la plus ancienne d'abord : une demande plus ancienne
-        // (journalRecents), une demande concurrente ecrite juste avant la notre
-        // (concurrent, visible seulement apres notre ecriture), puis la notre.
-        const nos = etat.ecrits.filter((e) => e.table === table && e.op === "insert").map((e) => ({ id: "n", detail: (e.valeurs as { detail: string }).detail }));
-        const autres = etat.journalRecents ? [{ id: "a", detail: "listes_sanctions:demande:autre" }] : [];
-        const concurrentes = etat.concurrent && nos.length ? [{ id: "c", detail: "listes_sanctions:demande:concurrente" }] : [];
-        return { data: [...autres, ...concurrentes, ...nos].slice(0, 1), error: null };
+        const lues = (lignesDuJournal() as unknown as Record<string, string>[]).filter((l) => filtres.every((f) => f(l)));
+        lues.sort((a, b) => tri.map(({ col, sens }) => (a[col] < b[col] ? -sens : a[col] > b[col] ? sens : 0)).find(Boolean) ?? 0);
+        return { data: lues.slice(0, max), error: null };
       }
       if (table === "sanctions_listes" && op === "select") return { data: null, error: null };
       return { data: op === "insert" ? { id: "nouvelle" } : [], error: null };
     };
     Object.assign(q, {
       select: () => q,
-      eq: () => q,
-      gte: () => q,
-      like: () => q,
-      in: () => q,
-      order: () => q,
-      limit: () => q,
+      eq: (c: string, v: string) => (filtres.push((l) => l[c] === String(v)), q),
+      gte: (c: string, v: string) => (filtres.push((l) => l[c] >= v), q),
+      like: (c: string, v: string) => (filtres.push((l) => new RegExp(`^${v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".")}$`).test(l[c])), q),
+      in: (c: string, v: string[]) => (filtres.push((l) => v.includes(l[c])), q),
+      order: (col: string, o?: { ascending?: boolean }) => (tri.push({ col, sens: o?.ascending === false ? -1 : 1 }), q),
+      limit: (n: number) => ((max = n), q),
       range: () => q,
-      insert: (v: unknown) => ((op = "insert"), etat.ecrits.push({ table, op, valeurs: v }), q),
+      insert: (v: unknown) => {
+        op = "insert";
+        etat.ecrits.push({ table, op, valeurs: v });
+        if (/journal/.test(table)) journaux.push(JSON.stringify(v));
+        return q;
+      },
       update: (v: unknown) => ((op = "update"), etat.ecrits.push({ table, op, valeurs: v }), q),
       delete: () => ((op = "delete"), etat.ecrits.push({ table, op, valeurs: null }), q),
       maybeSingle: async () => fin(),
@@ -134,6 +161,7 @@ const reinit = (admin: boolean) => {
   etat.fichiers = [];
   etat.journalRecents = 0;
   etat.concurrent = false;
+  etat.panne = null;
   appelsReseau = 0;
 };
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n");
@@ -270,8 +298,20 @@ await test("aucun nom de client dans les journaux : console, journal des acces, 
   // Une liste qui contient un nom : le journal des taches ne garde que l'etat.
   assert.deepEqual(detailTache({ liste: "ue", etat: "mise_a_jour", version: "2026-12-10T05:00:00", entrees: 5832 }), { ok: true, detail: "mise_a_jour:5832:2026-12-10T05:00:00" });
   assert.deepEqual(detailTache({ liste: "onu", etat: "reportee" }), { ok: false, detail: "reportee_faute_de_temps" });
-  const tout = [...consoleEcrit, ...etat.ecrits.map((e) => JSON.stringify(e.valeurs))].join("\n");
-  for (const nom of ["Dupont", "Jean", "Gérant Test", "Sidorov", "Exemple 1"]) assert.ok(!tout.includes(nom), nom);
+  // Depot refuse par la base, dont le message cite les noms : la console n'en dit rien.
+  for (const [panne, raison] of [["conformite_documents_signes", "sql"], ["conformite_reglages", "reglages"], ["journal_acces_conformite", "journal"]]) {
+    reinit(true);
+    etat.panne = panne;
+    const avant = consoleEcrit.length;
+    const r = await documentsActions.deposerDocumentSigneAction(formulaire({ document: "nomination", signe_le: "2026-12-10", signataire: "Gérant Test", version: "Dupont 1.0" }));
+    assert.ok(!r.ok && (r.raison === raison || (raison === "sql" && r.raison === "echec")), `${panne} : ${JSON.stringify(r)}`);
+    assert.ok(consoleEcrit.length > avant, `${panne} : la panne est notee`);
+  }
+  // Tous les journaux de tous les essais ci-dessus, et toute la console ; les
+  // noms cherches sont ceux qui ont vraiment ete saisis.
+  assert.ok(journaux.length >= 6 && journaux.some((j) => j.includes("document_signe:politique")) && journaux.some((j) => j.includes("listes_sanctions:ue=")), `${journaux.length} lignes de journal`);
+  const tout = [...consoleEcrit, ...journaux].join("\n");
+  for (const nom of ["Dupont", "Jean", "signe.pdf", "Gérant", "Gerant"]) assert.ok(!tout.includes(nom), nom);
   // Dans le code nouveau : console.* n'ecrit que des codes, jamais une variable de saisie.
   for (const f of ["app/admin/conformite/listes-actions.ts", "app/admin/conformite/documents-actions.ts", "lib/conformite/sanctions/planification.ts", "lib/pilotage/daily-task.ts", "app/api/admin/conformite/modeles/[cle]/route.ts", "app/api/admin/conformite/documents-signes/[id]/route.ts"]) {
     for (const m of lire(f).matchAll(/console\.\w+\(([^\n]*)\)/g)) assert.ok(/^"\[[^"]+\] [^"]+"(, \{ code: \w+\.code \})?$/.test(m[1].trim()), `${f} : ${m[1]}`);
