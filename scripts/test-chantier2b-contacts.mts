@@ -136,6 +136,10 @@ await test("visiteur, compte sans second facteur, inconnu : chaque action refuse
       A.repriseAction(),
     ];
     for (const r of await Promise.all(appels)) assert.deepEqual(r, { ok: false, erreur: "interdit" }, qui);
+    // Et TOUTES les actions du fichier, lues dans le module : une action ajoutee est essayee sans rien ecrire ici.
+    const toutes = Object.entries(A as Record<string, unknown>).filter((e): e is [string, (x: unknown) => Promise<unknown>] => typeof e[1] === "function");
+    assert.ok(toutes.length >= 16, `${toutes.length} actions`);
+    for (const [nom, action] of toutes) assert.deepEqual(await action({ reference: "C-2026-0001" }), { ok: false, erreur: "interdit" }, `${qui} ${nom}`);
     assert.deepEqual(db.calls.filter((c) => /^(crm_|journal_|leads|mandats|estimation)/.test(c)), [], qui);
   }
 });
