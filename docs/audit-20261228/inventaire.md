@@ -741,6 +741,8 @@ Aucun refus. Aucune commande interdite : terminal utilisé seulement pour `git l
 
 ## F. Formulaires publics et API publiques
 
+46 défauts : 1 bloquant, 20 importants, 25 mineurs.
+
 ### Ce qui a été lu
 
 - Toutes les routes publiques de `app/api` (hors admin et cron), `app/l/[code]`, `app/admin/presence`, les sitemaps, `robots.ts`, `proxy.ts`, `next.config.ts`, la connexion admin, le mot de passe perdu et sa remise à zéro, avec leurs actions.
@@ -844,6 +846,85 @@ JSON invalide : traité comme vide, donc refusé en 400 pour champs manquants. C
 | QuizReponse | rien n'est envoyé | sans objet | sans objet | sans objet |
 | Connexion, mot de passe perdu, remise à zéro | actions serveur | oui | aucune | sans objet |
 
+### Messages d'erreur par langue
+
+Existence : toutes les clés utilisées par les formulaires publics existent en français, anglais et allemand (`common`, `contact`, `form`, `waitlist_page`, `nda`, `rgpd`, `estimate_building`, `estimate_form`, `estimate_questionnaire`, `chatbot`, `email_prefs`, `garder_contact`, `espace_vendeur`). `messages/estimation` a les mêmes clés en quatre langues ; `value_opinion` y est vide exprès sauf en luxembourgeois. Le seul contrôle automatique lu qui vérifie cette existence porte sur EstimateQuestionnaire.
+
+Vérité : les trois langues disent la même chose, avec les mêmes défauts.
+
+| Clé | Ce qui est dit | Quand c'est faux |
+|---|---|---|
+| `nda.error` | acceptez le NDA et confirmez votre capacité financière | affiché pour toute erreur, même quand tout est coché (F22) |
+| `form.error`, `form.error_invalid` | vérifiez vos informations, ou l'e-mail et le message | panne, coupure, limite ; faute dans le nom, l'objet ou la localité (F22) |
+| `waitlist_page.error_captcha` | patientez quelques secondes puis réessayez | le nouvel essai est refusé aussi (F8) |
+| `waitlist_page.error` | saisie à corriger | panne ou limite (F22) |
+| `contact.error` | réessayez dans un instant | la limite dure 15 minutes (F22) |
+| `estimate_form.error` | vérifiez les champs obligatoires | panne (F22) |
+| `estimate_questionnaire.done_title`, `done_1`, `done_check_yes` | demande reçue, e-mail en route, accord sur le prix enregistré | rien n'est enregistré ou l'e-mail n'est pas parti (F1) |
+| `form.success_title` | demande enregistrée | adresse prise pour un test (F18), colonne retirée (F17), téléphone effacé (F10) |
+| `chatbot.consent_error` | réessayez | plus de bouton (F9) |
+| `chatbot.consent_declined` | je ne transmets rien | la question revient au message suivant (F44) |
+| `chatbot.rate_limit_reached` | limite atteinte pour aujourd'hui | affiché aussi pour la limite de 30 par minute (F22) |
+| `espace_vendeur.erreur` | réessayez ou appelez-nous | le nouvel essai est refusé aussi (F8) ; inutile si le lien est coupé |
+
+Justes : `estimate_questionnaire.limit_error`, `captcha_error`, `captcha_wait`, tous les textes de `email_prefs` et `garder_contact`, les autres textes de `espace_vendeur`. `search.ai_error` est juste mais ne dit pas la limite de 500 caractères.
+
+### Contrôles existants
+
+| Contrôle | Résultat | Voit F1, F8, F9, F10 ? |
+|---|---|---|
+| test-etape0-formulaire | 12 réussis, 0 échec | non : formulaire d'annonce de l'admin |
+| test-questionnaire-estimation | 16 réussis, 0 échec | non : vérifie le renouvellement du jeton, mais seulement pour EstimateQuestionnaire |
+| test-correctifs-f | 4 réussis, 0 échec | non : son « F1 » n'est pas celui de cette liste |
+| test-parcours-tarifs | 22 réussis, 0 échec | non : appelle vraiment /api/estimate, jamais avec la base ou l'e-mail en panne |
+| test-indicatifs | lu, non lancé | non : aucun numéro commençant par « + » dans la case |
+
+Tous au vert, aucun ne voit ces quatre défauts.
+
+### Corrections précises et contrôles
+
+Chaque contrôle se fait en mémoire (fausse base et faux envoi d'e-mail de `scripts/test-helpers`). Il doit échouer avec le code actuel et passer après.
+
+**F1. Estimation non enregistrée**
+
+- app/api/estimate/route.ts:319-348 : rendre trois résultats distincts : enregistré, ignoré car test, échec. Variables Supabase absentes (321) ou exception : échec, avec `recordFormEvent`.
+- lib/email/estimation-emails.ts:149-165 : rendre `{ interne, client }`, chacun vrai ou faux. `internalBody` (114-146) : ajouter « ATTENTION : demande NON enregistrée dans l'admin » en cas d'échec.
+- route.ts:783-802 : envoyer d'abord l'e-mail interne. Base et e-mail interne en échec : 500 `not_saved`, aucun e-mail « demande reçue » au client. Un seul des deux réussi : 200, puis e-mail client.
+- Formulaires : un message de panne vrai pour `not_saved` (avec F22), réponses gardées à l'écran.
+- Contrôle, dans test-parcours-tarifs : 1) table absente (`db.missing`) et envoi qui échoue : 500 attendu, 200 aujourd'hui ; 2) table absente et envoi bon : 200 et avertissement dans l'e-mail interne ; 3) base bonne et envoi en panne : 200 et une ligne.
+
+**F4. Texte du visiteur dans l'accusé**
+
+- Liste commune des six objets (aujourd'hui dans ContactForm.tsx:325-332), lue par le formulaire et par app/api/lead/route.ts:58 et 102-111. Autre valeur : 400.
+- app/api/nda-request/route.ts:85 et 132 : titre du bien lu dans la base avec `property_ref`, sinon libellé neutre.
+- lib/email/lead-emails.ts:74-77 et 130-142 : un objet hors liste ne va que dans l'e-mail interne ; libellé neutre pour le client. Garder les objets écrits par le site lui-même (liste d'attente, Eléna, NDA).
+- Contrôle : envoyer un objet puis un titre de bien contenant `https://exemple.invalid`. Aucun e-mail client ne doit contenir ce texte, ni en texte ni en HTML. Appeler aussi `mailClientLead` directement avec un texte libre.
+
+**F8. Jeton non renouvelé**
+
+- components/forms/NDAForm.tsx:99-109 et 209-213, WaitlistForm.tsx:81-88 et 193-197, components/vendeur/DemandeAction.tsx:19-33 : garder une référence au composant Turnstile et, après toute réponse en erreur ou coupure, appeler `reset()` et vider le jeton, comme ContactForm.tsx:150-161. Les réponses saisies restent.
+- Contrôle : mettre cette suite dans une fonction commune, testée par son comportement (échec : un `reset`, jeton vide ; succès : aucun). Puis vérifier dans le code que chaque fichier qui contient `<Turnstile` l'utilise.
+
+**F9 et F44. Carte d'accord du chatbot**
+
+- components/chatbot/ChatbotPanel.tsx:170-204 : fermer la carte seulement après un refus ou un `ok`. En erreur : carte gardée, message d'erreur affiché, `reset()` et jeton vidé. Ligne 347 : l'erreur doit s'afficher même quand la carte est ouverte.
+- Ligne 147 : ne rouvrir la carte que pour une coordonnée pas encore acceptée ni refusée.
+- app/api/chatbot/route.ts:171-186 : contrôler les coordonnées avant Turnstile, pour ne pas user le jeton.
+- Contrôle : sortir la décision dans une fonction pure. Échec : carte gardée. Refus puis nouveau message avec la même adresse : pas de carte. Accord puis nouveau message : pas de carte. Nouvelle adresse : carte. Sur la route, coordonnée invalide : 400 sans appel à Cloudflare (`db.externalCalls`).
+
+**F10. Téléphone effacé**
+
+- lib/geo/indicatifs.ts:387-390, `combinerNumero` : si la case commence par « + » ou « 00 », prendre ce numéro comme complet, sans ajouter l'indicatif choisi. PhoneInput.tsx:79-90 et 196-199 : mettre à jour le pays affiché, ou avertir si l'indicatif est inconnu.
+- app/api/lead/route.ts:121-134 et nda-request/route.ts:79-90 : un numéro encore douteux n'est jamais effacé en silence. Il est gardé dans le message chiffré et dans l'e-mail interne, sur une ligne « Téléphone à vérifier : ».
+- Contrôle, dans test-indicatifs : Luxembourg et « +352 621 000 001 » doit donner « +352 621 000 001 » (aujourd'hui « +352 +352 621 000 001 ») ; même essai avec « 00352 » et « +33 ». Sur la route : envoyer un numéro douteux et le retrouver dans la ligne ou l'e-mail interne.
+
+**F11. Fausse inscription avec faux accord**
+
+- app/api/lead/route.ts:60, 74, 126 et 129 : liste fermée de `type` et de `source`. `waitlist` n'est accepté que par `/api/liste-attente`. Relever d'abord toutes les valeurs envoyées par les formulaires (les sources `property:` portent la référence du bien).
+- Une fonction commune neutralise les étiquettes réservées (`[CRITERES]`, `[AVANT_PREMIERE]`, `[RGPD]`, `[OBJET]`, `[BUDGET]`, `[RECHERCHE]`) dans tout texte de visiteur : lead, nda-request, chatbot et le champ `search` de liste-attente (79-83). Le message reste lisible.
+- lib/crm/avant-premiere.ts:63-76 : lire l'accord dans `rgpd_consent_at` et exiger la source écrite par le serveur, pas le texte. Les anciennes inscriptions sans cette date : pas d'accord supposé, à redemander.
+- Contrôle : envoyer à `/api/lead` `type=waitlist` et un message forgé : 400 et aucune ligne. Envoyer à `/api/liste-attente` un `search` contenant les étiquettes, puis convertir en contact : aucun accord pour les offres ne doit sortir du texte. Une vraie inscription doit, elle, garder son accord.
+
 ### Vérifié et bon
 
 - E-mails : retours à la ligne retirés des objets (lib/email/smtp.ts:122 et 266), HTML échappé.
@@ -856,6 +937,10 @@ JSON invalide : traité comme vide, donc refusé en 400 pour champs manquants. C
 - Export de la liste d'attente : cellules écrites en texte, aucune formule fabriquée avec la saisie, accès admin, journal.
 - Filtres `.or()` : le seul des routes publiques lues est construit avec une date du serveur (estimate/route.ts:251).
 - Estimation : adresse, coordonnées et prix d'achat jamais gardés dans le navigateur ; adresse contrôlée par la même fonction des deux côtés.
+- Page de confirmation du vendeur : l'ouvrir ne confirme rien ; elle n'est pas référencée et n'envoie pas son adresse aux autres sites.
+- SQL 44 et 60 : les fonctions publiques à jeton ne touchent que la ligne du jeton ; un refus donné par un lien signé (SQL 60) ne peut pas être annulé par un ancien e-mail.
+- Tarifs de visite illisibles : aucun prix de secours n'est affiché.
+- Listes et exports de l'admin : recherche faite en mémoire sur les lignes lues, donc aucune injection dans la base ; accès admin et ligne au journal partout.
 
 ### À vérifier sur la vraie base ou par Julien
 
@@ -870,7 +955,7 @@ JSON invalide : traité comme vide, donc refusé en 400 pour champs manquants. C
 
 - Aucun refus de permission.
 - Une commande hors règle, de mon fait : `git grep --version`, alors que `git grep` est interdit. Elle a échoué (code 129), n'a rien lu, et n'a pas été relancée.
-- Autres commandes : `git ls-files`, `git status`, `git commit`.
+- Autres commandes : git (`ls-files`, `status`, `log`, `diff`, `show --stat`, `commit`) et les quatre contrôles cités plus haut.
 
 ## G. E-mails
 
