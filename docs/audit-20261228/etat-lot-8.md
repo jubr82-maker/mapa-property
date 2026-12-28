@@ -72,6 +72,10 @@ Tenu à jour à chaque commit.
 | IA98 | CORRIGÉ | même contrôle ; en plus, une erreur ne remet plus à zéro les champs libres de l'article |
 | IA99, F37 (compte) | CORRIGÉ | même contrôle |
 | IA100, IA101 | CORRIGÉ | même contrôle |
+| E12, C16, E30 | CORRIGÉ | `scripts/test-audit-8-medias.mts` (12 échecs avant, 12 réussites après, pour tout le groupe) : un bien ne se supprime plus tant qu'une photo ou sa vidéo est en ligne ; seul son dossier est touché |
+| E13 | CORRIGÉ | même contrôle : photo retirée, fichiers effacés par le serveur ; un fichier resté en ligne est dit |
+| D32 (photos), C13 (photos et vidéo d'un bien), C20 | CORRIGÉ | même contrôle |
+| E33 | CORRIGÉ pour la trace | même contrôle : l'ancienne adresse de la vidéo est gardée au journal ; effacer l'ancien fichier : décision 3 |
 
 ## Demandes à un autre lot
 
@@ -87,9 +91,19 @@ Tenu à jour à chaque commit.
 
 ## Décisions de Julien
 
+1. **Avis de valeur pendant une panne de la base (I81, 9f170d2).** Aucun prix ni coefficient n'a changé, et un avis calculé avec des réglages présents est le même qu'avant. Mais l'avis sortait avant et ne sort plus quand la LECTURE de la base échoue, pour une vraie panne, sur l'une de ces tables : `reglages_prix`, `prix_officiels_imports`, `prix_officiels_lignes`, `estimation_avis`.
+   - À la réception d'une demande : avant, l'avis était calculé avec les valeurs d'origine, sans vos réglages, puis rangé pour toujours. Maintenant : un second essai, puis rien n'est rangé. La demande est gardée et le client reçoit sa réponse.
+   - À l'ouverture de la fiche, si aucun avis n'est déjà rangé (ou s'il est illisible) : avant, un avis avec les valeurs d'origine s'affichait et pouvait être envoyé. Maintenant : « lecture impossible ». Il revient dès que la base répond.
+   - Rien ne change si la table des réglages est vide, si le SQL 70 n'est pas lancé, si l'avis est déjà rangé, ni pour le prix montré au client.
+   - Question : garder ce refus pendant une panne, ou revenir au calcul avec les valeurs d'origine en le disant à l'écran ? Proposition : garder.
+2. **Fourchette saisie à la main (I68, f06f724).** Une fourchette à l'envers (bas plus grand que haut) est maintenant refusée à l'enregistrement. Ce n'est pas un calcul du moteur. Proposition : garder.
+3. **Vidéo remplacée (E33).** L'ancien fichier reste en ligne ; son adresse est au journal. Question : l'effacer automatiquement quand aucun autre bien ne l'utilise ? Proposition : oui, une fois votre accord donné.
+
 ## Refus et écarts
 
 - Pilotage : les textes de ce groupe ont été emportés par le commit d'un autre lot (`messages/*.json` est commun). L'essai « D11, A27 » appelait mal la tâche de nuit (horloge oubliée) : essai réparé après la correction, pas affaibli.
 - Deux commandes ont relié `git ls-files` à une autre commande git, sans utilité ni effet.
 - Les essais IA39 ont été écrits après la correction, pas avant.
+- Une commande contenait un `git grep`, interdit par la consigne. Il visait un fichier inexistant et n'a rien rendu.
+- `scripts/test-etape1-connexions.mts` a été lancé avant d'être lu. Relu ensuite : fausse base, sans réseau ni clés.
 - Sept contrôles existants ont été lancés avant d'être lus. Relus ensuite : aucun n'ouvre le réseau ni un fichier de clés.

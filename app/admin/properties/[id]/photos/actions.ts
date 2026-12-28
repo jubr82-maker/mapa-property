@@ -12,12 +12,10 @@
  * Bucket Supabase : `property-images` (déjà créé et public côté dashboard
  * Julien). Path = `{propertyId}/{timestamp}-{random}.{ext}`.
  *
- * Pas de DELETE des fichiers orphelins en savePhotos : c'est `deletePhoto`
- * qui supprime du bucket. Si une row est retirée du state sans appeler
- * deletePhoto, le fichier reste dans le bucket (perte d'espace minime
- * acceptée, cleanup batch séparé si besoin).
+ * Fichiers des photos retirees : effaces par l'enregistrement lui-meme
+ * (lib/admin/property-photos-save.ts), qui dit s'il en reste un en ligne.
  *
- * Mission "envoi de photos robuste et erreurs visibles", ces trois
+ * Mission "envoi de photos robuste et erreurs visibles", ces
  * actions RETOURNENT désormais un résultat structuré { ok, error? } au
  * lieu de throw. Raison PROUVÉE (cf. rapport de mission) : une Server
  * Action qui throw voit son message REMPLACÉ en production par le texte
@@ -123,7 +121,9 @@ async function storePhoto(
     return { ok: true, url: data.publicUrl, path };
   } catch (e) {
     console.error("[admin/properties/photos] upload exception", { code: errorCode(e) });
-    return { ok: false, error: (await tProps())("err_upload_unexpected", { reason: e instanceof Error ? e.message : String(e) }) };
+    // D32 : jamais le message technique a l'ecran.
+    const notices = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
+    return { ok: false, error: (await tProps())("err_upload_unexpected", { reason: notices("err_network") }) };
   }
 }
 
@@ -273,7 +273,7 @@ export async function savePropertyPhotos(
   removed: string[] = [],
 ): Promise<ActionResult> {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   if (!isUuid(propertyId)) return { ok: false, error: await inputMessage("id") };
   const okUrl = (u: unknown) => typeof u === "string" && u.length <= 2000 && /^https?:\/\/\S+$/.test(u);
   if (!Array.isArray(photos) || photos.length > 200 || !photos.every((p) => okUrl(p?.url)) || (Array.isArray(removed) && removed.length > 200)) {
@@ -283,43 +283,7 @@ export async function savePropertyPhotos(
   const ordered = [...photos].sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.order - b.order).map((p) => p.url);
   const r = await persistPropertyPhotos(supabase, propertyId, ordered, Array.isArray(removed) ? removed.filter((u) => typeof u === "string") : []);
   if (!r.ok) return r;
+  await logSensitive({ actor: user.email, action: "property", detail: "photos_saved", target: "properties", id: propertyId });
   revalidatePath("/admin/properties");
   return { ok: true };
-}
-
-export async function deletePropertyPhoto(
-  _propertyId: string,
-  path: string,
-): Promise<ActionResult> {
-  // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  const { user } = await assertAdminAction();
-  // Image hebergee ailleurs (ancienne image Apimo) : aucun fichier du site.
-  if (!path) return { ok: true };
-  // Seulement un fichier du dossier de CE bien : jamais celui d'un autre
-  // bien, jamais un chemin qui remonte (etape 1, dec. 2026).
-  if (!isUuid(_propertyId)) return { ok: false, error: await inputMessage("id") };
-  if (typeof path !== "string" || path.length > 300 || path.includes("..") || !path.startsWith(`${_propertyId}/`)) {
-    return { ok: false, error: await inputMessage("value") };
-  }
-  try {
-    const supabase = await createSupabaseServerClient();
-    // Photo amelioree (nov. 2026) : l'original et la version amelioree
-    // partent ensemble (la photo est retiree du bien).
-    const paths = isPropertyPhotoPath(_propertyId, path) ? [...new Set([originalPathOf(path), enhancedPathOf(originalPathOf(path))])] : [path];
-    const { error } = await supabase.storage.from(BUCKET).remove(paths);
-    // Pas d'erreur si fichier déjà absent (idempotent côté Storage Supabase).
-    if (error && !/not found|does not exist/i.test(error.message)) {
-      console.error("[admin/properties/photos] delete storage echoue", {
-        code: errorCode(error),
-      });
-      return { ok: false, error: (await tProps())("err_delete", { reason: (await dbFailure(error, "photos")).message }) };
-    }
-    await logSensitive({ actor: user.email, action: "delete", detail: "property_photo", target: "properties", id: _propertyId });
-    return { ok: true };
-  } catch (e) {
-    console.error("[admin/properties/photos] delete exception", {
-      code: errorCode(e),
-    });
-    return { ok: false, error: (await tProps())("err_delete_unexpected", { reason: e instanceof Error ? e.message : String(e) }) };
-  }
 }

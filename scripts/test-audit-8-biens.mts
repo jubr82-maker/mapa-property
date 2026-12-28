@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { installFakeSupabase, FAKE_SUPABASE_URL } from "./test-helpers/fake-supabase";
 import { installerPanneLecture } from "./test-helpers/panne-lecture";
+import { installerListeStockage } from "./test-helpers/liste-stockage";
 import { rendre, texteDe, type MiniRendu } from "./test-helpers/mini-rendu";
 
 let ok = 0;
@@ -26,6 +27,7 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 };
 type Ligne = Record<string, unknown>;
 const db = installFakeSupabase({});
+installerListeStockage(db);
 const panne = installerPanneLecture();
 const P = await import("../app/admin/properties/actions");
 const Page = (await import("../app/admin/properties/[id]/page")).default;

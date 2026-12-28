@@ -8,12 +8,14 @@
 // l'admin s'aligne dessus.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { planPhotoSave, type DbPhotoRow } from "@/lib/admin/photo-save-plan";
-import { enhancedPathOf, isEnhancedPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
+import { enhancedPathOf, isEnhancedPath, isPropertyPhotoPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
 import { selectPublicImages } from "@/lib/property-images";
+import { effacerFichiersDuBien, estPhotoDuBien } from "@/lib/admin/property-media";
+import { logSensitive } from "@/lib/security/journal";
 
 export type SavedPhoto = { url: string; path: string };
 export type PhotoSaveOutcome =
-  | { ok: true; photos: SavedPhoto[]; hiddenCount: number; changed: boolean }
+  | { ok: true; photos: SavedPhoto[]; hiddenCount: number; changed: boolean; removed: string[] }
   | { ok: false; step: "read" | "insert" | "update" | "delete"; error: { code?: string; message?: string } };
 
 /** Chemin dans le stockage du site, vide pour une image hebergee ailleurs (Apimo). */
@@ -42,7 +44,7 @@ export async function savePhotoRows(supabase: SupabaseClient, propertyId: string
   const plan = planPhotoSave((read.data ?? []) as DbPhotoRow[], desired, removed);
   // Nouvelle ligne : seulement un fichier du stockage de CE bien (photo
   // envoyee depuis l'admin), jamais une adresse quelconque.
-  const foreign = plan.insert.find((p) => !storagePathOf(p.url).startsWith(`${propertyId}/`));
+  const foreign = plan.insert.find((p) => !estPhotoDuBien(propertyId, p.url));
   if (foreign) return { ok: false, step: "insert", error: { code: "foreign_url", message: "foreign_url" } };
 
   if (plan.insert.length) {
@@ -59,7 +61,30 @@ export async function savePhotoRows(supabase: SupabaseClient, propertyId: string
     if (del.error) return { ok: false, step: "delete", error: del.error };
   }
   const changed = plan.insert.length + plan.update.length + plan.remove.length > 0;
-  return { ok: true, changed, ...visiblePhotos(plan.after) };
+  return { ok: true, changed, removed: plan.remove, ...visiblePhotos(plan.after) };
+}
+
+/**
+ * E13 : fichiers des photos retirees (l'original et la version amelioree),
+ * effaces par le serveur juste apres l'enregistrement. Avant, le navigateur
+ * s'en chargeait ensuite et l'echec ne se voyait pas. Une version encore
+ * montree sur le bien n'est jamais effacee. Rend faux si un fichier reste.
+ */
+async function effacerRetirees(supabase: SupabaseClient, propertyId: string, removed: string[], restantes: string[]): Promise<boolean> {
+  const gardes = new Set(restantes.map((u) => decodeURIComponent(storagePathOf(u))));
+  const chemins = [...new Set(removed.filter((u) => estPhotoDuBien(propertyId, u)).flatMap((u) => {
+    const path = decodeURIComponent(storagePathOf(u).split(/[?#]/)[0]);
+    return isPropertyPhotoPath(propertyId, path) ? [originalPathOf(path), enhancedPathOf(originalPathOf(path))] : [path];
+  }))].filter((c) => !gardes.has(c));
+  if (!chemins.length) return true;
+  const reste = await effacerFichiersDuBien(supabase, propertyId, chemins).catch(() => null);
+  if (reste !== 0) {
+    console.error("[admin/properties/photos] fichiers retires encore en ligne", { reste });
+    return false;
+  }
+  const { data } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+  await logSensitive({ actor: data.user?.email, action: "delete", detail: "property_photo", target: "properties", id: propertyId, count: removed.length });
+  return true;
 }
 
 /**
@@ -74,7 +99,7 @@ export async function persistPropertyPhotos(
   propertyId: string,
   desired: string[],
   removed: string[],
-): Promise<{ ok: true; photos: SavedPhoto[]; hiddenCount: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; photos: SavedPhoto[]; hiddenCount: number; /** Enregistre, mais un fichier retire est encore en ligne. */ avertissement?: string } | { ok: false; error: string }> {
   const [{ getTranslations }, { ADMIN_LOCALE }, { dbFailure }, { readPropertyRevalRow, revalidatePropertyChange }] = await Promise.all([
     import("next-intl/server"),
     import("@/lib/datetime"),
@@ -94,7 +119,14 @@ export async function persistPropertyPhotos(
     // Toujours, meme sans ligne modifiee ici : « Ameliorer » et « Revenir a
     // l'original » changent l'adresse en base juste avant cet enregistrement.
     await revalidatePropertyChange([await readPropertyRevalRow(supabase, propertyId)], { cards: true });
-    return { ok: true, photos: r.photos, hiddenCount: r.hiddenCount };
+    // Apres la mise a jour des pages : la fiche ne pointe jamais vers un fichier absent.
+    const efface = r.removed.length === 0 || (await effacerRetirees(supabase, propertyId, r.removed, r.photos.map((p) => p.url)));
+    return {
+      ok: true,
+      photos: r.photos,
+      hiddenCount: r.hiddenCount,
+      ...(efface ? {} : { avertissement: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" }))("photo_fichier_reste") }),
+    };
   } catch (e) {
     console.error("[admin/properties/photos] enregistrement exception", { message: e instanceof Error ? e.name : "unknown" });
     // D32 : jamais le message technique a l'ecran.

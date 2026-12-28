@@ -16,8 +16,8 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { PROPERTIES_LIST_TAG } from "@/lib/data";
 import { invalidateArchivedPropertyKeys } from "@/lib/archived-properties";
-import { companionUrl } from "@/lib/admin/property-photos-save";
-import { deleteFromR2,isR2Configured, R2_PUBLIC_URL_BASE } from "@/lib/r2";
+import { effacerFichiersDuBien, estPhotoDuBien, fichiersDuBien } from "@/lib/admin/property-media";
+import { deleteFromR2, isR2Configured, R2_PUBLIC_URL_BASE } from "@/lib/r2";
 import {
   PROPERTY_TYPE_FAMILIES,
   PROPERTY_STATES,
@@ -646,18 +646,25 @@ async function updatePropertyVideoUrlImpl(
   videoUrl: string | null,
 ) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
   const normalized =
     typeof videoUrl === "string" && videoUrl.trim().length > 0
       ? videoUrl.trim()
       : null;
   if (normalized && !isVideoUrl(normalized)) throw new ActionFailure(await inputMessage("value"));
+  const { data: avant, error: avantErr } = await supabase.from("properties").select("video_url").eq("id", propertyId).maybeSingle();
   const { error } = await supabase
     .from("properties")
     .update({ video_url: normalized })
     .eq("id", propertyId);
   if (error) throw await dbFailure(error, "properties");
+  // E33, C13 : l'ancienne video reste en ligne sur le stockage. Son adresse est
+  // gardee au journal, pour pouvoir la retrouver et l'effacer.
+  const ancienne = avantErr ? "illisible" : ((avant as { video_url: string | null } | null)?.video_url ?? null);
+  if (ancienne !== normalized) {
+    await logAdminAction({ actorEmail: user.email, action: "property_video_changed", targetTable: "properties", targetId: propertyId, diff: { before: ancienne, after: normalized } });
+  }
   // PAS de revalidatePath sur /admin/properties/{propertyId}, même
   // raison que savePropertyPhotos (photos/actions.ts) : cette page
   // héberge PropertyEditForm, dont la saisie en cours non enregistrée
@@ -745,7 +752,7 @@ export async function createProperty(
   // Pays (liste fermee) et ville (Luxembourg : localite officielle).
   const cityCommune = str(formData.get("city_commune"));
   const location = checkLocation({ country: str(formData.get("country")) ?? "LU", city: str(formData.get("city")), commune: cityCommune });
-  if (!location.ok) return { ok: false, error: location.code };
+  if (!location.ok) return { ok: false, error: (await tProps())(`err_${location.code}`) };
 
   const slug = await generateUniquePropertySlug(supabase, titleFr);
   const cityPageRaw = str(formData.get("city_page"));
@@ -830,15 +837,13 @@ export async function createProperty(
 // Restaurer = rendre le bien a la liste, en brouillon (IA64, 28 dec. 2026) :
 // il n'est remis en ligne que par l'action volontaire « Publier ».
 // Supprimer = UNIQUEMENT un bien deja archive, apres saisie de sa reference
-// (slug, sinon id), verifiee ICI cote serveur. Les fichiers (photos du
-// bucket property-images, video R2) ne sont jamais supprimes avec le bien :
-// action separee purgePropertyMedia, declenchee explicitement.
+// (slug, sinon id), verifiee ICI cote serveur, et une fois ses fichiers
+// (photos du bucket property-images, video R2) effaces par l'action separee
+// purgePropertyMedia, declenchee explicitement (E12, 28 dec. 2026).
 
 export type PropertyLifecycleResult =
   | { ok: true; media?: string[]; purged?: number }
   | { ok: false; error: string };
-
-const PHOTO_BUCKET = "property-images";
 
 /** Archivage, restauration, suppression : pages du bien avant et apres, biens similaires. */
 async function revalidatePropertyPaths(rows: (PropertyRevalRow | null)[]) {
@@ -932,12 +937,15 @@ export async function deleteProperty(
   const revalBefore = await readPropertyRevalRow(supabase, id);
 
   const media = await listPropertyMedia(supabase, id, row.video_url);
-  if (!media) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
+  const fichiers = await fichiersDuBien(supabase, id);
+  if (!media || !fichiers) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
+  // E12 : plus aucun moyen d'effacer les fichiers une fois le bien supprime.
+  // Ils partent donc avant, par « Supprimer les medias » (geste separe, voulu).
+  if (fichiers.length || cleVideo(row.video_url)) return { ok: false, error: "media_remaining" };
   const { error: imgErr } = await supabase.from("property_images").delete().eq("property_id", id);
   if (imgErr) return { ok: false, error: (await dbFailure(imgErr, "properties")).message };
   const { error: delErr } = await supabase.from("properties").delete().eq("id", id);
   if (delErr) return { ok: false, error: (await dbFailure(delErr, "properties")).message };
-  console.info("[admin/properties] bien supprime, fichiers conserves", { id, files: media.length });
   await logAdminAction({ actorEmail: user.email, action: "property_deleted", targetTable: "properties", targetId: id, diff: { slug: row.slug, files: media.length } });
   await sendAdminAlert("property_deleted", { reference: row.slug || row.id, actor: user.email });
   await revalidatePropertyPaths([revalBefore]);
@@ -957,27 +965,55 @@ export async function purgePropertyMedia(id: string): Promise<PropertyLifecycleR
   if (error || !row) return { ok: false, error: error ?? "not_found" };
   if (!row.archived_at) return { ok: false, error: "not_archived" };
   const media = await listPropertyMedia(supabase, id, row.video_url);
-  if (!media) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
-  const marker = `/storage/v1/object/public/${PHOTO_BUCKET}/`;
-  // Photo amelioree : son original reste a cote dans le stockage, et l'inverse (IA74).
-  const paths = [...new Set(media.filter((u) => u.includes(marker)).flatMap((u) => [u, companionUrl(u) ?? u]))]
-    .map((u) => decodeURIComponent(u.split(marker)[1].split("?")[0]));
+  // Tout le dossier du bien, et lui seul (E12, C16) : versions d'origine et
+  // fichiers sans ligne compris.
+  const fichiers = await fichiersDuBien(supabase, id);
+  if (!media || !fichiers) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
+  const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
   let purged = 0;
-  if (paths.length) {
-    const { data, error: rmErr } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
-    if (rmErr) return { ok: false, error: (await dbFailure(rmErr, "properties")).message };
-    purged += data?.length ?? 0;
-    // Lignes des photos retirees (IA74) : un bien restaure ne montre pas d'image cassee.
-    const { error: lignesErr } = await supabase.from("property_images").delete().eq("property_id", id).in("url", media.filter((u) => u.includes(marker)));
-    if (lignesErr) return { ok: false, error: (await dbFailure(lignesErr, "property_images")).message };
+  const journal = () => logSensitive({ actor: user.email, action: "delete", detail: "property_media", target: "properties", id, count: purged });
+  if (fichiers.length) {
+    const reste = await effacerFichiersDuBien(supabase, id, fichiers);
+    purged = reste === null ? 0 : fichiers.length - reste;
+    if (reste !== 0) {
+      console.error("[admin/properties] medias encore en ligne", { id, reste });
+      if (purged) await journal();
+      return { ok: false, error: tc("medias_restent") };
+    }
   }
-  const r2Base = R2_PUBLIC_URL_BASE;
-  if (row.video_url && r2Base && row.video_url.startsWith(`${r2Base}/`) && isR2Configured()) {
-    await deleteFromR2(row.video_url.slice(r2Base.length + 1));
-    purged += 1;
+  // Lignes des photos retirees (IA74) : un bien restaure ne montre pas d'image cassee.
+  const lignes = media.filter((u) => estPhotoDuBien(id, u));
+  if (lignes.length) {
+    const { error: lignesErr } = await supabase.from("property_images").delete().eq("property_id", id).in("url", lignes);
+    if (lignesErr) {
+      await journal();
+      return { ok: false, error: (await dbFailure(lignesErr, "property_images")).message };
+    }
   }
-  await logSensitive({ actor: user.email, action: "delete", detail: "property_media", target: "properties", id, count: purged });
+  const cle = cleVideo(row.video_url);
+  if (cle) {
+    const { data: autres, error: autresErr } = await supabase.from("properties").select("id").eq("video_url", row.video_url as string).neq("id", id).limit(1);
+    let efface = !autresErr;
+    // Video montree aussi par un autre bien : seule l'adresse quitte celui-ci.
+    if (efface && !autres?.length) {
+      efface = await deleteFromR2(cle).then(() => true, () => false);
+      if (efface) purged += 1;
+    }
+    if (efface) efface = !(await supabase.from("properties").update({ video_url: null }).eq("id", id)).error;
+    if (!efface) {
+      console.error("[admin/properties] video encore en ligne", { id });
+      if (purged) await journal();
+      return { ok: false, error: tc("video_reste") };
+    }
+  }
+  await journal();
   return { ok: true, purged };
+}
+
+/** Nom de la video dans le stockage du site, ou null (aucune, ou hebergee ailleurs). */
+function cleVideo(url: string | null): string | null {
+  const base = R2_PUBLIC_URL_BASE;
+  return url && base && isR2Configured() && url.startsWith(`${base}/`) ? decodeURIComponent(url.slice(base.length + 1)) : null;
 }
 
 // Actions exportees : resultat { ok, error } avec le motif reel, jamais une

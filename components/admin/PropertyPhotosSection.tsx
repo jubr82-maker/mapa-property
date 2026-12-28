@@ -13,7 +13,6 @@ import { useTranslations } from "next-intl";
 import { PhotoManager, type PhotoData, type SaveResult } from "@/components/admin/PhotoManager";
 import {
   uploadPropertyPhoto,
-  deletePropertyPhoto,
   previewPhotoEnhancement,
   applyPhotoEnhancement,
   revertPhotoEnhancement,
@@ -60,7 +59,6 @@ export function PropertyPhotosSection({ propertyId, initialPhotos, hiddenCount =
       initialHiddenCount={hiddenCount}
       onUpload={(fd) => uploadPropertyPhoto(propertyId, fd)}
       onSave={save}
-      onDelete={(path) => deletePropertyPhoto(propertyId, path)}
       // Amelioration des photos (nov. 2026), biens publies compris.
       enhance={{
         preview: (path) => previewPhotoEnhancement(propertyId, path),

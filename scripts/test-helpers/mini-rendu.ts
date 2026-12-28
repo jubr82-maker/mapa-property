@@ -216,7 +216,7 @@ export class MiniRendu {
       const n: Noeud = { type, props, enfants: [], parent };
       parent.enfants.push(n);
       const ref = props.ref;
-      const objet = { focus() {}, blur() {}, click: () => void this.clics.push(props), scrollIntoView() {}, props };
+      const objet = { focus() {}, blur() {}, click: () => void this.clics.push(props), scrollIntoView() {}, getAttribute: () => null, props };
       if (typeof ref === "function") this.effets.push(() => void ref(objet));
       else if (ref && typeof ref === "object") (ref as { current: unknown }).current = objet;
       return this.poser(props.children, `${cle}/${type}`, n);

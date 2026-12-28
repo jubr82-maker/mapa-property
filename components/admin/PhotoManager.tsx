@@ -8,7 +8,7 @@
  * suppression. Zéro dépendance externe.
  *
  * Branchable sur n'importe quel modèle (biens, off-market, etc.)
- * via les 3 callbacks server actions (onUpload / onSave / onDelete).
+ * via les 2 callbacks serveur (onUpload / onSave).
  *
  * Type `PhotoData` : { url, path, isCover, order }.
  *
@@ -58,12 +58,11 @@ export interface PhotoData {
 type UploadResult =
   | { ok: true; url: string; path: string }
   | { ok: false; error: string };
-type ActionResult = { ok: true } | { ok: false; error: string };
 /**
  * Resultat d'un enregistrement (nov. 2026) : `photos` = ce que voit le
  * visiteur apres l'enregistrement ; l'ecran s'aligne dessus.
  */
-export type SaveResult = { ok: true; photos?: { url: string; path: string }[]; hiddenCount?: number } | { ok: false; error: string };
+export type SaveResult = { ok: true; photos?: { url: string; path: string }[]; hiddenCount?: number; avertissement?: string } | { ok: false; error: string };
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 /**
@@ -88,8 +87,6 @@ interface Props {
    * seules photos supprimees par Julien (jamais d'effacement global).
    */
   onSave: (photos: PhotoData[], removed: string[]) => Promise<SaveResult>;
-  /** Supprime un fichier du Storage, apres l'enregistrement. Ne throw jamais. */
-  onDelete: (path: string) => Promise<ActionResult>;
   /** Lignes en base masquees sur le site (anciennes images Apimo). */
   initialHiddenCount?: number;
 }
@@ -98,7 +95,6 @@ export function PhotoManager({
   initialPhotos,
   onUpload,
   onSave,
-  onDelete,
   enhance,
   initialHiddenCount = 0,
 }: Props) {
@@ -132,28 +128,28 @@ export function PhotoManager({
   const saveChain = useRef<Promise<void>>(Promise.resolve());
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [hiddenCount, setHiddenCount] = useState(initialHiddenCount);
-  // Photos retirees par Julien, pas encore enregistrees (adresse -> fichier).
-  const pendingRemoved = useRef(new Map<string, string>());
+  // Adresses des photos retirees par Julien, pas encore enregistrees.
+  const pendingRemoved = useRef(new Set<string>());
+  // Photo retiree dont le fichier est encore en ligne : reste affiche.
+  const [fichierReste, setFichierReste] = useState<string | null>(null);
   // Numero du dernier changement : la reponse d'un enregistrement ne
   // remplace l'ecran que si rien n'a change depuis.
   const version = useRef(0);
 
   async function saveLatest(): Promise<void> {
     const sentVersion = version.current;
-    const removed = [...pendingRemoved.current.entries()];
+    const removed = [...pendingRemoved.current];
     try {
-      const result = await onSave(photosRef.current, removed.map(([url]) => url));
+      const result = await onSave(photosRef.current, removed);
       if (!result.ok) {
         setError(result.error);
         setSaveState("error");
         return;
       }
-      for (const [url, path] of removed) {
-        pendingRemoved.current.delete(url);
-        // Fichier retire du stockage seulement apres l'enregistrement : la
-        // fiche ne pointe jamais vers un fichier absent.
-        if (path && !photosRef.current.some((p) => p.path === path)) void onDelete(path).catch(() => undefined);
-      }
+      // E13 : le serveur efface lui-meme les fichiers des photos retirees, et
+      // dit dans `avertissement` s'il en reste un en ligne.
+      for (const url of removed) pendingRemoved.current.delete(url);
+      if (result.avertissement) setFichierReste(result.avertissement);
       if (typeof result.hiddenCount === "number" && version.current === sentVersion) setHiddenCount(result.hiddenCount);
       if (result.photos && version.current === sentVersion) {
         const server = result.photos;
@@ -352,7 +348,7 @@ export function PhotoManager({
     if (!p || !confirm(t("confirm_delete_photo"))) return;
     setError(null);
     setFeedback(null);
-    pendingRemoved.current.set(p.url, p.path);
+    pendingRemoved.current.add(p.url);
     const list = renormalize(photosRef.current.filter((x) => x.url !== p.url));
     commit(list);
     // Enregistre aussi une liste vide : la fiche publique ne doit plus
@@ -747,7 +743,8 @@ export function PhotoManager({
           {t("photo_count", { count: photos.length })}
         </span>
       </div>
-      {external > 0 && <p className="text-xs text-ink-soft"><TexteEntier texte={t("enhance_unavailable", { count: external })} /></p>}
+      {fichierReste && <p role="alert" className="text-sm text-red-700">{fichierReste}</p>}
+      {external > 0 &&<p className="text-xs text-ink-soft"><TexteEntier texte={t("enhance_unavailable", { count: external })} /></p>}
       {hiddenCount > 0 && <p className="text-xs text-ink-soft" data-photos-hidden><TexteEntier texte={t("photos_hidden_apimo", { count: hiddenCount })} /></p>}
 
       {review && (

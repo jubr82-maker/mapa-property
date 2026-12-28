@@ -20,6 +20,7 @@ export type AdminAuditAction =
   | "property_restored"
   | "property_deleted"
   | "property_created"
+  | "property_video_changed"
   | "display_order_changed"
   | "display_order_deleted"
   | "document_added"
@@ -62,6 +63,7 @@ const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
   property_restored: "property",
   property_deleted: "delete",
   property_created: "property",
+  property_video_changed: "property",
   display_order_changed: "property",
   display_order_deleted: "delete",
   document_added: "settings",
