@@ -69,22 +69,25 @@ await test(`pages admin : ${pages.length} trouvees, verification en tete de chac
   }
   assert.deepEqual(bad, []);
 });
-// Quinze pages corrigees : executees pour de vrai dans les trois refus.
-const FIXED = ["contenu", "blog", "blog/new", "blog/[id]/edit", "properties", "properties/new", "properties/[id]", "reviews", "reviews/new", "reviews/[id]/edit", "settings", "estimations/new", "offmarket/new", "ventes-realisees", "ventes-realisees/[id]/edit"];
-// 28 dec. 2026 : chaque page est essayee meme si une autre echoue, et le
-// nombre de pages vraiment executees est exige. Avant, une page illisible
-// arretait la boucle et les suivantes n'etaient jamais verifiees.
+// TOUTES les pages de l'admin (28 dec. 2026, C5) sont executees pour de vrai
+// dans les trois refus ; avant, quinze seulement l'etaient. Chaque page est
+// essayee meme si une autre echoue, et le nombre de pages vraiment executees
+// est exige. Seule page ouverte sans second facteur : celle qui le demande.
+const PROTEGEES = pages.filter((f) => !PUBLIC_PAGES.has(f));
+const DEMANDE_LE_SECOND_FACTEUR = "app/admin/mfa/page.tsx";
+const params = { id: ID, ref: "C-2026-0001", slug: "mamer", nom: "clients", cle: "linkedin", registre: "alertes", etape: "1", question: "identite", langue: "fr" };
 const executees: Record<string, number> = {};
 for (const kind of REFUSED) {
-  await test(`15 pages corrigees, ${LABEL[kind]} : renvoyees sans lire la base`, async () => {
+  const visees = PROTEGEES.filter((f) => kind !== "no_second_factor" || f !== DEMANDE_LE_SECOND_FACTEUR);
+  await test(`${visees.length} pages, ${LABEL[kind]} : renvoyees sans lire la base`, async () => {
     const bad: string[] = [];
     const vues = new Set<string>();
-    for (const p of FIXED) {
+    for (const p of visees) {
       as(kind);
       db.calls.length = 0;
       let page: (x: unknown) => Promise<unknown>;
       try {
-        page = (await load(`app/admin/${p}/page.tsx`)).default as typeof page;
+        page = (await load(p)).default as typeof page;
         assert.equal(typeof page, "function", "pas de page");
       } catch (e) {
         bad.push(`${p} : illisible, non verifiee (${e instanceof Error ? e.message : e})`);
@@ -92,17 +95,22 @@ for (const kind of REFUSED) {
       }
       let digest = "";
       try {
-        await page({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) });
+        await page({ params: Promise.resolve(params), searchParams: Promise.resolve({}) });
       } catch (e) {
         digest = String((e as { digest?: string }).digest ?? (e as Error).message);
       }
       vues.add(p);
-      if (!digest.endsWith(kind === "no_second_factor" ? "/admin/mfa" : "/admin/login")) bad.push(`${p} : ${digest || "page servie"}`);
+      // Remuneration (requireSalesAdminPage) : la connexion garde la page
+      // demandee ; un compte hors liste va a l'accueil de l'admin, qui le refuse.
+      const vente = p.startsWith("app/admin/remuneration/");
+      const attendu = kind === "no_second_factor" ? "/admin/mfa" : !vente ? "/admin/login" : kind === "stranger" ? "/admin" : `/admin/login?from=${encodeURIComponent(`/${p.slice(4, -"/page.tsx".length)}`)}`;
+      if (digest !== `NEXT_REDIRECT;push;${attendu}`) bad.push(`${p} : ${digest || "page servie"}`);
       if (db.calls.length) bad.push(`${p} : base touchee (${db.calls.join(", ")})`);
     }
     executees[kind] = vues.size;
     assert.deepEqual(bad, []);
-    assert.equal(vues.size, 15, "pages vraiment executees");
+    assert.equal(vues.size, visees.length, "pages vraiment executees");
+    assert.ok(vues.size >= 100, `seulement ${vues.size} pages`);
   });
 }
 
@@ -119,6 +127,41 @@ const form = () => {
   f.set("property_type", "appartement");
   return f;
 };
+// 28 dec. 2026 : une action qui oublie son refus peut planter un peu plus loin
+// et repondre quand meme « ok: false » : l'essai reel ne le voit pas. Le code
+// est donc lu aussi : la garde, puis tout de suite la sortie si elle refuse.
+await test("actions serveur : chaque garde est suivie de son refus, avant toute autre operation", () => {
+  const bad: string[] = [];
+  let n = 0;
+  const NOTE = String.raw`(?:\s*//[^\n]*\n)*\s*`;
+  const SORTIE = String.raw`\{?${NOTE}(?:return|throw|redirect\()`;
+  const REFUS = [
+    /await (?:assertAdminAction|requireAdminPage|requireSalesAdminPage)\(/, // leve ou renvoie d'elle-meme
+    new RegExp(String.raw`const (\w+) = await (?:requireAdmin|requireSalesAdmin)\(\);${NOTE}if \(!\1\.ok\b[^\n]*\) ${SORTIE}`),
+    new RegExp(String.raw`if \(!\(await (?:requireAdmin|requireSalesAdmin)\(\)\)\.ok\b[^\n]*\) ${SORTIE}`),
+  ];
+  const OPERATION = /\.from\(|\.rpc\(|\.storage\b|supabaseService\(|sendMail\(|revalidate(?:Path|Tag)\(|\bfetch\(/;
+  for (const f of actionFiles) {
+    const src = read(f);
+    const debuts = [...src.matchAll(/export async function (\w+)\(/g)];
+    debuts.forEach((m, i) => {
+      if (AUTH_FLOW.has(m[1])) return;
+      n++;
+      const corps = src.slice(m.index, debuts[i + 1]?.index ?? src.length);
+      const regles = [...REFUS];
+      // Refus rendu par une fonction du meme fichier, dont c'est la premiere instruction.
+      if (/\nfunction autorise\(admin: RequireAdminResult, [^\n]*\{\n\s*if \(!admin\.ok \|\| [^\n]*\) return null;/.test(src)) regles.push(new RegExp(String.raw`const admin = await requireAdmin\(\);${NOTE}const qui = autorise\(admin, [^\n]*\);${NOTE}if \(!qui\b(?! &&)[^\n]*\) ${SORTIE}`));
+      // Menu : tout est confie a enregistrerMenu, dont le refus est la premiere instruction.
+      if (f === "app/admin/menu-actions.ts" && /export async function enregistrerMenu\(admin: RequireAdminResult[^\n]*\{\n\s*if \(!admin\.ok\) return \{ ok: false,/.test(read("lib/admin/menu-prefs.ts"))) regles.push(/const admin = await requireAdmin\(\);\n\s*return enregistrerMenu\(admin, disposition\);\n\}/);
+      const refus = Math.min(...regles.map((r) => corps.search(r)).map((x) => (x < 0 ? Infinity : x)));
+      const op = corps.search(OPERATION);
+      if (refus === Infinity) bad.push(`${f} ${m[1]} : garde sans refus`);
+      else if (op >= 0 && op < refus) bad.push(`${f} ${m[1]} : operation avant le refus`);
+    });
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(n >= 150, `seulement ${n} actions lues`);
+});
 let actionCount = 0;
 for (const kind of REFUSED) {
   await test(`actions serveur, ${LABEL[kind]} : toutes refusees sans toucher a la base`, async () => {
@@ -295,7 +338,8 @@ await test("lien de mot de passe : en production, l'adresse vient du site, jamai
   session.auth.length = 0;
   await forgotPasswordAction({ email: "admin@mapagroup.org", captchaToken: "x" });
   const reset = session.auth.find((a) => a.startsWith("reset:"));
-  if (reset) assert.ok(reset.startsWith("reset:https://mapaproperty.lu/admin/auth/callback"), reset);
+  assert.ok(reset, "lien demande : l'essai a bien eu lieu");
+  assert.ok(reset.startsWith("reset:https://mapaproperty.lu/admin/auth/callback"), reset);
   assert.ok(!session.auth.some((a) => a.includes("pirate.test")));
   delete process.env.VERCEL_ENV;
   delete session.headers.host;
@@ -398,6 +442,6 @@ await test("variables publiques : liste fermee des NEXT_PUBLIC_ lues par le code
 console.error = realError;
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`\n${actionCount} actions, ${routes.length} routes, ${pages.length} pages controlees`);
-console.log(`Pages corrigees vraiment executees : ${REFUSED.map((k) => `${LABEL[k]} ${executees[k] ?? 0} sur ${FIXED.length}`).join(", ")}`);
+console.log(`Pages vraiment executees : ${REFUSED.map((k) => `${LABEL[k]} ${executees[k] ?? 0}`).join(", ")}, sur ${PROTEGEES.length}`);
 console.log(`${pass} reussis, ${fail} echoues`);
 process.exit(fail ? 1 : 0);
