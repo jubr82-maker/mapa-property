@@ -39,6 +39,9 @@ export function ChatbotBubble() {
   const bubbleRef = useRef<HTMLButtonElement>(null);
   const clearForButton = useBubbleClearance(bubbleRef, !open);
 
+  // Cachee : hors de l'ecran, du clavier et du lecteur d'ecran.
+  const cachee = open || clearForButton;
+
   const inviteKey = inviteKeyFor(pageContext);
 
   // Changement de page (nov. 2026) : l'invitation affichee disparait. Avant,
@@ -109,6 +112,12 @@ export function ChatbotBubble() {
     if (inviteVisible) dismissInvite();
   };
 
+  // Audit J42 : le curseur revient sur la pastille qui a ouvert la fenetre.
+  const closePanel = () => {
+    setOpen(false);
+    bubbleRef.current?.focus();
+  };
+
   const acceptInvite = () => {
     dismissInvite();
     openPanel();
@@ -141,15 +150,15 @@ export function ChatbotBubble() {
       {/* Pastille discrete — jamais ouverte automatiquement (point 1). */}
       <button
         type="button"
-        onClick={() => (open ? setOpen(false) : openPanel())}
+        onClick={() => (open ? closePanel() : openPanel())}
         aria-label="Eléna"
         aria-expanded={open}
         data-chatbot-bubble
         ref={bubbleRef}
-        aria-hidden={clearForButton || undefined}
-        tabIndex={clearForButton ? -1 : undefined}
+        aria-hidden={cachee || undefined}
+        tabIndex={cachee ? -1 : undefined}
         className={`fixed bottom-5 right-5 z-50 inline-flex size-14 items-center justify-center rounded-full shadow-xl transition-all duration-300 hover:scale-105 sm:size-16 print:hidden ${
-          open || clearForButton ? "opacity-0 pointer-events-none" : "opacity-100"
+          cachee ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
       >
         <span className="relative block size-14 overflow-hidden rounded-full ring-2 ring-gold/70 sm:size-16">
@@ -158,7 +167,6 @@ export function ChatbotBubble() {
             alt={t("avatar_alt")}
             fill
             sizes="(min-width: 640px) 64px, 56px"
-            unoptimized
             className="object-cover"
             // Perf mobile (oct. 2026) : pastille du chatbot sans preload
             // (elle concurrencait l'image principale de chaque page).
@@ -173,7 +181,7 @@ export function ChatbotBubble() {
         <ChatbotPanel
           key={locale}
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={closePanel}
           pageContext={pageContext}
         />
       )}

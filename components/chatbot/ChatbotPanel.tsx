@@ -203,7 +203,15 @@ export function ChatbotPanel({
   );
 
   return (
+    // Audit J42 : fermee, la fenetre reste dans la page pour l'animation ;
+    // « inert » la retire du clavier et du lecteur d'ecran.
     <div
+      role="dialog"
+      aria-label={t("avatar_alt")}
+      inert={!open}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       className={`fixed bottom-0 right-0 z-50 m-2 w-[calc(100%-1rem)] max-w-md transition-all duration-300 sm:bottom-5 sm:right-5 sm:m-0 sm:w-[400px] print:hidden ${
         open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
       }`}
@@ -214,7 +222,7 @@ export function ChatbotPanel({
         <header className="flex items-center justify-between gap-3 border-b border-line bg-bg-soft px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="relative block size-10 shrink-0 overflow-hidden rounded-full ring-2 ring-gold/60">
-              <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill unoptimized sizes="40px" className="object-cover" />
+              <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill sizes="40px" className="object-cover" />
             </span>
             <div>
               <p className="font-display text-base font-bold text-ink">Eléna</p>
@@ -236,13 +244,13 @@ export function ChatbotPanel({
         </header>
 
         {/* Messages */}
-        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {messages.map((m, i) => (
             <div key={i} className="space-y-2">
               <div className={`flex items-start gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 {m.role === "assistant" && (
                   <span className="relative mt-0.5 block size-8 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/40">
-                    <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill unoptimized sizes="32px" className="object-cover" />
+                    <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill sizes="32px" className="object-cover" />
                   </span>
                 )}
                 <div
@@ -347,7 +355,7 @@ export function ChatbotPanel({
           {(consentFeedback === "accepted" || consentFeedback === "declined") && (
             <div role="status" className="flex items-start justify-start gap-2">
               <span className="relative mt-0.5 block size-8 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/40">
-                <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill unoptimized sizes="32px" className="object-cover" />
+                <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill sizes="32px" className="object-cover" />
               </span>
               <div className="max-w-[85%] rounded-2xl border border-line bg-bg-soft px-4 py-2.5 text-sm leading-relaxed text-ink-mid">
                 {t(consentFeedback === "accepted" ? "consent_accepted" : "consent_declined")}
@@ -358,7 +366,7 @@ export function ChatbotPanel({
           {pending && (
             <div className="flex items-start justify-start gap-2">
               <span className="relative mt-0.5 block size-8 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/40">
-                <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill unoptimized sizes="32px" className="object-cover" />
+                <Image src={AVATAR_SRC} alt={t("avatar_alt")} fill sizes="32px" className="object-cover" />
               </span>
               <div className="rounded-2xl border border-line bg-bg-soft px-4 py-2.5 text-sm text-ink-soft">
                 <span className="inline-flex gap-1">
@@ -411,7 +419,7 @@ export function ChatbotPanel({
             (meme composant et meme protection anti-moissonnage que le
             reste du site). Point 2 : rappel responsabilite conserve. */}
         <div className="space-y-2 border-t border-line bg-bg-soft px-4 py-2">
-          <p className="text-[10px] leading-snug text-ink-soft opacity-70">
+          <p className="text-[10px] leading-snug text-ink-soft">
             {t("legal_disclaimer")} {t("contact_prefix")}
           </p>
           <ContactReveal variant="compact" theme="light" />
