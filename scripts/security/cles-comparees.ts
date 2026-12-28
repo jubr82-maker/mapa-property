@@ -56,14 +56,17 @@ function lireTexte(texte: string): { secrets: Secrets; nonComparees: string[] } 
     // Liste commune (lib/security/motifs-cles.mjs), plus toute terminaison de
     // cle : SALT et les identifiants R2 etaient oublies (H13).
     const secrete = NOMS_CLES_SECRETES.includes(nom) || /(SECRET|KEY|KEY_ID|TOKEN|PASSWORD|PASS|SALT|DB_URL|DATABASE_URL)$/.test(nom);
-    if (nom.startsWith("NEXT_PUBLIC_") || !secrete || !brut || /^(""|''|#.*)$/.test(brut)) continue;
+    if (nom.startsWith("NEXT_PUBLIC_") || !secrete || /^(?:""|'')?\s*(?:#(?:\s.*)?)?$/.test(brut)) continue;
+    // Un « nom » long sans « _ », inconnu du projet, peut etre un morceau de cle.
+    const affiche = NOMS_CLES_SECRETES.includes(nom) || nom.includes("_") || nom.length <= 16 ? nom : "une variable au nom inhabituel (nom cache)";
     // Toutes les lectures possibles de la ligne : dans le doute, tout est cherche.
     const lues = [brut.replace(/^["']|["']$/g, ""), brut.replace(/\s+#.*$/, "").replace(/^["']|["']$/g, ""), brut.match(/^(["'])(.*?)\1/)?.[2] ?? ""];
     const textes = formes(complete === null ? lues : [complete, ...lues]);
     // Valeur etalee sur plusieurs lignes sans guillemets, ou jamais fermee.
     const incomplete = guillemet ? complete === null : (/^[{[]/.test(brut) && !/[}\]]\s*(?:#.*)?$/.test(brut)) || (brut.includes("-----BEGIN") && !brut.includes("-----END"));
-    if (textes.length) secrets.set(nom, [...(secrets.get(nom) ?? []), ...textes]);
-    if (!textes.length || incomplete) nonComparees.add(nom);
+    if (textes.length) secrets.set(affiche, [...(secrets.get(affiche) ?? []), ...textes]);
+    // La vraie valeur, sans son commentaire, est-elle assez longue pour etre cherchee ?
+    if (!formes([complete ?? lues[1]]).length || incomplete) nonComparees.add(affiche);
   }
   return { secrets, nonComparees: [...nonComparees] };
 }

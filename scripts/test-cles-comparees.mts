@@ -74,6 +74,15 @@ try {
     assert.deepEqual(r.nonComparees, ["SMTP_PASS", "CRON_SECRET", "GA4_SERVICE_ACCOUNT_KEY"]);
     for (const [v, nom] of [[a, "CRON_SECRET"], [b, "PGPASSWORD"], [c, "OPENAI_APIKEY"]]) assert.deepEqual(nomsTrouves(r.secrets, `x${v}x`), [nom]);
     sansValeur(JSON.stringify(r.nonComparees), [a, b, c, d]);
+    // Valeur courte suivie d'un commentaire, valeur qui commence par « # », valeur vide, faux nom.
+    for (const l of ["SMTP_PASS=court # mot de passe de la boite", 'SMTP_PASS="court" # mot de passe de la boite', "SMTP_PASS=#court"]) {
+      writeFileSync(faux, `CRON_SECRET=${a}\n${l}`);
+      assert.deepEqual(chargerCles(env).nonComparees, ["SMTP_PASS"], l);
+    }
+    writeFileSync(faux, `${"SMTP_PASSWORD"}=#${a}\nCRON_SECRET= # a remplir\nLEAD_KEY="" # vide\nAB12CD34EF56GH78JK90KEY=${b}`);
+    const s = chargerCles(env);
+    assert.deepEqual([nomsTrouves(s.secrets, `#${a}`), s.nonComparees], [["SMTP_PASSWORD"], []]);
+    sansValeur([...s.secrets.keys()].join(), ["AB12CD34EF56GH78JK90"]);
     // Une valeur dans le nom d'un fichier : le nom est cache.
     sansValeur(fichierAffichable(r.secrets, `public/${b}.txt`), [b]);
     assert.equal(fichierAffichable(r.secrets, "public/logo.svg"), "public/logo.svg");
@@ -99,6 +108,7 @@ try {
       "for (const nom of nomsTrouves(envSecrets, `${f}\\n${text}`)) hits.push(`${fichierAffichable(envSecrets, f)} : valeur de ${nom}`);",
       "const f = fichierAffichable(envSecrets, chemin);",
       "for (const nom of nomsTrouves(envSecrets, `${chemin}\\n${text}`)) hits.push(`${f} : valeur de ${nom}`);",
+      "const hits = htmlFiles.flatMap((f) => s.forbiddenHits(read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));",
     ]);
     assert.ok(!/\.env\.local|dotenv|loadEnv/.test(suite));
     assert.equal(AUCUNE_VALEUR, "aucune valeur trouvée dans le dépôt ni le build");

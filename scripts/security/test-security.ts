@@ -78,7 +78,7 @@ async function partiesDuBuild(s: Statique) {
   if (!hasBuild) return;
   await partie("M. Coordonnees dans le HTML prerendu", () => {
     const htmlFiles = s.walk(".next/server/app", (x) => /\.(html|rsc)$/.test(x) && !/[\\/]admin[\\/]|[\\/]admin\.(html|rsc)$/.test(x));
-    const hits = htmlFiles.flatMap((f) => s.forbiddenHits(read(f)).map((l) => `${f} : ${l}`));
+    const hits = htmlFiles.flatMap((f) => s.forbiddenHits(read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));
     check(`HTML prerendu : aucune coordonnee en clair (${htmlFiles.length} fichiers)`, htmlFiles.length > 0 && hits.length === 0, hits.slice(0, 10).join(" ; "));
   });
   await partie("P. Feuille de l'admin hors du site public", () => {
