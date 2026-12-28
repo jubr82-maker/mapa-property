@@ -20,6 +20,7 @@ import { annexMetaOf, assembleValueOpinion, inspectPdf, type AnnexInput, type Pr
 
 type Lang = "fr" | "en" | "de";
 type Kind = "photo" | "plan" | "document";
+type Source = "photoCamera" | Kind;
 type Item = {
   id: string;
   kind: Kind;
@@ -68,11 +69,22 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState<null | "reading" | "server" | "assembling">(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const inputs = { photoCamera: useRef<HTMLInputElement>(null), photo: useRef<HTMLInputElement>(null), plan: useRef<HTMLInputElement>(null), document: useRef<HTMLInputElement>(null) };
+  // Quatre champs caches, un par bouton : la reference n'est lue qu'au clic.
+  const photoCameraRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const planRef = useRef<HTMLInputElement>(null);
+  const documentRef = useRef<HTMLInputElement>(null);
+  const ouvrir = (source: Source) => {
+    const champ = source === "photoCamera" ? photoCameraRef : source === "photo" ? photoRef : source === "plan" ? planRef : documentRef;
+    champ.current?.click();
+  };
 
-  // Apercus liberes a la fermeture de la page.
+  // Apercus liberes a la fermeture de la page. La liste est recopiee apres
+  // chaque affichage, avant l'effet de fermeture qui la lit.
   const itemsRef = useRef(items);
-  itemsRef.current = items;
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
   useEffect(() => () => itemsRef.current.forEach((i) => i.preview && URL.revokeObjectURL(i.preview)), []);
 
   const count = (k: Kind) => items.filter((i) => i.kind === k).length;
@@ -82,6 +94,8 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
     if (!list?.length) return;
     setBusy("reading");
     setResult(null);
+    // Les avertissements d'un essai precedent ne concernent plus ces fichiers (IA102).
+    setWarnings([]);
     const added: Item[] = [];
     const warn: string[] = [];
     for (const file of Array.from(list)) {
@@ -110,7 +124,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
       }
     }
     setItems((prev) => [...prev, ...added]);
-    setWarnings((prev) => [...prev, ...warn]);
+    setWarnings(warn);
     setBusy(null);
   }
 
@@ -180,27 +194,27 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setResult({ ok: true, text: t("annex.done", { size: Math.max(1, Math.round(bytes.length / 1024)) }) });
     } catch (e) {
-      setResult({ ok: false, text: e instanceof TypeError ? tn("err_network") : t("annex.err_assemble", { detail: e instanceof Error ? e.message : String(e) }) });
+      setResult({ ok: false, text: e instanceof TypeError ? tn("err_network") : t("annex.err_assemble") });
     } finally {
       setBusy(null);
     }
   }
 
   const btn = "rounded-full border border-[#3D4F63]/25 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63] hover:border-[#e0af6e] kn-eteint";
-  const groups: { kind: Kind; title: string; pickers: { ref: React.RefObject<HTMLInputElement | null>; label: string }[] }[] = [
-    { kind: "photo", title: t("annex.photos"), pickers: [{ ref: inputs.photoCamera, label: t("annex.take_photo") }, { ref: inputs.photo, label: t("annex.choose_photos") }] },
-    { kind: "plan", title: t("annex.plans"), pickers: [{ ref: inputs.plan, label: t("annex.choose_plans") }] },
-    { kind: "document", title: t("annex.documents"), pickers: [{ ref: inputs.document, label: t("annex.choose_documents") }] },
+  const groups: { kind: Kind; title: string; pickers: { source: Source; label: string }[] }[] = [
+    { kind: "photo", title: t("annex.photos"), pickers: [{ source: "photoCamera", label: t("annex.take_photo") }, { source: "photo", label: t("annex.choose_photos") }] },
+    { kind: "plan", title: t("annex.plans"), pickers: [{ source: "plan", label: t("annex.choose_plans") }] },
+    { kind: "document", title: t("annex.documents"), pickers: [{ source: "document", label: t("annex.choose_documents") }] },
   ];
 
   // Action en cours : tous les boutons se ferment ensemble, une seule note, en bas du bloc.
   return (
     <BoutonFerme className="ka-ferme-large" enCours={!!busy}>
     <div className="mt-4 space-y-5" data-admin-value-opinion-generator>
-      <input ref={inputs.photoCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
-      <input ref={inputs.photo} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
-      <input ref={inputs.plan} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" multiple className="hidden" onChange={(e) => { void addFiles("plan", e.target.files); e.target.value = ""; }} />
-      <input ref={inputs.document} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => { void addFiles("document", e.target.files); e.target.value = ""; }} />
+      <input ref={photoCameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
+      <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
+      <input ref={planRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" multiple className="hidden" onChange={(e) => { void addFiles("plan", e.target.files); e.target.value = ""; }} />
+      <input ref={documentRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => { void addFiles("document", e.target.files); e.target.value = ""; }} />
 
       <div>
         <p className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">{t("annex.title")}</p>
@@ -215,7 +229,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
               <h3 className="font-display text-base font-bold text-[#1A1F2A]">{g.title}</h3>
               <div className="flex flex-wrap gap-2">
                 {g.pickers.map((p) => (
-                  <button key={p.label} type="button" className={btn} disabled={!!busy} onClick={() => p.ref.current?.click()}>
+                  <button key={p.label} type="button" className={btn} disabled={!!busy} onClick={() => ouvrir(p.source)}>
                     {p.label}
                   </button>
                 ))}

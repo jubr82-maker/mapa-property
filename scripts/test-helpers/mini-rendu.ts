@@ -188,6 +188,8 @@ export class MiniRendu {
       },
     };
   }
+  /** Proprietes des elements cliques par le code (reference.current.click()). */
+  clics: Props[] = [];
   /** Erreurs sorties d'une transition : a l'ecran, ce serait la page d'erreur. */
   erreurs: unknown[] = [];
   private vus = new Map<string, Props>();
@@ -212,7 +214,7 @@ export class MiniRendu {
       const n: Noeud = { type, props, enfants: [], parent };
       parent.enfants.push(n);
       const ref = props.ref;
-      const objet = { focus() {}, blur() {}, click() {}, scrollIntoView() {}, props };
+      const objet = { focus() {}, blur() {}, click: () => void this.clics.push(props), scrollIntoView() {}, props };
       if (typeof ref === "function") this.effets.push(() => void ref(objet));
       else if (ref && typeof ref === "object") (ref as { current: unknown }).current = objet;
       return this.poser(props.children, `${cle}/${type}`, n);

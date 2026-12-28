@@ -42,6 +42,8 @@ Tenu à jour à chaque commit.
 | IA54 | CORRIGÉ | même contrôle |
 | IA55 (estimations) | CORRIGÉ | même contrôle |
 | IA56 | CORRIGÉ | même contrôle |
+| I3 | CORRIGÉ | `components/admin/ValueOpinionGenerator.tsx` : 19 erreurs de lint avant, 0 après, sans désactivation ; document produit inchangé ; `scripts/test-audit-8-estimations.mts` |
+| IA102, IA99 (avis de valeur) | CORRIGÉ | même contrôle |
 
 ## Demandes à un autre lot
 

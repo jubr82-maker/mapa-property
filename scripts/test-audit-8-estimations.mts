@@ -237,5 +237,26 @@ await test("IA56 : une ligne du tableau qui ne fait rien ne montre pas la main",
   for (const l of r.tous((n) => n.type === "tr")) assert.doesNotMatch(String(l.props.className ?? ""), /cursor-pointer/);
 });
 
+const { ValueOpinionGenerator } = await import("../components/admin/ValueOpinionGenerator");
+await test("I3 : avis de valeur, chaque bouton ouvre son propre champ, un fichier refuse est dit", async () => {
+  const r = rendre(ValueOpinionGenerator, { estimationId: ID, defaultLang: "fr" });
+  const boutons = r.tous((n) => n.type === "button").slice(0, 4);
+  for (const b of boutons) r.agir(b, "onClick");
+  assert.deepEqual(r.clics.map((p) => [p.accept === "application/pdf" ? "pdf" : String(p.accept).includes("pdf") ? "plan" : "photo", p.capture ?? null, !!p.multiple]), [["photo", "environment", false], ["photo", null, true], ["plan", null, true], ["pdf", null, true]]);
+  const champ = r.tous((n) => n.props.type === "file")[3];
+  r.agir(champ, "onChange", { target: { files: [new File(["x"], "essai.txt", { type: "text/plain" })], value: "" } });
+  await r.attendre();
+  assert.match(alerte(r) + texteDe(r.racine), /essai\.txt/);
+  r.demonter();
+});
+await test("IA99 : avis de valeur, assemblage rate : message en francais, sans detail technique", async () => {
+  const r = rendre(ValueOpinionGenerator, { estimationId: ID, defaultLang: "fr" });
+  ecran = async () => { throw new Error("detail technique du navigateur"); };
+  r.agir(r.tous((n) => n.type === "button").at(-1)!, "onClick");
+  await r.attendre();
+  assert.match(alerte(r), /annexes a échoué/);
+  assert.doesNotMatch(alerte(r), /technique/);
+});
+
 console.log(`\n${ok} PASS, ${ko} FAIL`);
 process.exit(ko ? 1 : 0);
