@@ -38,6 +38,7 @@ globalThis.fetch = (async (i: RequestInfo | URL, o?: RequestInit) => {
 
 const { sceller } = await import("../lib/conformite/chiffrement");
 const A = await import("../app/admin/contacts/controles-actions");
+const { supabaseService: serveur } = await import("../lib/supabase-service");
 const REF = "C-2026-0001";
 const semer = () => {
   for (const t of Object.keys(db.tables)) db.tables[t] = [];
@@ -86,6 +87,19 @@ await test("I176 : societe illisible, « lecture » et jamais « introuvable » 
   for (const l of ["fr", "en", "de"]) {
     const m = JSON.parse(readFileSync(join(import.meta.dirname, "..", `messages/${l}.json`), "utf8"));
     assert.ok(m.admin_contact_complet.erreurs.lecture, l);
+  }
+});
+await test("I176 : pack, contact ou affaires illisibles : « lecture », rien n'est cree ni envoye ; sinon le pack est cree", async () => {
+  const { creerEtEnvoyerPack } = await import("../lib/crm/pack");
+  for (const table of ["crm_contacts", "crm_parties", ""]) {
+    semer();
+    db.tables.crm_parties = [];
+    refuser = (t, m) => t === table && m === "GET";
+    let envois = 0;
+    const r = await creerEtEnvoyerPack(serveur(), "admin", REF, { envoyer: async () => (envois++, { ok: true }) as never });
+    if (table) assert.deepEqual([r, envois], [{ ok: false, erreur: "lecture" }, 0], table);
+    // Tant qu'un document contient un texte a valider (A44), le pack est cree mais ne part pas : c'est la seule autre reponse admise.
+    else assert.ok((r.ok && envois === 1) || (!r.ok && r.erreur === "texte_provisoire" && envois === 0), JSON.stringify(r).slice(0, 200));
   }
 });
 await test("Le depot normal marche toujours : un seul fichier, son chemin sur la fiche", async () => {

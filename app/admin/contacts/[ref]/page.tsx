@@ -190,7 +190,7 @@ async function donneesControles(qui: string, c: ContactLu, sql54: boolean, cle: 
     nomsPays,
     lienLbr: LIENS_OFFICIELS.find((l) => l.cle === "lbr")?.url ?? "https://www.lbr.lu",
     // Pack sans affaire liee : la fenetre propose les champs du bien (15 dec. 2026).
-    packSansAffaire: (await aUneAffaire(svc, c.id).catch(() => true))
+    packSansAffaire: (await aUneAffaire(svc, c.id).catch(() => null)) !== false
       ? null
       : { vente: !c.roles.some((r) => r === "bailleur" || r === "locataire") || c.roles.some((r) => r === "acquereur" || r === "vendeur"), listes: ADRESSE_FORMULAIRE() },
   };

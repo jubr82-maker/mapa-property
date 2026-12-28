@@ -19,7 +19,8 @@ import { rendrePdf } from "@/lib/conformite/documents/pdf";
 import { questionnairePersonne, questionnaireSociete, type Prerempli } from "@/lib/conformite/documents/questionnaires";
 import { journaliser } from "@/lib/conformite/journal";
 import { DESTINATAIRE_DOCUMENTS, destinataireAutorise } from "@/lib/conformite/mail";
-import { lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
+import { lireContactOuPanne, type ContactLu } from "@/lib/crm/contacts";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { choisirPack, type ContenuPack } from "@/lib/crm/pack-choix";
 import { lignesBienSansAffaire, lireSaisieBienPack, type LignesBien, type SaisieBienPack } from "@/lib/crm/pack-bien";
 import { luxembourgIsoDate } from "@/lib/datetime";
@@ -162,10 +163,10 @@ export function corpsPack(langue: LangueDoc, fichiers: string[]): string {
   return mailPack(langue, fichiers).text;
 }
 
-/** Contact partie a au moins une affaire (crm_parties). */
-export async function aUneAffaire(svc: SupabaseClient, contactId: string): Promise<boolean> {
+/** Contact partie a au moins une affaire (crm_parties) ; null : lecture en panne (I176). Table absente : aucune affaire. */
+export async function aUneAffaire(svc: SupabaseClient, contactId: string): Promise<boolean | null> {
   const { data, error } = await svc.from("crm_parties").select("id").eq("contact_id", contactId).limit(1);
-  if (error) return false;
+  if (error) return sqlAbsent(error) ? false : null;
   return ((data as unknown[] | null) ?? []).length > 0;
 }
 
@@ -188,15 +189,17 @@ export async function creerEtEnvoyerPack(
   // Champs du bien saisis dans la fenetre (pack sans affaire) : controles serveur.
   const saisie = lireSaisieBienPack(opts.bien);
   if (!saisie.ok) return { ok: false, erreur: saisie.raison };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
-  const c = lu.contact;
+  const lu = await lireContactOuPanne(svc, ref);
+  if (!lu.ok) return { ok: false, erreur: lu.erreur };
+  const c = lu.valeur.contact;
   if (c.illisibles.length) return { ok: false, erreur: "illisible" };
+  const affaire = await aUneAffaire(svc, c.id);
+  if (affaire === null) return { ok: false, erreur: "lecture" };
   if (!(await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_id: c.id, cible_reference: c.reference, detail: "pack_contact" }))) return { ok: false, erreur: "journal" };
   const langueMail: LangueDoc = c.langue === "en" || c.langue === "de" ? c.langue : "fr";
   // Documents : la langue du contact si sa traduction est validee, sinon le francais.
   const langueDocuments: LangueDoc = langueAutorisee(langueMail, await chargerReglagesTraduction(svc)) ? langueMail : "fr";
-  const bien = (await aUneAffaire(svc, c.id)) ? null : lignesBienSansAffaire(TEXTES[langueDocuments].operation, saisie.valeur, langueDocuments, luxembourgIsoDate(opts.maintenant ?? new Date()));
+  const bien = affaire ? null : lignesBienSansAffaire(TEXTES[langueDocuments].operation, saisie.valeur, langueDocuments, luxembourgIsoDate(opts.maintenant ?? new Date()));
   // Audit A44 : un document du pack contient un texte a valider, rien ne part.
   const cree = await siDefinitif(() => genererPack(c, langueDocuments, opts.maintenant, bien));
   if (!cree.ok) return cree;
