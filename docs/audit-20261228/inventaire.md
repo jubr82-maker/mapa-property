@@ -1710,7 +1710,55 @@ Paquets manquants : aucun pour les fichiers `.ts` et `.tsx`, puisque `tsc` passe
 
 ### Lot admin
 
-Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. Lecture en cours.
+Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. 106 défauts : 0 bloquant, 18 importants, 88 mineurs.
+
+#### Ce qui a été lu (lot admin)
+
+- Tous les fichiers suivis par git de `app/admin` et de `components/admin`, plus les fichiers de `lib` nécessaires pour trancher un point précis.
+- NON lu dans ce périmètre : rien.
+- Tout vient de la lecture. Rien n'a été essayé à l'écran, aucun contrôle n'a été lancé. Une fonction citée comme sans importateur l'est d'après les fichiers de l'admin et quelques scripts lus : à confirmer par `tsc` après suppression.
+
+#### Couleurs en dur (détail de IA105)
+
+- Pages de `app/admin` : arcova, blog, contenu, documents, estimations, faq, forgot-password, leads, liste-attente, login, mandats, mfa, offmarket, properties, rapport-du-jour, recherches, remuneration, reset-password, reviews, securite, settings, ventes-realisees.
+- `components/admin` : les éditeurs et formulaires (`AdminNotes`, `BannerFields`, `BlogBodyEditor`, `BlogPostForm`, `EditMandatForm`, `ListingModelEditor`, `ListingTemplatesEditor`, `OffmarketForm`, `PropertyCreateForm`, `PropertyEditForm`, `PropertyVideoForm`, `PhotoAltEditor`, `PhotoManager` en partie, `ReviewForm`, `RichTextEditor`, `SearchForm`, `StandardEndingForm`, `ValueOpinionGenerator`), les tableaux et filtres (`LeadsTable`, `WaitlistTable`, `PropertiesTable`, `SimpleTable`, `RequestRow`, `OffmarketListFilters`, `DateSortToggle`), les boutons (`AdminSwitch`, `ConvertToMandatButton`, `ExcelExportButton`, `ExportLeadButton`, `ExportMandatButton`, `PdfExportButton`, `RevalidateButton`, `WorkflowSelect`, `CityPageSelect`, `CitySuggestInput`), le compte (`MfaPanel`, `PasskeyClient`, `SecurityClient`, `SettingsClient`, `auth-ui.ts`), `DocumentsManager`, `cms/`, `faq/`, `analytics/`, `rapport/RapportVue`, `security/CspCard`.
+- Palette fixe voulue : `protection.css` et `admin-menu.css`.
+
+#### Dépendances et dérogations vues dans l'admin
+
+- `@tanstack/react-table` EST utilisé : `components/admin/cms/ContentTab.tsx:5-12`. Cela corrige I33 et le tableau « Dépendances » : ne pas retirer ce paquet.
+- Utilisés aussi : `@dnd-kit/core` et `@dnd-kit/sortable` (`OrdreView.tsx:10-11`, `menu/MenuPersonnalisation.tsx:23-42`), `react-colorful` (`ColorsTab.tsx:5`), `@tiptap/*` (`RichTextEditor.tsx:23-25`, `BlogBodyEditor.tsx:16-17`), `exceljs` (`ImportView.tsx:118` et deux actions).
+- `framer-motion`, `gsap`, `@radix-ui/*`, `embla-carousel-*` : aucun usage dans l'admin.
+- Dérogations relues : `exhaustive-deps` de `SearchForm` et de `PropertyEditForm`, `ApercuEnvoiIA.tsx:42`, et toutes les `no-img-element` de l'admin sont justifiées (images privées, aperçus, codes à scanner). Celle de `ContentTab.tsx:187` ne l'est pas : elle cache un vrai défaut (IA28).
+- Aucun `any`, `@ts-ignore` ni emoji vu dans l'admin.
+
+#### Actions serveur et journal des accès (complément du domaine C)
+
+- Aucune action serveur n'est déclarée dans un fichier `.tsx` de l'admin : rien à ajouter à `liste-acces.md`.
+- Écrans qui montrent une donnée client déchiffrée sans ligne au journal des accès, absents de C21 : Activité (IA1), liste des dossiers KYC (IA19), contacts compatibles sur la fiche d'un bien (IA63).
+- Journal incomplet : Vendeurs et l'action de choix du vendeur (IA103), Recherches (C22).
+
+#### Vérifié et bon (lot admin)
+
+- Suivi des vendeurs, avis, liste d'attente, choix du statut, fin d'article type, exports, suppressions, publication et brouillon Outlook : réussite, échec et attente sont bien traités.
+- Boutons d'accusé de réception (panne d'e-mail, connexion, accès en masse) et e-mail de test : une session expirée ou une coupure affiche un message.
+- Personnalisation du menu : utilisable au clavier, annulation prévue, brouillon gardé, échec affiché.
+- Questions fréquentes : attente, échec réseau et confirmation de suppression présents.
+- Avis et blog : le nombre de lignes modifiées est vérifié.
+- Un bouton fermé explique presque toujours pourquoi (`BoutonFerme`).
+- Historique des demandes : notes et motifs bien chiffrés avant écriture.
+- `sw.js` ne garde aucune donnée.
+
+#### À vérifier par Julien (lot admin)
+
+- IA28 (textes du site), IA42 (onglets off-market) et IA64 (bien dépublié) sont prouvés par lecture seulement : un essai à l'écran, sur un élément d'essai, le confirmerait.
+- `app/admin/settings/page.tsx:12-20` : la liste des sous-traitants affichée ne cite pas Google (mesure d'audience). À compléter si la mesure est active.
+- `CLAUDE.md` décrit encore le chatbot avec Mistral, alors que `app/api/chatbot/route.ts:21` utilise Claude : documentation à mettre à jour.
+
+#### Refus et commandes hors règle (lot admin)
+
+- Aucun refus.
+- Mes écarts : `git diff --numstat` pour compter des lignes ; deux fois `git ls-files` relié à `git hash-object` ; une fois `git blame` avec un motif, ce qui revient à une recherche ; `git ls-files -s messages` ; plusieurs commandes git enchaînées. Aucune n'a modifié ni montré de donnée sensible.
 
 #### Tableau des défauts du lot admin
 
@@ -1795,6 +1843,33 @@ Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. Lect
 | IA77 | MINEUR | `properties/ordre/actions.ts:45-55` | Même défaut que IA57 pour l'ordre des biens | Retrait puis écriture en deux temps | Une seule fonction de base |
 | IA78 | MINEUR | `properties/page.tsx:56` | Même défaut que IA47 : au-delà de 500 biens, le reste n'est pas montré | `.limit(500)` sans phrase | Comme IA47 |
 | IA79 | MINEUR | `properties/import-actions.ts:179-190`, `:266-267`, `components/admin/ImportSummaryBanner.tsx:133-135`, `app/admin/offmarket/actions.ts:754`, `:1000` | Code mort : traductions de l'import toujours vides, avertissements « pays » et « transaction » jamais affichés ; `duplicateOffmarket` sans bouton vu | Valeurs fixées à faux ; aucun appel dans l'admin | Retirer |
+| IA80 | IMPORTANT | `app/admin/recherches/load.ts:94-95`, `recherches/actions.ts:182-195` | Recherche d'un client : si la lecture de ses données échoue un instant, la fiche s'ouvre avec nom, e-mail, téléphone, budget, adresse et notes vides, sans message. Enregistrer efface alors tout | `const { data: priv }` : l'erreur n'est pas lue ; l'enregistrement écrit `null` pour chaque champ vide | Lire l'erreur et refuser d'ouvrir la fiche ; contrôle : fausse base en échec, aucun enregistrement possible |
+| IA81 | IMPORTANT | `app/admin/leads/actions.ts:68-90`, `:114-130`, `liste-attente/actions.ts:54-79`, `:98-115`, `arcova/actions.ts:49-72`, `:91-107`, `mandats/actions.ts:59-83`, `:99-116`, `offmarket/actions.ts:888-912`, `:935-952` | Changer un statut ou ajouter une note peut effacer tout l'historique d'un client (anciennes notes, motifs, dates) si la lecture qui précède échoue. Deux personnes qui écrivent en même temps : une des deux notes est perdue | `const { data }` : l'erreur n'est pas lue, l'historique vaut alors une liste vide, puis il est réécrit en entier | Refuser si la lecture échoue ; ajouter la ligne par une seule fonction de base ; contrôle : fausse lecture en échec, aucune écriture |
+| IA82 | IMPORTANT | `components/admin/LeadsTable.tsx:197`, `:221-231`, `:326-340`, `leads/actions.ts:28-40`, `leads/[id]/page.tsx:201-221` | Notes d'un lead dans la liste (ordinateur) : chaque enregistrement remplace la note précédente, et un clic avec le champ vide l'efface. Le champ s'ouvre toujours vide, sans montrer la note existante ni dire que c'est enregistré. La note n'est même plus visible sur la fiche dès qu'une note de suivi existe | `useState("")`, puis `update({ notes })` sans contrôle ; la fiche n'affiche `notes` que si `admin_notes` est vide | Utiliser `addAdminNote`, qui ajoute à l'historique, et retirer `updateLeadNotes` |
+| IA83 | IMPORTANT | `components/admin/EditMandatForm.tsx:149-152` | Mandat : tout prix ou loyer qui n'est pas un multiple de 1000 empêche d'enregistrer la fiche entière, même pour changer une note. Même défaut que IA65 | `step={1000}` et `min={0}` dans un formulaire validé par le navigateur | `step="1"` |
+| IA84 | MINEUR | `recherches/actions.ts:172-196`, `:159`, `:164` | Même défaut que IA5 : recherche créée, puis échec annoncé si la partie client échoue ; second essai, doublon. La date de l'accord d'anonymat est remplacée à chaque enregistrement, la date d'origine est donc perdue. Erreur de lecture des références non lue | Deux écritures sans retour en arrière ; `consent_at = new Date()` dès que la case est cochée | Rendre la référence créée ; ne dater l'accord que s'il vient d'être donné |
+| IA85 | MINEUR | `components/admin/SearchForm.tsx:251-262` | Publier une recherche met en ligne la dernière version enregistrée, sans prévenir que la saisie en cours n'y est pas. Aucun avertissement non plus si l'on quitte la page | `changeStatus` n'enregistre pas et ne compare pas | Enregistrer avant de publier, ou avertir |
+| IA86 | MINEUR | `SearchForm.tsx:233-270`, `components/admin/ListingTemplatesEditor.tsx:118-138`, `components/admin/ClaudeUsage.tsx:115-118`, `:180-183`, `:214-217`, `EditMandatForm.tsx:64-84` | Même défaut que IA3 : action sans `catch` | `await` seul | Même correction que IA3 |
+| IA87 | MINEUR | `AdminLoginForm.tsx:40`, `ForgotPasswordForm.tsx:28`, `ResetPasswordForm.tsx:40`, `MfaPanel.tsx:50`, `:99`, `:113`, `SecurityClient.tsx:36`, `:121`, `PasskeyClient.tsx:251`, `:263`, `AdminLogoutButton.tsx:17`, `BlogPostForm.tsx:77-91`, `BlogBodyEditor.tsx:114-127` (tous dans `components/admin`) | Une coupure réseau pendant la connexion, la double authentification, la déconnexion ou l'envoi d'une image du blog laisse le bouton bloqué sur l'attente, sans message : il faut recharger la page | `setBusy(false)` placé après un `await` sans `try` ni `finally` | `try`, `catch` avec message, `finally` |
+| IA88 | MINEUR | `components/admin/AdminIdleWatcher.tsx:57-59` | Après 30 minutes sans activité, si le réseau est coupé (réveil du Mac), la page n'est pas quittée : les données des clients restent à l'écran, sans nouvel essai. Lié à C1 | `logoutAction()` sans `catch`, la redirection vient après | Quitter la page dans tous les cas |
+| IA89 | MINEUR | `recherches/load.ts:62-66`, `:92`, `recherches/page.tsx`, `rapport-du-jour/page.tsx:36`, `:63-64`, `vendeurs/page.tsx:36`, `rendez-vous-vendeur/page.tsx:26-28`, `reviews/[id]/edit/page.tsx:19-24`, `reseaux/quiz` (`lireQuiz`), `reset-password/page.tsx:34-37`, `securite/page.tsx:24` | Même défaut que IA8, IA24 et IA27 : une panne s'affiche comme une page introuvable, une liste vide, un formulaire vide ou « 0 appareil » | Erreur non lue, ou `.catch` qui rend du vide | Mêmes corrections |
+| IA90 | MINEUR | `ventes-realisees/[id]/edit/page.tsx:35-36` | Vente : si la première lecture échoue un instant, la fiche s'ouvre sans la commission et sans le dire ; enregistrer l'efface | Repli sur une lecture sans commission quelle que soit l'erreur | Se replier seulement si la colonne manque |
+| IA91 | MINEUR | `ventes-realisees/page.tsx:136-140`, `:131-133`, `recherches/page.tsx` | Même défaut que IA47 : au-delà de 500 ventes, les totaux et les commissions sont faux sans le dire ; 300 recherches et 50 mandats au plus. Date limite prise dans le fuseau du serveur (IA62) | `.limit(...)` sans phrase | Compter en base |
+| IA92 | MINEUR | `reglages-prix/actions.ts:55-65` | Réglages des prix : un échec au milieu laisse une partie des lignes changées, sans ligne au journal ni rafraîchissement du site | Une écriture par ligne, sortie au premier échec | Une seule fonction de base, ou journaliser ce qui est passé |
+| IA93 | MINEUR | `components/admin/ReviewForm.tsx:99`, `BlogPostForm.tsx:196-197`, `ventes-realisees/SaleForm.tsx:76` | Même défaut que IA6 : date du jour en temps universel ; pour les ventes, elle est fixée au chargement de la page | `toISOString().slice(0, 10)` | `luxembourgIsoDate()` au moment de l'ouverture |
+| IA94 | MINEUR | `reseaux/_components/Atelier.tsx:28`, `:49`, `:56-58`, `:146`, `reseaux/[cle]/page.tsx:40` | Réseaux : enregistrer le texte d'une langue efface ce qui est saisi dans les autres ; l'erreur d'une image reste affichée après un changement de langue ou de format | La `key` contient `p.textes`, donc tout est recréé après l'enregistrement ; l'état d'erreur n'est pas remis à zéro | Retirer les textes de la `key` ; vider l'erreur au changement |
+| IA95 | MINEUR | `LeadsTable.tsx:118` | Recherche dans les leads : une navigation, donc une lecture de 500 fiches, à chaque lettre tapée | `onChange` appelle `setParam` sans délai | Attendre 300 ms, ou valider par Entrée |
+| IA96 | MINEUR | `LeadsTable.tsx:237`, `:323`, `WaitlistTable.tsx:111`, `WorkflowSelect.tsx:99`, `AdminNotes.tsx:121`, `AdminTableCards.tsx:99-108`, `BlogPostForm.tsx:206-227` | Même famille que IA55 : lignes et cartes ouvrables à la souris seulement, volets sans `aria-expanded`, champs sans étiquette reliée, étiquettes imbriquées | `onClick` sur `tr` ou carte, `label` sans `htmlFor` | Vrai bouton, `htmlFor` |
+| IA97 | MINEUR | `components/admin/rapport/RapportVue.tsx:10`, `:14`, `:45` | Rapport du jour : texte blanc sur orange ou vert peu lisible | Contraste calculé avec les couleurs habituelles de Tailwind : environ 2,8 sur `orange-500`, 3,8 sur `emerald-600`, pour 4,5 demandés | Teintes 700 ou 800 |
+| IA98 | MINEUR | `AdminNotes.tsx:76-87`, `BlogPostForm.tsx:97-98` | Date de relance gardée à l'écran après un échec (comme IA53) ; aucun message après l'enregistrement d'un article (comme IA46) | Pas de retour à l'ancienne valeur ; `ok` non traité | Mêmes corrections |
+| IA99 | MINEUR | `SecurityClient.tsx:43`, `:124`, `MfaPanel.tsx:102`, `PasskeyClient.tsx:253`, `:265`, `ResetPasswordForm.tsx:50`, `ValueOpinionGenerator.tsx:180`, `securite/page.tsx:74-77` | Même famille que D32 et IA54 : message technique ou clés brutes montrés tels quels | `error.message` ou JSON affiché | Textes traduits |
+| IA100 | MINEUR | `BlogBodyEditor.tsx:126`, `lib/blog/image-alts.ts:8-16` | Images du texte d'un article : aucune description n'est demandée ; toutes reçoivent le titre de l'article sur le site, donc la même description | `alt: ""` à l'insertion | Champ « description de l'image » |
+| IA101 | MINEUR | `BlogBodyEditor.tsx:84`, `lib/security/sanitize.ts:39` | Liens posés dans un article : tous s'ouvrent dans un nouvel onglet, même vers une page du site | Réglage par défaut de tiptap (`target: "_blank"`), gardé par le nettoyage. Le `nofollow` par défaut est bien retiré à l'affichage | `HTMLAttributes: { target: null, rel: null }`, nouvel onglet pour les liens externes seulement |
+| IA102 | MINEUR | `ValueOpinionGenerator.tsx:112`, `vendeurs/page.tsx:106`, `sante/page.tsx:186` | Avertissements de l'avis de valeur jamais effacés ; clé React en double si un vendeur a deux relances ; un nombre écrit avec un point décimal | Lecture | Vider à chaque essai ; clé avec la relance ; format français |
+| IA103 | MINEUR | `app/admin/vendeurs/page.tsx:27`, `:36`, `properties/[id]/espace-vendeur/actions.ts:27-32` | Journal des accès incomplet (même famille que C22) : la page Vendeurs note les demandes d'estimation, pas les noms de contacts du CRM qu'elle montre aussi ; l'action qui rend les noms et e-mails des vendeurs d'un bien n'écrit rien elle-même (la page qui l'appelle le fait, `:30`) | `logSensitive` avec la seule cible `estimation_requests` | Ajouter la seconde cible, et une ligne dans l'action |
+| IA104 | MINEUR | `components/admin/admin-nav.ts`, `app/admin/contacts/_components/ListeView.tsx`, `contacts/_components/format.ts:58`, `conformite/_components/OrganisationForm.tsx`, `RegistreForm.tsx:16` et `RegistreView.tsx:17`, `app/admin/emails/emails.css:22-25` | Code mort : l'ancien menu ne sert plus qu'au contrôle `scripts/security/menu-admin-checks.ts:6` ; l'ancienne liste de contacts (avec `resumeRecherche` et ses styles) ne sert qu'à l'outil de captures ; formulaire d'organisation sans importateur vu ; fonction `cleRegistre` écrite deux fois ; styles `.ke-editeur` inutilisés | Aucun importateur vu dans l'admin en lisant tous ses fichiers | Retirer ; pour l'ancien menu, garder d'abord la liste des 38 adresses dans le contrôle, pour ne pas l'affaiblir |
+| IA105 | MINEUR | Une soixantaine de fichiers, liste plus bas | Couleurs hexadécimales en dur dans l'admin, contraires à la règle du projet. Même défaut que I27 | Classes comme `text-[#3D4F63]` ou `bg-[#e0af6e]` | Variables de couleur, comme les écrans récents |
+| IA106 | MINEUR | `app/admin/lexique/page.tsx:11-12`, `premiers-pas/page.tsx:12-14`, `components/admin/admin-rubriques.ts:37-65` | Textes en dur hors des fichiers de traduction | Chaînes françaises dans le code | Les passer par `next-intl`, ou écrire l'exception dans les règles, comme pour les textes d'aide de `lib/admin/aide` |
 
 ## J. Site public
 
