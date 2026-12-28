@@ -310,6 +310,38 @@ await test("F30 : robot et adresse d'essai comptes a part, vraie demande « ok �
   assert.deepEqual(db.tables.form_events.map((l) => [l.form, l.outcome]), [["contact_reveal", "ok"]], "coordonnees");
 });
 
+await test("N1 : page d'un autre site ou navigateur suspect : compte « refuse » ; echec anti-robots : toujours « captcha »", async () => {
+  const { resetRateLimitMemory } = await import("../lib/rate-limit");
+  resetRateLimitMemory();
+  const compte = () => (db.tables.form_events ?? []).map((l) => l.outcome);
+  for (const nom of TOUTES) {
+    assert.equal((await poster(nom, {}, { origin: "https://pirate.invalid" })).status, 403);
+    assert.deepEqual(compte(), ["refuse"], nom);
+  }
+  hote = "pirate.invalid";
+  try {
+    assert.equal((await poster("lead")).status, 403);
+    assert.deepEqual(compte(), ["captcha"]);
+  } finally {
+    hote = "mapaproperty.lu";
+  }
+  const { POST: estimer } = (await import("../app/api/estimate/route")) as Route;
+  const { POST: reveler } = (await import("../app/api/contact-reveal/route")) as Route;
+  for (const [route, chemin, plus] of [[estimer, "estimate", { origin: "https://pirate.invalid" }], [reveler, "contact-reveal", { "user-agent": "curl/8" }]] as const) {
+    db.tables.form_events = [];
+    const r = await route(new Request(`https://mapaproperty.lu/api/${chemin}`, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0", "x-forwarded-for": "203.0.113.89", ...plus }, body: "{}" }));
+    assert.deepEqual([chemin, r.status, ...compte()], [chemin, 403, "refuse"]);
+  }
+  // La base accepte tout texte dans cette colonne (SQL 06), et la page Sante le lit.
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync("supabase/manual/execution/06_pilotage_tables.sql", "utf8"), /outcome\s+TEXT NOT NULL,\n/);
+  const { loadFormHealth } = await import("../lib/pilotage/health");
+  db.tables.form_events = [{ id: 1, created_at: new Date().toISOString(), form: "lead", outcome: "refuse" }];
+  const sante = (await loadFormHealth()).rows[0] as unknown as Record<string, number>;
+  assert.deepEqual([sante.refuse, sante.captcha], [1, 0]);
+  assert.match(readFileSync("app/admin/sante/page.tsx", "utf8"), /r\.robot \+ r\.essai \+ r\.refuse/, "colonne des demandes ecartees");
+});
+
 await test("F31 : une demande envoyee par la page d'un autre site est refusee ; le site, et un navigateur sans origine, passent", async () => {
   for (const nom of TOUTES) {
     assert.deepEqual([(await poster(nom, {}, { origin: "https://pirate.invalid" })).status, db.tables[TABLE[nom]].length], [403, 0], nom);

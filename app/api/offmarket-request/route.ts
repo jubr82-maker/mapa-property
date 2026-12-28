@@ -30,7 +30,7 @@ async function handlePost(req: Request) {
   if (!checkHoneypot(body.honeypot)) {
     return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
-  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (autreSite(req)) return marquerReponse(NextResponse.json({ error: "forbidden" }, { status: 403 }), "refuse");
   const bad = invalidField(body, { email: RULES.email, prenom: RULES.name, nom: RULES.name, telephone: RULES.phone, property_id: { max: 100, pattern: /^[\w-]+$/ }, pays_recherche: RULES.subject, ville_quartier: RULES.ref, criteres_precis: RULES.message, lang: RULES.lang, captchaToken: RULES.token, turnstile_token: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 

@@ -644,7 +644,7 @@ async function handlePost(req: Request) {
   const delaiHeures = delaiReponseHeures(recuLe);
   // Champ piege rempli : un robot. Reponse normale, rien n'est enregistre ni envoye.
   if (raw[HONEYPOT]) return marquerReponse(NextResponse.json({ ok: true, delaiHeures }), "robot");
-  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (autreSite(req)) return marquerReponse(NextResponse.json({ error: "forbidden" }, { status: 403 }), "refuse");
   const bad = invalidField(raw, ESTIMATE_RULES);
   if (bad) return invalide(bad, "invalid");
   const body = boundedJson(raw, { maxString: RULES.message.max }) as Corps;

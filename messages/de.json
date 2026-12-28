@@ -4701,7 +4701,7 @@
     "field_biens": "Immobilien",
     "checked_cron": "Morgenaufgabe",
     "dashboard_non_lu": "Nicht geprüft, Lesen unmöglich: {list}. Laden Sie die Seite gleich neu.",
-    "outcome_ecartes": "Aussortierte Roboter und Tests",
+    "outcome_ecartes": "Aussortierte Roboter, Tests und fremde Websites",
     "form_contact_reveal": "Anzeige der Kontaktdaten",
     "form_email_preferences": "E-Mail-Einstellungen",
     "form_garder_contact": "In Kontakt bleiben",

@@ -12,7 +12,7 @@ export type FormHealth = {
   today: Record<FormOutcome, number>;
 };
 
-const OUTCOMES: FormOutcome[] = ["ok", "captcha", "rate_limited", "db_error", "invalid", "error", "robot", "essai"];
+const OUTCOMES: FormOutcome[] = ["ok", "captcha", "rate_limited", "db_error", "invalid", "error", "robot", "essai", "refuse"];
 const zero = () => Object.fromEntries(OUTCOMES.map((o) => [o, 0])) as Record<FormOutcome, number>;
 
 /** Jour civil a Luxembourg (AAAA-MM-JJ) d'un horodatage. */

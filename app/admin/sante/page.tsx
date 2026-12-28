@@ -248,7 +248,7 @@ export default async function SantePage() {
                 <Td mono num>{r.rate_limited}</Td>
                 <Td mono num>{r.db_error + r.error > 0 ? <Pill tone="critical">{r.db_error + r.error}</Pill> : 0}</Td>
                 <Td mono num>{r.invalid}</Td>
-                <Td mono num>{r.robot + r.essai}</Td>
+                <Td mono num>{r.robot + r.essai + r.refuse}</Td>
               </tr>
             ))}
           </Table>

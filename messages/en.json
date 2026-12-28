@@ -4701,7 +4701,7 @@
     "field_biens": "Properties",
     "checked_cron": "morning task",
     "dashboard_non_lu": "Not checked, could not be read: {list}. Reload the page in a moment.",
-    "outcome_ecartes": "Robots and tests set aside",
+    "outcome_ecartes": "Robots, tests and other sites set aside",
     "form_contact_reveal": "Contact details shown",
     "form_email_preferences": "Email preferences",
     "form_garder_contact": "Keep in touch",

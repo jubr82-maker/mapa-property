@@ -4,7 +4,7 @@
 // quittent plus le serveur que par cette route (lib/contact/reveal-lines.ts),
 // apres un jeton Turnstile valide.
 import { NextResponse } from "next/server";
-import { withFormEvents } from "@/lib/pilotage/form-events";
+import { marquerReponse, withFormEvents } from "@/lib/pilotage/form-events";
 import { rateLimit } from "@/lib/rate-limit";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
@@ -22,7 +22,7 @@ async function handlePost(req: Request) {
   if (!ua || SUSPECT_UA.test(ua)) {
     // Etape 0 : ni adresse IP ni navigateur dans la console (donnees personnelles).
     console.log("[contact-reveal] robot suspect bloque");
-    return refuse("forbidden", 403);
+    return marquerReponse(refuse("forbidden", 403), "refuse");
   }
 
   const limit = await rateLimit(req, { windowMs: 15 * 60_000, max: 10, namespace: "contact-reveal" });

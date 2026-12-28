@@ -26,7 +26,7 @@ async function handlePost(req: Request) {
   if (!checkHoneypot(body.honeypot)) {
     return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
-  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (autreSite(req)) return marquerReponse(NextResponse.json({ error: "forbidden" }, { status: 403 }), "refuse");
   const bad = invalidField(body, { email: RULES.email, name: { max: 240, pattern: RULES.name.pattern }, phone: RULES.phone, subject: RULES.subject, message: RULES.message, lang: RULES.lang, captchaToken: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 

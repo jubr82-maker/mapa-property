@@ -63,7 +63,7 @@ async function handlePost(req: Request) {
   if (!checkHoneypot(body.honeypot)) {
     return marquerReponse(NextResponse.json({ ok: true }, { status: 200 }), "robot");
   }
-  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (autreSite(req)) return marquerReponse(NextResponse.json({ error: "forbidden" }, { status: 403 }), "refuse");
   const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, budget: RULES.subject, search: RULES.message, lang: RULES.lang, turnstile_token: RULES.token });
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 

@@ -4701,7 +4701,7 @@
     "field_biens": "Biens",
     "checked_cron": "tâche du matin",
     "dashboard_non_lu": "Pas vérifié, lecture impossible : {list}. Rechargez la page dans un instant.",
-    "outcome_ecartes": "Robots et essais écartés",
+    "outcome_ecartes": "Robots, essais et autres sites écartés",
     "form_contact_reveal": "Affichage des coordonnées",
     "form_email_preferences": "Préférences d'e-mail",
     "form_garder_contact": "Garder le contact",

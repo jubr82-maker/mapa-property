@@ -87,7 +87,7 @@ async function handlePost(req: Request) {
   }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
   if (!checkHoneypot(body.honeypot)) return marquerReponse(NextResponse.json({ ok: true }), "robot");
-  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (autreSite(req)) return marquerReponse(NextResponse.json({ error: "forbidden" }, { status: 403 }), "refuse");
   const bad = invalidField(body, {
     email: RULES.email,
     first_name: RULES.name,
