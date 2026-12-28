@@ -185,7 +185,10 @@ export function reponseSante(statut, corps) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return "reponse qui n'est pas un objet";
   if (Object.keys(o).sort().join() !== "db,status,timestamp") return "cles differentes de status, timestamp et db";
   if (typeof o.db !== "boolean" || !["ok", "error"].includes(o.status)) return "valeur inattendue";
-  if (typeof o.timestamp !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(o.timestamp)) return "date inattendue";
+  if (typeof o.timestamp !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(o.timestamp) || Number.isNaN(Date.parse(o.timestamp))) return "date inattendue";
+  if (o.db !== (o.status === "ok") || o.db !== (statut === 200)) return "status, db et code HTTP ne disent pas la meme chose";
+  // JSON.parse ne garde que la derniere valeur d'une cle ecrite deux fois.
+  if (JSON.stringify(o) !== corps.trim()) return "texte different des trois cles lues";
   return "";
 }
 

@@ -175,7 +175,8 @@ await test("Lot 2 : aucun dossier a effacer = vert ; lecture en panne = orange e
 const sante = async () => {
   const { GET } = await import("../app/api/health/route");
   const r = await GET();
-  return { status: r.status, corps: (await r.json()) as Record<string, unknown> };
+  const texte = await r.text();
+  return { status: r.status, texte, corps: JSON.parse(texte) as Record<string, unknown> };
 };
 await test("I8, F19 : le controle de sante ne dit plus que le stockage va bien sans l'avoir regarde", async () => {
   as("anonymous");
@@ -188,21 +189,25 @@ await test("I8, F19 : le controle de sante ne dit plus que le stockage va bien s
 });
 // 28 dec. 2026 (demande de Julien) : avant, l'admin connecte voyait la version
 // du code. Maintenant, personne : trois champs exacts, base joignable ou non.
-await test("D17 : status, timestamp et db, rien d'autre, pour tout le monde et dans tous les cas", async () => {
+await test("D17 : status, timestamp et db, rien d'autre, pour tout le monde : base joignable, refusee, sans reglage, ou exception", async () => {
   process.env.VERCEL_GIT_COMMIT_SHA = "abcdef0123456789";
   const adresse = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const { reponseSante } = (await import("./test-fuites.mjs")) as unknown as { reponseSante: (statut: number, corps: string) => string };
+  const { supabaseServer } = await import("../lib/supabase-server");
   try {
     for (const qui of ["anonymous", "no_second_factor", "stranger", "admin"] as const) {
-      for (const cas of ["base joignable", "lecture refusee", "reglage absent"]) {
+      for (const cas of ["base joignable", "lecture refusee", "reglage absent", "exception"]) {
         as(qui);
         panne.tables.clear();
         if (cas === "lecture refusee") panne.tables.add("properties");
         if (cas === "reglage absent") delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-        else process.env.NEXT_PUBLIC_SUPABASE_URL = adresse;
+        else process.env.NEXT_PUBLIC_SUPABASE_URL = cas === "exception" ? "pas une adresse" : adresse;
+        if (cas === "exception") assert.throws(() => supabaseServer(), "ce cas doit vraiment lever une exception");
         const r = await sante();
+        const bon = cas === "base joignable";
+        assert.deepEqual([r.status, r.corps.status, r.corps.db], bon ? [200, "ok", true] : [503, "error", false], `${qui}, ${cas}`);
         assert.deepEqual(Object.keys(r.corps).sort(), ["db", "status", "timestamp"], `${qui}, ${cas}`);
-        assert.equal(reponseSante(r.status, JSON.stringify(r.corps)), "", `${qui}, ${cas}`);
+        assert.equal(reponseSante(r.status, r.texte), "", `${qui}, ${cas}`);
       }
     }
   } finally {

@@ -18,7 +18,7 @@ const suivis = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "u
   .split("\0")
   .filter((f) => /\.(tsx?|mts|mjs|js|json|css|sql|txt|xml|ya?ml|webmanifest)$/.test(f) && existsSync(join(root, f)));
 const { test, fin } = compteur();
-const tf = (await import("./test-fuites.mjs")) as unknown as { SANTE: string; estProtegee: (f: string, src: string) => boolean; reponseSante: (statut: number, corps: string) => string };
+const tf = (await import("./test-fuites.mjs")) as unknown as { SANTE: string; estProtegee: (f: string, src: string) => boolean; reponseSante: (statut: number, corps: string) => string; methodesExportees: (src: string) => string[] };
 
 // ---------------------------------------------------------------- sante
 const ROUTE = "app/api/health/route.ts";
@@ -44,6 +44,11 @@ await test("sante : seules les trois cles exactes passent, et la raison ne montr
     [200, JSON.stringify({ ...bon, status: "erreur abc-secret" })],
     [200, JSON.stringify({ ...bon, db: { nom: "abc-secret" } })],
     [200, JSON.stringify({ ...bon, timestamp: "abc-secret" })],
+    [200, JSON.stringify({ ...bon, timestamp: "9999-99-99T99:99:99.999Z" })],
+    [200, JSON.stringify({ ...bon, db: false })],
+    [200, JSON.stringify({ ...bon, status: "error", db: false })],
+    [503, JSON.stringify(bon)],
+    [200, `{"status":"abc-secret",${JSON.stringify(bon).slice(1)}`],
     [200, JSON.stringify([bon])],
     [200, "null"],
     [200, "<p>abc-secret</p>"],
@@ -54,13 +59,15 @@ await test("sante : seules les trois cles exactes passent, et la raison ne montr
     const raison = tf.reponseSante(statut, corps);
     assert.ok(raison && !raison.includes("secret"), `${statut} ${corps} : ${raison}`);
   }
+  // GET seul : une autre methode ne serait pas essayee par le test des fuites.
+  assert.deepEqual([...new Set(tf.methodesExportees(read(ROUTE)))], ["GET"]);
   // Le controle est branche dans le vrai parcours des routes.
   assert.match(read("scripts/test-fuites.mjs"), /if \(url === SANTE\) \{\s*const raison = reponseSante\(r\.status, corps\);\s*controle\([^\n]*, !raison,/);
 });
 
 // ------------------------------------------------------- pages de test
 const PAGES = ["test-bandeaux", "test-scroll"];
-await test("pages de test : introuvables en production (page executee), fermees par cette seule condition, reglees pour ne jamais etre fabriquees au build", async () => {
+await test("pages de test : pages executees : introuvables en production, affichees en developpement ; reglees pour ne jamais etre fabriquees au build", async () => {
   const env = process.env as Record<string, string | undefined>;
   const avant = env.NODE_ENV;
   const props = { params: Promise.resolve({ locale: "fr" }), searchParams: Promise.resolve({}) };
@@ -84,6 +91,8 @@ await test("pages de test : introuvables en production (page executee), fermees 
         }
       };
       assert.match(await executer(), /404/, p);
+      env.NODE_ENV = "development";
+      assert.equal(await executer(), "page affichee", `${p} en developpement`);
       assert.match(read(`app/[locale]/${p}/page.tsx`), /\{\s*if \(process\.env\.NODE_ENV === "production"\) notFound\(\);/, p);
     }
   } finally {
