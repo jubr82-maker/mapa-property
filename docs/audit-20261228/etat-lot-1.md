@@ -81,9 +81,17 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I66, I67, E35, F40, F46 (leads, mandats, off-market, estimations, liste d'attente) : une panne donnait un fichier vide, la liste était coupée à 100 ou 500, la recherche trouvait moins que l'écran, une colonne toujours vide | CORRIGÉ : refus 503 lisible, tout est lu, même recherche que l'écran | `scripts/test-audit-1-exports.mts` : 16 échecs sur 18 avant, 18 réussis après (un des 16 venait du contrôle, voir C14) |
 | C14 : avis de valeur sorti sans journal | FAUX DÉFAUT : `logAdminAction` passe par `logSensitive` pour cette action, qui arrête l'export | Même contrôle, dernier essai ; `lib/pilotage/audit.ts:74` et `:100` |
 | C6 : exports de listes moins protégés que l'export des contacts | RESTANT : le bouton est au lot 8, et le nom de la méthode Passkey n'est pas confirmé (I173). Avec un nom faux, plus aucun export ne serait possible | Voir « Décisions de Julien » |
+| C21 : pages Envoi et Partie d'une affaire ouvraient des noms sans journal ; la liste lisait des noms pour rien | CORRIGÉ : journal d'abord, sans journal rien n'est lu ; la liste ne demande plus aucun nom | `scripts/test-audit-1-affaires.mts` : 17 échecs sur 17 avant, 17 réussis après. Il vérifie aussi toutes les pages de clients. RESTANT pour `app/admin/emails/envoi/[id]` : lot 5 |
+| I162, I155 (affaires), I176 (affaires), IA8 (affaires) : une panne ressemblait à « rien ne manque », « introuvable » ou une liste vide | CORRIGÉ | Même contrôle |
+| A33 : écriture dans une affaire sans journal | CORRIGÉ : le journal est écrit avant | Même contrôle |
+| IA5 : affaire créée puis « échec », donc créée deux fois | CORRIGÉ : affaire montrée avec un avertissement | Même contrôle |
+| C15 : une fiche fusionnée pouvait entrer dans une affaire | CORRIGÉ | Même contrôle |
+| IA3, IA4, IA6, IA7, IA12 : coupure du réseau muette, « Voir » quitte la page, dates en temps universel, compromis signé « prévu », second envoi par erreur | CORRIGÉ | Même contrôle |
+| IA13 : la page se recharge en entier après une action | RESTANT, gardé exprès : le formulaire relit ainsi les valeurs enregistrées. Aucun risque pour les données | Lecture |
 
 ## Demandes à un autre lot
 
+- Lot 5 (C21) : `app/admin/emails/envoi/[id]/page.tsx` doit écrire au journal avant d'ouvrir le nom du client.
 - Lot 8 (C6) : après l'accord de Julien, remplacer `components/admin/ExcelExportButton.tsx` par un formulaire POST avec le code, comme `ExportContacts`, en même temps que les routes du lot 1.
 
 - Lot 6 : route et bouton « effacer les données » d'une estimation déjà supprimée, avec `effacerEstimation` (`lib/crm/effacement.ts`), sur confirmation de l'identifiant (A35). Ajouter la table `effacements` à la liste unique des tables privées et à la sauvegarde.

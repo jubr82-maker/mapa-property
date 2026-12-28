@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { changerStatutAffaireAction } from "@/app/admin/conformite/actions";
 import { STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
 import { enregistrerClotureAction, enregistrerControleAction, ouvrirDossierPartieAction, relancerPieceAction } from "../actions";
+import { reponse } from "./commun";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -24,7 +25,7 @@ export function StatutSelect({ affaireId, statut }: { affaireId: string; statut:
   const valider = () => {
     setMsg(null);
     demarrer(async () => {
-      const r = await changerStatutAffaireAction({ affaireId, statut: choix });
+      const r = await reponse(changerStatutAffaireAction({ affaireId, statut: choix }));
       if (r.ok) return recharger();
       if (r.raison === "bloque") setMsg(t("fiche.statut.bloque", { n: r.raisons.length }));
       else setMsg(t(`erreurs.${r.raison}`));
@@ -60,7 +61,7 @@ export function OuvrirDossierBouton({ partieId }: { partieId: string }) {
   const ouvrirDossier = () => {
     setMsg(null);
     demarrer(async () => {
-      const r = await ouvrirDossierPartieAction({ partieId });
+      const r = await reponse(ouvrirDossierPartieAction({ partieId }));
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- vue rendue aussi hors de Next (captures) : pas de routeur monte
       if (r.ok) window.location.assign(`/admin/conformite/dossiers/${r.reference}`);
       else setMsg(t(`erreurs.${r.raison}`));
@@ -85,7 +86,7 @@ export function RelancerBouton({ pieceId }: { pieceId: string }) {
   const relancer = () => {
     setMsg(null);
     demarrer(async () => {
-      const r = await relancerPieceAction({ pieceId });
+      const r = await reponse(relancerPieceAction({ pieceId }));
       if (!r.ok) return setMsg(t(`erreurs.${r.raison}`));
       // Ouvre la messagerie avec l'e-mail prerempli : rien ne part sans relecture.
       window.location.href = r.mailto;
@@ -111,7 +112,7 @@ export function ControleOuiNon({ affaireId, champ, valeur }: { affaireId: string
   const choisir = (v: boolean) => {
     setMsg(null);
     demarrer(async () => {
-      const r = await enregistrerControleAction({ affaireId, champ, valeur: valeur === v ? null : v });
+      const r = await reponse(enregistrerControleAction({ affaireId, champ, valeur: valeur === v ? null : v }));
       if (r.ok) recharger();
       else setMsg(t(`erreurs.${r.raison}`));
     });
@@ -140,7 +141,7 @@ export function ClotureForm({ affaireId, dateActe, finRelation }: { affaireId: s
   const enregistrer = (form: FormData) => {
     setMsg(null);
     demarrer(async () => {
-      const r = await enregistrerClotureAction({ affaireId, dateActe: String(form.get("acte") ?? "") || null, finRelation: String(form.get("fin") ?? "") || null });
+      const r = await reponse(enregistrerClotureAction({ affaireId, dateActe: String(form.get("acte") ?? "") || null, finRelation: String(form.get("fin") ?? "") || null }));
       if (r.ok) recharger();
       else setMsg(t(`erreurs.${r.raison}`));
     });

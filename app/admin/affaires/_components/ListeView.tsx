@@ -91,7 +91,7 @@ export function ListeView({ lignes, filtre, erreur }: { lignes: LigneAffaire[]; 
               ) : (
                 <span className="k-todo">{t("liste.signature_bloquee", { n: l.points })}</span>
               )}
-              <span className="k-note">{l.dateCompromis ? t(l.titre.type === "vente" ? "liste.compromis_prevu" : "liste.bail_prevu", { date: jour(l.dateCompromis) }) : t("liste.date_absente")}</span>
+              <span className="k-note">{l.dateCompromis ? t(l.titre.type === "vente" ? (l.compromisSigne ? "liste.compromis_signe" : "liste.compromis_prevu") : l.compromisSigne ? "liste.bail_signe" : "liste.bail_prevu", { date: jour(l.dateCompromis) }) : t("liste.date_absente")}</span>
             </span>
           </Link>
         ))}

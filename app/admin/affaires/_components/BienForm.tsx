@@ -15,6 +15,7 @@ import type { TypeAffaire } from "@/lib/conformite/listes";
 import { villesPourCode, type PlageCodePostal } from "@/lib/crm/fiche";
 import { JOURS_NOTAIRE, joursAvant, type ChampUtile, type EtatCompromis, type PrecisionActe } from "@/lib/crm/affaire-details";
 import { enregistrerDetailsAffaireAction, type SaisieDetails } from "../actions";
+import { reponse } from "./commun";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
@@ -134,8 +135,10 @@ export function BienForm({
     // « Inconnu » retire des qu'un champ est rempli.
     saisie.inconnus = v.inconnus.filter((c) => !champRempli(v, c));
     demarrer(async () => {
-      const r = await enregistrerDetailsAffaireAction(saisie);
-      if (r.ok) {
+      const r = await reponse(enregistrerDetailsAffaireAction(saisie));
+      if (!r.ok && r.raison === "reseau") {
+        setMessage({ ok: false, texte: t("erreurs.reseau") });
+      } else if (r.ok) {
         setMessage({ ok: true, texte: t("bien.enregistre") });
         onModifie?.(false);
         onEnregistre?.();

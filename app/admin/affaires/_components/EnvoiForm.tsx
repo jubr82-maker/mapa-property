@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { envoyerDocumentsClientAction } from "@/app/admin/conformite/actions";
 import type { CodeDoc, DocPrevu } from "@/lib/crm/affaires-calculs";
 import { envoyerDocumentsChoisisAction } from "../actions";
+import { reponse } from "./commun";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
@@ -46,10 +47,12 @@ export function EnvoiForm(p: EnvoiFormProps) {
     setResultat(null);
     demarrer(async () => {
       const tous = coches.length === p.docs.length;
-      const r = tous
-        ? await envoyerDocumentsClientAction({ affaireId: p.affaireId, partieId: p.partieId, langue })
-        : await envoyerDocumentsChoisisAction({ affaireId: p.affaireId, partieId: p.partieId, langue, documents: coches });
-      setResultat(r.ok ? { ok: true, texte: t("envoi.resultat_ok", { n: r.documents.length }) } : { ok: false, texte: t(`erreurs.${r.raison}`, { texte: r.texte ?? "" }) });
+      const r = await reponse(
+        tous
+          ? envoyerDocumentsClientAction({ affaireId: p.affaireId, partieId: p.partieId, langue })
+          : envoyerDocumentsChoisisAction({ affaireId: p.affaireId, partieId: p.partieId, langue, documents: coches }),
+      );
+      setResultat(r.ok ? { ok: true, texte: t("envoi.resultat_ok", { n: r.documents.length }) } : { ok: false, texte: t(`erreurs.${r.raison}`, { texte: "texte" in r ? (r.texte ?? "") : "" }) });
     });
   };
 
@@ -115,6 +118,12 @@ export function EnvoiForm(p: EnvoiFormProps) {
 
         <section className="k-stack">
           <h2 className="k-h2">{t("envoi.envoi")}</h2>
+          {/* Audit IA12 : apres un envoi reussi, un second appui ne renvoie rien ; il faut d'abord demander un nouvel envoi. */}
+          {resultat?.ok ? (
+            <button type="button" className="k-btn k-btn-ghost" style={{ alignSelf: "flex-start" }} onClick={() => setResultat(null)}>
+              {t("envoi.nouvel_envoi")}
+            </button>
+          ) : (
           <BoutonFerme className="self-start" ferme={coches.length === 0} cle="affaires.envoi_sans_document" enCours={enCours}>
           <button type="button" className="k-btn k-btn-orange k-btn-lg" style={{ alignSelf: "flex-start" }} onClick={envoyer} disabled={enCours || coches.length === 0}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -124,6 +133,7 @@ export function EnvoiForm(p: EnvoiFormProps) {
             {t(enCours ? "envoi.envoi_en_cours" : "envoi.bouton")}
           </button>
           </BoutonFerme>
+          )}
           {resultat ? (
             <p className={resultat.ok ? "k-success" : "k-error"} role="status">
               {resultat.texte}

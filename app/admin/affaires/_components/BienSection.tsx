@@ -46,7 +46,13 @@ export function GardeDocument({ affaireId, bien, href, nouvelOnglet = false, cla
   }, []);
   const aller = () => {
     // Nouvel onglet refuse par le navigateur (hors d'un clic) : meme onglet.
-    if (nouvelOnglet && window.open(href, "_blank", "noopener")) return;
+    // Avec l'option qui coupe le lien entre les onglets, window.open rend
+    // toujours null (audit IA4) : le lien est coupe a la main.
+    const onglet = nouvelOnglet ? window.open(href, "_blank") : null;
+    if (onglet) {
+      onglet.opener = null;
+      return;
+    }
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- telechargement ou page d'envoi
     window.location.assign(href);
   };

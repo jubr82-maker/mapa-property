@@ -2,8 +2,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { biensAuChoix, cleDisponible } from "@/lib/crm/affaires";
+import { biensAuChoix, cleDisponible, erreurSchema } from "@/lib/crm/affaires";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { ROLES, type Role } from "@/lib/conformite/listes";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -25,12 +26,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   await requireAdminPage();
   const svc = supabaseService();
   const biens = await biensAuChoix(svc);
+  const illisible = <><AidePage route="/admin/affaires/nouvelle" /><LectureImpossible parent="/admin/affaires" /></>;
+  if (!biens) return illisible;
   // « Creer l'affaire » depuis un contact : l'affaire s'ouvre deja reliee a ce contact (reference seulement, rien n'est dechiffre).
   const sp = await searchParams;
   const ref = typeof sp.contact === "string" && estRefContact(sp.contact) ? sp.contact : null;
   let contact: { reference: string; role: Role | null } | null = null;
   if (ref) {
-    const { data } = await svc.from("crm_contacts").select("reference,roles,fusionne_dans").eq("reference", ref).maybeSingle();
+    const { data, error } = await svc.from("crm_contacts").select("reference,roles,fusionne_dans").eq("reference", ref).maybeSingle();
+    // Sans cela, l'affaire s'ouvrirait sans le contact, sans le dire.
+    if (error && !erreurSchema(error.code)) return illisible;
     const r = data as { reference?: unknown; roles?: unknown; fusionne_dans?: unknown } | null;
     if (r && !r.fusionne_dans) {
       const roles = Array.isArray(r.roles) ? r.roles.filter((x): x is string => typeof x === "string") : [];

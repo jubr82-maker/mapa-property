@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { FINANCEMENTS, ROLES, type Financement, type Role } from "@/lib/conformite/listes";
 import type { ContactChoix } from "@/lib/crm/affaires";
 import { ajouterPartieAction } from "../actions";
+import { reponse } from "./commun";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 
@@ -26,7 +27,7 @@ export function PartieForm({ affaireId, reference, resultats, societes }: { affa
     if (!contact) return setErreur(t("partie.choisir_contact"));
     if (!role) return setErreur(t("partie.choisir_role"));
     demarrer(async () => {
-      const r = await ajouterPartieAction({ affaireId, contactId: contact, role, societeId: societe || null, financement: financement || null });
+      const r = await reponse(ajouterPartieAction({ affaireId, contactId: contact, role, societeId: societe || null, financement: financement || null }));
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- vue rendue aussi hors de Next (captures) : pas de routeur monte
       if (r.ok) window.location.assign(`/admin/affaires/${reference}`);
       else setErreur(t(`erreurs.${r.raison}`));

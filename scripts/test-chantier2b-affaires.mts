@@ -86,6 +86,7 @@ function fausseBase(h: (table: string, sel: string, f: Record<string, unknown>) 
         not: () => ch,
         order: () => ch,
         limit: () => ch,
+        range: () => ch,
         maybeSingle: async () => {
           const r = lancer();
           return { data: Array.isArray(r.data) ? (r.data[0] ?? null) : (r.data ?? null), error: null };
@@ -106,11 +107,11 @@ function baseAffaire() {
   const a = affaireBloquee();
   return fausseBase((table, sel, f) => {
     if (table === "conformite_reglages") return { data: REGLAGES };
-    if (table === "kyc_alertes") return { data: null, count: 1 };
+    if (table === "kyc_alertes") return { data: sel === "id,affaire_id" ? [{ id: "al1", affaire_id: "a1" }] : null, count: 1 };
     if (table === "crm_affaires") {
       if (sel.startsWith("id,reference,type_affaire")) return { data: { ...a.affaire, property_id: "b1", properties: { id: "b1", reference: "B-2026-0031", title_fr: "Maison fictive", city: "Hagen" } } };
       if (sel === "id" && f.reference) return { data: f.reference === "A-2026-0017" ? { id: "a1" } : null };
-      if (sel.startsWith("id,property_id")) return { data: [{ id: "a1", property_id: "b1", cree_le: jour(-3) }] };
+      if (sel.startsWith("id,property_id")) return { data: [{ ...a.affaire, property_id: "b1", cree_le: jour(-3), properties: { id: "b1", reference: "B-2026-0031", title_fr: "Maison fictive", city: "Hagen", property_type: "Maison" }, crm_parties: a.parties.map((p) => ({ id: p.id, role: p.role, avec_pret: p.avec_pret, contact: { reference: p.contact.reference }, kyc_dossiers: { ...p.dossier, kyc_pieces: p.pieces, kyc_filtrages: p.filtrages } })) }] };
       return { data: [{ id: "a1", cree_le: jour(-3), charge_par: "j.brebion@mapagroup.org", date_acte: null, fin_relation: null, prix_conforme_marche: null, flux_paiement_coherents: null }] };
     }
     if (table === "crm_parties") {
@@ -422,7 +423,7 @@ await test("traductions : chaque t(...) des ecrans existe en fr, en et de (admin
   }
   // Modeles : chaque variante possible.
   const variantes: Record<string, string[]> = {
-    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "champs_manquants", "destinataire_refuse", "envoi_echoue", "texte_provisoire"],
+    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "champs_manquants", "destinataire_refuse", "envoi_echoue", "texte_provisoire", "reseau", "contact"],
     "erreurs.${code}": ["journal", "schema"],
     "liste.filtre.${f}": ["toutes", "en_cours", "bloquees", "signees", "abandonnees", "vente", "location_10000_plus", "location_inferieure"],
     "titre.action.${ti.type === \"vente\" ? \"vente\" : \"location\"}": ["vente", "location"],

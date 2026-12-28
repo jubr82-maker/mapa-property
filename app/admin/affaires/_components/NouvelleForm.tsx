@@ -10,6 +10,7 @@ import { ROLES, TYPES_AFFAIRE, type Role, type TypeAffaire } from "@/lib/conform
 import { typeLocationPour } from "@/lib/conformite/regles";
 import type { BienChoix } from "@/lib/crm/affaires";
 import { creerAffaireAction } from "../actions";
+import { reponse } from "./commun";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
@@ -20,6 +21,7 @@ export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[
   const [prix, setPrix] = useState("");
   const [role, setRole] = useState<Role | "">(contact?.role ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [creee, setCreee] = useState<{ reference: string; avertissement: "partie" | "adresse" } | null>(null);
   const [enCours, demarrer] = useTransition();
 
   const changerPrix = (v: string) => {
@@ -35,19 +37,30 @@ export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[
   const envoyer = (form: FormData) => {
     setErreur(null);
     demarrer(async () => {
-      const r = await creerAffaireAction({
+      const r = await reponse(creerAffaireAction({
         type,
         propertyId: String(form.get("bien") ?? "") || null,
         prix: prix || null,
         dateCompromis: String(form.get("date") ?? "") || null,
         notaire: String(form.get("notaire") ?? "") || null,
         ...(contact ? { contact: contact.reference, role } : {}),
-      });
+      }));
+      // L'affaire existe : jamais « echec », qui ferait creer un doublon (audit IA5).
+      if (r.ok && r.avertissement) return setCreee({ reference: r.reference, avertissement: r.avertissement });
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- vue rendue aussi hors de Next (captures) : pas de routeur monte
       if (r.ok) window.location.assign(`/admin/affaires/${r.reference}`);
       else setErreur(t(`erreurs.${r.raison}`));
     });
   };
+
+  if (creee) {
+    return (
+      <div className="k-stack" role="status">
+        <p className="k-error" style={{ margin: 0 }}>{t(creee.avertissement === "partie" ? "nouvelle.avertissement.partie" : "nouvelle.avertissement.adresse", { ref: creee.reference })}</p>
+        <Link href={`/admin/affaires/${creee.reference}`} className="k-btn k-btn-orange" style={{ alignSelf: "flex-start" }}>{t("nouvelle.ouvrir_creee")}</Link>
+      </div>
+    );
+  }
 
   return (
     <form action={envoyer} className="k-stack" style={{ gap: 28 }}>

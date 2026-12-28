@@ -11,6 +11,7 @@
 import { REF_PIEGE } from "@/lib/security/piege";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
+import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { alerteOuverteSurAffaire, blocageAffaireDetail, chargerAffaire, partiesEtat, type AffaireComplete } from "@/lib/conformite/donnees";
 import type { Role, StatutAffaire, TypeAffaire, TypePiece } from "@/lib/conformite/listes";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/crm/affaires-calculs";
 import { champsManquants, DETAILS_VIDES, adresseRemplie, type ChampUtile, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { codesPostauxLu, villesLu } from "@/lib/crm/fiche-adresse";
+import { toutesPages } from "@/lib/crm/pages";
 import { paysTries } from "@/lib/geo/pays";
 
 /** Code d'erreur d'une colonne ou d'une table absente (SQL 50 pas encore execute). */
@@ -43,15 +45,19 @@ export const estRefAffaire = (v: unknown): v is string => typeof v === "string" 
 
 type Complements = { charge_par: string | null; date_acte: string | null; fin_relation: string | null; prix_conforme_marche: boolean | null; flux_paiement_coherents: boolean | null; cree_le: string | null };
 
-/** Colonnes du SQL 50 (et date de creation) ; absentes : valeurs vides. */
-async function complements(svc: SupabaseClient, ids: string[]): Promise<{ sql50: boolean; parId: Map<string, Complements> }> {
+/**
+ * Colonnes du SQL 50 (et date de creation) ; absentes : valeurs vides. Panne :
+ * null (audit I162 : des dates vides a l'ecran seraient reenregistrees vides).
+ */
+async function complements(svc: SupabaseClient, ids: string[]): Promise<{ sql50: boolean; parId: Map<string, Complements> } | null> {
   const parId = new Map<string, Complements>();
   if (!ids.length) return { sql50: true, parId };
   const { data, error } = await svc.from("crm_affaires").select("id,cree_le,charge_par,date_acte,fin_relation,prix_conforme_marche,flux_paiement_coherents").in("id", ids);
+  if (error && !erreurSchema(error.code)) return null;
   if (error) {
     const { data: d2 } = await svc.from("crm_affaires").select("id,cree_le").in("id", ids);
     for (const r of d2 ?? []) parId.set(String(r.id), { charge_par: null, date_acte: null, fin_relation: null, prix_conforme_marche: null, flux_paiement_coherents: null, cree_le: (r.cree_le as string) ?? null });
-    return { sql50: !erreurSchema(error.code), parId };
+    return { sql50: false, parId };
   }
   for (const r of data ?? []) {
     parId.set(String(r.id), {
@@ -107,36 +113,90 @@ export type LigneAffaire = {
   statut: StatutAffaire;
   points: number;
   dateCompromis: string | null;
+  /** Compromis ou bail deja signe : « signe le », plus « prevu le » (audit IA7). */
+  compromisSigne?: boolean;
 };
 
 export type ListeAffaires = { ok: true; lignes: LigneAffaire[] } | { ok: false; erreur: "schema" | "lecture" };
 
+/**
+ * Audit C21 : seulement ce que la liste montre et ce que la regle de blocage
+ * lit. Ni nom, ni e-mail, ni telephone, ni adresse n'est demande a la base ; la
+ * date d'expiration d'une piece est ouverte pour la regle, jamais affichee.
+ */
+const COLONNES_LISTE =
+  "id,property_id,reference,type_affaire,prix,date_compromis_prevue,statut,cree_le,properties(id,reference,title_fr,city,property_type)," +
+  "crm_parties(id,role,avec_pret,contact:crm_contacts!crm_parties_contact_id_fkey(reference)," +
+  "kyc_dossiers(reference,decision,valide_le,niveau_risque,vr_accord_gerant,piece_expiration,ppe_controle_fait,kyc_pieces(type_piece,statut,bloquante),kyc_filtrages(source,fait_le,resultat)))";
+const SIGNES: readonly StatutAffaire[] = ["compromis_signe", "bail_signe", "acte_signe"];
+
+type Brut = Record<string, unknown>;
+const premier = (v: unknown): Brut | null => (Array.isArray(v) ? ((v[0] as Brut | undefined) ?? null) : ((v as Brut | null) ?? null));
+
+/** Affaire d'une ligne de la liste, sous la forme lue par la regle de blocage (contact : reference seule). */
+function affaireDeLaListe(r: Brut): AffaireComplete {
+  const b = premier(r.properties);
+  const parties = ((r.crm_parties as Brut[] | null) ?? []).map((p) => {
+    const d = premier(p.kyc_dossiers);
+    return {
+      id: String(p.id),
+      role: p.role as Role,
+      avec_pret: (p.avec_pret as boolean | null) ?? null,
+      contact: { reference: String(premier(p.contact)?.reference ?? "") },
+      societe: null,
+      dossier: d ? ouvrir("kyc_dossiers", d) : null,
+      pieces: (d?.kyc_pieces as Brut[] | null) ?? [],
+      filtrages: (d?.kyc_filtrages as Brut[] | null) ?? [],
+    };
+  });
+  return {
+    affaire: {
+      id: String(r.id), reference: String(r.reference), type_affaire: r.type_affaire as TypeAffaire, prix: r.prix === null || r.prix === undefined ? null : Number(r.prix),
+      date_compromis_prevue: (r.date_compromis_prevue as string | null) ?? null, notaire: null, statut: String(r.statut),
+    },
+    bien: b ? { id: String(b.id), reference: (b.reference as string | null) ?? null, titre: (b.title_fr as string | null) ?? null, commune: (b.city as string | null) ?? null } : null,
+    parties,
+  } as unknown as AffaireComplete;
+}
+
+/** Affaires qui ont une alerte ouverte ; null si la lecture echoue ; undefined pour qui n'est ni responsable ni suppleant. */
+async function alertesOuvertes(svc: SupabaseClient, qui: string): Promise<Set<string> | null | undefined> {
+  if (!estResponsableConformite(qui, await chargerReglagesAcces(svc))) return undefined;
+  const { data, error } = await toutesPages((de, a) => svc.from("kyc_alertes").select("id,affaire_id").eq("statut", "ouverte").order("id").range(de, a));
+  return error ? null : new Set(data.map((x) => String(x.affaire_id)));
+}
+
+/**
+ * Toutes les affaires, page par page. Une lecture en panne rend une erreur :
+ * jamais une affaire en moins sans le dire (audit I162).
+ */
 export async function chargerListeAffaires(svc: SupabaseClient, qui: string): Promise<ListeAffaires> {
-  const { data, error } = await svc.from("crm_affaires").select("id,property_id,cree_le").order("cree_le", { ascending: false }).limit(300);
-  if (error) return { ok: false, erreur: erreurSchema(error.code) ? "schema" : "lecture" };
-  const ids = (data ?? []).map((r) => String(r.id));
-  const types = await typesBiens(svc, [...new Set((data ?? []).map((r) => r.property_id as string | null).filter((x): x is string => !!x))]);
-  const lignes = await Promise.all(
-    ids.map(async (id): Promise<LigneAffaire | null> => {
-      const r = await chargerAffaire(svc, id);
-      if (!r.ok) return null;
-      const a = r.valeur;
-      // undefined pour un administrateur qui n'est ni responsable ni suppleant.
-      const alerte = await alerteOuverteSurAffaire(svc, qui, id);
-      const raisons = blocageAffaireDetail(a, signaturePour(a.affaire.type_affaire), alerte === undefined ? {} : { alerteOuverte: alerte });
-      return {
-        reference: a.affaire.reference,
-        titre: titreDe(a, a.bien ? types.get(a.bien.id) : null),
-        bienRef: a.bien?.reference ?? null,
-        prix: a.affaire.prix,
-        parties: a.parties.map((p) => p.contact.reference),
-        statut: a.affaire.statut as StatutAffaire,
-        points: raisons.length,
-        dateCompromis: a.affaire.date_compromis_prevue,
-      };
-    }),
-  );
-  return { ok: true, lignes: lignes.filter((x): x is LigneAffaire => x !== null) };
+  const lire = (colonnes: string) => toutesPages((de, a) => svc.from("crm_affaires").select(colonnes).order("cree_le", { ascending: false }).order("id").range(de, a));
+  let r = await lire(`${COLONNES_LISTE},compromis_etat`);
+  // SQL 55 pas encore execute : pas de colonne compromis_etat.
+  if (r.error?.code === "42703") r = await lire(COLONNES_LISTE);
+  if (r.error) {
+    console.error("[crm/affaires] liste illisible", { code: r.error.code });
+    return { ok: false, erreur: erreurSchema(r.error.code) ? "schema" : "lecture" };
+  }
+  const alertes = await alertesOuvertes(svc, qui);
+  const lignes = r.data.map((x): LigneAffaire => {
+    const a = affaireDeLaListe(x);
+    // Alertes illisibles : comptees comme ouvertes (audit I165).
+    const raisons = blocageAffaireDetail(a, signaturePour(a.affaire.type_affaire), alertes === undefined ? {} : { alerteOuverte: alertes === null || alertes.has(a.affaire.id) });
+    return {
+      reference: a.affaire.reference,
+      titre: titreDe(a, (premier(x.properties)?.property_type as string | null | undefined) ?? null),
+      bienRef: a.bien?.reference ?? null,
+      prix: a.affaire.prix,
+      parties: a.parties.map((p) => p.contact.reference),
+      statut: a.affaire.statut as StatutAffaire,
+      points: raisons.length,
+      dateCompromis: a.affaire.date_compromis_prevue,
+      compromisSigne: x.compromis_etat === "signe" || SIGNES.includes(a.affaire.statut as StatutAffaire),
+    };
+  });
+  return { ok: true, lignes };
 }
 
 // ---------------------------------------------------------------------------
@@ -222,9 +282,14 @@ async function adresseDerniereAffaire(svc: SupabaseClient, propertyId: string, s
   return { reference: String(o.reference), adresse: { rue: s(o.bien_rue), code_postal: s(o.bien_code_postal), ville: s(o.bien_localite), pays: s(o.bien_pays) } };
 }
 
-export async function idAffaireParRef(svc: SupabaseClient, ref: string): Promise<string | null> {
+/** Identifiant de l'affaire ; null : elle n'existe pas ; undefined : lecture impossible (audit I176, IA8). */
+export async function idAffaireParRef(svc: SupabaseClient, ref: string): Promise<string | null | undefined> {
   if (!estRefAffaire(ref)) return null;
-  const { data } = await svc.from("crm_affaires").select("id").eq("reference", ref).maybeSingle();
+  const { data, error } = await svc.from("crm_affaires").select("id").eq("reference", ref).maybeSingle();
+  if (error) {
+    console.error("[crm/affaires] affaire illisible", { code: error.code });
+    return undefined;
+  }
   return data ? String(data.id) : null;
 }
 
@@ -232,16 +297,23 @@ export async function idAffaireParRef(svc: SupabaseClient, ref: string): Promise
  * Fiche d'une affaire. `docsPartie` : partie choisie pour la colonne
  * « Documents pour le client » (la premiere sinon).
  */
-export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref: string, docsPartie?: string | null): Promise<{ ok: true; fiche: FicheAffaire; complete: AffaireComplete } | { ok: false; erreur: "introuvable" | "schema" }> {
+export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref: string, docsPartie?: string | null): Promise<{ ok: true; fiche: FicheAffaire; complete: AffaireComplete } | { ok: false; erreur: "introuvable" | "schema" | "lecture" }> {
   if (!estRefAffaire(ref)) return { ok: false, erreur: "introuvable" };
   const { data: lu, error } = await svc.from("crm_affaires").select("id").eq("reference", ref).maybeSingle();
-  if (error) return { ok: false, erreur: erreurSchema(error.code) ? "schema" : "introuvable" };
+  // Audit I162 : toute lecture en panne arrete la fiche, jamais « rien ne manque » ni « pas envoye ».
+  const illisible = (quoi: string, code?: string) => {
+    console.error("[crm/affaires] fiche illisible", { quoi, code });
+    return { ok: false, erreur: "lecture" } as const;
+  };
+  if (error) return erreurSchema(error.code) ? { ok: false, erreur: "schema" } : illisible("affaire", error.code);
   if (!lu) return { ok: false, erreur: "introuvable" };
   const r = await chargerAffaire(svc, String(lu.id));
-  if (!r.ok) return { ok: false, erreur: "introuvable" };
+  if (!r.ok) return r.erreur === "introuvable" ? { ok: false, erreur: "introuvable" } : illisible("parties");
   const a = r.valeur;
   const id = a.affaire.id;
-  const [{ sql50, parId }, types, alerte, annuaire] = await Promise.all([complements(svc, [id]), typesBiens(svc, a.bien ? [a.bien.id] : []), alerteOuverteSurAffaire(svc, qui, id), chargerAnnuaire(svc)]);
+  const [comp, types, alerte, annuaire] = await Promise.all([complements(svc, [id]), typesBiens(svc, a.bien ? [a.bien.id] : []), alerteOuverteSurAffaire(svc, qui, id), chargerAnnuaire(svc)]);
+  if (!comp) return illisible("dates");
+  const { sql50, parId } = comp;
   const c = parId.get(id);
   const signature = signaturePour(a.affaire.type_affaire);
   // Jamais d'alerteOuverte pour un administrateur qui n'est ni responsable ni suppleant.
@@ -252,7 +324,8 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
   for (const p of a.parties) if (p.dossier?.id) dossierParPartie.set(String(p.dossier.id), p.id);
   const manquantes: PieceManquante[] = [];
   if (dossierParPartie.size) {
-    const { data: pcs } = await svc.from("kyc_pieces").select("id,dossier_id,type_piece,demandee_le,relance_le").in("dossier_id", [...dossierParPartie.keys()]).eq("statut", "manque").eq("bloquante", true);
+    const { data: pcs, error: ePcs } = await svc.from("kyc_pieces").select("id,dossier_id,type_piece,demandee_le,relance_le").in("dossier_id", [...dossierParPartie.keys()]).eq("statut", "manque").eq("bloquante", true);
+    if (ePcs) return illisible("pieces", ePcs.code);
     for (const pc of pcs ?? []) {
       const partieId = dossierParPartie.get(String(pc.dossier_id))!;
       const partie = a.parties.find((x) => x.id === partieId)!;
@@ -262,7 +335,8 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
 
   // Documents envoyes (envois_documents_client) pour la partie choisie.
   const choisie = a.parties.find((p) => p.id === docsPartie) ?? a.parties[0] ?? null;
-  const { data: envois } = await svc.from("envois_documents_client").select("partie_id,documents,envoye_le,resultat").eq("affaire_id", id).order("envoye_le", { ascending: false });
+  const { data: envois, error: eEnvois } = await svc.from("envois_documents_client").select("partie_id,documents,envoye_le,resultat").eq("affaire_id", id).order("envoye_le", { ascending: false });
+  if (eEnvois) return illisible("envois", eEnvois.code);
   const envoiDe = (doc: CodeDoc): string | null => {
     if (!choisie) return null;
     const e = (envois ?? []).find((x) => x.partie_id === choisie.id && x.resultat === "envoye" && ((x.documents as string[]) ?? []).some((n) => fichierDuDoc(n, doc, a.affaire.reference, choisie.role)));
@@ -272,7 +346,8 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
   const recues = new Map<string, string>();
   const dossierChoisi = choisie?.dossier?.id ? String(choisie.dossier.id) : null;
   if (dossierChoisi) {
-    const { data: pr } = await svc.from("kyc_pieces").select("type_piece,date_reception").eq("dossier_id", dossierChoisi).eq("statut", "recue").in("type_piece", ["questionnaire_client", "notice_donnees_remise"]);
+    const { data: pr, error: ePr } = await svc.from("kyc_pieces").select("type_piece,date_reception").eq("dossier_id", dossierChoisi).eq("statut", "recue").in("type_piece", ["questionnaire_client", "notice_donnees_remise"]);
+    if (ePr) return illisible("pieces recues", ePr.code);
     for (const x of (pr ?? []) as { type_piece: string; date_reception: string | null }[]) if (!recues.has(x.type_piece)) recues.set(x.type_piece, x.date_reception ?? "");
   }
   const etat = (doc: CodeDoc, applicable: boolean): EtatDoc => {
@@ -374,22 +449,28 @@ export async function sectionBien(svc: SupabaseClient, a: AffaireComplete): Prom
 
 export type BienChoix = { id: string; reference: string; titre: string | null; commune: string | null };
 
-export async function biensAuChoix(svc: SupabaseClient): Promise<BienChoix[]> {
-  const { data } = await svc.from("properties").select("id,reference,title_fr,city").not("reference", "is", null).order("reference", { ascending: false }).limit(1000);
-  return (data ?? []).map((r) => ({ id: String(r.id), reference: String(r.reference), titre: (r.title_fr as string | null) ?? null, commune: (r.city as string | null) ?? null }));
+/** Biens du site, tous ; null si la lecture echoue. */
+export async function biensAuChoix(svc: SupabaseClient): Promise<BienChoix[] | null> {
+  const { data, error } = await toutesPages((de, a) => svc.from("properties").select("id,reference,title_fr,city").not("reference", "is", null).order("reference", { ascending: false }).order("id").range(de, a));
+  if (error) {
+    console.error("[crm/affaires] biens illisibles", { code: error.code });
+    return null;
+  }
+  return data.map((r) => ({ id: String(r.id), reference: String(r.reference), titre: (r.title_fr as string | null) ?? null, commune: (r.city as string | null) ?? null }));
 }
 
 export type ContactChoix = { id: string; reference: string; nom: string | null; societe: boolean };
 
-/** Contacts dechiffres en memoire (serveur), sans les fiches fusionnees. */
-async function contactsLisibles(svc: SupabaseClient): Promise<ContactChoix[]> {
-  type Lu = { data: Record<string, unknown>[] | null; error: { code?: string } | null };
-  let r: Lu = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom,fusionne_dans").neq("reference", REF_PIEGE).is("fusionne_dans", null).order("cree_le", { ascending: false }).limit(20000);
+/** Contacts dechiffres en memoire (serveur), sans les fiches fusionnees ; null si la lecture echoue. */
+async function contactsLisibles(svc: SupabaseClient): Promise<ContactChoix[] | null> {
+  let r = await toutesPages((de, a) => svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom,fusionne_dans").neq("reference", REF_PIEGE).is("fusionne_dans", null).order("cree_le", { ascending: false }).order("id").range(de, a));
   // SQL 50 absent (pas de colonne fusionne_dans) : tous les contacts.
-  if (r.error && erreurSchema(r.error.code)) r = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom").neq("reference", REF_PIEGE).order("cree_le", { ascending: false }).limit(20000);
-  const { data, error } = r;
-  if (error || !data) return [];
-  return data.map((r) => {
+  if (r.error && erreurSchema(r.error.code)) r = await toutesPages((de, a) => svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom").neq("reference", REF_PIEGE).order("cree_le", { ascending: false }).order("id").range(de, a));
+  if (r.error) {
+    console.error("[crm/affaires] contacts illisibles", { code: r.error.code });
+    return null;
+  }
+  return r.data.map((r) => {
     const o = ouvrir("crm_contacts", r as Record<string, unknown>) as Record<string, unknown>;
     return { id: String(o.id), reference: String(o.reference), nom: nomContact(o as { prenom: string | null; nom: string | null }), societe: o.type_contact === "societe" };
   });
@@ -397,10 +478,11 @@ async function contactsLisibles(svc: SupabaseClient): Promise<ContactChoix[]> {
 
 const sansAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Recherche par nom (dechiffre cote serveur) ou par reference C-. 20 resultats au plus. */
-export async function chercherContacts(svc: SupabaseClient, q: string): Promise<{ resultats: ContactChoix[]; societes: ContactChoix[] }> {
+/** Recherche par nom (dechiffre cote serveur) ou par reference C-. 20 resultats au plus ; null si la lecture echoue. */
+export async function chercherContacts(svc: SupabaseClient, q: string): Promise<{ resultats: ContactChoix[]; societes: ContactChoix[] } | null> {
   const tous = await contactsLisibles(svc);
-  const societes = tous.filter((c) => c.societe).slice(0, 300);
+  if (!tous) return null;
+  const societes = tous.filter((c) => c.societe);
   const v = sansAccent(String(q ?? "").trim()).slice(0, 80);
   if (v.length < 2) return { resultats: [], societes };
   const mots = v.split(/\s+/).filter(Boolean);

@@ -23,6 +23,7 @@ import { erreurSchema } from "@/lib/crm/affaires";
 import { CHAMPS_UTILES, ETATS_COMPROMIS, PRECISIONS_ACTE } from "@/lib/crm/affaire-details";
 import { codePostalLu } from "@/lib/crm/fiche";
 import { validerAdresse } from "@/lib/crm/fiche-adresse";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { emailClient } from "@/lib/email/layout";
 import type { RaisonRefusEnvoi, ResultatEnvoiDocuments } from "@/app/admin/conformite/actions";
@@ -31,7 +32,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRIX_MAX = 1_000_000_000;
 const NOTAIRE_MAX = 200;
 
-const aujourdhui = () => new Date().toISOString().slice(0, 10);
+/**
+ * Contact qui peut entrer dans une affaire : null s'il n'existe pas ou si sa
+ * fiche a ete fusionnee dans une autre (audit C15) ; "panne" si la lecture echoue.
+ */
+async function contactOuvert(svc: ReturnType<typeof supabaseService>, colonne: "id" | "reference", valeur: string): Promise<{ id: string; reference: string; type_contact: string } | null | "panne"> {
+  const { data, error } = await svc.from("crm_contacts").select("id,reference,type_contact,fusionne_dans").eq(colonne, valeur).maybeSingle();
+  if (error) return "panne";
+  const c = data as { id: string; reference: string; type_contact: string; fusionne_dans: string | null } | null;
+  return c && !c.fusionne_dans ? c : null;
+}
 
 /** Montant saisi : "1 490 000", "1490000,50" ; vide : null ; invalide : NaN. */
 function lireMontant(v: unknown): number | null {
@@ -49,8 +59,11 @@ export type RefusAffaire = "interdit" | "saisie" | "type" | "prix" | "bien" | "d
 /**
  * Cree une affaire. Location : le type est deduit du loyer mensuel (regle du
  * seuil, la meme que la contrainte de la base). Charge : l'administrateur.
+ * Journal ecrit AVANT toute ecriture (audit A33). Une fois l'affaire creee,
+ * jamais « echec » : sa reference et ce qui manque (audit IA5), sinon un
+ * second essai la creerait en double.
  */
-export async function creerAffaireAction(input: { type: string; propertyId?: string | null; prix?: string | number | null; dateCompromis?: string | null; notaire?: string | null; contact?: string | null; role?: string | null }): Promise<{ ok: true; reference: string } | { ok: false; raison: RefusAffaire }> {
+export async function creerAffaireAction(input: { type: string; propertyId?: string | null; prix?: string | number | null; dateCompromis?: string | null; notaire?: string | null; contact?: string | null; role?: string | null }): Promise<{ ok: true; reference: string; avertissement?: "partie" | "adresse" } | { ok: false; raison: RefusAffaire }> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
   if (!input || typeof input !== "object") return { ok: false, raison: "saisie" };
@@ -72,15 +85,18 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
   const svc = supabaseService();
 
   if (propertyId) {
-    const { data: bien } = await svc.from("properties").select("id").eq("id", propertyId).maybeSingle();
+    const { data: bien, error } = await svc.from("properties").select("id").eq("id", propertyId).maybeSingle();
+    if (error) return { ok: false, raison: "echec" };
     if (!bien) return { ok: false, raison: "bien" };
   }
   let contactId: string | null = null;
   if (contactRef) {
-    const { data: c } = await svc.from("crm_contacts").select("id,fusionne_dans").eq("reference", contactRef).maybeSingle();
-    if (!c || (c as { fusionne_dans?: unknown }).fusionne_dans) return { ok: false, raison: "contact" };
-    contactId = String((c as { id: unknown }).id);
+    const c = await contactOuvert(svc, "reference", contactRef);
+    if (c === "panne") return { ok: false, raison: "echec" };
+    if (!c) return { ok: false, raison: "contact" };
+    contactId = c.id;
   }
+  if (!(await journaliser(svc, { qui, objet: "affaire", action: "creation", detail: type }))) return { ok: false, raison: "journal" };
   const saisie = { property_id: propertyId, type_affaire: type, prix, date_compromis_prevue: date, notaire };
   let r = await creerAffaire(svc, { ...saisie, charge_par: qui.toLowerCase() });
   // SQL 50 pas encore execute : colonne charge_par absente, creation sans elle.
@@ -88,8 +104,9 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
   if (!r.ok) return { ok: false, raison: r.erreur === "cle_absente" ? "cle_absente" : "echec" };
   // Documents exacts : adresse exacte reprise de la derniere affaire du meme bien
   // (valeurs chiffrees copiees telles quelles, meme champ, jamais dechiffrees ici).
+  let avertissement: "partie" | "adresse" | undefined;
   if (propertyId) {
-    const { data: prec } = await svc
+    const { data: prec, error: ePrec } = await svc
       .from("crm_affaires")
       .select("bien_rue,bien_code_postal,bien_localite,bien_pays")
       .eq("property_id", propertyId)
@@ -98,18 +115,17 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
       .order("cree_le", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (prec) await svc.from("crm_affaires").update(prec).eq("id", r.valeur.id);
+    const eCopie = prec ? (await svc.from("crm_affaires").update(prec).eq("id", r.valeur.id)).error : ePrec;
+    if (eCopie && !erreurSchema(eCopie.code)) avertissement = "adresse";
   }
-  const trace = await journaliser(svc, { qui, objet: "affaire", action: "creation", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: type });
-  if (!trace) return { ok: false, raison: "journal" };
+  // Seconde ligne, avec la reference que la base vient de donner.
+  await journaliser(svc, { qui, objet: "affaire", action: "creation", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: type });
   if (contactId && contactRef) {
     const role = input.role as Role;
-    const p = await ajouterPartie(svc, { affaire_id: r.valeur.id, contact_id: contactId, role });
-    if (!p.ok) return { ok: false, raison: "echec" };
-    const t2 = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: `partie ajoutee : ${role} ${contactRef}` });
-    if (!t2) return { ok: false, raison: "journal" };
+    const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: `partie ajoutee : ${role} ${contactRef}` });
+    if (!trace || !(await ajouterPartie(svc, { affaire_id: r.valeur.id, contact_id: contactId, role })).ok) avertissement = "partie";
   }
-  return { ok: true, reference: r.valeur.reference };
+  return { ok: true, reference: r.valeur.reference, ...(avertissement ? { avertissement } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -130,17 +146,19 @@ export async function ajouterPartieAction(input: { affaireId: string; contactId:
   const qui = admin.user.email ?? "inconnu";
   const svc = supabaseService();
 
-  const { data: affaire } = await svc.from("crm_affaires").select("id,reference").eq("id", input.affaireId).maybeSingle();
-  const { data: contact } = await svc.from("crm_contacts").select("id,reference").eq("id", input.contactId).maybeSingle();
+  const { data: affaire, error } = await svc.from("crm_affaires").select("id,reference").eq("id", input.affaireId).maybeSingle();
+  const contact = await contactOuvert(svc, "id", input.contactId);
+  if (error || contact === "panne") return { ok: false, raison: "echec" };
   if (!affaire || !contact) return { ok: false, raison: "introuvable" };
   if (societeId) {
-    const { data: soc } = await svc.from("crm_contacts").select("type_contact").eq("id", societeId).maybeSingle();
+    const soc = await contactOuvert(svc, "id", societeId);
+    if (soc === "panne") return { ok: false, raison: "echec" };
     if (!soc || soc.type_contact !== "societe") return { ok: false, raison: "societe" };
   }
+  // Audit A33 : journal AVANT l'ecriture, comme partout ailleurs.
+  if (!(await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(affaire.reference), detail: `partie ajoutee : ${input.role} ${contact.reference}` }))) return { ok: false, raison: "journal" };
   const r = await ajouterPartie(svc, { affaire_id: input.affaireId, contact_id: input.contactId, role: input.role, societe_representee_id: societeId, avec_pret: financement === null ? null : financement === "pret" });
-  if (!r.ok) return { ok: false, raison: r.erreur === "23505" ? "deja_partie" : "echec" };
-  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(affaire.reference), detail: `partie ajoutee : ${input.role} ${String(contact.reference)}` });
-  return trace ? { ok: true } : { ok: false, raison: "journal" };
+  return r.ok ? { ok: true } : { ok: false, raison: r.erreur === "23505" ? "deja_partie" : "echec" };
 }
 
 /** Ouvre le dossier de conformite d'une partie (ligne kyc_dossiers), puis le journal. */
@@ -151,16 +169,20 @@ export async function ouvrirDossierPartieAction(input: { partieId: string }): Pr
   const qui = admin.user.email ?? "inconnu";
   const svc = supabaseService();
 
-  const { data: partie } = await svc.from("crm_parties").select("id").eq("id", input.partieId).maybeSingle();
+  const { data: partie, error: ePartie } = await svc.from("crm_parties").select("id").eq("id", input.partieId).maybeSingle();
+  if (ePartie) return { ok: false, raison: "echec" };
   if (!partie) return { ok: false, raison: "introuvable" };
-  const { data: existant } = await svc.from("kyc_dossiers").select("id,reference").eq("partie_id", input.partieId).maybeSingle();
+  const { data: existant, error: eDossier } = await svc.from("kyc_dossiers").select("id,reference").eq("partie_id", input.partieId).maybeSingle();
+  // Audit I176 : dossier illisible n'est pas dossier absent (un second serait cree).
+  if (eDossier) return { ok: false, raison: "echec" };
   let dossier = existant;
   if (!dossier) {
+    // Audit A33 : journal AVANT la creation, puis la ligne avec la reference donnee par la base.
+    if (!(await journaliser(svc, { qui, objet: "dossier", action: "creation", detail: `partie ${input.partieId}` }))) return { ok: false, raison: "journal" };
     const { data, error } = await svc.from("kyc_dossiers").insert({ partie_id: input.partieId }).select("id,reference").single();
     if (error || !data) return { ok: false, raison: "echec" };
     dossier = data;
-    const trace = await journaliser(svc, { qui, objet: "dossier", action: "creation", cible_id: String(data.id), cible_reference: String(data.reference) });
-    if (!trace) return { ok: false, raison: "journal" };
+    await journaliser(svc, { qui, objet: "dossier", action: "creation", cible_id: String(data.id), cible_reference: String(data.reference) });
   }
   return { ok: true, reference: String(dossier.reference) };
 }
@@ -181,11 +203,12 @@ export async function relancerPieceAction(input: { pieceId: string }): Promise<{
   const qui = admin.user.email ?? "inconnu";
   const svc = supabaseService();
 
-  const { data: piece } = await svc
+  const { data: piece, error: ePiece } = await svc
     .from("kyc_pieces")
     .select("id,type_piece,statut,dossier:kyc_dossiers(reference,partie:crm_parties(contact:crm_contacts!crm_parties_contact_id_fkey(email,prenom,nom,langue),affaire:crm_affaires(reference)))")
     .eq("id", input.pieceId)
     .maybeSingle();
+  if (ePiece) return { ok: false, raison: "echec" };
   if (!piece || piece.statut !== "manque") return { ok: false, raison: "introuvable" };
   const un = (v: unknown): Record<string, unknown> | null => {
     const x = Array.isArray(v) ? v[0] : v;
@@ -197,11 +220,12 @@ export async function relancerPieceAction(input: { pieceId: string }): Promise<{
   const affaire = un(partie?.affaire);
   const contact = contactLu ? (ouvrir("crm_contacts", contactLu) as Record<string, unknown>) : null;
 
-  const le = aujourdhui();
-  const { error } = await svc.from("kyc_pieces").update({ relance_le: le }).eq("id", input.pieceId);
-  if (error) return { ok: false, raison: "echec" };
+  // Audit A33 : journal AVANT l'ecriture ; IA6 : jour de Luxembourg.
   const trace = await journaliser(svc, { qui, objet: "piece", action: "modification", cible_id: input.pieceId, cible_reference: dossier ? String(dossier.reference) : null, detail: `relance : ${String(piece.type_piece)}` });
   if (!trace) return { ok: false, raison: "journal" };
+  const le = luxembourgIsoDate();
+  const { error } = await svc.from("kyc_pieces").update({ relance_le: le }).eq("id", input.pieceId);
+  if (error) return { ok: false, raison: "echec" };
 
   // Langue du client si sa traduction est validee, sinon le francais.
   const langueClient: LangueDoc = langueDoc(contact?.langue);
@@ -227,15 +251,15 @@ export type RefusModif = "interdit" | "saisie" | "introuvable" | "sql50" | "jour
 const CONTROLES = ["prix_conforme_marche", "flux_paiement_coherents"] as const;
 
 async function majAffaire(svc: ReturnType<typeof supabaseService>, qui: string, affaireId: string, champs: Record<string, unknown>, detail: string): Promise<{ ok: true } | { ok: false; raison: RefusModif }> {
-  const { data: a } = await svc.from("crm_affaires").select("id,reference").eq("id", affaireId).maybeSingle();
+  const { data: a, error: eLecture } = await svc.from("crm_affaires").select("id,reference").eq("id", affaireId).maybeSingle();
+  if (eLecture) return { ok: false, raison: "echec" };
   if (!a) return { ok: false, raison: "introuvable" };
   // Liste fermee de colonnes : jamais le statut (voir changerStatutAffaireAction).
   const permis = ["prix_conforme_marche", "flux_paiement_coherents", "date_acte", "fin_relation"];
   if (!Object.keys(champs).length || Object.keys(champs).some((k) => !permis.includes(k))) return { ok: false, raison: "saisie" };
+  if (!(await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: affaireId, cible_reference: String(a.reference), detail }))) return { ok: false, raison: "journal" };
   const { error } = await svc.from("crm_affaires").update(champs).eq("id", affaireId);
-  if (error) return { ok: false, raison: erreurSchema(error.code) ? "sql50" : "echec" };
-  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: affaireId, cible_reference: String(a.reference), detail });
-  return trace ? { ok: true } : { ok: false, raison: "journal" };
+  return error ? { ok: false, raison: erreurSchema(error.code) ? "sql50" : "echec" } : { ok: true };
 }
 
 /** Prix compare au marche, flux de paiement coherents : oui, non ou vide. */
@@ -335,7 +359,8 @@ export async function enregistrerDetailsAffaireAction(input: SaisieDetails): Pro
   const qui = admin.user.email ?? "inconnu";
   const svc = supabaseService();
 
-  const { data: a } = await svc.from("crm_affaires").select("id,reference,type_affaire").eq("id", input.affaireId).maybeSingle();
+  const { data: a, error: eLecture } = await svc.from("crm_affaires").select("id,reference,type_affaire").eq("id", input.affaireId).maybeSingle();
+  if (eLecture) return { ok: false, raison: "echec" };
   if (!a) return { ok: false, raison: "introuvable" };
   // Location : le type suit le loyer mensuel (regle du seuil, contrainte de la base).
   if (prix !== undefined && prix !== null && a.type_affaire !== "vente") champs.type_affaire = typeLocationPour(prix);
@@ -345,11 +370,10 @@ export async function enregistrerDetailsAffaireAction(input: SaisieDetails): Pro
   } catch {
     return { ok: false, raison: "cle_absente" };
   }
-  const { error } = await svc.from("crm_affaires").update(ligne).eq("id", input.affaireId);
-  if (error) return { ok: false, raison: erreurSchema(error.code) ? "sql55" : "echec" };
   const noms = Object.keys(champs).filter((k) => k !== "type_affaire");
-  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(a.reference), detail: `details : ${noms.join(", ")}` });
-  return trace ? { ok: true } : { ok: false, raison: "journal" };
+  if (!(await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(a.reference), detail: `details : ${noms.join(", ")}` }))) return { ok: false, raison: "journal" };
+  const { error } = await svc.from("crm_affaires").update(ligne).eq("id", input.affaireId);
+  return error ? { ok: false, raison: erreurSchema(error.code) ? "sql55" : "echec" } : { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -362,7 +386,7 @@ export async function enregistrerDetailsAffaireAction(input: SaisieDetails): Pro
  * documents coches. Le destinataire est fixe dans lib/conformite/mail.ts :
  * jamais le client.
  */
-export async function envoyerDocumentsChoisisAction(input: { affaireId: string; partieId: string; langue: string; documents: string[] }): Promise<ResultatEnvoiDocuments> {
+export async function envoyerDocumentsChoisisAction(input: { affaireId: string; partieId: string; langue: string; documents: string[] }): Promise<ResultatEnvoiDocuments | { ok: false; raison: "echec"; texte?: string }> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
   if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
@@ -374,7 +398,7 @@ export async function envoyerDocumentsChoisisAction(input: { affaireId: string; 
   const svc = supabaseService();
 
   const a = await chargerAffaire(svc, input.affaireId);
-  if (!a.ok) return { ok: false, raison: "introuvable" };
+  if (!a.ok) return { ok: false, raison: a.erreur === "introuvable" ? "introuvable" : "echec" };
   const prevus = documentsPrevus(a.valeur, input.partieId);
   if (!prevus.length) return { ok: false, raison: "partie_introuvable" };
   const choisis = prevus.filter((d) => docs.includes(d.code));

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const svc = supabaseService();
 
   const a = await chargerAffaire(svc, affaireId);
-  if (!a.ok) return refus("introuvable", 404);
+  if (!a.ok) return a.erreur === "introuvable" ? refus("introuvable", 404) : refus("lecture", 503);
   const partie = a.valeur.parties.find((p) => p.id === partieId);
   if (!partie) return refus("partie_introuvable", 404);
   const noms = nomsFichiers(a.valeur.affaire.reference, partie.role);
