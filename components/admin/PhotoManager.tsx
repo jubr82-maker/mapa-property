@@ -189,6 +189,18 @@ export function PhotoManager({
     saveChain.current = run;
     startTransition(() => run);
   }
+  // IA73 (28 dec. 2026) : les photos envoyees ne sont inscrites sur le bien
+  // qu'a la fin de l'envoi. Fermer la page avant demande confirmation.
+  const enAttente = uploadProgress != null || saveState === "saving";
+  useEffect(() => {
+    if (!enAttente) return;
+    const avertir = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avertir);
+    return () => window.removeEventListener("beforeunload", avertir);
+  }, [enAttente]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 

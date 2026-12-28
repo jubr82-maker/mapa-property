@@ -245,13 +245,19 @@ function PropertyRow({
 }) {
   const t = useTranslations("admin_properties");
   const tn = useTranslations("admin_notices");
+  const tc = useTranslations("admin_complements");
   const router = useRouter();
   const [pub, setPub] = useState(row.is_published);
   const [feat, setFeat] = useState(row.is_featured);
   const [busy, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [typedRef, setTypedRef] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setTexte] = useState<string | null>(null);
+  const [reussi, setReussi] = useState(false);
+  const setMessage = (texte: string | null, ok = false) => {
+    setTexte(texte);
+    setReussi(ok);
+  };
   const reference = row.slug || row.id;
 
   const run = (
@@ -260,7 +266,11 @@ function PropertyRow({
   ) => {
     setMessage(null);
     startTransition(async () => {
-      const r = await action();
+      const r = await action().catch(() => null);
+      if (!r) {
+        setMessage(tn("err_network"));
+        return;
+      }
       if (!r.ok) {
         setMessage(
           r.error === "reference_mismatch"
@@ -285,7 +295,7 @@ function PropertyRow({
     if (window.confirm(labels.purgeConfirm)) {
       run(
         () => purgePropertyMedia(row.id),
-        (r) => setMessage(fill(labels.purgeDoneTemplate, { count: r.purged ?? 0 })),
+        (r) => setMessage(fill(labels.purgeDoneTemplate, { count: r.purged ?? 0 }), true),
       );
     }
   };
@@ -335,13 +345,18 @@ function PropertyRow({
         </Link>
         {mode === "active" ? (
           <>
-            <Link
-              href={`/fr/biens/${row.slug || row.id}`}
-              target="_blank"
-              className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {t("view")}
-            </Link>
+            {/* IA70 : un bien hors ligne n'a pas de page publique. */}
+            {pub ? (
+              <Link
+                href={`/fr/biens/${row.slug || row.id}`}
+                target="_blank"
+                className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t("view")}
+              </Link>
+            ) : (
+              <span className="px-1 py-1 text-xs text-ink-mid">{tc("pas_en_ligne")}</span>
+            )}
             <BoutonFerme enCours={busy} ferme={!archiveEnabled} cle="biens.archivage_inactif">
               <button type="button" onClick={onArchive} disabled={busy || !archiveEnabled} className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40">
                 {labels.archive}
@@ -409,7 +424,7 @@ function PropertyRow({
           </div>
         </div>
       )}
-      {message && <p className="mt-2 text-left text-xs text-red-700">{message}</p>}
+      {message && <p role={reussi ? "status" : "alert"} className={`mt-2 text-left text-xs ${reussi ? "text-emerald-800" : "text-red-700"}`}>{message}</p>}
     </>
   );
 

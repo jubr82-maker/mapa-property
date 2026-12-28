@@ -24,6 +24,8 @@ import { draftTodo } from "@/lib/import-listing/todo";
 import { loadClaudeUsage } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
 import { Retour } from "@/app/admin/_k/Retour";
 import { CompatiblesBien } from "./_compatibles/CompatiblesBien";
 import "./_compatibles/compatibles.css";
@@ -37,12 +39,15 @@ export default async function AdminPropertyEditPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ import?: string }>;
+  searchParams: Promise<{ import?: string; created?: string }>;
 }) {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const { id } = await params;
-  const imported = (await searchParams).import === "1";
+  const sp = await searchParams;
+  const imported = sp.import === "1";
+  const cree = sp.created === "1";
+  const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const tl = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
 
@@ -59,8 +64,11 @@ export default async function AdminPropertyEditPage({
     .eq("id", id)
     .maybeSingle();
 
-  if (error) {
-    console.error("[admin/properties/[id]] query error:", error);
+  // Panne (IA71) : la page le dit, elle n'est pas « introuvable ». Un
+  // identifiant mal ecrit (22P02) reste une page introuvable.
+  if (error && error.code !== "22P02") {
+    console.error("[admin/properties/[id]] lecture", safeError(error));
+    return <><AidePage route="/admin/properties/[id]" /><LectureImpossible parent="/admin/properties" /></>;
   }
   if (!data) notFound();
 
@@ -83,8 +91,7 @@ export default async function AdminPropertyEditPage({
   const listingData = listingAvailable ? ((listingRes.data as { listing_data?: unknown } | null)?.listing_data ?? null) : null;
   const models = await loadListingModels();
   // Croisements (16 dec. 2026) : etat de publication (alerte, avant-premiere).
-  const pubRes = await supabase.from("properties").select("is_published").eq("id", id).maybeSingle();
-  const publie = (pubRes.data as { is_published?: boolean } | null)?.is_published === true;
+  const publie = data.is_published === true;
 
   // Referencement (oct. 2026) : textes alternatifs des photos (SQL 20) et
   // apercu Google de la fiche.
@@ -111,7 +118,7 @@ export default async function AdminPropertyEditPage({
   // Reconstruire le path bucket à partir de l'URL publique : Supabase Storage
   // public URL pattern = `.../storage/v1/object/public/{bucket}/{path}`.
   // On extrait ce qui suit `/property-images/` pour permettre les deletes.
-  const { data: imgs } = await supabase
+  const { data: imgs, error: imgsErr } = await supabase
     .from("property_images")
     .select("url, sort")
     .eq("property_id", id)
@@ -183,11 +190,10 @@ export default async function AdminPropertyEditPage({
             </>
           )}
         </p>
-        {pubRes.error ? null : (
-          <div className="text-sm font-semibold text-ink">
-            <StatutExplique statut={`bien.${publie ? "published" : "draft"}`}>{t(publie ? "status_published" : "status_draft")}</StatutExplique>
-          </div>
-        )}
+        <div className="text-sm font-semibold text-ink">
+          <StatutExplique statut={`bien.${publie ? "published" : "draft"}`}>{t(publie ? "status_published" : "status_draft")}</StatutExplique>
+        </div>
+        {cree && <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{tc("bien_cree")}</p>}
       </header>
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
@@ -317,12 +323,17 @@ export default async function AdminPropertyEditPage({
             <TexteEntier texte={t("photos_hint")} />
           </p>
         </header>
-        <PropertyPhotosSection
-          propertyId={data.id}
-          initialPhotos={initialPhotos}
-          hiddenCount={hiddenPhotos}
-        />
-        {publicPath && (
+        {/* Photos illisibles (IA71) : jamais « aucune photo », rien a modifier d'une liste incomplete. */}
+        {imgsErr ? (
+          <LectureImpossible />
+        ) : (
+          <PropertyPhotosSection
+            propertyId={data.id}
+            initialPhotos={initialPhotos}
+            hiddenCount={hiddenPhotos}
+          />
+        )}
+        {publicPath && publie && (
           <a
             href={publicPath}
             target="_blank"
@@ -340,28 +351,36 @@ export default async function AdminPropertyEditPage({
           <h2 className="font-display text-xl font-bold text-[#3D4F63]">{tl("alt_title")}</h2>
           <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={tl("alt_hint")} /></p>
         </header>
-        <PhotoAltEditor
-          propertyId={data.id}
-          available={altAvailable}
-          photos={altRows}
-          rooms={listingRooms}
-          ctx={altCtx}
-          city={data.city ?? null}
-          title={data.title_fr ?? ""}
-        />
+        {imgsErr ? (
+          <LectureImpossible />
+        ) : (
+          <PhotoAltEditor
+            propertyId={data.id}
+            available={altAvailable}
+            photos={altRows}
+            rooms={listingRooms}
+            ctx={altCtx}
+            city={data.city ?? null}
+            title={data.title_fr ?? ""}
+          />
+        )}
       </section>
 
       <section className="rounded-2xl border border-[#3D4F63]/10 bg-[#F5EFE1]/40 p-6">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
           {t("public_preview")}
         </p>
-        <Link
-          href={`/fr/biens/${data.slug ?? data.id}`}
-          target="_blank"
-          className="mt-2 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:text-[#e0af6e]"
-        >
-          {t("view_listing")}
-        </Link>
+        {publie ? (
+          <Link
+            href={`/fr/biens/${data.slug ?? data.id}`}
+            target="_blank"
+            className="mt-2 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:text-[#e0af6e]"
+          >
+            {t("view_listing")}
+          </Link>
+        ) : (
+          <p className="mt-2 text-sm text-ink-mid">{tc("pas_en_ligne")}</p>
+        )}
         {/* Bouton de mise a jour manuelle de la fiche publique. Utile si
             l'admin veut voir ses modifs immediatement (revalidation de la
             fiche toutes les 30 min). Les server actions

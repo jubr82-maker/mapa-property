@@ -120,11 +120,7 @@ export function PropertyCreateForm({
         // Ne pas masquer redirect()/notFound() internes à Next : ils
         // doivent remonter pour que la navigation post-création s'exécute.
         if (isNextInternalError(e)) throw e;
-        setError(
-          e instanceof Error
-            ? t("err_network", { message: e.message })
-            : t("err_network_unknown"),
-        );
+        setError(t("err_network_unknown"));
       }
     });
   };
@@ -216,7 +212,7 @@ export function PropertyCreateForm({
             type="number"
             name="price"
             min="0"
-            step="1000"
+            step="any"
             disabled={priceOnDemand}
             className={`${inputCls} disabled:opacity-50`}
           />

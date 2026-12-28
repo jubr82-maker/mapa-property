@@ -106,7 +106,13 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
 
   const setWritten = (k: keyof ListingWritten, v: string) =>
     onChange({ ...data, written: { ...data.written, [lang]: { ...data.written[lang], [k]: v } } });
-  const setFact = <K extends keyof ListingFacts>(k: K, v: ListingFacts[K]) => onChange({ ...data, facts: { ...data.facts, [k]: v } });
+  // IA67 (28 dec. 2026) : vider un champ vide aussi l'ancienne valeur affichee a
+  // sa place (charges de location, places de garage), sinon elle revenait.
+  const ANCIENS: Partial<Record<keyof ListingFacts, keyof ListingFacts>> = { monthly_charges: "rent_charges", parking_indoor: "garage_spaces" };
+  const setFact = <K extends keyof ListingFacts>(k: K, v: ListingFacts[K]) => {
+    const ancien = v === null ? ANCIENS[k] : undefined;
+    onChange({ ...data, facts: { ...data.facts, [k]: v, ...(ancien ? { [ancien]: null } : {}) } });
+  };
   const setLevels = (levels: ListingLevel[]) => onChange({ ...data, levels });
 
   const numFact = (k: keyof ListingFacts, label: string, step = "1") =>

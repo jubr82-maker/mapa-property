@@ -50,6 +50,7 @@ export function EditMandatForm({
   initial: MandatEditable;
 }) {
   const t = useTranslations("admin_mandats");
+  const tn = useTranslations("admin_notices");
   const [isPending, startTransition] = useTransition();
   const [data, setData] = useState<MandatEditable>(initial);
   const [feedback, setFeedback] = useState<
@@ -77,9 +78,9 @@ export function EditMandatForm({
         status: data.status,
         notes: data.notes,
       };
-      const res = await updateMandat(id, fields);
+      const res = await updateMandat(id, fields).catch(() => null);
       setFeedback(
-        res.ok ? { kind: "saved" } : { kind: "error", message: errorMessage(res.error) },
+        res?.ok ? { kind: "saved" } : { kind: "error", message: res ? errorMessage(res.error) : tn("err_network") },
       );
     });
   };
@@ -149,7 +150,7 @@ export function EditMandatForm({
           <input
             type="number"
             min={0}
-            step={1000}
+            step="any"
             value={data.prix_mise_en_vente ?? ""}
             onChange={(e) => {
               const v = e.target.value;

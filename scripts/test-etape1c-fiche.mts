@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANNONCE_VIDE, LIGNE, ouvrirFiche } from "./test-helpers/fiche-bien";
-import { saveSansSerie4 } from "./test-helpers/serie4-save";
+import { formulaireSansIA67, saveSansSerie4 } from "./test-helpers/serie4-save";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -94,7 +94,8 @@ await testAsync("chaque champ modifie est ecrit dans sa colonne, et dans elle se
   }
 });
 test("memes champs relies a l'etat, bandeau compris", () => {
-  const setters = [...new Set([...form.matchAll(/\bset\("([a-z_]+)"/g)].map((m) => m[1]))].sort().join(",");
+  // Audit IA67 (28 dec. 2026) : la fonction ajoutee, texte exact, est retiree d'abord.
+  const setters = [...new Set([...formulaireSansIA67(form).matchAll(/\bset\("([a-z_]+)"/g)].map((m) => m[1]))].sort().join(",");
   assert.equal(setters, SETTERS_BEFORE);
   assert.equal((form.match(/onChange=\{\(k, v\) => set\(k, v\)\}/g) ?? []).length, 1, "bandeau, position et couleur : un seul composant");
   for (const k of ["status_banner", "banner_position", "banner_color"]) assert.ok(banner.includes(`onChange("${k}"`), k);

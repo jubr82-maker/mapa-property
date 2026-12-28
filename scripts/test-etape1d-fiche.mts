@@ -14,7 +14,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { saveSansSerie4 } from "./test-helpers/serie4-save";
+import { formulaireSansIA67, saveSansSerie4 } from "./test-helpers/serie4-save";
 
 const root = join(import.meta.dirname, "..");
 const BASE = "etape1c-20261209";
@@ -76,7 +76,8 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
   // Serie 4 (26/12) : test depasse (meme raison que save() ci-dessus).
   // Avant : logicOf(form) comparee telle quelle. Maintenant : le changement
   // EXACT de la serie 4 est retire d'abord, le reste reste compare octet pour octet.
-  assert.equal(saveSansSerie4(logicOf(form)).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
+  // Audit IA67 (28 dec. 2026) : meme methode, texte exact de la fonction ajoutee.
+  assert.equal(saveSansSerie4(logicOf(formulaireSansIA67(form))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("modele d'annonce et choix de la page de ville inchanges", () => {
   for (const p of ["lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) assert.equal(read(p), before(p), p);
@@ -111,7 +112,7 @@ test("modele d'annonce et choix de la page de ville inchanges", () => {
   });
 }
 test("memes champs relies a l'etat du formulaire", () => {
-  assert.equal(setters(form), setters(formBefore));
+  assert.equal(setters(formulaireSansIA67(form)), setters(formBefore));
 });
 test("memes ecritures du modele d'annonce (cle et valeur), seulement deplacees", () => {
   // La date passe par DateField (13 dec. 2026), qui donne la valeur et non l'evenement :

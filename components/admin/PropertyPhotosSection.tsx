@@ -44,7 +44,11 @@ export function PropertyPhotosSection({ propertyId, initialPhotos, hiddenCount =
       return { ok: false, error: tn("err_network") };
     }
     const body = (await res.json().catch(() => null)) as SaveResult | { ok: false; error?: string } | null;
-    if (res.ok && body && body.ok) return body;
+    if (res.ok && body && body.ok) {
+      // IA72 (28 dec. 2026) : la liste des textes des photos, plus bas, suit.
+      if (body.photos) window.dispatchEvent(new CustomEvent("mapa-photos-bien", { detail: { propertyId, photos: body.photos.map((p) => p.url) } }));
+      return body;
+    }
     if (res.status === 401 || res.status === 403) return { ok: false, error: tn("err_session") };
     if (res.status === 400) return { ok: false, error: tn("err_http", { status: res.status }) };
     return { ok: false, error: body && !body.ok && body.error ? body.error : tn("err_http", { status: res.status }) };

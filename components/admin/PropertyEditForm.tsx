@@ -499,6 +499,20 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  /**
+   * Champs du modele. IA67 (28 dec. 2026) : un champ rempli puis vide par
+   * Julien vide aussi l'ancienne colonne qui le recopie (Prestations, Usage
+   * actuel, stationnement). Un champ jamais rempli n'y touche pas.
+   */
+  function changerModele(next: ListingData) {
+    const vide = (k: "highlights" | "affectation") => listingData.written.fr[k].trim() !== "" && next.written.fr[k].trim() === "";
+    const places = (d: ListingData) => d.facts.parking_indoor ?? d.facts.garage_spaces ?? d.facts.parking_outdoor ?? null;
+    if (vide("highlights")) set("amenities", "");
+    if (vide("affectation")) set("current_use", "");
+    if (places(listingData) !== null && places(next) === null) set("parking", "");
+    setListingData(next);
+  }
+
   // Champs surface (mission "surfaces decimales...") : type="number" natif
   // rejette la virgule au clavier sur la plupart des navigateurs/claviers
   // (le separateur decimal HTML5 est toujours le point, quelle que soit la
@@ -728,6 +742,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         }
         if (result.ok) {
           setFeedback(t("saved"));
+          if (result.avertissement) setError(result.avertissement);
           setForm(form);
           setBaseline(form);
           setListingBaseline(JSON.stringify(listingData));
@@ -744,8 +759,8 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         } else {
           setError(result.error);
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("err_unknown"));
+      } catch {
+        setError(t("err_network_unknown"));
       }
     });
   }
@@ -759,6 +774,10 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           {t("unsaved_banner")}
         </div>
       )}
+
+      {/* IA66 (28 dec. 2026) : champs fermes pendant l'enregistrement. La
+          reponse remet la version envoyee : une saisie faite entre-temps serait perdue. */}
+      <div inert={busy} className="space-y-5" data-champs-fiche>
 
       {/* Etape 0 (dec. 2026), revu a l'etape 1C : formulaire trie en six parties, un seul
           bouton Enregistrer (decisions de Julien, docs/tri-formulaire-annonce.md). */}
@@ -875,7 +894,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <ListingModelEditor
             part="situation"
             data={listingData}
-            onChange={setListingData}
+            onChange={changerModele}
             family={typeFamily}
             block={templateBlockOf(form.property_type)}
             rent={listing.transaction === "rent"}
@@ -887,7 +906,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <input
             type="number"
             min="0"
-            step="1000"
+            step="any"
             value={form.price}
             onChange={(e) => set("price", e.target.value)}
             disabled={form.price_on_demand}
@@ -931,7 +950,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <ListingModelEditor
             part="availability"
             data={listingData}
-            onChange={setListingData}
+            onChange={changerModele}
             family={typeFamily}
             block={templateBlockOf(form.property_type)}
             rent={listing.transaction === "rent"}
@@ -1009,7 +1028,11 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             type="text"
             inputMode="decimal"
             value={form[mainSurfaceField(typeFamily)]}
-            onChange={(e) => setDecimal(mainSurfaceField(typeFamily), e.target.value)}
+            onChange={(e) => {
+              setDecimal(mainSurfaceField(typeFamily), e.target.value);
+              // IA67 : surface de reference (cartes, recherche) = meme saisie ; videe, elle ne revient plus.
+              setDecimal("surface", e.target.value);
+            }}
             className={inputCls}
             data-main-surface
           />
@@ -1062,7 +1085,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <ListingModelEditor
             part="figures"
             data={listingData}
-            onChange={setListingData}
+            onChange={changerModele}
             family={typeFamily}
             block={templateBlockOf(form.property_type)}
             rent={listing.transaction === "rent"}
@@ -1081,7 +1104,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <ListingModelEditor
             part="texts"
             data={listingData}
-            onChange={setListingData}
+            onChange={changerModele}
             family={typeFamily}
             block={templateBlockOf(form.property_type)}
             rent={listing.transaction === "rent"}
@@ -1240,7 +1263,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <ListingModelEditor
             part="advanced"
             data={listingData}
-            onChange={setListingData}
+            onChange={changerModele}
             family={typeFamily}
             block={templateBlockOf(form.property_type)}
             rent={listing.transaction === "rent"}
@@ -1255,6 +1278,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           />
         )}
       </AdvancedSection>
+      </div>
 
       {/* Telephone : barre d'enregistrement collee en bas de l'ecran, au-dessus
           de la navigation (admin-mobile.css, data-admin-sticky-save). */}

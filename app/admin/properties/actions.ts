@@ -16,7 +16,8 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { PROPERTIES_LIST_TAG } from "@/lib/data";
 import { invalidateArchivedPropertyKeys } from "@/lib/archived-properties";
-import { deleteFromR2, isR2Configured, R2_PUBLIC_URL_BASE } from "@/lib/r2";
+import { companionUrl } from "@/lib/admin/property-photos-save";
+import { deleteFromR2,isR2Configured, R2_PUBLIC_URL_BASE } from "@/lib/r2";
 import {
   PROPERTY_TYPE_FAMILIES,
   PROPERTY_STATES,
@@ -115,7 +116,7 @@ async function fetchPropertySlug(
     .eq("id", id)
     .maybeSingle();
   if (error) {
-    console.warn("[admin/properties] fetchSlug error:", error.message);
+    console.warn("[admin/properties] fetchSlug", safeError(error));
     return null;
   }
   const slug = (data as { slug: string | null } | null)?.slug;
@@ -284,7 +285,8 @@ const PROPERTY_LIMITS: Record<string, number> = {
 /** `liensVendeur` : nombre de liens d'espace vendeur que le changement de mandat couperait (confirmation demandee). */
 export type UpdatePropertyResult =
   /** `status` : etat reel du bien, quand il n'est pas celui que l'ecran montrait ; `note` le dit. */
-  | { ok: true; status?: "draft" | "published"; note?: string }
+  /** `avertissement` : enregistre, mais une suite n'a pas pu se faire (liens vendeur non coupes). */
+  | { ok: true; status?: "draft" | "published"; note?: string; avertissement?: string }
   | { ok: false; error: string; liensVendeur?: number };
 
 /**
@@ -584,8 +586,10 @@ export async function updateProperty(
   // Statut (etape 1) : publie ou retire depuis la fiche, ecrit au journal.
   const watched = [...priceKeys, ...["is_published", "status_banner"].filter((k) => k in update)];
   if (watched.length) {
-    const { data: prev } = await supabase.from("properties").select(watched.join(",")).eq("id", id).maybeSingle();
-    before = (prev as Record<string, unknown> | null) ?? null;
+    const { data: prev, error: prevErr } = await supabase.from("properties").select(watched.join(",")).eq("id", id).maybeSingle();
+    // Anciennes valeurs illisibles (IA75) : la ligne du journal est ecrite
+    // quand meme, avec « illisible » a la place, jamais oubliee.
+    before = prevErr ? Object.fromEntries(watched.map((k) => [k, "illisible"])) : ((prev as Record<string, unknown> | null) ?? null);
   }
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error } = await supabase
@@ -612,9 +616,11 @@ export async function updateProperty(
       });
     }
   }
+  let avertissement: string | undefined;
   if (mandatLiensACouper.length) {
     const coupe = await couperPourMandat(supabaseService(), mandatLiensACouper);
     await logAdminAction({ actorEmail: actor.email, action: "vendeur_acces_coupe_mandat", targetTable: "properties", targetId: id, diff: { slug, liens: mandatLiensACouper.length, mandat: update.mandate_type ?? null, coupe } });
+    if (!coupe) avertissement = (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" }))("liens_non_coupes");
   }
   if (before && "is_published" in update && before.is_published !== update.is_published) {
     await logAdminAction({ actorEmail: actor.email, action: update.is_published ? "property_published" : "property_unpublished", targetTable: "properties", targetId: id, diff: { slug } });
@@ -628,7 +634,7 @@ export async function updateProperty(
   // (ancienne et nouvelle), liste, sitemap ; biens similaires si une carte change.
   const revalAfter = await readPropertyRevalRow(supabase, id);
   await revalidatePropertyChange([revalBefore, revalAfter], { cards: cardFieldsChanged(revalBefore, revalAfter) });
-  return { ok: true, ...etatReel };
+  return { ok: true, ...etatReel, ...(avertissement ? { avertissement } : {}) };
 }
 
 /**
@@ -901,8 +907,10 @@ async function listPropertyMedia(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   id: string,
   videoUrl: string | null,
-): Promise<string[]> {
-  const { data } = await supabase.from("property_images").select("url").eq("property_id", id);
+): Promise<string[] | null> {
+  const { data, error } = await supabase.from("property_images").select("url").eq("property_id", id);
+  // Liste illisible (IA74) : jamais « aucun fichier ».
+  if (error) return null;
   const urls = ((data ?? []) as { url: string }[]).map((r) => r.url);
   if (videoUrl) urls.push(videoUrl);
   return urls;
@@ -924,6 +932,7 @@ export async function deleteProperty(
   const revalBefore = await readPropertyRevalRow(supabase, id);
 
   const media = await listPropertyMedia(supabase, id, row.video_url);
+  if (!media) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
   const { error: imgErr } = await supabase.from("property_images").delete().eq("property_id", id);
   if (imgErr) return { ok: false, error: (await dbFailure(imgErr, "properties")).message };
   const { error: delErr } = await supabase.from("properties").delete().eq("id", id);
@@ -948,15 +957,19 @@ export async function purgePropertyMedia(id: string): Promise<PropertyLifecycleR
   if (error || !row) return { ok: false, error: error ?? "not_found" };
   if (!row.archived_at) return { ok: false, error: "not_archived" };
   const media = await listPropertyMedia(supabase, id, row.video_url);
+  if (!media) return { ok: false, error: (await dbFailure({ code: "57014" }, "property_images")).message };
   const marker = `/storage/v1/object/public/${PHOTO_BUCKET}/`;
-  const paths = media
-    .filter((u) => u.includes(marker))
+  // Photo amelioree : son original reste a cote dans le stockage, et l'inverse (IA74).
+  const paths = [...new Set(media.filter((u) => u.includes(marker)).flatMap((u) => [u, companionUrl(u) ?? u]))]
     .map((u) => decodeURIComponent(u.split(marker)[1].split("?")[0]));
   let purged = 0;
   if (paths.length) {
     const { data, error: rmErr } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
     if (rmErr) return { ok: false, error: (await dbFailure(rmErr, "properties")).message };
     purged += data?.length ?? 0;
+    // Lignes des photos retirees (IA74) : un bien restaure ne montre pas d'image cassee.
+    const { error: lignesErr } = await supabase.from("property_images").delete().eq("property_id", id).in("url", media.filter((u) => u.includes(marker)));
+    if (lignesErr) return { ok: false, error: (await dbFailure(lignesErr, "property_images")).message };
   }
   const r2Base = R2_PUBLIC_URL_BASE;
   if (row.video_url && r2Base && row.video_url.startsWith(`${r2Base}/`) && isR2Configured()) {

@@ -8,6 +8,7 @@
 // l'admin s'aligne dessus.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { planPhotoSave, type DbPhotoRow } from "@/lib/admin/photo-save-plan";
+import { enhancedPathOf, isEnhancedPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
 import { selectPublicImages } from "@/lib/property-images";
 
 export type SavedPhoto = { url: string; path: string };
@@ -18,6 +19,15 @@ export type PhotoSaveOutcome =
 /** Chemin dans le stockage du site, vide pour une image hebergee ailleurs (Apimo). */
 export function storagePathOf(url: string): string {
   return url.match(/\/property-images\/(.+)$/)?.[1] ?? "";
+}
+
+/** Adresse de l'autre version (amelioree ou d'origine) d'une photo du stockage, ou null. */
+export function companionUrl(url: string): string | null {
+  const m = url.match(/\/property-images\/([^?#]+)/);
+  if (!m) return null;
+  const path = decodeURIComponent(m[1]);
+  const other = isEnhancedPath(path) ? originalPathOf(path) : enhancedPathOf(path);
+  return other === path ? null : swapPathInUrl(url, m[1], other);
 }
 
 /** Photos visibles (fiche publique) et nombre de lignes masquees. */
@@ -87,6 +97,8 @@ export async function persistPropertyPhotos(
     return { ok: true, photos: r.photos, hiddenCount: r.hiddenCount };
   } catch (e) {
     console.error("[admin/properties/photos] enregistrement exception", { message: e instanceof Error ? e.name : "unknown" });
-    return { ok: false, error: t("err_save_unexpected", { reason: e instanceof Error ? e.message : String(e) }) };
+    // D32 : jamais le message technique a l'ecran.
+    const notices = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
+    return { ok: false, error: t("err_save_unexpected", { reason: notices("err_network") }) };
   }
 }

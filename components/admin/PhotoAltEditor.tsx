@@ -7,7 +7,7 @@
  * de bien et la localite (apercu affiche en grise).
  */
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import { photoAlt, type ListingSeoVocab } from "@/lib/listing/listing-seo";
@@ -32,9 +32,22 @@ type Props = {
 
 export function PhotoAltEditor({ propertyId, available, photos: initial, rooms, ctx, city, title }: Props) {
   const t = useTranslations("admin_listing");
+  const tn = useTranslations("admin_notices");
   const [photos, setPhotos] = useState(initial);
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // IA72 (28 dec. 2026) : photos ajoutees, retirees ou deplacees sur la meme
+  // page (PropertyPhotosSection) : la liste suit, les textes tapes restent.
+  useEffect(() => {
+    const suivre = (e: Event) => {
+      const d = (e as CustomEvent<{ propertyId: string; photos: string[] }>).detail;
+      if (d?.propertyId !== propertyId) return;
+      const cle = (url: string) => url.replace(/\.enh\.webp$/i, ".webp");
+      setPhotos((ps) => d.photos.map((url) => ({ ...(ps.find((p) => p.url === url) ?? ps.find((p) => cle(p.url) === cle(url)) ?? { room_id: null, alt_fr: "", alt_en: "", alt_de: "" }), url })));
+    };
+    window.addEventListener("mapa-photos-bien", suivre);
+    return () => window.removeEventListener("mapa-photos-bien", suivre);
+  }, [propertyId]);
   const set = (i: number, patch: Partial<PhotoAltInput>) => setPhotos((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   if (!available) return <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("alt_unavailable")} /></p>;
@@ -84,7 +97,7 @@ export function PhotoAltEditor({ propertyId, available, photos: initial, rooms, 
             onClick={() =>
               start(async () => {
                 setMsg(null);
-                const r = await savePhotoAlts(propertyId, photos);
+                const r = await savePhotoAlts(propertyId, photos).catch(() => ({ ok: false as const, error: tn("err_network") }));
                 setMsg(r.ok ? { ok: true, text: t("alt_saved") } : { ok: false, text: r.error });
               })
             }
