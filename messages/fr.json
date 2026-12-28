@@ -49,6 +49,7 @@
     "menu": "Menu",
     "open_menu": "Ouvrir le menu",
     "close_menu": "Fermer le menu",
+    "submenu": "Sous-menu {rubrique}",
     "all_properties": "Tous les biens",
     "all_mandates": "Tous nos mandats",
     "all_services": "Tous nos services",
@@ -1614,14 +1615,12 @@
   },
   "cookies": {
     "eyebrow": "Cookies & vie privée",
-    "description": "Nous utilisons des cookies indispensables au fonctionnement du site. Avec votre accord, nous utilisons aussi des cookies de mesure d'audience et, à terme, marketing.",
+    "description": "Nous utilisons des cookies indispensables au fonctionnement du site. Avec votre accord, nous utilisons aussi des cookies de mesure d'audience.",
     "privacy_link": "En savoir plus dans notre politique de confidentialité",
     "necessary_title": "Nécessaires",
     "necessary_description": "Indispensables au fonctionnement du site (langue, mode jour/nuit, favoris). Toujours actifs.",
     "stats_title": "Statistiques",
-    "stats_description": "Mesure d'audience anonymisée (statistiques internes, Vercel Analytics, Google Analytics à venir) pour comprendre l'usage du site.",
-    "marketing_title": "Marketing",
-    "marketing_description": "Publicité ciblée (Meta Pixel, Google Ads), fonctionnalité à venir, désactivée par défaut.",
+    "stats_description": "Mesure d'audience anonymisée (statistiques internes, Vercel Analytics, Google Analytics) pour comprendre l'usage du site.",
     "accept_all": "Tout accepter",
     "reject_all": "Tout refuser",
     "customize": "Personnaliser",
@@ -4021,6 +4020,8 @@
     "backup_cause_disparition": "beaucoup de fichiers ont disparu du site d'un coup, leurs copies sont gardées 30 jours",
     "backup_cause_retard": "aucune copie complète des fichiers depuis plus de 7 jours",
     "backup_cause_autre": "voir le détail dans Santé du site",
+    "captcha_absent_subject": "Anti-robots absent sur la connexion à l'admin",
+    "captcha_absent_body": "La vérification anti-robots (Turnstile) n'est pas réglée sur le site en ligne. La connexion à l'admin reste possible, avec le mot de passe et le code à 6 chiffres ou la Passkey, mais sans cette protection. À faire : vérifier dans Vercel les deux clés Turnstile, puis redéployer.",
     "daily_missing_subject": "Alerte : le contrôle quotidien n'a pas tourné",
     "daily_missing_body": "Le contrôle de fuite quotidien n'a pas tourné, ou s'est arrêté avant la fin. Ouvrez Santé du site pour voir les tâches planifiées."
   },
@@ -7933,6 +7934,7 @@
       "liste_absente": "Liste absente",
       "aucune": "Aucune correspondance",
       "a_examiner": "À examiner",
+      "nom_non_lisible": "Nom impossible à comparer aux listes. Écris-le en lettres latines, comme sur la pièce d'identité.",
       "proches": "Noms proches : {noms}",
       "ppe": "Personne politiquement exposée",
       "ppe_note": "Question posée au client, puis contrôle dans l'outil choisi (preuve PDF jointe au dossier)",
@@ -8979,6 +8981,7 @@
     },
     "raisons": {
       "sanctions_ue": {
+        "nom_non_lisible": "Nom impossible à comparer aux listes : écris le nom et les prénoms en lettres latines, comme sur la pièce d'identité, puis relance les contrôles.",
         "liste_absente": "Liste pas encore téléchargée.",
         "confirmee": "Correspondance confirmée : bloquant.",
         "a_examiner": "{n, plural, one {# correspondance à examiner} other {# correspondances à examiner}} ({auto} écartées automatiquement).",
@@ -8987,6 +8990,7 @@
         "aucune": "Aucune correspondance."
       },
       "sanctions_onu": {
+        "nom_non_lisible": "Nom impossible à comparer aux listes : écris le nom et les prénoms en lettres latines, comme sur la pièce d'identité, puis relance les contrôles.",
         "liste_absente": "Liste pas encore téléchargée.",
         "confirmee": "Correspondance confirmée : bloquant.",
         "a_examiner": "{n, plural, one {# correspondance à examiner} other {# correspondances à examiner}} ({auto} écartées automatiquement).",
@@ -9823,7 +9827,8 @@
       "f_faux_positifs": "Homonymes écartés, liste du {date}.",
       "f_liste_absente": "Liste pas encore téléchargée.",
       "f_a_examiner": "Correspondance à examiner sur la fiche contact.",
-      "f_date_manquante": "Ajouter la date de naissance pour écarter les homonymes.",
+      "f_nom_non_lisible": "Nom impossible à comparer aux listes : l'écrire en lettres latines sur la fiche contact.",
+      "f_date_manquante":"Ajouter la date de naissance pour écarter les homonymes.",
       "f_confirmee": "Correspondance confirmée : ne rien signer.",
       "f_couvert_ue_onu": "Couvert par les listes de l'Union européenne et des Nations unies.",
       "f_nationalite_manquante": "Ajouter la nationalité.",

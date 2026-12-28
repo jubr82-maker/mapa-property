@@ -15,6 +15,7 @@ import { closeRecovery, recoveryIsOpen } from "@/lib/admin/recovery";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
+import { signalerCaptchaAbsent } from "@/lib/security/captcha-absent";
 import { isUuid } from "@/lib/validators/input";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 import { connectionRefused, currentDevice, currentSessionKey, recordConnection } from "@/lib/admin/connections";
@@ -45,7 +46,9 @@ async function requestOrigin(): Promise<string> {
 }
 
 async function captchaOk(token: string) {
-  return verifyCaptchaIfConfigured(token, await requestIp());
+  const captcha = await verifyCaptchaIfConfigured(token, await requestIp());
+  await signalerCaptchaAbsent(captcha.reason);
+  return captcha;
 }
 
 /**

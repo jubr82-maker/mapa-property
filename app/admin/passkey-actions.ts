@@ -20,7 +20,9 @@ import { assertAdminAction } from "@/lib/admin/require-admin";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { resetAdminActivity } from "@/lib/admin/activity";
 import { PASSKEY_ID_PATTERN, PASSKEY_NAME_MAX_LENGTH } from "@/lib/admin/security-config";
+import { passkeyAttemptIsOpen, signValue } from "@/lib/admin/signed-cookies";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
+import { signalerCaptchaAbsent } from "@/lib/security/captcha-absent";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
@@ -65,7 +67,7 @@ function validId(id: unknown): id is string {
 
 async function openAttempt(): Promise<void> {
   const jar = await cookies();
-  jar.set(PASSKEY_ATTEMPT_COOKIE, `${randomUUID()}.${Date.now()}`, {
+  jar.set(PASSKEY_ATTEMPT_COOKIE, signValue("passkey-attempt", `${randomUUID()}.${Date.now()}`), {
     httpOnly: true,
     secure: true,
     sameSite: "strict",
@@ -75,9 +77,7 @@ async function openAttempt(): Promise<void> {
 }
 
 async function attemptIsOpen(): Promise<boolean> {
-  const value = (await cookies()).get(PASSKEY_ATTEMPT_COOKIE)?.value ?? "";
-  const ts = Number(value.split(".")[1] ?? 0);
-  return ts > 0 && Date.now() - ts < PASSKEY_ATTEMPT_MAX_AGE_SECONDS * 1000;
+  return passkeyAttemptIsOpen((await cookies()).get(PASSKEY_ATTEMPT_COOKIE)?.value, PASSKEY_ATTEMPT_MAX_AGE_SECONDS * 1000);
 }
 
 async function closeAttempt(): Promise<void> {
@@ -114,6 +114,7 @@ export async function passkeyLoginStartAction(captchaToken: string): Promise<Pas
     return { ok: false, error: "captcha" };
   }
   await logAdminAuthEvent({ event: "passkey_step", success: true, reason: `turnstile:ok${captcha.reason ? `:${captcha.reason}` : ""}` });
+  await signalerCaptchaAbsent(captcha.reason);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.passkey.startAuthentication();
   if (error || !data) {

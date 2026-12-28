@@ -49,6 +49,7 @@
     "menu": "Menu",
     "open_menu": "Open menu",
     "close_menu": "Close menu",
+    "submenu": "{rubrique} submenu",
     "all_properties": "All properties",
     "all_mandates": "All our mandates",
     "all_services": "All our services",
@@ -1614,14 +1615,12 @@
   },
   "cookies": {
     "eyebrow": "Cookies & privacy",
-    "description": "We use cookies that are essential for the site to work. With your consent, we also use audience-measurement cookies and, in the future, marketing cookies.",
+    "description": "We use cookies that are essential for the site to work. With your consent, we also use audience-measurement cookies.",
     "privacy_link": "Learn more in our privacy policy",
     "necessary_title": "Necessary",
     "necessary_description": "Required for the site to function (language, dark/light mode, favourites). Always active.",
     "stats_title": "Statistics",
-    "stats_description": "Anonymised audience measurement (internal statistics, Vercel Analytics, Google Analytics coming soon) to understand site usage.",
-    "marketing_title": "Marketing",
-    "marketing_description": "Targeted advertising (Meta Pixel, Google Ads), coming soon, off by default.",
+    "stats_description": "Anonymised audience measurement (internal statistics, Vercel Analytics, Google Analytics) to understand site usage.",
     "accept_all": "Accept all",
     "reject_all": "Reject all",
     "customize": "Customize",
@@ -4021,6 +4020,8 @@
     "backup_cause_disparition": "many files disappeared from the site at once, their copies are kept for 30 days",
     "backup_cause_retard": "no complete copy of the files for more than 7 days",
     "backup_cause_autre": "see the detail in Site health",
+    "captcha_absent_subject": "Anti-bot check missing on the admin sign-in",
+    "captcha_absent_body": "The anti-bot check (Turnstile) is not configured on the live site. Signing in to the admin still works, with the password and the 6-digit code or the Passkey, but without this protection. To do: check the two Turnstile keys in Vercel, then redeploy.",
     "daily_missing_subject": "Alert: the daily check did not run",
     "daily_missing_body": "The daily leak check did not run, or stopped before the end. Open Site health to see the scheduled tasks."
   },
@@ -7940,6 +7941,7 @@
       "liste_absente": "List missing",
       "aucune": "No match",
       "a_examiner": "To examine",
+      "nom_non_lisible": "This name cannot be compared with the lists. Write it in Latin letters, as on the identity document.",
       "proches": "Similar names: {noms}",
       "ppe": "Politically exposed person",
       "ppe_note": "Question asked to the client, then a check in the chosen tool (PDF proof attached to the file)",
@@ -8986,6 +8988,7 @@
     },
     "raisons": {
       "sanctions_ue": {
+        "nom_non_lisible": "This name cannot be compared with the lists: write the surname and first names in Latin letters, as on the identity document, then run the checks again.",
         "liste_absente": "List not downloaded yet.",
         "confirmee": "Match confirmed: blocking.",
         "a_examiner": "{n, plural, one {# match to review} other {# matches to review}} ({auto} dismissed automatically).",
@@ -8994,6 +8997,7 @@
         "aucune": "No match."
       },
       "sanctions_onu": {
+        "nom_non_lisible": "This name cannot be compared with the lists: write the surname and first names in Latin letters, as on the identity document, then run the checks again.",
         "liste_absente": "List not downloaded yet.",
         "confirmee": "Match confirmed: blocking.",
         "a_examiner": "{n, plural, one {# match to review} other {# matches to review}} ({auto} dismissed automatically).",
@@ -9830,7 +9834,8 @@
       "f_faux_positifs": "Namesakes ruled out, list of {date}.",
       "f_liste_absente": "List not downloaded yet.",
       "f_a_examiner": "Match to review on the contact file.",
-      "f_date_manquante": "Add the date of birth to rule out namesakes.",
+      "f_nom_non_lisible": "This name cannot be compared with the lists: write it in Latin letters on the contact record.",
+      "f_date_manquante":"Add the date of birth to rule out namesakes.",
       "f_confirmee": "Match confirmed: do not sign anything.",
       "f_couvert_ue_onu": "Covered by the European Union and United Nations lists.",
       "f_nationalite_manquante": "Add the nationality.",

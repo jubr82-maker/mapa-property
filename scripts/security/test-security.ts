@@ -899,7 +899,7 @@ section = "O. Inactivite et nouvelle session";
   for (const stale of [`session-ancienne:${oldActivity}`, String(oldActivity)]) {
     for (const loginInProgress of [true, false]) {
       const d = evaluateAdminIdle({ timeoutMs: TIMEOUT, loginInProgress, now: at("2026-10-05T16:20:32.570Z"), cookieValue: stale, sessionId: claimsNew.session_id, sessionStartMs: sessionStartFromClaims(claimsNew) });
-      check(`journal id 11 : nouvelle session conservee (cookie ${stale.includes(":") ? "d'une autre session" : "ancien format"}, parcours ${loginInProgress ? "en cours" : "termine"})`, d.action === "keep" && parseActivityCookie(d.action === "keep" ? d.cookieValue : "").sessionId === "session-nouvelle", JSON.stringify(d));
+      check(`journal id 11 : nouvelle session conservee (cookie ${stale.includes(":") ? "d'une autre session" : "ancien format"}, parcours ${loginInProgress ? "en cours" : "termine"})`, d.action === "keep" && parseActivityCookie(d.action === "keep" ? d.cookieValue ?? "" : "").sessionId === "session-nouvelle", JSON.stringify(d));
     }
   }
   // id 13 et 14 : fin de connexion puis ouverture de l'admin, toujours conservee.
@@ -911,6 +911,13 @@ section = "O. Inactivite et nouvelle session";
   check("31 minutes sans activite : deconnexion", evaluateAdminIdle({ ...base, now: lastNew + 31 * 60_000, cookieValue: `session-nouvelle:${lastNew}`, sessionId: "session-nouvelle", sessionStartMs: passkeyStart }).action === "logout");
   check("cookie expire sur une session ancienne : deconnexion", evaluateAdminIdle({ ...base, now: lastNew + 5 * 3600_000, cookieValue: undefined, sessionId: "session-nouvelle", sessionStartMs: passkeyStart }).action === "logout");
   check("parcours de connexion en cours : jamais de deconnexion", evaluateAdminIdle({ ...base, loginInProgress: true, now: lastNew + 6 * 3600_000, cookieValue: `session-nouvelle:${lastNew}`, sessionId: "session-nouvelle", sessionStartMs: passkeyStart }).action === "keep");
+  // Audit C1 (28 dec. 2026) : la session inactive n'est jamais renouvelee, meme
+  // pendant une connexion ; date future refusee ; cookies signes.
+  const login = evaluateAdminIdle({ ...base, loginInProgress: true, now: lastNew + 6 * 3600_000, cookieValue: `session-nouvelle:${lastNew}`, sessionId: "session-nouvelle", sessionStartMs: passkeyStart });
+  check("parcours de connexion : session deja inactive jamais renouvelee", login.action === "keep" && login.cookieValue === null);
+  check("cookie date dans le futur : deconnexion", evaluateAdminIdle({ ...base, now: lastNew + 5 * 3600_000, cookieValue: `session-nouvelle:${lastNew + 9 * 3600_000}`, sessionId: "session-nouvelle", sessionStartMs: passkeyStart }).action === "logout");
+  check("proxy et gardes : cookie d'activite signe, lu apres verification", /cookieValue: presence,/.test(read("proxy.ts")) && /presence = openSigned\("admin-presence"/.test(read("proxy.ts")) && /signValue\("admin-presence", idle\.cookieValue\)/.test(read("proxy.ts")) && /cookieValue: openSigned\("admin-presence"/.test(read("lib/admin/activity.ts")));
+  check("Passkey : tentative signee, verifiee par le proxy et par l'action", /passkeyAttemptIsOpen\(/.test(read("proxy.ts")) && /signValue\("passkey-attempt"/.test(read("app/admin/passkey-actions.ts")) && /return passkeyAttemptIsOpen\(/.test(read("app/admin/passkey-actions.ts")));
   // Branchement reel.
   const px = read("proxy.ts");
   check("proxy : decision d'inactivite partagee et testee", /evaluateAdminIdle\(\{/.test(px) && /supabase\.auth\.getClaims\(\)/.test(px) && /sessionStartFromClaims\(claims\)/.test(px));

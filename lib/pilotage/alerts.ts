@@ -22,7 +22,9 @@ export type AdminAlertKind =
   | "leak_detected"
   // Suivi sur le telephone (25 dec. 2026) : lib/security/alertes-suivi.ts.
   | "backup_failed"
-  | "daily_missing";
+  | "daily_missing"
+  // Audit F3 (28 dec. 2026) : anti-robots non regle sur le site en ligne.
+  | "captcha_absent";
 
 export async function sendAdminAlert(
   kind: AdminAlertKind,

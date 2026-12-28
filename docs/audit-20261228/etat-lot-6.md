@@ -11,6 +11,9 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | E4 | CORRIGÉ en partie | `lib/security/controle-fuite.ts` regarde chaque jour `conformite`, `documents` et `offmarket-photos`. Même contrôle, en échec avant. Reste pour la vague 3 : compléter la liste des tables |
 | E5 | CORRIGÉ | `supabase/manual/execution/02_bloc_A.sql` : une lecture ouverte d'un espace privé, ou sans espace, donne « A FAIRE » et plus « INFO ». Même contrôle |
 | E8 | CORRIGÉ | `lib/storage-signed-url.ts` rend `null` si la signature échoue, l'écran affiche « indisponible ». Même contrôle |
+| C1 | CORRIGÉ | Cookies d'activité et de Passkey signés (`lib/admin/signed-cookies.ts`), date future refusée, session déjà inactive jamais renouvelée. `scripts/test-audit-6-connexion.mts` exécute le vrai `proxy.ts` : 7 échecs avant, 10 réussis après. À la mise en ligne, une session ouverte depuis plus de 30 minutes demandera une seule fois de se reconnecter |
+| C2 | CORRIGÉ | Même correction, même contrôle |
+| F3 | CORRIGÉ, côté connexion | La connexion reste possible sans anti-robots, avec une alerte par e-mail et par jour (`lib/security/captcha-absent.ts`). Même contrôle. Le côté estimation est au lot 4 |
 
 ## Demandes à un autre lot
 

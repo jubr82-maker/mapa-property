@@ -49,6 +49,7 @@
     "menu": "Menü",
     "open_menu": "Menü öffnen",
     "close_menu": "Menü schließen",
+    "submenu": "Untermenü {rubrique}",
     "all_properties": "Alle Objekte",
     "all_mandates": "Alle unsere Mandate",
     "all_services": "Alle unsere Leistungen",
@@ -1614,14 +1615,12 @@
   },
   "cookies": {
     "eyebrow": "Cookies & Datenschutz",
-    "description": "Wir verwenden Cookies, die für den Betrieb der Website notwendig sind. Mit Ihrer Zustimmung nutzen wir außerdem Statistik-Cookies und künftig Marketing-Cookies.",
+    "description": "Wir verwenden Cookies, die für den Betrieb der Website notwendig sind. Mit Ihrer Zustimmung nutzen wir außerdem Statistik-Cookies.",
     "privacy_link": "Mehr dazu in unserer Datenschutzerklärung",
     "necessary_title": "Notwendig",
     "necessary_description": "Für den Betrieb der Website erforderlich (Sprache, Hell/Dunkel-Modus, Favoriten). Immer aktiv.",
     "stats_title": "Statistik",
-    "stats_description": "Anonymisierte Reichweitenmessung (interne Statistik, Vercel Analytics, demnächst Google Analytics) zum Verständnis der Websitenutzung.",
-    "marketing_title": "Marketing",
-    "marketing_description": "Zielgerichtete Werbung (Meta Pixel, Google Ads), demnächst verfügbar, standardmäßig deaktiviert.",
+    "stats_description": "Anonymisierte Reichweitenmessung (interne Statistik, Vercel Analytics, Google Analytics) zum Verständnis der Websitenutzung.",
     "accept_all": "Alle akzeptieren",
     "reject_all": "Alle ablehnen",
     "customize": "Anpassen",
@@ -4021,6 +4020,8 @@
     "backup_cause_disparition": "viele Dateien sind auf einmal von der Website verschwunden, ihre Kopien bleiben 30 Tage erhalten",
     "backup_cause_retard": "seit mehr als 7 Tagen keine vollständige Kopie der Dateien",
     "backup_cause_autre": "siehe Detail im Zustand der Website",
+    "captcha_absent_subject": "Bot-Schutz fehlt bei der Admin-Anmeldung",
+    "captcha_absent_body": "Der Bot-Schutz (Turnstile) ist auf der Website nicht eingerichtet. Die Anmeldung im Admin bleibt möglich, mit Passwort und 6-stelligem Code oder Passkey, aber ohne diesen Schutz. Zu tun: die beiden Turnstile-Schlüssel in Vercel prüfen, dann neu bereitstellen.",
     "daily_missing_subject": "Warnung: Die tägliche Kontrolle ist nicht gelaufen",
     "daily_missing_body": "Die tägliche Leckkontrolle ist nicht gelaufen oder wurde vorzeitig beendet. Öffnen Sie den Zustand der Website, um die geplanten Aufgaben zu sehen."
   },
@@ -7938,6 +7939,7 @@
       "liste_absente": "Liste fehlt",
       "aucune": "Kein Treffer",
       "a_examiner": "Zu prüfen",
+      "nom_non_lisible": "Name kann nicht mit den Listen verglichen werden. In lateinischen Buchstaben wie im Ausweis eintragen.",
       "proches": "Ähnliche Namen: {noms}",
       "ppe": "Politisch exponierte Person",
       "ppe_note": "Frage an den Kunden, dann Kontrolle im gewählten Werkzeug (PDF-Nachweis in der Akte)",
@@ -8984,6 +8986,7 @@
     },
     "raisons": {
       "sanctions_ue": {
+        "nom_non_lisible": "Name kann nicht mit den Listen verglichen werden: Nachname und Vornamen in lateinischen Buchstaben wie im Ausweis eintragen, dann die Kontrollen neu starten.",
         "liste_absente": "Liste noch nicht heruntergeladen.",
         "confirmee": "Treffer bestätigt: blockierend.",
         "a_examiner": "{n, plural, one {# Treffer zu prüfen} other {# Treffer zu prüfen}} ({auto} automatisch verworfen).",
@@ -8992,6 +8995,7 @@
         "aucune": "Kein Treffer."
       },
       "sanctions_onu": {
+        "nom_non_lisible": "Name kann nicht mit den Listen verglichen werden: Nachname und Vornamen in lateinischen Buchstaben wie im Ausweis eintragen, dann die Kontrollen neu starten.",
         "liste_absente": "Liste noch nicht heruntergeladen.",
         "confirmee": "Treffer bestätigt: blockierend.",
         "a_examiner": "{n, plural, one {# Treffer zu prüfen} other {# Treffer zu prüfen}} ({auto} automatisch verworfen).",
@@ -9828,7 +9832,8 @@
       "f_faux_positifs": "Namensvettern ausgeschlossen, Liste vom {date}.",
       "f_liste_absente": "Liste noch nicht heruntergeladen.",
       "f_a_examiner": "Treffer in der Kontaktakte prüfen.",
-      "f_date_manquante": "Geburtsdatum ergänzen, um Namensvettern auszuschließen.",
+      "f_nom_non_lisible": "Name kann nicht mit den Listen verglichen werden: auf dem Kontakt in lateinischen Buchstaben eintragen.",
+      "f_date_manquante":"Geburtsdatum ergänzen, um Namensvettern auszuschließen.",
       "f_confirmee": "Treffer bestätigt: nichts unterschreiben.",
       "f_couvert_ue_onu": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt.",
       "f_nationalite_manquante": "Staatsangehörigkeit ergänzen.",

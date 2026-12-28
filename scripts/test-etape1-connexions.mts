@@ -133,7 +133,10 @@ await test("trop de tentatives (compteur commun) : refus note aussi, 30 lignes a
 });
 await test("Passkey : reponse illisible notee comme un refus", async () => {
   fresh();
+  // Tentative ouverte par le serveur (cookie signe, audit C2) : une valeur inventee est refusee.
   session.cookies.set("mapa_passkey_attempt", { value: `x.${Date.now()}` });
+  assert.equal(((await passkey.passkeyLoginCompleteAction("defi", "pas du json")) as { error: string }).error, "no_attempt");
+  assert.equal((await passkey.passkeyLoginStartAction("x")).ok, true);
   assert.equal(((await passkey.passkeyLoginCompleteAction("defi", "pas du json")) as { error: string }).error, "invalid");
   assert.deepEqual(rows().map((r) => [r.step, r.result, r.reason]), [["passkey", "refused", "passkey_refused"]]);
 });
@@ -160,7 +163,10 @@ await test("session abandonnee 31 minutes : exports, routes, actions et ventes r
   db.tables.leads = [];
   as("admin");
   session.startedAt = Date.now() - 3 * 3_600_000;
-  const seen = (minutes: number) => session.cookies.set(ADMIN_ACTIVITY_COOKIE, { value: `${session.sessionId}:${Date.now() - minutes * 60_000}` });
+  const { signValue } = await import("../lib/admin/signed-cookies");
+  const seen = (minutes: number) => session.cookies.set(ADMIN_ACTIVITY_COOKIE, { value: signValue("admin-presence", `${session.sessionId}:${Date.now() - minutes * 60_000}`) });
+  session.cookies.set(ADMIN_ACTIVITY_COOKIE, { value: `${session.sessionId}:${Date.now()}` });
+  assert.equal((await exportLeads()).status, 403, "cookie d'activite invente (audit C1)");
   seen(29);
   assert.equal((await exportLeads()).status, 200);
   assert.equal((await requireSalesAdmin()).ok, true);

@@ -19,6 +19,7 @@ import {
   PASSKEY_ATTEMPT_MAX_AGE_SECONDS,
 } from "@/lib/admin/security-config";
 import { evaluateAdminIdle, parseActivityCookie, sessionStartFromClaims } from "@/lib/admin/idle";
+import { openSigned, passkeyAttemptIsOpen, signValue } from "@/lib/admin/signed-cookies";
 import { adminPageRedirect, evaluateAdminAccess } from "@/lib/admin/admin-access";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { DEVICE_COOKIE } from "@/lib/admin/device";
@@ -126,13 +127,14 @@ export default async function middleware(request: NextRequest) {
       // verifiee par getClaims, ou par Supabase en repli).
       const { data: claimsData } = await supabase.auth.getClaims();
       const claims = claimsData?.claims ?? null;
-      const attempt = Number((request.cookies.get(PASSKEY_ATTEMPT_COOKIE)?.value ?? "").split(".")[1] ?? 0);
+      // Cookies signes (audit C1) : une valeur inventee vaut une absence.
+      const presence = openSigned("admin-presence", request.cookies.get(ADMIN_ACTIVITY_COOKIE)?.value);
       const loginInProgress =
         (isServerAction && ADMIN_PUBLIC_PATHS.has(pathname)) ||
-        (attempt > 0 && Date.now() - attempt < PASSKEY_ATTEMPT_MAX_AGE_SECONDS * 1000);
+        passkeyAttemptIsOpen(request.cookies.get(PASSKEY_ATTEMPT_COOKIE)?.value, PASSKEY_ATTEMPT_MAX_AGE_SECONDS * 1000);
       const idle = evaluateAdminIdle({
         now: Date.now(),
-        cookieValue: request.cookies.get(ADMIN_ACTIVITY_COOKIE)?.value,
+        cookieValue: presence,
         sessionId: typeof claims?.session_id === "string" ? claims.session_id : null,
         sessionStartMs: sessionStartFromClaims(claims),
         timeoutMs: ADMIN_IDLE_TIMEOUT_MINUTES * 60_000,
@@ -159,7 +161,7 @@ export default async function middleware(request: NextRequest) {
       // Session complete jamais vue par la page de connexion : notee comme une
       // connexion "directe" (page Connexions, alerte si l'appareil est inconnu).
       const sid = typeof claims?.session_id === "string" ? claims.session_id : null;
-      if (aal2 && sid && !loginInProgress && parseActivityCookie(request.cookies.get(ADMIN_ACTIVITY_COOKIE)?.value).sessionId !== sid) {
+      if (aal2 && sid && !loginInProgress && parseActivityCookie(presence).sessionId !== sid) {
         const { deviceCookieOptions, deviceFrom, deviceIdForSession, recordDirectSession, sessionKeyOf } = await import("@/lib/admin/connections");
         const known = request.cookies.get(DEVICE_COOKIE)?.value;
         const key = sessionKeyOf(sid, (n) => request.headers.get(n));
@@ -167,7 +169,8 @@ export default async function middleware(request: NextRequest) {
         if (!known) response.cookies.set(DEVICE_COOKIE, cookie, deviceCookieOptions);
         await recordDirectSession(key, user?.email, deviceFrom({ cookie, get: (n) => request.headers.get(n) }));
       }
-      response.cookies.set(ADMIN_ACTIVITY_COOKIE, idle.cookieValue, {
+      // null : session deja inactive pendant une connexion, jamais renouvelee.
+      if (idle.cookieValue !== null) response.cookies.set(ADMIN_ACTIVITY_COOKIE, signValue("admin-presence", idle.cookieValue), {
         httpOnly: true,
         secure: true,
         sameSite: "lax",

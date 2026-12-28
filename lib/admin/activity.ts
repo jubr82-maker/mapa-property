@@ -12,6 +12,7 @@ import {
   ADMIN_IDLE_TIMEOUT_MINUTES,
 } from "@/lib/admin/security-config";
 import { evaluateAdminIdle, formatActivityCookie, sessionStartFromClaims } from "@/lib/admin/idle";
+import { openSigned, signValue } from "@/lib/admin/signed-cookies";
 
 /**
  * Session abandonnee depuis plus de 30 minutes (etape 1, dec. 2026). Le proxy
@@ -25,7 +26,7 @@ export async function adminSessionIsIdle(supabase: SupabaseClient): Promise<bool
   return (
     evaluateAdminIdle({
       now: Date.now(),
-      cookieValue: jar.get(ADMIN_ACTIVITY_COOKIE)?.value,
+      cookieValue: openSigned("admin-presence", jar.get(ADMIN_ACTIVITY_COOKIE)?.value),
       sessionId: typeof claims?.session_id === "string" ? claims.session_id : null,
       sessionStartMs: sessionStartFromClaims(claims),
       timeoutMs: ADMIN_IDLE_TIMEOUT_MINUTES * 60_000,
@@ -38,7 +39,7 @@ export async function resetAdminActivity(supabase: SupabaseClient): Promise<void
   try {
     const { data } = await supabase.auth.getClaims();
     const sessionId = typeof data?.claims?.session_id === "string" ? data.claims.session_id : null;
-    (await cookies()).set(ADMIN_ACTIVITY_COOKIE, formatActivityCookie(sessionId, Date.now()), {
+    (await cookies()).set(ADMIN_ACTIVITY_COOKIE, signValue("admin-presence", formatActivityCookie(sessionId, Date.now())), {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
