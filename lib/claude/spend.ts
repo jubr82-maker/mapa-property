@@ -15,9 +15,6 @@ export const OVERUSE_DAYS = 7;
 /** Seuil minimal du jour (dollars) : sous ce montant, jamais d'alerte. */
 export const OVERUSE_MIN_USD = 0.5;
 
-/** Ancien nom, encore importe par lib/security/rapport-quotidien.ts. */
-export const luxDayKey = luxembourgIsoDate;
-
 /** "traduction_en" -> "traduction" ; inconnu -> "autre". */
 export function usageGroup(usage: string | null | undefined): UsageGroup {
   const u = String(usage ?? "");
