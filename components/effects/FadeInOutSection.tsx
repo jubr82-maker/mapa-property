@@ -5,8 +5,8 @@
  *
  * Wrapper opacity dynamique BIDIRECTIONNEL (in ET out au scroll) — diffère
  * de FadeInOnScroll (POL3-7 sage one-shot in seulement). Calcule l'opacité
- * depuis intersectionRatio : section centrée viewport = pleine opacité
- * (1.0), section en bordure haute/basse = opacité réduite (0.3).
+ * dans lib/ui/opacite-section.ts : section entière ou qui remplit l'écran =
+ * pleine opacité (1.0), section en bordure haute/basse = réduite (0.3).
  * Transition CSS opacity 500 ms ease-out pour smoother le pas du callback IO.
  *
  * Cohabite avec FadeInOnScroll existant (double-wrap autour autorisé par
@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SEUILS_OPACITE, opaciteSection } from "@/lib/ui/opacite-section";
 
 interface Props {
   children: ReactNode;
@@ -41,12 +42,11 @@ export function FadeInOutSection({ children, className = "" }: Props) {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const r = Math.min(1, Math.max(0, entry.intersectionRatio));
-        // Map ratio [0..1] → opacity [0.3..1.0] (jamais totalement invisible
-        // pour préserver la lisibilité — c'est une respiration, pas un masque).
-        setOpacity(0.3 + r * 0.7);
+        // De 0,3 à 1 (jamais totalement invisible : c'est une respiration,
+        // pas un masque). Une section qui remplit l'écran vaut toujours 1.
+        setOpacity(opaciteSection(entry.intersectionRect.height, entry.boundingClientRect.height, entry.rootBounds?.height ?? window.innerHeight));
       },
-      { threshold: [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1] },
+      { threshold: SEUILS_OPACITE },
     );
     observer.observe(el);
     return () => observer.disconnect();
