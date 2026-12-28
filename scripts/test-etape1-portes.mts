@@ -71,22 +71,38 @@ await test(`pages admin : ${pages.length} trouvees, verification en tete de chac
 });
 // Quinze pages corrigees : executees pour de vrai dans les trois refus.
 const FIXED = ["contenu", "blog", "blog/new", "blog/[id]/edit", "properties", "properties/new", "properties/[id]", "reviews", "reviews/new", "reviews/[id]/edit", "settings", "estimations/new", "offmarket/new", "ventes-realisees", "ventes-realisees/[id]/edit"];
+// 28 dec. 2026 : chaque page est essayee meme si une autre echoue, et le
+// nombre de pages vraiment executees est exige. Avant, une page illisible
+// arretait la boucle et les suivantes n'etaient jamais verifiees.
+const executees: Record<string, number> = {};
 for (const kind of REFUSED) {
   await test(`15 pages corrigees, ${LABEL[kind]} : renvoyees sans lire la base`, async () => {
+    const bad: string[] = [];
+    const vues = new Set<string>();
     for (const p of FIXED) {
       as(kind);
       db.calls.length = 0;
-      const mod = await load(`app/admin/${p}/page.tsx`);
-      const page = mod.default as (x: unknown) => Promise<unknown>;
+      let page: (x: unknown) => Promise<unknown>;
+      try {
+        page = (await load(`app/admin/${p}/page.tsx`)).default as typeof page;
+        assert.equal(typeof page, "function", "pas de page");
+      } catch (e) {
+        bad.push(`${p} : illisible, non verifiee (${e instanceof Error ? e.message : e})`);
+        continue;
+      }
       let digest = "";
       try {
         await page({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) });
       } catch (e) {
         digest = String((e as { digest?: string }).digest ?? (e as Error).message);
       }
-      assert.ok(digest.endsWith(kind === "no_second_factor" ? "/admin/mfa" : "/admin/login"), `${p} : ${digest || "page servie"}`);
-      assert.deepEqual(db.calls, [], p);
+      vues.add(p);
+      if (!digest.endsWith(kind === "no_second_factor" ? "/admin/mfa" : "/admin/login")) bad.push(`${p} : ${digest || "page servie"}`);
+      if (db.calls.length) bad.push(`${p} : base touchee (${db.calls.join(", ")})`);
     }
+    executees[kind] = vues.size;
+    assert.deepEqual(bad, []);
+    assert.equal(vues.size, 15, "pages vraiment executees");
   });
 }
 
@@ -376,5 +392,6 @@ await test("variables publiques : liste fermee des NEXT_PUBLIC_ lues par le code
 console.error = realError;
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`\n${actionCount} actions, ${routes.length} routes, ${pages.length} pages controlees`);
+console.log(`Pages corrigees vraiment executees : ${REFUSED.map((k) => `${LABEL[k]} ${executees[k] ?? 0} sur ${FIXED.length}`).join(", ")}`);
 console.log(`${pass} reussis, ${fail} echoues`);
 process.exit(fail ? 1 : 0);

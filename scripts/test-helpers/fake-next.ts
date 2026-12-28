@@ -27,7 +27,12 @@ registerHooks({
   resolve(specifier, context, next) {
     const url = STUBS[specifier] ?? (/(^|\/)lib\/supabase-ssr-server(\.ts)?$/.test(specifier) ? STUBS["@/lib/supabase-ssr-server"] : undefined);
     if (url) return { url, format: "commonjs", shortCircuit: true };
-    return next(specifier, context);
+    const trouve = next(specifier, context);
+    // Feuille de style importee par une page (28 dec. 2026) : ce n'est pas du
+    // code, Node ne sait pas la lire (« Unexpected token »). Remplacee par du
+    // vide APRES la recherche du fichier : une feuille absente reste une erreur.
+    if (/\.css$/.test(trouve.url)) return { url: stub("empty.cjs"), format: "commonjs", shortCircuit: true };
+    return trouve;
   },
 });
 
