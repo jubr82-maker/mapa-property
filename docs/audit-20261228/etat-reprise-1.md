@@ -10,10 +10,12 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 | I2 N1 | CORRIGÉ | `lib/crm/liste-enrichie.ts`, `enrichir` : demandes, envois, choix, historique, affaires et liens KYC des fiches absorbées (toute la chaîne) comptent pour la fiche gardée, en liste complète et pour une seule fiche. Lecture en panne : `incomplet`, donc jamais « à anonymiser ». `test-audit-1-accord-fusion`, essai « I2 N1 » vu en échec avant. `anonymiser.ts` n'avait rien à changer : il refait ce calcul |
 | DE E10 | CORRIGÉ | `controles-actions.ts`, `deposerRbeAction` : l'ancien chemin est lu avant tout dépôt et noté au journal (« extrait_rbe, remplace ... »), l'ancien fichier est gardé. Lecture en panne : rien n'est déposé. `test-audit-1-rbe`, essai « extrait remplace » vu en échec avant |
 | DE E11 | CORRIGÉ | `lib/crm/effacement.ts` : le dossier `contacts/<référence>/rbe/` de chaque société effacée (extraits remplacés et fiches absorbées compris) est effacé puis relu, les trois colonnes sont vidées, avant la date d'anonymisation. Stockage en panne ou muet : erreur, fiche non marquée. Fiche liée à une affaire, un KYC, un filtrage ou une validation : extrait gardé, et l'écran le dit. `test-audit-1-effacement`, trois essais « E11 » vus en échec avant |
+| I2 N3 | CORRIGÉ dans `lib/crm/pack.ts` et `app/admin/conformite/actions.ts` : la ligne « envoi » est écrite juste avant l'envoi, après la création des documents. Journal en panne : rien ne part. RESTANT dans `app/admin/affaires/actions.ts`, voir « Demandes » | `test-audit-p5-textes-provisoires`, essai « journal » vu en échec avant |
 
 ## Demandes à un autre lot
 
-Aucune.
+- `app/admin/affaires/actions.ts`, `envoyerDocumentsChoisisAction`, lignes 435 à 439 : même défaut que I2 N3. C'est l'écran d'envoi d'une affaire. Déplacer le journal après `genererDocumentsClient`, juste avant `envoyerDocumentsAJulien`, puis ajouter ce chemin à l'essai « journal » de `test-audit-p5-textes-provisoires`.
+- `messages/fr.json`, `vendeur_relances.parti_corps` : il manque une espace avant « Nous espérons » (e-mail à un client). À vérifier aussi en anglais et en allemand.
 
 ## Décisions de Julien
 

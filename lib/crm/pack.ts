@@ -195,7 +195,6 @@ export async function creerEtEnvoyerPack(
   if (c.illisibles.length) return { ok: false, erreur: "illisible" };
   const affaire = await aUneAffaire(svc, c.id);
   if (affaire === null) return { ok: false, erreur: "lecture" };
-  if (!(await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_id: c.id, cible_reference: c.reference, detail: "pack_contact" }))) return { ok: false, erreur: "journal" };
   const langueMail: LangueDoc = c.langue === "en" || c.langue === "de" ? c.langue : "fr";
   // Documents : la langue du contact si sa traduction est validee, sinon le francais.
   const langueDocuments: LangueDoc = langueAutorisee(langueMail, await chargerReglagesTraduction(svc)) ? langueMail : "fr";
@@ -215,6 +214,8 @@ export async function creerEtEnvoyerPack(
     attachments: g.valeur.fichiers.map((f) => ({ filename: f.nom, content: Buffer.from(f.contenu), contentType: f.type })),
   };
   if (!destinataireAutorise(args.to)) return { ok: false, erreur: "destinataire_refuse" };
+  // Journal juste avant l'envoi : un document refuse plus haut n'est jamais note comme envoye. Sans journal, rien ne part.
+  if (!(await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_id: c.id, cible_reference: c.reference, detail: "pack_contact" }))) return { ok: false, erreur: "journal" };
   const r = await (opts.envoyer ?? sendMail)(args);
   if (!r.ok) return { ok: false, erreur: "envoi_echoue" };
   const le = (opts.maintenant ?? new Date()).toISOString();

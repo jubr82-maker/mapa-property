@@ -45,11 +45,12 @@ export async function envoyerDocumentsClientAction(input: { affaireId: string; p
 
   const a = await chargerAffaire(svc, input.affaireId);
   if (!a.ok) return { ok: false, raison: "introuvable" };
-  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId });
-  if (!tracee) return { ok: false, raison: "journal" };
-
   const docs = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc) });
   if (!docs.ok) return docs.erreur === "texte_provisoire" ? { ok: false, raison: docs.erreur, texte: docs.texte } : { ok: false, raison: docs.erreur };
+
+  // Journal juste avant l'envoi : un document refuse plus haut n'est jamais note comme envoye. Sans journal, rien ne part.
+  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId });
+  if (!tracee) return { ok: false, raison: "journal" };
 
   const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: docs.langue, fichiers: docs.fichiers, envoyePar: qui });
   if (!r.ok) return { ok: false, raison: r.erreur === "destinataire_refuse" || r.erreur === "partie_introuvable" ? r.erreur : "envoi_echoue" };

@@ -216,6 +216,27 @@ await test("pack d'un contact : refuse, rien ne part, rien dans l'historique ; a
     assert.equal(mails.length, 1);
   }
 });
+await test("journal : aucun envoi note quand le document est refuse ; un envoi note, avant de partir ; journal en panne, rien ne part", async () => {
+  const notes = () => db.tables.journal_acces_conformite.filter((l) => l.action === "envoi").length;
+  for (const [nom, f, cle] of [["affaire", () => envoiTout({ affaireId: AFF, partieId: PARTIE, langue: "fr" }), "raison"], ["pack", () => creerPackAction({ reference: REF }), "erreur"]] as const) {
+    semer();
+    provisoire(await f(), "fr", cle);
+    assert.deepEqual([notes(), mails.length], [0, 0], `${nom} : envoi note au journal`);
+    poserHebergementFictif();
+    try {
+      const r = await f();
+      assert.ok(r.ok, JSON.stringify(r));
+      assert.deepEqual([notes(), mails.length], [1, 1], nom);
+      semer();
+      db.missing.add("journal_acces_conformite");
+      assert.equal(((await f()) as unknown as Record<string, unknown>)[cle], "journal", nom);
+      assert.equal(mails.length, 0, `${nom} : parti sans journal`);
+    } finally {
+      db.missing.clear();
+      remettreHebergementReel();
+    }
+  }
+});
 await test("telechargement de la notice (affaire et modele) : refuse avec un message lisible ; les autres documents se telechargent", async () => {
   const document = (doc: string) => routeDocument(new NextRequest(`http://local.test/api/admin/affaires/documents?affaire=${AFF}&partie=${PARTIE}&doc=${doc}`));
   const lisible = async (r: Response, l: (typeof LANGUES)[number], ou: string) => {
