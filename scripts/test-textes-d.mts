@@ -105,4 +105,14 @@ test("reponses figees d'Elena : aucune ancienne valeur, et la vraie duree des ma
   }
 });
 
+test("description Google : aucun texte ne parle encore de 160 caracteres (limite 155, 28 dec. 2026)", () => {
+  const aPlat = (o: unknown, cle = ""): [string, string][] => (typeof o === "string" ? [[cle, o]] : Object.entries(o ?? {}).flatMap(([k, v]) => aPlat(v, cle ? `${cle}.${k}` : k)));
+  const fautes = ["fr", "en", "de"].flatMap((l) => {
+    const m = aPlat(JSON.parse(readFileSync(join(root, `messages/${l}.json`), "utf8")));
+    assert.ok(m.some(([k]) => /\.seo_/.test(k)), l);
+    return m.filter(([k, v]) => /\b160\b/.test(v) && (/seo/i.test(k) || /google|meta|caract|character|zeichen/i.test(v))).map(([k, v]) => `${l} ${k} : ${v}`);
+  });
+  assert.deepEqual(fautes, []);
+});
+
 await fin();

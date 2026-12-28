@@ -14,6 +14,7 @@ Suite du contrôle neutre (`controle-neutre-I1.md`, `controle-neutre-F.md`, `con
 | J, N1 : Eléna annonce en anglais une durée minimale de deux mois | CORRIGÉ | « Our sale mandates run from 2 months, renewable. », comme la page des mandats et les deux autres langues. `test-textes-d` compare maintenant Eléna et la page : 1 échec avant, 10 réussites après ; `test-elena` réussi |
 | I1, N2 : phrase fausse donnée à Julien dans `etat-lot-7.md` | CORRIGÉ | Les erreurs de frais à l'étranger sont dans un code qui n'est pas affiché (`AcquisitionSimulator.tsx` ligne 79, Luxembourg seul). Question réécrite : supprimer ce code ou le sourcer. Texte seulement, aucun contrôle |
 | J, N2 : question sur Apimo jamais posée | CORRIGÉ | Question ajoutée dans `etat-lot-7.md` (décisions, données et textes) et `textes-a-valider.md` (partie 3). Texte seulement |
+| Description Google : textes qui disaient encore « 160 » | CORRIGÉ | Un seul texte restait, l'aperçu Google de l'annonce (`admin_listing.seo_lengths`, trois langues) : « 155 au plus ». `app/admin/properties/actions.ts` : rien. `biens-site.ts` ligne 363 parle de la description d'une photo de ville, laissée. `test-textes-d` : 1 échec avant, 11 réussites après |
 
 ## Décisions de Julien
 

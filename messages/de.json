@@ -5545,7 +5545,7 @@
     "hint_location_custom": "Text vor dem Gemeindenamen, z. B. \"wenige Schritte vom Zentrum von\". Leer: \"in\".",
     "key_lieu": "Lageformulierung und Gemeinde",
     "seo_preview_title": "Vorschau des Google-Ergebnisses",
-    "seo_lengths": "Titel: {title} Zeichen (Ziel 60); Beschreibung: {desc} Zeichen (150 bis 160).",
+    "seo_lengths": "Titel: {title} Zeichen (Ziel 60); Beschreibung: {desc} Zeichen (höchstens 155).",
     "seo_words_low": "Eigener Anzeigentext (Stimmung, Räume, Vorzüge): {count} Wörter, weniger als 150.",
     "seo_photos_no_alt": "{count, plural, one {# Foto hat} other {# Fotos haben}} keinen eigenen Alternativtext in allen drei Sprachen.",
     "seo_never_blocks": "Nur Hinweise: Das Speichern wird nie blockiert.",

@@ -5540,7 +5540,7 @@
     "hint_location_custom": "Texte placé devant le nom de la commune, par exemple « à deux pas du centre de ». Vide : « à ».",
     "key_lieu": "Formule de situation et commune (dans le charmant village de Steinfort)",
     "seo_preview_title": "Aperçu du résultat Google",
-    "seo_lengths": "Titre : {title} caractères (60 visés) ; description : {desc} caractères (150 à 160).",
+    "seo_lengths": "Titre : {title} caractères (60 visés) ; description : {desc} caractères (155 au plus).",
     "seo_words_low": "Texte propre à l'annonce (ambiance, pièces, atouts) : {count} mots, moins de 150. Un texte plus fourni aide le référencement.",
     "seo_photos_no_alt": "{count, plural, one {# photo n'a pas} other {# photos n'ont pas}} de texte alternatif personnalisé dans les trois langues (section Textes alternatifs des photos).",
     "seo_never_blocks": "Indications seulement : l'enregistrement n'est jamais bloqué.",

@@ -5547,7 +5547,7 @@
     "hint_location_custom": "Text placed before the municipality name, e.g. \"a short walk from the centre of\". Empty: \"in\".",
     "key_lieu": "Location wording and municipality",
     "seo_preview_title": "Google result preview",
-    "seo_lengths": "Title: {title} characters (aim 60); description: {desc} characters (150 to 160).",
+    "seo_lengths": "Title: {title} characters (aim 60); description: {desc} characters (155 at most).",
     "seo_words_low": "Listing's own text (ambiance, rooms, strengths): {count} words, fewer than 150.",
     "seo_photos_no_alt": "{count, plural, one {# photo has} other {# photos have}} no custom alt text in all three languages.",
     "seo_never_blocks": "Guidance only: saving is never blocked.",
