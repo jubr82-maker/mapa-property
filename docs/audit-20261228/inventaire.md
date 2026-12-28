@@ -197,7 +197,13 @@ Règle de lecture réelle à vérifier en priorité : `nda_requests` et `mandate
 - Usages : `lib/elena` (claude-answer, respond, unanswered, limits, qa, recognize), `lib/chatbot/reply`, `app/api` (chatbot, search-ia, lead, contact, track), `lib/search` (claude-fallback, url), `lib/import-listing` (extract, fields, writing-fix, fetch-image), `lib/listing` (generate, model-server, writing-suggest), `lib/images/enhance`, `lib/estimation/value-opinion-generate`, les actions admin des biens, de l'off-market, des avis, des questions d'Eléna et de la protection des noms, et les composants qui les appellent.
 - Autres tiers : `lib/apimo` (push-lead, client), `lib/google/*`, `lib/pilotage` (retention, config, psi, controle-google), `lib/indexnow`, `lib/turnstile`, `lib/reseaux` (meta, leads), `lib/push/envoi`, mesure d'audience, carte des biens.
 - Scripts de traduction et de génération, `supabase/sql/45_securite.sql`, `supabase/manual/62_ia_champs_envoyes.sql`, `package.json`, `next.config.ts`, `lib/legal` (intelligence-artificielle, rgpd).
-- NON lu : `lib/elena/button-paths.ts`, `lib/elena/elena-qa.json`, `lib/chatbot/locked-topics.ts` et `invite.ts`, `lib/import-listing` (token, required, summary, todo, zip), les règles d'écriture de `lib/listing`, `lib/email/*`, `lib/r2.ts`, `lib/backup`, `scripts/securite-ia/garde.mjs`, `scripts/seo/*`, `scripts/proof-*`, `proxy.ts`. Pour ces fichiers et le reste du code, l'absence d'appel direct à une IA repose sur le contrôle automatique de test-passerelle-ia, dont les limites sont en B22.
+- Deuxième passage, lu en entier : `proxy.ts`, `lib/elena/button-paths.ts`, `lib/elena/elena-qa.json`, `lib/chatbot/locked-topics.ts` et `invite.ts`, `lib/import-listing` (token, required, summary, todo, zip), le reste de `lib/listing`, les 23 fichiers de `lib/email`, `lib/r2.ts`, `lib/backup`, `scripts/securite-ia`, `scripts/seo` (outils, contrôles et faux modules), `scripts/admin`, les scripts de traduction et de génération. Résultat : aucun appel à une IA en plus de ceux du tableau ci-dessous.
+- Lu en partie, justifié :
+  - `scripts/proof-*` : 4 fichiers lus sur 55 (etape0, etape1c, formulaires-etapes, estimation-etapes-reel). Outils lancés à la main avec un navigateur sur un site local, sans IA. Les 51 autres sont couverts par la recherche automatique de test-passerelle-ia.
+  - `scripts/captures-2b` et `scripts/captures-nuit` : le début seulement des 19 fichiers `.tsx`, que la recherche automatique ignore (B22) ; les 4 plus courts sont lus en entier. Données fictives ; le début lu ne montre aucun appel réseau.
+- Non lu, justifié : les contrôles `scripts/test-*` (sauf ceux de l'IA et d'Eléna), `scripts/security` et `scripts/test-helpers`, exclus eux aussi de la recherche automatique, relèvent du domaine H. Les autres outils (sauvegarde, chiffrement, copies KYC, vidéos, mesures) relèvent des domaines A et E ; la recherche automatique les couvre.
+
+`lib/elena/elena-qa.json` (106 réponses) : aucune donnée de client, aucun téléphone, aucun e-mail. Seule personne nommée : Julien Brebion, dans son rôle public. Seule adresse : 26 Rue du Commerce, L-3450 Dudelange, celle qui a le droit d'être publiée. E012 dit « à Luxembourg-Ville » sans adresse : permis. Deux textes à revoir avec B15 : E002 et E003 disent qu'Eléna ne donne que des informations validées par l'agence, alors que l'IA peut composer la réponse ; E086 parle de l'usage des données sans citer l'IA.
 
 Les exemples ci-dessous sont fictifs. Ils ont été comparés à la main aux règles du code : ils n'ont pas été exécutés. La phase 3 doit commencer par en faire des tests, qui doivent d'abord échouer.
 
@@ -224,7 +230,7 @@ Aucune image, aucun nom de fichier ni aucune métadonnée ne part vers une IA. A
 | B3 | IMPORTANT | lib/ia/nettoyage.ts:21 ; components/admin/RichTextEditor.tsx:66 | La mise en forme d'une annonce cache des données aux barrières. | La description envoyée est du HTML : « Madame &lt;strong&gt;Stein&lt;/strong&gt; », « 26 &lt;b&gt;12&lt;/b&gt; 34 56 », ou un numéro séparé par des espaces insécables écrites en code. `normaliser` ne retire ni balises ni codes. | Passer aussi les barrières sur le texte sans balises ni codes HTML. |
 | B4 | IMPORTANT | lib/ia/nettoyage.ts:306-309 ; lib/ia/barrieres.ts:295-300 ; lib/security/mask-pii.ts:37-44 | Des adresses exactes ne sont pas reconnues. | « Am Bach 12 », « Im Feld 8 », « cité du Bois 12 », « 12 clos du Bois », « rue de l'Alzette, n° 12 » ; manquent aussi val, résidence, domaine, passage, cour. | Compléter les types de voie en fr, de, en et lb, et accepter le numéro avant ou après. |
 | B5 | IMPORTANT | lib/ia/nettoyage.ts:183 | Une date de naissance passe si le mot « le » ne suit pas « né ». | « née à Wiltz le 3 mai 1980 », « née 3 mai 1980 ». | Chercher une date dans les mots qui suivent « né », « geboren », « born ». |
-| B6 | IMPORTANT | lib/ia/barrieres.ts:288 ; lib/ia/nettoyage.ts:257, 485-486 et 508 | Des numéros écrits en lettres ou groupés autrement passent. | Seuls 6 chiffres isolés de suite, en fr, en ou de, sont vus. Passent : « six cent vingt et un, cent vingt-trois... », « zwo », le luxembourgeois, le portugais. Dans une annonce : « 261234 », « 26 1234 », « 6 2 1 1 2 3 4 5 6 ». Un numéro de 6 ou 7 chiffres finissant par 00 est gardé pour un visiteur. | Reconnaître dizaines et centaines, ajouter lb et pt, contrôler les chiffres isolés et les suites de 6 chiffres hors prix. |
+| B6 | IMPORTANT | lib/ia/barrieres.ts:288 ; lib/ia/nettoyage.ts:257, 485-486 et 508 | Des numéros écrits en lettres ou groupés autrement passent. | Seuls 6 chiffres isolés de suite, en fr, en ou de, sont vus. Passent : « six cent vingt et un, cent vingt-trois... », « zwo ». Dans une annonce seulement : « 261234 », « 26 1234 », « 6 2 1 1 2 3 4 5 6 », et les nombres écrits en luxembourgeois ou en portugais (chez un visiteur, la plupart de ces mots deviennent `[mot]`). Un numéro de 6 ou 7 chiffres finissant par 00 est gardé pour un visiteur. | Reconnaître dizaines et centaines, ajouter lb et pt, contrôler les chiffres isolés et les suites de 6 chiffres hors prix. |
 | B7 | IMPORTANT | lib/ia/contacts-base.ts:72-75 ; app/api/contact/route.ts:58-65 | La liste des noms de clients est incomplète. | Elle lit `crm_contacts` et `leads.first_name`, `last_name`. La page Contact n'écrit que `leads.name` : aucun de ses expéditeurs n'est protégé. Manquent aussi `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist`, `mandats`, `property_search_private` et les titulaires des dossiers KYC. | Lire toutes ces tables. Une table illisible doit provoquer le refus. |
 | B8 | IMPORTANT | lib/ia/contacts-base.ts:69 | Si l'adresse ou la clé de la base manque, la barrière s'ouvre au lieu de refuser. | Liste vide rendue avec `ok: true`. Le commentaire (lignes 8-11) dit que c'est voulu. Une panne de lecture ou de déchiffrement, elle, refuse bien. | Refuser aussi dans ce cas, sauf dans les tests avec un faux envoi. |
 | B9 | MINEUR | lib/ia/contacts-base.ts:55 | La liste des noms peut sauter des lignes, et un nouveau contact n'est protégé qu'après 5 minutes. | Lecture par pages sans tri ; mémoire de 5 minutes. | Trier par clé ; vider la mémoire à la création d'un contact. |
@@ -240,8 +246,46 @@ Aucune image, aucun nom de fichier ni aucune métadonnée ne part vers une IA. A
 | B19 | MINEUR | lib/ia/barrieres.ts:220 ; lib/ia/nettoyage.ts:260 | Noms courts ou composés mal reconnus. | Une initiale sans point (« O Bertrange ») passe ; un nom composé n'est connu qu'en entier ; un nom de 2 lettres (« Li ») est gardé. | Indexer chaque partie d'un nom composé ; accepter l'initiale sans point. |
 | B20 | MINEUR | lib/ia/passerelle.ts:146 et 250 | Un refus de la passerelle n'est visible nulle part dans l'admin. Une seule FAQ publiée avec un téléphone ou une adresse autre que ceux de l'agence arrête toute l'IA d'Eléna en silence. | Seulement un `console.warn`. | Compter les refus et alerter, sans le texte. |
 | B21 | MINEUR | app/api/search-ia/route.ts ; lib/elena/limits.ts:24 | Pas de plafond de dépense par jour pour la recherche. Celui d'Eléna laisse passer si la dépense est inconnue. | Seule limite de la recherche : 30 par minute et par adresse. `spentUsd !== null` exigé pour bloquer. | Plafond commun par jour ; dépense inconnue : refuser. |
-| B22 | IMPORTANT | scripts/test-passerelle-ia.mts:147 et 163 ; lib/ia/contournements.ts:10 | Les quatre contrôles sont au vert alors que B1 à B7 existent. | Aucun cas pour ces écritures. Un nom qui est aussi un mot courant ou un village est une limite acceptée en commentaire. Ligne 163 : une réponse `ok` est acceptée. La recherche d'appels cachés ignore les fichiers .py, .sh, .jsx et une partie des scripts, et sa liste de sites d'IA est fermée. | Ajouter chaque exemple comme cas qui doit être bloqué ou masqué ; couvrir tous les fichiers. |
+| B22 | IMPORTANT | scripts/test-passerelle-ia.mts:147 et 163 ; lib/ia/contournements.ts:10 | Les quatre contrôles sont au vert alors que B1 à B7 existent. | Aucun cas pour ces écritures. Un nom qui est aussi un mot courant ou un village est une limite acceptée en commentaire. Ligne 163 : une réponse `ok` est acceptée. La recherche d'appels cachés ignore, dans `scripts`, les fichiers .py, .sh, .jsx, .tsx et tous les contrôles, et sa liste de sites d'IA est fermée. | Ajouter chaque exemple comme cas qui doit être bloqué ou masqué ; couvrir tous les fichiers. |
 | B23 | MINEUR | lib/ia/passerelle.ts (paramètre `valeursConnues`) | Une protection prévue ne sert jamais. | Aucun des cinq appels ne fournit `valeursConnues`, par exemple le nom du vendeur ou l'adresse exacte du bien traduit. | La remplir pour la traduction, à partir du bien et de son mandat. |
+| B24 | MINEUR | scripts/seo/test-legacy.mts:12-15 ; test-host-redirect.mts:11-14 ; test-rendu-build.mjs:145-156 | Trois contrôles du référencement ouvrent `.env.local`. Leur résultat peut dépendre de la vraie base et du réseau. | Les deux premiers chargent toutes les clés du fichier puis exécutent `proxy.ts`, qui lit les biens publiés. Le troisième y prend l'adresse de la base et la contacte, sans clé ni donnée. | Fausse base et valeurs fictives, comme les autres contrôles. Voir le domaine H. |
+| B25 | MINEUR | scripts/purge-offmarket-isr.mjs:31, 59-68 | Un secret du site peut partir vers une mauvaise adresse en cas de faute de frappe. | `REVALIDATE_SECRET` est envoyé à l'adresse tapée dans la commande, sans vérifier ni le domaine ni https. | N'accepter que `https://mapaproperty.lu` et localhost. |
+| B26 | MINEUR | scripts/clear-contacts-from-descriptions.mjs:346-363 | La sauvegarde des textes d'origine est écrite après les modifications. Une coupure au milieu les perd. | Avec `--apply`, le fichier est créé à la fin, et dans `/tmp`, vidé par le système. | Écrire la sauvegarde avant la première modification, dans un dossier durable. |
+
+### Textes pour les tests, B1 à B8
+
+Tout est fictif et comparé à la main aux règles du code, rien n'a été exécuté. Lancer d'abord ces textes sur le code actuel et noter le résultat, puis corriger. Résultat attendu après correction : pour un visiteur, la donnée est masquée ou l'envoi refusé ; pour une annonce, l'envoi est refusé.
+
+**Textes qui passent à tort**
+
+| Défaut | Où | Textes | Fonction et ligne à modifier |
+|---|---|---|---|
+| B1 | Visiteur et annonce | « Rappelez-moi au 621 - 123 - 456 » ; « 621 / 123 / 456 » ; « 621,123,456 » ; « 621–123–456 » (tiret demi-cadratin) ; « +352 621, 123, 456 » | lib/ia/nettoyage.ts : `normaliser` :21, `nettoyerTexteVisiteur` :255, `DONNEES_PAR_TYPE` :301-303, `resteDouteux` :501. lib/security/mask-pii.ts : `PHONE_RE` :33, `SHORT_PHONE_RE` :55. Copie SQL `pii_mask` : 45_securite.sql:264-290 |
+| B2 | Visiteur et annonce | « La famille Blanc vend sa maison à Mersch » ; « Familie Stein verkauft » ; « vendu par Brun » ; « verkauft von Bach » ; « sold by Stone » | lib/ia/barrieres.ts : `barriereFormule` :131, `indexerContacts` :186. lib/ia/nettoyage.ts : `FORMULES_NOM_I` :72-83, `mettreReperes` :461 |
+| B3 | Annonce | « Madame &lt;strong&gt;Stein&lt;/strong&gt; » ; « 621&amp;nbsp;123&amp;nbsp;456 » ; « 26 &lt;b&gt;12&lt;/b&gt; 34 56 » ; « Pierre &lt;b&gt;Bertrange&lt;/b&gt; » | lib/ia/barrieres.ts : `barrieres` :327, à passer aussi sur le texte sans balises ni codes ; ou `normaliser` (nettoyage.ts:21) |
+| B4 | Visiteur et annonce | « Am Bach 12 » ; « Im Feld 8 » ; « cité du Bois 12 » ; « 12 clos du Bois ». Annonce seulement : « rue de l'Alzette, n° 12 » (chez un visiteur la rue est masquée, il ne reste que « n° 12 »). À ajouter aussi, avec un numéro : val, résidence, domaine, passage, cour | lib/ia/nettoyage.ts : `DONNEES_PAR_TYPE` :306-309 et règles du visiteur :166-179. lib/ia/barrieres.ts : `ADRESSES_LIBRES` :295-300. lib/security/mask-pii.ts :37-44 |
+| B5 | Visiteur et annonce | « née à Wiltz le 3 mai 1980 » ; « née 3 mai 1980 » ; « born in Wiltz on 3 May 1980 » | lib/ia/nettoyage.ts : `NAISSANCE` :183 |
+| B6 | Visiteur et annonce | « six cent vingt et un, cent vingt-trois, quatre cent cinquante-six » ; « sechs zwo eins eins zwo drei vier fünf sechs ». Annonce : « 261234 » ; « 26 1234 » ; « 6 2 1 1 2 3 4 5 6 ». Visiteur : « 261200 » | lib/ia/barrieres.ts : `DEGUISES` :288. lib/ia/nettoyage.ts : `CHIFFRES_EN_LETTRES` et `SUITE_EN_LETTRES` :485-486, :257, `resteDouteux` :508 |
+| B7 | Annonce | Contact fictif « Zed Kronsteg », présent seulement dans `leads.name`, puis tour à tour dans `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist`, `mandats`, `property_search_private` et les dossiers KYC. Texte : « Visite possible avec Zed Kronsteg » | lib/ia/contacts-base.ts : `indexDesContacts` :71-77 |
+| B8 | Les deux | Aucun texte : retirer `NEXT_PUBLIC_SUPABASE_URL`, puis `SUPABASE_SERVICE_ROLE_KEY`. Aujourd'hui `{ ok: true }` avec une liste vide ; attendu `{ ok: false }` et zéro envoi | lib/ia/contacts-base.ts :69 |
+
+Déjà bien arrêtés, à garder comme tests : « 621/123/456 », « tél : 621 - 123 - 456 », « +352 621 - 123 - 456 », « Vendeur : Bach », « Kontakt Bach ».
+
+**Textes légitimes qui ne doivent pas être bloqués**
+
+| Contre | Textes |
+|---|---|
+| B1, B6 : prix | « 450 000 - 500 000 € » ; « 450 000 à 500 000 € » ; « 1 250 000 € » ; « 1.250.000 € » ; « 621 000 € » ; « 750 000, 3 chambres » ; « entre 600 000, 650 000 et 700 000 € » |
+| B1, B6 : surfaces et années | « 120 m2, 3 chambres, 2 bains » ; « surfaces 120, 135, 142 m² » ; « 12,5 ares » ; « 2015/2018 » ; « 1980, 1995 » ; « 3 2 120 45 2019 » |
+| B1, B6 : dates, références, codes postaux | « du 01/03/2027 au 31/03/2027 » ; « 01/03/2027 - 31/03/2027 » ; « C-2026-0012 » ; « B-2026-0031 » ; « L-3450 Dudelange » (annonce ; chez un visiteur le code postal est déjà masqué, ne pas changer) |
+| B2 : mots courants | « mur blanc » ; « cuisine blanche » ; « sol en pierre » ; « Stein und Holz » ; « famille nombreuse » ; « maison pour famille » ; « Familie mit Kindern » ; « vendu par l'agence » ; « Klein aber hell » ; « Madame, Monsieur » |
+| B3 : mise en forme | « &lt;strong&gt;450 000&amp;nbsp;€&lt;/strong&gt; » ; « &lt;b&gt;3&lt;/b&gt; chambres, &lt;b&gt;120&lt;/b&gt; m² » ; « &lt;ul&gt;&lt;li&gt;Jardin&lt;/li&gt;&lt;li&gt;Garage&lt;/li&gt;&lt;/ul&gt; » |
+| B4 : lieux sans adresse | « rue calme » ; « place de parking 2 » ; « am Bach gelegen » ; « im Feld » ; « Baujahr 2019 am Waldrand » ; « 4-Zimmer-Wohnung » ; « résidence de 12 logements » ; « domaine de 5 hectares » ; « cour de 20 m² » ; « passage de 3 m » |
+| B5 | « projet né en 2019 » ; « une maison née d'un projet de 1980 » |
+| B6 : nombres en lettres | « deux chambres, trois bains » ; « cent vingt mètres carrés » ; « quatre cent cinquante mille euros » |
+| B7, B8 | « Maison de 4 chambres à Steinfort », avec la liste des contacts lue normalement |
+
+Points délicats : « 621,123,456 » et « surfaces 120, 135, 142 m² » se ressemblent. La règle doit regarder le début du numéro (26, 27, 6x1, +352), le nombre de chiffres, et l'unité qui suit (€, m², ares). « 621 000 € » reste un prix. « cour de 20 m² » se distingue de « cour du Bois 20 » par l'unité.
 
 ### Autres envois vers des tiers
 
@@ -250,7 +294,9 @@ Avec une donnée personnelle :
 | Destinataire | Ce qui part | Condition |
 |---|---|---|
 | Apimo (lib/apimo/push-lead.ts:65-80, depuis app/api/lead/route.ts:180-205) | Prénom, nom, e-mail, téléphone, message, référence du bien, langue | Demande sur un bien Apimo, et les 3 variables APIMO présentes. Voir B16 |
-| IONOS (e-mails) | Contenu des e-mails de demande | Variables SMTP présentes. Cité dans la politique |
+| IONOS (e-mails) | Contenu des e-mails de demande : nom, e-mail, téléphone, message ; le nom est aussi dans l'objet (A39) | Variables SMTP présentes. Cité dans la politique |
+| IONOS (boîte aux lettres) | Copie entière des e-mails aux clients, dans Brouillons ou Éléments envoyés | Éteint par défaut. Seulement si `OUTLOOK_BROUILLONS_ACTIF` ou `OUTLOOK_COPIE_ENVOYES_ACTIF` vaut 1 |
+| Cloudflare R2 (lib/backup) | Sauvegarde de toutes les tables, chiffrée avant l'envoi. En clair : noms des tables et nombres de lignes | Tâche de nuit. Voir le domaine E |
 | Cloudflare Turnstile (lib/turnstile.ts:15-16) | Jeton et adresse IP du visiteur | Formulaires. Cité |
 | Google Analytics, Vercel Analytics, Speed Insights, Cloudflare | Adresse IP, page vue ; `q` et `city` au moins pour Google (B14) | Après accord. Coupé sur les pages à jeton, sous réserve de J1 |
 | OpenStreetMap | Adresse IP | Fiche d'un bien avec carte (B18) |
@@ -275,16 +321,22 @@ Contrôles lancés, sans réseau : test-passerelle-ia 16 réussis, test-barriere
 - Des lignes de `chatbot_logs`, `elena_unanswered` et `tracking_events` contiennent-elles déjà des numéros ou des noms ? Reprise à faire après la correction de B12 et B14.
 - Le SQL 62 et le SQL 45 ont-ils été lancés ?
 - Contrats de sous-traitance avec Anthropic et Apimo : à retrouver.
+- Les deux variables OUTLOOK sont-elles à 1 en production ? `R2_BACKUP_JURISDICTION` vaut-elle `eu` ?
 
 ### Refus et commandes hors règle
 
-Aucun refus. Aucune commande interdite : terminal utilisé pour `git ls-files`, `git commit` et les quatre contrôles cités.
+Aucun refus. Aucune commande interdite : terminal utilisé pour git et les quatre contrôles cités. Aucun contrôle relancé au deuxième passage.
 
 ## C. Accès
 
-_Premier lot : routes, actions, jetons et contrôles. Les pages suivent dans un second lot._
+24 défauts : 0 bloquant, 7 importants, 17 mineurs. La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228/liste-acces.md`.
 
-La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228/liste-acces.md`.
+### Ce qui a été lu
+
+- Toutes les routes (`route.ts`), tous les fichiers d'actions, les 114 pages admin et leurs layouts, les pages du site et leur layout, `proxy.ts`, `next.config.ts`, `vercel.json`, les gardes de `lib/admin`, la connexion, les Passkeys, le second facteur, les jetons publics, `lib/data.ts`, `lib/searches/data.ts`.
+- Contrôles : test-security, test-fuites, test-etape1-portes, test-gardes-actions, audit-inventory, les deux contrôles du menu, test-etape1-connexions, test-espace-vendeur, test-reseaux, test-journee-quiz-liens, test-vendeurs.
+- SQL : 44, 45, 60, et les deux versions de la vue off-market (20260701e, 20260908).
+- NON lu : la plupart des composants appelés par les pages, les autres SQL (voir le domaine E), les autres scripts test-*. Un contrôle existant dans un script non lu a pu m'échapper.
 
 ### Tableau des défauts
 
@@ -292,7 +344,7 @@ La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228
 |---|---|---|---|---|---|
 | C1 | IMPORTANT | proxy.ts:129-132, 170 ; lib/admin/idle.ts | La fermeture après 30 minutes d'inactivité peut être contournée par celui qui a déjà les cookies de session (ordinateur laissé ouvert, cookies copiés). | `loginInProgress` devient vrai pour tout POST vers /admin/login avec un en-tête `next-action` quelconque, et un cookie d'activité neuf est posé. Les cookies `mapa_admin_presence` et `mapa_passkey_attempt` ne sont pas signés : une valeur fabriquée est acceptée, même avec une date future. | Signer ces cookies, refuser une date future, et ne jamais rafraîchir une session déjà inactive. |
 | C2 | MINEUR | app/admin/passkey-actions.ts:66-81 | La fin de la connexion par Passkey peut être appelée sans passer par Turnstile. | `attemptIsOpen` lit un cookie non signé. La Passkey elle-même reste vérifiée par Supabase. | Signer le cookie (même correction que C1). |
-| C3 | IMPORTANT | app/admin/presence, app/admin/reseaux/image, app/admin/reseaux/quiz/[id]/image, app/admin/auth/callback, app/l/[code], sitemaps (route.ts) | Aucun des contrôles d'accès lus ne vérifie les routes placées hors de app/api. Retirer leur garde ne ferait rien échouer. | scripts/test-etape1-portes.mts:155 parcourt `app/api/admin` seulement. Les gardes sont présentes dans le code aujourd'hui (l.9, l.13, l.13). | Parcourir tout `app/` pour trouver les `route.ts`, exécuter les refus, et une liste fermée de routes publiques avec leur raison. |
+| C3 | IMPORTANT | scripts/test-etape1-portes.mts:155 ; app/admin/**/route.ts, app/l, sitemaps | Aucun contrôle ne découvre les routes placées hors de app/api. Une nouvelle route sans garde sous app/admin ne ferait rien échouer. | Portes parcourt `app/api/admin` seulement. Trois routes existantes sont essayées une par une ailleurs : images réseaux (test-reseaux.mts:89), images des quiz (test-journee-quiz-liens.mts:80), présence (test-etape1-connexions.mts:227, sans second facteur seulement). Aucun essai d'accès vu pour `admin/auth/callback`. | Parcourir tout `app/` pour trouver les `route.ts`, exécuter les refus, et une liste fermée de routes publiques avec leur raison. |
 | C4 | IMPORTANT | scripts/security/audit-inventory.mjs:97-100, 140-142, 197 | L'inventaire automatique déclare protégées des pages et routes qu'il n'a pas vérifiées. | Toute page admin et toute route sous app/admin reçoit la note « C » d'office. Les actions Passkey manquent dans la liste des exceptions. Le script finit en succès même s'il trouve une faille. | Chercher la garde dans chaque fichier, finir en échec si elle manque. |
 | C5 | IMPORTANT | scripts/test-etape1-portes.mts:56-73 ; scripts/security/test-security.ts:1576, 1585 | 15 pages admin sur 114 sont vraiment exécutées par le contrôle. Les autres sont vérifiées par lecture du texte seulement. | Liste écrite à la main (l.73). Le contrôle du texte ne connaît que `.from(`, `supabaseService(`, `loadX(`, `fetchX(` avant la garde : il ne voit ni `lireX`, ni `chargerX`, ni `generateMetadata`, ni les layouts. | Exécuter les 114 pages dans les trois refus avec de faux paramètres, et vérifier qu'aucune lecture n'a lieu. |
 | C6 | IMPORTANT | app/api/admin/exports/{leads,liste-attente,mandats,offmarket-requests,estimations,journal-securite} ; app/admin/leads/actions.ts:343 ; app/admin/mandats/actions.ts:271 | Les exports de listes de clients sont moins protégés que l'export des contacts. | Ils partent sur un simple GET avec le second facteur de la session. L'export des contacts exige POST, un code de moins de 10 minutes et la Passkey (lib/conformite/acces.ts). | Même triple vérification pour toute liste complète de clients. |
@@ -310,6 +362,10 @@ La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228
 | C18 | MINEUR | app/admin/conformite/alertes/_components/serveur.ts:343-347 | Un signalement est créé même si le journal est indisponible. | Le journal est écrit après la création. Ailleurs dans la conformité, il est écrit avant. | Même ordre partout, ou retour en arrière. |
 | C19 | MINEUR | scripts/test-fuites.mjs | Le contrôle extérieur n'essaie ni les pages à jeton (espace vendeur, préférences, garder le contact) ni app/l, et ne reconnaît pas `export { GET }`. | Lecture du script. Pour les tables oubliées, voir A13. | Essayer un jeton faux et un jeton mal formé sur chaque page à jeton. |
 | C20 | MINEUR | app/admin/properties/actions.ts:711 | Un code technique brut est affiché à l'administrateur. | `location.code` renvoyé tel quel par `createProperty`. | Message en français. |
+| C21 | IMPORTANT | app/admin/affaires/[ref]/envoi/page.tsx:27-70 ; affaires/[ref]/partie/page.tsx:24-34 ; emails/envoi/[id]/page.tsx:54-59, 123 ; lib/conformite/donnees.ts:219-248 ; lib/crm/affaires.ts:114-138 | Des pages ouvrent et montrent des noms, e-mails ou adresses de clients déchiffrés sans aucune ligne au journal. | Aucun appel à `journaliser` ni `logSensitive` dans ces pages, alors que la fiche de l'affaire (l.34) et la liste des contacts en ont un. `chargerAffaire` déchiffre aussi les dossiers KYC sans journal, contrairement à la règle écrite en tête du fichier (l.6-7) ; la liste des affaires le fait pour 300 affaires au plus, alors que seules les références sont affichées. | Écrire au journal avant l'ouverture ; ne déchiffrer que l'utile pour la liste ; contrôle automatique : toute page qui déchiffre doit journaliser. |
+| C22 | MINEUR | app/admin/recherches/page.tsx:29, 38 | La liste des recherches montre les noms de clients de 50 mandats, mais le journal ne note que `property_searches`. | Lecture de la page. | Noter aussi `mandats`, avec le nombre. |
+| C23 | MINEUR | app/admin/forgot-password/page.tsx:13 ; app/admin/reset-password/page.tsx:42 | L'aide interne de l'admin est montrée à un visiteur non connecté. | `AidePage` présent sur ces deux pages, alors que la page de connexion l'exclut exprès (login/page.tsx:15). | La retirer de ces deux pages. |
+| C24 | IMPORTANT | supabase/migrations/20260908_offmarket_transaction.sql:88-95 (et 20260701e:98-105) | Pour un bien off-market « prix sur demande », la vue publique cache trois colonnes de prix mais en laisse trois autres lisibles avec la clé publique du site. | `price_estimate`, `price_min`, `price_max` passent à vide si `price_on_demand` ; `price_label`, `price_display` et `price_custom_text` sont rendus tels quels. Le site masque le prix à l'écran, mais la vue peut être lue directement. Contenu réel de ces colonnes non connu. | SQL pour Julien : même condition sur ces trois colonnes. Vérifier d'abord si une de ces lignes contient un montant. |
 
 ### Vérifié et bon
 
@@ -321,15 +377,20 @@ La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228
 - Secrets des tâches de nuit comparés à temps constant, refus s'ils sont absents.
 - Pages `test-bandeaux` et `test-scroll` fermées en production par proxy.ts.
 - Alertes internes : responsable et suppléant revérifiés, refus écrit au journal.
+- Pages admin : 110 des 114 ont la garde complète avant toute lecture de la base. Les quatre autres : `login` et `forgot-password` (publiques), `reset-password` (utilisateur et adresse admin), `mfa` (mot de passe validé, second facteur attendu). Les layouts ne lisent aucune donnée.
+- Pages à jeton : ouvrir le lien ne modifie rien. Adresse jamais transmise à un autre site ni indexée (next.config.ts:168-172), et aucune mesure d'audience, sous réserve de J1.
+- Pages du site : lectures limitées aux biens, avis et articles publiés, à la vue off-market et aux recherches publiques. Aucune page lue n'utilise directement la clé serveur.
+- À savoir : ouvrir la page « espace vendeur » d'un bien ou la fiche d'une affaire écrit en base (contrôle des liens, relance) sur simple affichage, pour l'admin seulement. En consultation, `logSensitive` ne bloque pas la page si le journal est en panne : choix écrit dans lib/security/journal.ts:8.
 
 ### À vérifier sur la vraie base ou par Julien
 
 - Réglages Supabase : durée maximale de session, inactivité, forme du lien de changement de mot de passe.
 - Turnstile configuré en production : lib/admin/captcha.ts laisse passer si les clés sont absentes.
 - Longueur de CRON_SECRET, ALERTES_CRON_SECRET et REVALIDATE_SECRET : le code n'impose aucun minimum. Regarder la longueur seulement, sans la communiquer.
-- Règle d'accès de `mandats` ouverte à tout compte connecté, citée dans mandats/actions.ts:30-37 : remplacée par le SQL 45 ou encore active ?
+- Règle d'accès de `mandats` ouverte à tout compte connecté, citée dans mandats/actions.ts:30-37 : encore active ? Le SQL 45_securite.sql ne la touche pas.
 - Les règles `is_mapa_admin` exigent-elles le second facteur ?
-- Fonctions de la base pour les préférences e-mail : appelables par un visiteur anonyme ?
+- Trois fonctions de la base sont ouvertes au visiteur anonyme, exprès, avec un jeton : `email_preferences_get`, `email_preferences_set` (44_etape0.sql:128-129), `email_choix_enregistrer` (60_emails_crm.sql:211). Appelées directement, elles échappent à la limite de débit du site ; le jeton reste la seule protection. Vérifier qu'aucune autre n'est ouverte.
+- La fiche d'un bien lit toutes les colonnes de `properties` (`select("*")`, lib/data.ts:637) avec le client public : si la base l'autorise vraiment, un visiteur peut lire directement toutes les colonnes d'un bien publié, dont `mandate_type` et `listing_data`. Vérifier qu'aucune n'est interne, sinon limiter par colonne.
 - Jeton des préférences e-mail gardé en clair : voir A12.
 - La seconde adresse admin de la liste est-elle toujours voulue ?
 
@@ -337,6 +398,7 @@ La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228
 
 - Aucun refus de permission ni de bac à sable.
 - Erreur déclarée : en lisant `.next/server/server-reference-manifest.json` pour compter les actions, la clé de chiffrement locale du build est apparue à la dernière ligne. Elle n'est ni recopiée ni utilisée. Elle est refaite à chaque build si aucune clé fixe n'est réglée.
+- Commande hors règle : `git grep --help` lancée une fois par erreur (git grep est interdit), sortie jetée, aucune recherche faite. Deux commandes `git ls-files -s` et `git diff --stat` reliées par un tube inutile, en lecture seule.
 - Non lancés, réservés à Julien : test-security, test-fuites. Non lancé car il écrit des fichiers : audit-inventory.
 
 ## D. Secrets
@@ -684,8 +746,9 @@ Aucun refus. Aucune commande interdite : terminal utilisé seulement pour `git l
 - Toutes les routes publiques de `app/api` (hors admin et cron), `app/l/[code]`, `app/admin/presence`, les sitemaps, `robots.ts`, `proxy.ts`, `next.config.ts`, la connexion admin, le mot de passe perdu et sa remise à zéro, avec leurs actions.
 - Tous les formulaires : `components/forms`, `contact-reveal`, `vendeur`, `email`, `quiz`, `chatbot`, recherche de l'accueil, off-market, suivi, connexion admin, et les champs communs (Turnstile, téléphone, pays).
 - Les briques : `lib/rate-limit`, `honeypot`, `turnstile`, `lead-insert`, `lead-location`, `test-email`, `lib/security` (captcha, pièges, empreinte, chiffrement, CSP, masquage), `lib/validators`, `lib/elena` (limits, claude-answer, respond, unanswered), `lib/tracking`, `lib/contact`, `lib/apimo` (push-lead, client), `lib/email` (partie formulaires), `lib/admin/connections`, l'export de la liste d'attente, SQL 45.
-- NON lu : pages `espace-vendeur/confirmer/[jeton]`, `services/estimer/immeuble-de-rapport`, `biens/[slug]` ; `lib/chatbot/invite.ts` et `locked-topics.ts`, `lib/search/parse-query.ts`, `lib/consent/store.ts`, `lib/estimation/tarifs-visite-publics.ts`, `components/ui/DateField.tsx` ; les autres exports et pages de recherche de l'admin ; les fichiers `messages` (la présence de chaque message d'erreur dans chaque langue n'est donc pas vérifiée) ; SQL 44 et 60.
-- Tout vient de la lecture du code. Aucun défaut n'a été reproduit en lançant le site, et aucun contrôle n'a été lancé.
+- Deuxième lecture : pages `espace-vendeur/confirmer/[jeton]`, `services/estimer/immeuble-de-rapport`, `biens/[slug]` ; `lib/chatbot/invite.ts` et `locked-topics.ts`, `lib/search/parse-query.ts`, `lib/consent/store.ts`, `lib/estimation/tarifs-visite-publics.ts`, `components/ui/DateField.tsx` ; tous les exports `app/api/admin/exports` ; les listes admin leads, liste d'attente, mandats et demandes off-market ; SQL 44 et 60 ; `messages/estimation` en quatre langues ; dans `messages/fr.json`, `en.json` et `de.json`, tous les textes des formulaires publics.
+- NON lu : dans les trois gros fichiers `messages`, les parties qui ne servent pas aux formulaires publics (textes de l'admin et des pages).
+- Contrôles lancés, sans réseau : voir « Contrôles existants ». Les défauts viennent de la lecture du code ; aucun n'a été reproduit en lançant le site.
 
 ### Tableau des défauts
 
@@ -698,8 +761,8 @@ Aucun refus. Aucune commande interdite : terminal utilisé seulement pour `git l
 | F5 | IMPORTANT | app/api/contact, arcova-waitlist, offmarket-request, nda-offmarket (route.ts) | Quatre routes ouvertes au public ne sont appelées par aucun formulaire lu. Elles enregistrent des données sans demander l'accord RGPD. | ContactForm appelle `/api/lead`, NDAForm appelle `/api/nda-request`, la page ARCOVA renvoie vers le contact. `nda-offmarket` (ligne 55) accepte même un NDA non accepté. Voir aussi A14. | Les fermer (410) après confirmation qu'aucun service extérieur ne les utilise, ou exiger l'accord et le NDA. |
 | F6 | IMPORTANT | app/api/lead/route.ts:95-96 | Le formulaire principal enregistre une demande sans accord RGPD. | L'accord n'est exigé que par le navigateur ; sur le serveur, son absence laisse seulement `consentAt` vide. | Refuser sans accord, comme nda-request, liste-attente et estimate. |
 | F7 | IMPORTANT | app/api/email-preferences/route.ts:28 ; app/api/email-preferences/un-clic/[token]/route.ts:26 | Une personne se désinscrit, le site dit « fait », mais sa fiche du CRM peut garder l'accord pour les offres. | Le résultat de `reporterRefus` (lib/crm/avant-premiere.ts:98-112) est ignoré ; un échec n'est écrit que dans la console. | Garder une trace à reprendre, avec un nouvel essai automatique et une alerte. |
-| F8 | IMPORTANT | components/forms/NDAForm.tsx:107-109 et 209-213 ; components/forms/WaitlistForm.tsx:81-88 et 193-197 ; components/vendeur/DemandeAction.tsx:19-23 | Après un premier échec, tous les essais suivants sont refusés jusqu'au rechargement de la page. | Le jeton Turnstile ne sert qu'une fois ; ces trois formulaires ne le renouvellent pas. ContactForm et les estimations le font. | Renouveler le jeton après chaque échec. |
-| F9 | IMPORTANT | components/chatbot/ChatbotPanel.tsx:190-200 | Chatbot : si l'enregistrement des coordonnées échoue, la carte d'accord disparaît et la personne ne peut pas réessayer. | `setConsentAnswered(true)` est posé même après un échec ; le jeton n'est pas renouvelé. | Garder la carte, afficher l'erreur, renouveler le jeton. |
+| F8 | IMPORTANT | components/forms/NDAForm.tsx:107-109 et 209-213 ; components/forms/WaitlistForm.tsx:81-88 et 193-197 ; components/vendeur/DemandeAction.tsx:19-23 | Après un échec survenu une fois le contrôle anti-robots passé (panne de la base, contrôle refusé ; pour le vendeur, aussi limite du jour ou lien coupé), les essais suivants sont refusés. Il faut recharger la page, ou attendre que le contrôle se renouvelle seul (environ 5 minutes selon Cloudflare, non essayé). | Le jeton Turnstile ne sert qu'une fois ; ces trois formulaires ne le renouvellent pas. ContactForm et les estimations le font. Une saisie refusée (400) ou la limite par minute (429) arrivent avant ce contrôle : là, un nouvel essai marche. | Renouveler le jeton après chaque échec. Détail plus bas. |
+| F9 | IMPORTANT | components/chatbot/ChatbotPanel.tsx:190-200 | Chatbot : si l'enregistrement des coordonnées échoue, la carte d'accord disparaît. Le texte dit « Réessayez », mais il n'y a plus de bouton : il faut écrire un autre message pour la faire revenir. | `setConsentAnswered(true)` est posé même après un échec (lignes 190 et 199) ; le jeton n'est pas renouvelé. La carte revient au message suivant (ligne 147), d'abord avec l'ancien jeton. | Garder la carte, afficher l'erreur, renouveler le jeton. |
 | F10 | IMPORTANT | app/api/lead/route.ts:121-124 ; app/api/nda-request/route.ts:79-82 ; components/ui/PhoneInput.tsx:76-77 et 198 | Un téléphone jugé mauvais est effacé sans rien dire, ni au visiteur ni à l'agence. C'est le cas d'un numéro tapé en entier avec « +352 ». | Le champ ajoute l'indicatif devant : « +352 +352 621... ». `decouperNumero` (lib/geo/indicatifs.ts:354-355) refuse le second « + », donc `numeroPlausible` est faux et le numéro devient vide, dans la base et dans l'e-mail interne. Aucun avertissement, car il y a assez de chiffres. Avec « 00352 », un numéro faux est enregistré. | Reconnaître un indicatif tapé dans la case, et garder le numéro brut dans le message s'il reste douteux. |
 | F11 | IMPORTANT | app/api/lead/route.ts:60, 126 et 129 ; lib/crm/avant-premiere.ts:63-76 | Un inconnu peut fabriquer une fausse inscription à la liste d'attente avec un faux accord au nom d'une autre personne. | `type` et `source` sont libres. Avec `type=waitlist` et les lignes `[CRITERES]` et `[AVANT_PREMIERE] accord donné le` dans le message, la conversion en contact lit un vrai accord. L'ancien champ libre `search` de `/api/liste-attente` permet la même chose. | Liste fermée de types et de sources ; lire l'accord dans une colonne écrite par le serveur ; neutraliser ces étiquettes dans le texte du visiteur. |
 | F12 | IMPORTANT | lib/validators/contact.ts:97-119 et 209 | L'estimation refuse de vraies adresses e-mail. Le client est bloqué. | Liste fermée de fins d'adresse : `.tn`, `.dz`, `.ai`, `.immo`, `.bank` n'y sont pas ; une seule lettre avant l'arobase est refusée aussi. Même règle dans le navigateur (EstimateQuestionnaire.tsx:304, ImmeubleForm.tsx:72). Les autres formulaires acceptent ces adresses. | Contrôler la forme et la longueur ; pour une fin inconnue, proposer une correction sans bloquer. |
@@ -712,7 +775,7 @@ Aucun refus. Aucune commande interdite : terminal utilisé seulement pour `git l
 | F19 | IMPORTANT | app/api/health/route.ts:27 | Le contrôle de santé dit toujours que le stockage va bien. | `supabase_storage: true` est écrit en dur. | Le tester vraiment, ou retirer cette ligne. |
 | F20 | MINEUR | lib/apimo/client.ts:107 ; app/api/lead/route.ts:190 | Apimo lent fait attendre le visiteur ; un échec de transmission n'est pas journalisé. | `fetch` sans délai maximal ; résultat de `pushLeadToApimo` ignoré (push-lead.ts:82). | Délai maximal et trace de l'échec, visible dans l'admin. |
 | F21 | MINEUR | lib/turnstile.ts:14-36 | Cloudflare lent fait attendre le visiteur sans limite ; le nom du site n'est pas vérifié. | `fetch` sans délai ; seul `success` est lu, pas `hostname` ni `action`. En panne : refus, ce qui est sûr. | Délai de quelques secondes, contrôle du nom du site, message clair avec un autre moyen de contact. |
-| F22 | MINEUR | components/forms/NDAForm.tsx, WaitlistForm.tsx, ContactForm.tsx | Le visiteur ne sait pas pourquoi l'envoi échoue. | Un seul message pour la saisie, l'anti-robots et la limite ; le code 429 et le nom du champ refusé ne sont pas utilisés. | Un message par cas, traduit. |
+| F22 | IMPORTANT | components/forms/NDAForm.tsx, WaitlistForm.tsx, ContactForm.tsx, EstimateQuestionnaire.tsx ; components/chatbot/ChatbotPanel.tsx:139 | Des messages d'erreur sont faux, dans les trois langues. Une panne ou une limite est présentée comme une faute de saisie du visiteur. | Un seul message pour la saisie, la limite et la panne ; le code 429 et le nom du champ refusé ne sont pas utilisés. Voir « Messages d'erreur par langue ». | Un message par cas (saisie, anti-robots, limite, panne), traduit. |
 | F23 | MINEUR | components/forms/ContactForm.tsx, NDAForm.tsx, WaitlistForm.tsx ; components/home/SearchBar.tsx | Aucune longueur maximale dans le navigateur, alors que le serveur en a. | Pas de `maxLength` ; serveur : 120 (nom), 5000 (message), 500 (recherche). | Mêmes limites des deux côtés, avec une source commune. |
 | F24 | MINEUR | app/api/lead/route.ts ; components/forms/ContactForm.tsx | Le formulaire principal n'a pas de champ piège, contrairement aux autres. | Aucun `checkHoneypot` ni champ caché. Turnstile protège. | Ajouter le même champ piège. |
 | F25 | MINEUR | app/api/garder-contact/route.ts:19-25 | Taille du corps non limitée ; un corps `null` donne une erreur 500. | `req.json()` direct au lieu de `readJsonBody`. | Utiliser `readJsonBody`. |
@@ -951,7 +1014,172 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 ## I. Qualité
 
-<!-- PARTIE I -->
+42 défauts : 0 bloquant, 11 importants, 31 mineurs. Cette partie n'est pas complète : la recherche automatique a été refusée (voir la fin), les textes en dur, les couleurs en dur et le code mort sont donc relevés seulement dans les fichiers lus.
+
+### Ce qui a été lu
+
+- Contrôles lancés : `tsc --noEmit` (0 erreur), `tsc` avec les options sur les variables inutilisées (20 signalements), `pnpm lint` en entier, puis `eslint` dossier par dossier sur les fichiers suivis, une fois avec et une fois sans les dérogations écrites dans le code (cette seconde fois : `app`, `components`, `lib`, `hooks`, `i18n` seulement), `scripts/seo/client-namespaces.mjs`.
+- Configuration : `package.json`, `tsconfig.json`, `eslint.config.mjs`, `next.config.ts`, `.env.example`, `README.md`, `CLAUDE.md`, `AGENTS.md`.
+- Pages publiques lues en entier : accueil, mise en page commune, fiche d'un bien, fiche off-market, qui sommes-nous, contact, acheter, mandats, mentions légales, `test-scroll`, `test-bandeaux`. Lues en partie : index des services, vendre.
+- Composants lus : la plupart de `components/home`, `components/ui`, `components/layout`, `components/effects`, la galerie, la carte et une partie de la fiche d'un bien, `ContactForm`, `ValueOpinionGenerator`, `MandateDetailModal`.
+- Traductions : zones choisies de `messages/fr.json`, `en.json` et `de.json` ; `messages/estimation` fr et lb en entier ; `quiz` et `reseaux` comparés au nombre de lignes.
+- NON lu : le reste des pages publiques, les formulaires d'estimation, le chatbot (composants), les simulateurs, la quasi-totalité des écrans de l'admin et de `lib`, la plupart des scripts, et les anciens rapports de la racine (`MAPA_BRIEF_CLAUDE_CODE.md`, `NIGHT_REPORT.md`, `FINAL_REPORT.md`, `BLOCKERS.md`, `PHASE_5_PDF_TODO.md`, `RESTAURATION_LOG.md`).
+- NON fait : comparaison clé par clé des trois fichiers de traduction, liste complète des clés jamais utilisées, liste complète des exports inutilisés, liste complète des couleurs en dur.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| I1 | IMPORTANT | `package.json:9` | `pnpm lint` échoue : 40 erreurs et 43 avertissements dans les fichiers suivis | Contrôle lancé, sortie 1 ; listes complètes plus bas | Corriger les erreurs une par une (I3, I12 à I16), sans nouvelle dérogation |
+| I2 | IMPORTANT | `eslint.config.mjs` (`globalIgnores`) | Le contrôle lit aussi des fichiers hors projet : copies complètes dans `.claude/worktrees`, fichiers produits dans `scripts/output`, `._apply.mjs`. Les vraies erreurs sont noyées | Ces dossiers figurent dans la sortie de `pnpm lint` ; `.gitignore:49` et `:54` les excluent de git | Ajouter `.claude/**`, `scripts/output/**` et `._*` aux exclusions. Le contrôle n'est pas affaibli : ce n'est pas du code suivi |
+| I3 | IMPORTANT | `components/admin/ValueOpinionGenerator.tsx:70`, `:74`, `:187-191`, `:197-207` | 19 erreurs `react-hooks/refs` : des références sont lues ou écrites pendant l'affichage | `inputs` est un objet qui contient des `useRef` ; `itemsRef.current = items` est écrit pendant le rendu | Voir « Vraie correction de ValueOpinionGenerator » plus bas |
+| I4 | IMPORTANT | `app/[locale]/biens/[slug]/page.tsx:179` | Le loyer affiche « / mois » en français sur les fiches EN et DE | Texte écrit dans le code : `${value} / mois` | Utiliser la clé qui existe déjà, `status_banner.card_per_month` (déjà prise par `PropertyCard.tsx:61`) |
+| I5 | IMPORTANT | `app/[locale]/biens/[slug]/page.tsx:591` | Le message prérempli du formulaire est en français dans les trois langues | `defaultMessage` contient « Bonjour, je souhaite plus d'informations sur le bien » en dur | Clé `property.form_default_message` en fr, en, de, avec le titre en variable |
+| I6 | IMPORTANT | `app/[locale]/biens/[slug]/page.tsx:357-359`, `lib/taxonomy/property-types.ts:318-327`, `:369` | Le type de transaction détaillé (« Vente en viager », « Location saisonnière »...) s'affiche en français sur les fiches EN et DE | `transactionDetailLabel` ne reçoit pas la langue et rend un libellé français | Traduire par une clé fondée sur le code (`transaction_detail.vente-en-viager`), libellés français laissés à l'admin |
+| I7 | IMPORTANT | `components/home/FeaturedCarousel.tsx:355`, `:499` | Texte français sur l'accueil EN et DE : « Bien 1 » lu par les lecteurs d'écran, abréviation « ch » sur les cartes | Texte écrit dans le composant | Clés next-intl (`status_banner.card_bedrooms` existe déjà pour les chambres) |
+| I8 | IMPORTANT | `app/api/health/route.ts:27` | La route de santé répond toujours `supabase_storage: true` sans rien vérifier : un stockage en panne paraît sain | Valeur écrite en dur | Retirer ce champ, ou faire une vraie vérification |
+| I9 | IMPORTANT | `lib/acquisition/__tests__/country-rules.test.ts:1-20` | Test qui ne peut pas tourner : il demande Jest, absent. Les calculs de frais d'achat par pays paraissent testés et ne le sont pas par lui | L'en-tête dit « Jest n'est pas encore installé » ; `describe`, `it`, `expect` sont seulement déclarés ; Jest et Vitest absents de `package.json` | Le réécrire en `scripts/test-acquisition.mts` avec `node:assert`, comme les autres tests, sans rien installer |
+| I10 | IMPORTANT | `package-lock.json`, `pnpm-lock.yaml`, `README.md:26` | Deux fichiers de verrou suivis. Celui de npm est ancien, et le README fait installer avec npm : d'autres versions que celles de la production peuvent être installées | Dernier commit de `package-lock.json` : 7268336 ; de `pnpm-lock.yaml` : a5950a0, plus récent, après le correctif de sécurité de Next.js 8822ee3 | Supprimer `package-lock.json`, écrire `packageManager` dans `package.json`, corriger le README. Vérifier avant que Vercel installe bien avec pnpm |
+| I11 | IMPORTANT | `package.json:34` | `@sentry/nextjs` est installé mais pas branché : aucune erreur de production n'est signalée par Sentry | Aucun fichier `sentry.*` ni `instrumentation*` suivi ; `next.config.ts` ne l'appelle pas | Décision de Julien : le brancher (transfert de données à déclarer) ou le retirer. Sans décision, le retirer |
+| I12 | MINEUR | `CookieConsentBanner.tsx:45`, `FadeInOutSection.tsx:36`, `AnimatedStat.tsx:43`, `components/layout/ThemeToggle.tsx:25`, `VideoR2.tsx:159`, `PropertyVideo.tsx:40`, `SiblingCarousel.tsx:65`, `hooks/useDeviceMode.ts:50`, `app/admin/_k/Retour.tsx:20` | 9 erreurs `set-state-in-effect` : état changé directement dans un effet, donc un affichage de plus | `pnpm lint` | `useSyncExternalStore`, comme le fait déjà `HeaderBurger.tsx:82`, ou valeur calculée au rendu |
+| I13 | MINEUR | `components/MandateDetailModal.tsx:34`, `:39` | 2 erreurs `set-state-in-effect` dans un fichier mort | `pnpm lint` | Disparaissent avec I18 |
+| I14 | MINEUR | `lib/conformite/documents/modele-texte.ts:60`, `lib/estimation/engine.ts:786`, `:1248` | 3 erreurs `prefer-const` | `pnpm lint` | Séparer la déclaration et mettre `const`. Aucun changement de calcul |
+| I15 | MINEUR | `scripts/controle-estimateur.mts:42`, `scripts/test-estimateur-2026-12.mts:38` | 2 erreurs `no-explicit-any` | `pnpm lint` | Donner le vrai type des entrées du moteur |
+| I16 | MINEUR | `scripts/mesure-menu.cjs:7`, `:14` (3 fois), `app/[locale]/test-scroll/page.tsx:74` | 4 erreurs `no-require-imports` et 1 erreur `no-unescaped-entities` | `pnpm lint` | Passer le script en `.mjs` avec `import` ; écrire l'apostrophe avec son code HTML ou retirer la page (I21) |
+| I17 | MINEUR | Voir « Avertissements » | 43 avertissements : surtout variables et dérogations inutiles | `pnpm lint` | Retirer les variables et dérogations inutiles. Pour les noms commençant par `_`, régler l'option prévue par la règle |
+| I18 | MINEUR | `components/home/MandatesPremium.tsx`, `components/MandateDetailModal.tsx`, `messages/*.json` (`mandates_premium`) | Composants jamais affichés | `client-namespaces.mjs` : aucune page publique n'atteint `mandates_premium` ; l'accueil et la mise en page commune ne les importent pas | Supprimer les deux fichiers et les textes, puis `tsc` |
+| I19 | MINEUR | Voir « Code mort » | 11 autres fichiers très probablement morts | Aucun des fichiers lus ne les importe ; la preuve complète manque | Supprimer un par un : `tsc --noEmit` doit rester à 0 erreur. Vérifier aussi les scripts qui lisent le fichier par son nom |
+| I20 | MINEUR | `components/layout/Footer.tsx:189`, `Header.tsx:256`, `HeaderBurger.tsx:240`, `lib/data.ts:603`, `lib/estimation/engine.ts:711`, `lib/acquisition/countries/france.ts:37` et autres | Fonctions et constantes jamais utilisées dans leur propre fichier | `tsc --noUnusedLocals` ; liste plus bas | Les retirer. Pour `STATE_COEF` et `DMTO_REDUCED_36_56`, vérifier d'abord que ce n'est pas un calcul oublié |
+| I21 | MINEUR | `app/[locale]/test-scroll/`, `app/[locale]/test-bandeaux/` | Pages d'essai dans le code du site. `test-scroll` recopie la logique du carrousel et contient du français en dur | Les deux répondent 404 en production par `notFound()` | Garder `test-bandeaux`, qui sert à `scripts/proof-bandeaux.mjs`. Retirer `test-scroll` après accord de Julien |
+| I22 | MINEUR | `app/api/admin/performance/bundle/route.ts.disabled:10-23` | Route désactivée gardée dans le projet. Son contrôle accepte toute personne connectée, sans vérifier le rôle ni la double authentification : dangereux si on la réactive | Lecture : seul `getUser()` est appelé | Supprimer le fichier |
+| I23 | MINEUR | `components/ui/RevealEmail.tsx:20`, `components/ui/RevealPhone.tsx:20` | Texte français en dur (« Cliquez pour afficher... »), et coordonnée reçue en clair par le navigateur | Lecture. Remplacés par `components/contact-reveal.tsx`, qui demande la coordonnée au serveur | Supprimer les deux fichiers (voir I19) |
+| I24 | MINEUR | `scripts/seed-cms.ts:44`, `:50-53`, `:66-69` | Textes modifiables prévus pour des éléments retirés du site : pastille et repères du haut de page, bloc `contact_cta`. Les modifier dans l'admin ne changerait rien | `Hero.tsx:12-26` ne les lit plus ; `ContactCTA` n'est plus affiché sur l'accueil | Les retirer du script. Vérifier s'ils existent dans la vraie base |
+| I25 | MINEUR | `components/home/MandatesGrid.tsx:37-39`, `:128` | Taux d'honoraires (3, 4, 5 et 1 %) écrits dans le composant | Lecture. Ces taux sont aussi écrits dans les messages (`mandates_home`) : ils peuvent diverger | Lire le taux à un seul endroit |
+| I26 | MINEUR | `components/home/StatsBand.tsx:22` | Valeur « 100s » écrite dans le code, identique dans les trois langues, incompréhensible en français | Lecture ; les autres valeurs passent par les messages | Clé `stats.transactions_value` |
+| I27 | MINEUR | `components/effects/ScrollProgressBar.tsx:17` et autres, voir « Couleurs en dur » | Couleurs écrites en code hexadécimal malgré la règle du projet | Lecture | Remplacer par les variables existantes (`--copper`, `--hero-bg`, `text-ink`...) |
+| I28 | MINEUR | `lib/supabase.ts:3-8`, `lib/supabase-server.ts:3`, `lib/supabase-service.ts:14`, `lib/supabase-ssr-server.ts:5-10` | Les clés sont supposées présentes (`!`). Sans elles, la création du client Supabase lève une erreur, contre la règle « ne jamais throw si une clé manque » | Lecture ; `lib/data.ts:49` et `:76` appellent le client hors de tout `try`. `lib/site-content.ts:27-32` fait correctement ce test. Non essayé en conditions réelles | Rendre `null` si la clé manque, avec une liste vide chez l'appelant. Commencer par les lectures publiques |
+| I29 | MINEUR | `components/home/ReviewsCarousel.tsx:40-42`, `:58` | Effet vide qui ne fait rien malgré son commentaire, et réglage « moins d'animations » lu pendant le rendu | Lecture : `useEffect(() => {}, [reviews.length])` | Retirer l'effet ; lire le réglage par `useSyncExternalStore` |
+| I30 | MINEUR | `components/property/PropertyMagazineDescription.tsx:25`, `lib/validators/contact.ts:190` | Restes conservés pour un ancien code : propriété `parsed` ignorée, fonction `validateName` dépréciée | Les commentaires le disent ; les deux fiches lues ne passent plus `parsed` | Retirer, puis `tsc` |
+| I31 | MINEUR | `app/admin/conformite/dossiers/_components/DossierFormulaires.tsx:38`, `app/admin/conformite/parcours/_components/commun.tsx:32` | Règle des hooks désactivée pour appeler `useRouter` dans un `try`, seulement pour que les captures hors ligne fonctionnent | Les commentaires donnent cette raison ; l'ordre des appels reste stable, donc pas de panne visible | Fournir un faux routeur dans l'outil de captures et retirer le `try` et la dérogation |
+| I32 | MINEUR | `package.json:31` | `@google-analytics/data` n'est pas utilisé pour lire Google Analytics | `lib/google/ga4.ts:1-38` et `service-account.ts:1-5` passent par des appels directs, « aucune bibliothèque supplémentaire » | Retirer, puis `tsc` |
+| I33 | MINEUR | `package.json:37`, `:48`, `:49` | `@tanstack/react-table`, `framer-motion` et `gsap` : aucun usage trouvé | Absents de tous les fichiers lus, dont 8 tableaux de l'admin et les composants animés. Preuve incomplète | Chercher l'import sur tout le projet, puis retirer si rien |
+| I34 | MINEUR | `package.json:41`, `:71`, `:72` | Types mal rangés ou d'une autre version : `@types/leaflet` parmi les paquets de production, `@types/node` 20, `@types/nodemailer` 8 pour `nodemailer` 10 | `pnpm ls` ; aucune version de Node déclarée dans `package.json` | Déplacer le premier ; aligner les deux autres quand Julien pourra installer ; déclarer `engines.node` avec la version réglée sur Vercel |
+| I35 | MINEUR | `package.json:5-25` | Pas de commande `typecheck` ni de commande unique pour les tests | Lecture | Ajouter `typecheck` (`tsc --noEmit`) et `test:tout` (`node scripts/test-tout.mjs`) |
+| I36 | MINEUR | `tsconfig.json` | Les scripts `.mjs` et `.cjs` ne sont pas vérifiés par le contrôle de types ; `include` prend en revanche les essais non suivis `scripts/_*.tmp.mts` | Lecture ; deux signalements viennent de `scripts/_explore.tmp.mts` | Exclure `scripts/_*.tmp.*`. Vérification des `.mjs` : à décider plus tard |
+| I37 | MINEUR | `CLAUDE.md`, `AGENTS.md` | Informations fausses, suivies par chaque session : versions 16.2.6 et 19.2.4 (réelles 16.5.3 et 19.2.9) ; chatbot Mistral (réel : Claude) ; « écriture uniquement sur `leads` » ; Turnstile ignoré sans clé (réel : refus en production) ; `sitemap.ts` | `package.json:55`, `:61` ; `app/api/chatbot/route.ts:366` ; `app/api/chatbot/route.ts:118` écrit dans `chatbot_logs` ; `lib/turnstile.ts:6-11` ; `app/sitemap.xml/route.ts` | Corriger les phrases. Texte à faire valider par Julien |
+| I38 | MINEUR | `README.md:26-50`, `:40-42`, `:60`, `:69-70`, `:78`, `:92`, `:101` | Mêmes erreurs, plus : commandes npm, « acheter (redirect /biens) » alors que la page existe, « 280 clés par langue » pour des fichiers d'environ 11 000 lignes. Rien sur l'admin, le CRM ni la conformité | Lecture ; `app/[locale]/services/acheter/page.tsx:6-7` | Réécrire les passages faux |
+| I39 | MINEUR | `.env.example:36-37`, `:107`, `:117`, `:127` | Cite trois routes qui n'existent pas (`/api/admin/analytics/cloudflare`, `ga4`, `vercel`) et dit la vérification Turnstile permissive sans clé | `git ls-files app` ne contient que `performance/psi` ; `lib/turnstile.ts:7-9` | Corriger les commentaires ; retirer les variables qui ne servent plus après recherche |
+| I40 | MINEUR | `.env.example` | Il manque `GOOGLE_SERVICE_ACCOUNT_KEY`, pourtant lue en premier | `lib/google/service-account.ts:16` | Ajouter le nom, sans valeur |
+| I41 | MINEUR | `next.config.ts:100-110` | Un commentaire sur `bodySizeLimit` est placé au-dessus d'un autre réglage | Lecture | Le remettre à sa place |
+| I42 | MINEUR | Racine du projet : `NIGHT_REPORT.md`, `FINAL_REPORT.md`, `BLOCKERS.md`, `PHASE_5_PDF_TODO.md`, `RESTAURATION_LOG.md` | Anciens rapports à la racine, mêlés à la documentation actuelle | `git ls-files` ; contenu non lu | Les ranger dans `docs/archives/` après vérification des liens |
+
+### Vraie correction de ValueOpinionGenerator (I3)
+
+1. Déclarer quatre références séparées (`photoCameraRef`, `photoRef`, `planRef`, `documentRef`) au lieu de l'objet `inputs`.
+2. Ne plus mettre de référence dans le tableau `groups` : y mettre un nom de source (« photo », « plan »...). Au clic, une fonction choisit la bonne référence. Variante : un petit composant qui possède sa référence, son champ et son bouton.
+3. Écrire `itemsRef.current = items` dans un `useEffect` qui dépend de `items`, déclaré avant l'effet de nettoyage.
+
+Le comportement ne change pas et aucune dérogation n'est nécessaire.
+
+### Types
+
+- `tsc --noEmit` : 0 erreur, en mode strict. `skipLibCheck` est actif : les types des bibliothèques ne sont pas vérifiés.
+- Exclu : `node_modules` seulement. Non pris : les `.mjs` et `.cjs`, sauf ceux importés par un fichier `.ts`.
+- Variables inutilisées (18 dans les fichiers suivis) : `ImportView.tsx:31`, `SearchBar.tsx:7`, `Footer.tsx:189`, `Header.tsx:256`, `HeaderBurger.tsx:240`, `AcquisitionSimulator.tsx:79` et `:96`, `FilterBar.tsx:7`, `france.ts:37`, `translate-listing.ts:16`, `vues-contacts.ts:7`, `data.ts:603`, `engine.ts:711`, `listing-seo.ts:12`, `meta-text.ts:45`, `scripts/test-estimateur-2026-12.mts:28`, `tests/seo/in-process-server.ts:10`, `tests/seo/listing-seo.spec.ts:13`.
+
+### Lint : erreurs et avertissements
+
+Erreurs (40) : 19 pour I3, 9 pour I12, 2 pour I13, 3 pour I14, 2 pour I15, 5 pour I16.
+
+Avertissements (43), sauf mention contraire variable ou import inutilisé :
+
+- `app` (8) : `BienSection.tsx:50` (dérogation inutile), `ImportView.tsx:31`, `app/admin/offmarket/actions.ts:766` (3 fois), `ComparableControl.tsx:65`, `DeleteSaleButton.tsx:41`, `remuneration/reglages/route.ts:44`.
+- `components` (12) : `PropertyEditForm.tsx:93` (utilisé seulement comme type), `SecurityClient.tsx:92` (changement de page par `window.location`), `ConsentGatedAnalytics.tsx:127`, `HeroPoster.tsx:31` et `TrackPageView.tsx:27` (dérogations inutiles), `SearchBar.tsx:7`, `Footer.tsx:189`, `Header.tsx:256`, `HeaderBurger.tsx:240`, `AcquisitionSimulator.tsx:79` et `:96`, `FilterBar.tsx:7`.
+- `lib` et `tests` (14) : `france.ts:37`, `translate-listing.ts:16`, `sanctions/mise-a-jour.ts:165` (4 fois), `crm/controles.ts:290`, `vues-contacts.ts:7`, `data.ts:603`, `engine.ts:711`, `listing-seo.ts:12`, `vendeur/mandat.ts:42`, `in-process-server.ts:10`, `listing-seo.spec.ts:13`.
+- `scripts` (9) : `clear-contacts-from-descriptions.mjs:318`, `proof-nav4.mjs:30`, `proof-pol2-10.mjs:13`, `proof-pol6.mjs:18`, `visual-gate.mjs:22`, `security/audit-inventory.mjs:22` et `:24`, `seo/client-namespaces.mjs:4`, `test-estimateur-2026-12.mts:28`.
+
+### Dérogations écrites dans le code
+
+| Dérogation | Où | Avis |
+|---|---|---|
+| `rules-of-hooks` | `DossierFormulaires.tsx:38`, `commun.tsx:32` | Non justifiée : sert à un outil (I31) |
+| `exhaustive-deps` | `SiblingCarousel.tsx:89` | Justifiée : une clé stable remplace les tableaux, expliqué en commentaire |
+| `exhaustive-deps` | `ConsentGatedAnalytics.tsx:127` | Inutile : à retirer |
+| `exhaustive-deps` | `PropertyEditForm:337`, `SearchForm:119`, `ContentTab:188`, `VideoR2:188`, `AcquisitionSimulator:218`, `FicheLocationMap:90` | À relire une par une, non jugées |
+| `no-img-element` | `biens/[slug]/page.tsx:484` | Justifiée : logo pour l'impression |
+| `no-img-element` | `lib/quiz/image.tsx:90`, `lib/reseaux/image.tsx:60` | Probablement justifiées : fabrication d'images |
+| `no-img-element` | `OrdreView:261`, `Atelier:109`, `reseaux/page.tsx:31`, `Visuels:45` et `:95`, `AdminListCard:39`, `BannerFields:165`, `BeforeAfter:22` et `:24`, `BlogPostForm:148`, `MfaPanel:147`, `PhotoAltEditor:51`, `ValueOpinionGenerator:234`, `VideoR2:242` | À relire une par une, non jugées |
+| `no-img-element` | `LivingBackground.tsx:56` | Sans objet si le fichier est supprimé (I19) |
+| Navigation par `window.location` | `FicheActions:65`, `NouvelleForm:47`, `PartieForm:31` (affaires) | À relire, non jugées |
+| `alt-text` | `ProtectedImage.tsx:22` | À relire, non jugée |
+| `no-explicit-any` | `country-rules.test.ts:16` | Non justifiée (I9). Seul `any` signalé dans `app`, `components`, `lib`, `hooks` et `i18n` |
+| `@ts-expect-error` | `LangSwitcher.tsx:39` | Sans objet si le fichier est supprimé (I19) |
+| `set-state-in-effect` | `components/ui/ThemeToggle.tsx:12` | Sans objet si le fichier est supprimé (I19) |
+| `require()` | `scripts/test-helpers/stubs/*.cjs` | Justifiée : fausses versions pour les tests |
+
+### Code mort
+
+- Prouvé : `components/home/MandatesPremium.tsx`, `components/MandateDetailModal.tsx`.
+- Très probable, à confirmer par `tsc` après suppression : `components/home/QuoteBand.tsx`, `components/home/ContactCTA.tsx`, `components/home/LiveClock.tsx`, `components/effects/LivingBackground.tsx`, `components/ui/LangSwitcher.tsx`, `components/ui/ThemeToggle.tsx`, `components/ui/FadeInOnScrollSafe.tsx`, `components/ui/RevealEmail.tsx`, `components/ui/RevealPhone.tsx`, `hooks/useScrollFadeIn.ts`, `lib/contrast.ts`.
+- `lib/i18n-client-messages.ts:15` et `:51` cite encore `contact_cta` et `quote_band` : à nettoyer en même temps que les textes.
+- Non vérifié : le reste de `lib` et de `components/admin`.
+
+### Dépendances
+
+| Paquet | État |
+|---|---|
+| `@sentry/nextjs` | Installé, non branché (I11) |
+| `@google-analytics/data` | Non utilisé (I32) |
+| `@tanstack/react-table`, `framer-motion`, `gsap` | Aucun usage trouvé, preuve incomplète (I33) |
+| `adm-zip` | Utilisé : `scripts/fetch-luxembourg-geonames.mjs:39` |
+| `dotenv` | Utilisé par des scripts de maintenance : `backup-supabase-to-r2.mjs:29`, `purge-offmarket-isr.mjs:22` |
+| `@dnd-kit/core`, `@dnd-kit/sortable` | Utilisés : `OrdreView.tsx:10-11` |
+| `react-colorful` | Utilisé : `ColorsTab.tsx:5` |
+| `@radix-ui/*` | Utilisés : `TypeFilterMultiSelect.tsx:25-26` |
+| `libphonenumber-js` | Utilisé : `lib/validators/contact.ts:17` |
+| `heic-convert`, `sharp` | Utilisés : `lib/images/process-upload.ts:47-48` |
+| `embla-carousel-*` | Utilisés : `ReviewsCarousel.tsx:26-27`, `PropertyLightbox.tsx:21` |
+| `@tiptap/*` | Utilisés : `RichTextEditor.tsx:23-25` |
+| `next-themes`, `@vercel/analytics`, `@vercel/speed-insights` | Utilisés : `ThemeProvider.tsx:3`, `ConsentGatedAnalytics.tsx:5-6` |
+| `pdf-lib`, `@aws-sdk/*` | Utilisés : `scripts/test-documents-exacts.mts:9`, `lib/r2.ts:12-19` |
+
+Paquets manquants : aucun pour les fichiers `.ts` et `.tsx`, puisque `tsc` passe. Non vérifié pour les `.mjs`. Tous les fichiers cités par les commandes de `package.json` existent.
+
+### Traductions
+
+- fr, en et de n'ont pas le même nombre de lignes : 7 de plus en anglais, 5 de plus en allemand. L'écart est expliqué : la liste `listing_model.seo.common_start` compte 11 phrases en français, 18 en anglais et 16 en allemand, ce qui est voulu (débuts de phrase propres à chaque langue). Aucune clé manquante vue dans les zones comparées.
+- `messages/estimation` : mêmes clés en fr et lb. `value_opinion` est vide en français, l'original étant dans le fichier principal.
+- `quiz` et `reseaux` : même nombre de lignes entre les langues comparées (fr et de ; fr et lb).
+- Clés jamais utilisées : `mandates_premium` (prouvé). Probables : `quote_band`, `contact_cta`, et dans `hero` la pastille (`pill`) et les repères (`meta_*`).
+
+### Couleurs en dur vues
+
+`HeaderBurger.tsx` (12 lignes entre 130 et 208), `Hero.tsx:115` et `:125`, `ReviewsCarousel.tsx:84` et `:125`, `FeaturedCarousel.tsx:359`, `:447` et `:457`, `ScrollProgressBar.tsx:17`, `LivingBackground.tsx:31`, `MandatesPremium.tsx:23-45`, `FeaturedDesktopTest.tsx`, `ValueOpinionGenerator.tsx` (8 lignes au moins), `SimpleTable.tsx:31-32`, `ColorsTab.tsx:13-15` (valeurs de départ du choix de couleurs, acceptable). La liste n'est pas complète.
+
+### Vérifié et bon
+
+- Types : 0 erreur en mode strict.
+- Numéros AE, RCS et TVA : dans les fichiers lus, présents seulement dans `lib/legal/`. L'impression d'une fiche ne les porte pas, et les e-mails les reçoivent de `lib/legal/ligne-legale.ts`.
+- Adresse : seule celle de Dudelange apparaît dans les fichiers lus. La page contact affiche « Luxembourg » sans adresse.
+- Aucun domaine `mapaproperty.com` ni emoji vu dans les fichiers lus.
+- `PropertyCard`, `PropertyGallery`, `PropertyLightbox`, `ContactForm` et les pages de mandat passent bien par les traductions.
+- R2, Google Analytics, les textes modifiables et les e-mails (d'après `.env.example`) sont prévus pour s'éteindre sans planter si une clé manque.
+- Turnstile sans clé secrète : refusé en production, donc plus sûr que ce que dit la documentation.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Table `site_content` : existe-t-il des lignes `home.hero.pill`, `home.hero.meta_*` ou `home.contact_cta.*` (I24) ?
+- Vercel : version de Node réglée, et installation faite avec pnpm (I10, I34).
+- Sentry : le brancher ou le retirer (I11).
+- `.claude/worktrees` contient des copies complètes du projet laissées par d'anciennes sessions : à supprimer par Julien si elles ne servent plus.
+- La racine contient des fichiers non suivis (`._backfill_preview*`, `backups-db/`, `essais-pdf/`) qui peuvent contenir des données. Ils n'ont pas été ouverts : à trier par Julien.
+
+### Refus et commandes hors règle
+
+- Refus 1, recherche par ESLint des textes en dur, couleurs, erreurs avalées et emojis : « Barrière IA : accès refusé (règle : motif glob illisible). Les IA ne lisent jamais les clés ni les données réelles. » Arrêt sur ce point.
+- Refus 2, liste par ESLint des fichiers qui importent chaque paquet : « Barrière IA : accès refusé (règle : chargement des fichiers de clés). Les IA ne lisent jamais les clés ni les données réelles. » Arrêt sur ce point. La suite a été faite en lisant les fichiers un par un.
+- Mes écarts : ESLint avec des règles ajoutées et `tsc --explainFiles` ont servi à analyser le code, au-delà de la simple lecture ; `git diff --no-index` et `pnpm why` ont servi à compter des lignes et à voir d'où viennent des paquets ; les premiers passages de `tsc` et de `pnpm lint` ont pris aussi les fichiers non suivis `_*.tmp.*` ; des sorties temporaires sont dans le dossier d'essai de la session, hors du projet ; `scripts/securite-ia/garde.mjs` a été lu, sans modification.
+- Avertissement sans effet à chaque commande pnpm : lecture de `~/.npmrc` bloquée par le bac à sable.
 
 ## J. Site public
 
