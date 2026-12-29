@@ -69,6 +69,8 @@ restauration*.sql
 # Sources brutes volumineuses (cf. docs/REGISTRE_LOCALITES.md)
 data/sources/
 data/caclr/
+# Fichiers officiels poses a la main et leur sortie (scripts/opendata/)
+data/opendata/
 
 # Rapports de tests QA / SEO (generes)
 qa-reports/
