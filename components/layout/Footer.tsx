@@ -66,7 +66,9 @@ export function Footer() {
 
   return (
     <footer className="mt-0 border-t border-line bg-bg-soft text-ink">
-      <div className="page-cadre py-16">
+      {/* Marge du bas : plus haute que la bulle d'Elena (84 px avec son
+          ecart), pour qu'elle ne cache jamais la fin du texte legal. */}
+      <div className="page-cadre pt-16 pb-[calc(7rem+env(safe-area-inset-bottom))]" data-marge-bulle>
         <Logo height={56} fond="auto" />
 
         <div className="mt-12 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">

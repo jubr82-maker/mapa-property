@@ -111,10 +111,9 @@ await test("J63 : couleurs du site installe prises dans la palette", () => {
   const css = lire("app/globals.css").toLowerCase();
   for (const c of [m.background_color, m.theme_color]) assert.ok(css.includes(c.toLowerCase()), c);
 });
-await test("J82 : le fond anime s'arrete quand rien ne bouge", () => {
+await test("J82 : le fond du site ne bouge plus du tout (courbes retirees le 30 dec. 2026)", () => {
   const s = lire("components/effects/AmbientBackgroundLite.tsx");
-  assert.match(s, /reste > 0\.1 \? requestAnimationFrame\(tick\) : 0/);
-  assert.match(s, /visibilitychange/);
+  assert.ok(!/requestAnimationFrame|<svg|<animate|use client/.test(s));
 });
 await test("J83 : apres une reponse du quiz, le bouton garde le focus", () => {
   const s = lire("components/quiz/QuizReponse.tsx");

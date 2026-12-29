@@ -1534,7 +1534,7 @@
     "network_error": "Ein Fehler ist aufgetreten. Bitte kontaktieren Sie uns über die Kontakt-Buttons auf der Website.",
     "fallback_reply": "Ich kann Ihnen gerade nicht antworten. Versuchen Sie es gleich noch einmal, oder nutzen Sie unser Kontaktformular: ein Berater meldet sich persönlich bei Ihnen.",
     "fallback_offmarket": "Der Off-Market-Zugang erfordert eine vertragliche NDA und geprüfte Finanzkraft. Ich kann Sie gerne mit Julien verbinden, nutzen Sie bitte die Kontakt-Buttons auf der Website.",
-    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat zwischen 3 % und 5 % zzgl. MwSt. Details auf der Honorare-Seite.",
+    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat zwischen 3\u00a0% und 5\u00a0% zzgl. MwSt. Details auf der Honorare-Seite.",
     "fallback_mandate": "Wir bieten 4 Verkaufsmandate (Exklusiv, Halb-Exklusiv, Einfach, Autonom) und ein Suchmandat. Jedes definiert das Engagement und die Honorare.",
     "fallback_estimate": "Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung eines Fachmanns. Die Anfrage dauert 3 Minuten: /services/estimer. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich.",
     "rate_limit_reached": "Sie haben das heutige Nachrichtenlimit erreicht. Kontaktieren Sie die Agentur direkt, ein Berater hilft Ihnen gerne weiter.",
@@ -4182,12 +4182,16 @@
     "domain_line": "Die Domain {domain} läuft in {days} Tagen ab: Verlängerung einplanen.",
     "footer": "Details in der Verwaltung, Bereich Steuerung."
   },
+  "marche_officiel": {
+    "peu_de_ventes": "Wenige Verkäufe in dieser Gemeinde: Die Spanne ist breiter."
+  },
   "admin_pilotage": {
     "email_claude_reminder": "Fristerinnerung zu Claude",
     "task_claude_reminders": "Claude-Erinnerungen (E-Mail)",
     "rates_fallback_hint": "Keine EZB-Daten in der Datenbank: Die Website zeigt die Ersatzwerte von {month}.",
     "rates_stale": "Zinssätze seit {month} nicht aktualisiert",
     "rates_ok_hint": "EZB-Statistiken, täglich von der geplanten Aufgabe geprüft.",
+    "rates_late_hint": "Die EZB sollte die Zinssätze für {month} vor {days, plural, one {#\u00a0Tag} other {#\u00a0Tagen}} veröffentlicht haben, sie sind aber noch nicht auf der Website. Die Ursache steht weiter unten im Protokoll der Aufgaben, Zeile EZB-Zinssätze.",
     "rates_label": "Zinssätze der Rechner",
     "eyebrow": "Steuerung",
     "open": "Öffnen",
@@ -4874,7 +4878,7 @@
       "faq_q1": "Wie hoch ist das Honorar für die Vermietung?",
       "faq_a1": "Eine Monatsmiete zzgl. MwSt., Wohnungsübergabeprotokoll inbegriffen, je zur Hälfte zwischen Vermieter und Mieter geteilt gemäß dem luxemburgischen Gesetz über den Wohnungsmietvertrag (Gesetz vom 23. Juli 2024).",
       "faq_q2": "Was kostet die Mietverwaltung?",
-      "faq_a2": "5 % netto der Jahresmiete + MwSt. 17 %, ohne Mietinkasso: Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie Vermittlung von Handwerksbetrieben, falls Arbeiten nötig sind. MAPA Property zieht keine Mieten ein.",
+      "faq_a2": "5 % netto der Jahresmiete + MwSt. 17\u00a0%, ohne Mietinkasso: Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie Vermittlung von Handwerksbetrieben, falls Arbeiten nötig sind. MAPA Property zieht keine Mieten ein.",
       "faq_q3": "Wie hoch darf die Miete in Luxemburg höchstens sein?",
       "faq_a3": "Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen (Gesetz vom 21. September 2006 über den Wohnungsmietvertrag).",
       "faq_q4": "Wie werden die Mieter ausgewählt?",
@@ -6555,7 +6559,7 @@
         "h2": "Kaufen: veröffentlichte Objekte, Warteliste und Suchmandat",
         "p": [
           "Käufer können die zum Verkauf veröffentlichten Objekte ansehen oder sich in die Warteliste eintragen, um neue Objekte 24 Stunden vor ihrer öffentlichen Veröffentlichung zu erhalten. Für eine gezieltere Suche beauftragt das Suchmandat MAPA Property, das passende Objekt zu finden und den Erwerb zu steuern, ausschließlich im Interesse des Käufers.",
-          "In Luxemburg liegen die Suchhonorare zwischen 3 % und 5 % zzgl. MwSt. des Kaufpreises. Die Suche selbst ist kostenlos, nur mit einem exklusiven Suchmandat: Die Provision ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. In Europa wird bei Unterzeichnung des Mandats ein Vorschuss verlangt, der immer von der Provision abgezogen wird. Alle Suchen werden in einem Auftragsprotokoll festgehalten, von dem der Kunde eine Kopie erhalten kann.",
+          "In Luxemburg liegen die Suchhonorare zwischen 3\u00a0% und 5\u00a0% zzgl. MwSt. des Kaufpreises. Die Suche selbst ist kostenlos, nur mit einem exklusiven Suchmandat: Die Provision ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. In Europa wird bei Unterzeichnung des Mandats ein Vorschuss verlangt, der immer von der Provision abgezogen wird. Alle Suchen werden in einem Auftragsprotokoll festgehalten, von dem der Kunde eine Kopie erhalten kann.",
           "Das Suchmandat öffnet auch das vertrauliche Netzwerk der Agentur: Partneragenturen, private Eigentümer und Off-Market-Quellen. Die Off-Market-Auswahl ist auf begründete Anfrage zugänglich, nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung der Kaufkapazität.",
           "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung, vorbehaltlich der Veröffentlichung des Gesetzes."
         ]
@@ -6564,7 +6568,7 @@
         "h2": "Vermieten und verwalten lassen",
         "p": [
           "MAPA Property begleitet die Vermietung in beide Richtungen: eine Mietwohnung unter den veröffentlichten Objekten finden oder eine Immobilie vermieten. Im zweiten Fall wählt die Agentur die Mieter anhand vollständiger Unterlagen aus, mit Identitätsprüfung und Kontrollen zur Geldwäscheprävention (KYC), und bereitet einen rechtskonformen Mietvertrag vor.",
-          "Die Vermittlungsgebühr beträgt eine Monatsmiete zzgl. MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 5 % netto der Jahresmiete + MwSt. 17 %, ohne Mietinkasso. Sie umfasst Einzüge und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
+          "Die Vermittlungsgebühr beträgt eine Monatsmiete zzgl. MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 5\u00a0% netto der Jahresmiete + MwSt. 17\u00a0%, ohne Mietinkasso. Sie umfasst Einzüge und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
           "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
         ]
       },
@@ -6580,7 +6584,7 @@
         "h2": "Über Luxemburg hinaus",
         "p": [
           "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
-          "Für eine Suche in Europa, Frankreich eingeschlossen, liegen die Honorare zwischen 3 % und 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. In Frankreich werden sie auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property persönlich innerhalb von 24 Stunden beim Kunden (48 Stunden am Wochenende)."
+          "Für eine Suche in Europa, Frankreich eingeschlossen, liegen die Honorare zwischen 3\u00a0% und 8\u00a0% zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. In Frankreich werden sie auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property persönlich innerhalb von 24 Stunden beim Kunden (48 Stunden am Wochenende)."
         ]
       }
     ],
@@ -6630,8 +6634,8 @@
         "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
         "p": [
           "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % zzgl. MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
-          "Für Käufer ist die Suche in Luxemburg mit einem exklusiven Suchmandat kostenlos. Die Provision liegt zwischen 3 % und 5 % zzgl. MwSt. des Kaufpreises und ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
-          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 5 % netto der Jahresmiete + MwSt. 17 %, für Einzüge und Auszüge der Mieter, ohne Mietinkasso. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
+          "Für Käufer ist die Suche in Luxemburg mit einem exklusiven Suchmandat kostenlos. Die Provision liegt zwischen 3\u00a0% und 5\u00a0% zzgl. MwSt. des Kaufpreises und ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
+          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 5\u00a0% netto der Jahresmiete + MwSt. 17\u00a0%, für Einzüge und Auszüge der Mieter, ohne Mietinkasso. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
         ]
       }
     ]

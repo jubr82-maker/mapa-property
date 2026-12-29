@@ -217,9 +217,65 @@ export function rateAgeMonths(monthIso: string, now = new Date()): number | null
   return now.getUTCFullYear() * 12 + now.getUTCMonth() - (Number(match[1]) * 12 + Number(match[2]) - 1);
 }
 
-/** Alerte admin : dernier mois enregistre de plus de 3 mois. */
-export function isRateStale(monthIso: string | null | undefined, now = new Date()): boolean {
-  if (!monthIso) return true;
-  const age = rateAgeMonths(monthIso, now);
-  return age === null || age > 3;
+// ---------------------------------------------------------------------------
+// Retard sur le calendrier de publication de la BCE (30 dec. 2026)
+// ---------------------------------------------------------------------------
+
+/** Dates de publication connues : mois des taux -> jour de publication. */
+export const PUBLICATIONS_CONNUES: Readonly<Record<string, string>> = {
+  "2026-10": "2026-12-02",
+  "2026-11": "2027-01-06",
+};
+
+/** Sans date connue : la BCE publie dans les premiers jours du deuxieme mois
+ *  suivant. Le 8 est retenu, par prudence (jamais d'alerte trop tot). */
+const JOUR_PUBLICATION_ESTIME = 8;
+
+/** Quelques jours laisses a la veille avant de parler de retard. */
+export const JOURS_DE_GRACE = 7;
+/** Alerte rouge dans la page Sante du site. */
+export const JOURS_ALERTE_TAUX = 45;
+
+const JOUR_MS = 86_400_000;
+
+function moisSuivant(monthIso: string): string {
+  const [y, m] = monthIso.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+}
+
+/** Jour (UTC) de publication des taux d'un mois, connu ou estime. */
+export function datePublication(monthIso: string): Date {
+  const connue = PUBLICATIONS_CONNUES[monthIso];
+  if (connue) return new Date(`${connue}T00:00:00Z`);
+  const [y, m] = monthIso.split("-").map(Number);
+  return new Date(Date.UTC(y, m + 1, JOUR_PUBLICATION_ESTIME));
+}
+
+export type RetardTaux = {
+  /** Jours ecoules depuis la publication du premier mois qui manque (0 : a jour). */
+  jours: number;
+  /** Premier mois publie qui manque, ou null si les taux sont a jour. */
+  moisManquant: string | null;
+  etat: "a_jour" | "attente" | "alerte";
+};
+
+/** Retard du mois enregistre sur le calendrier de publication. */
+export function retardTaux(monthIso: string | null | undefined, now = new Date()): RetardTaux {
+  if (!monthIso || rateAgeMonths(monthIso, now) === null) return { jours: 0, moisManquant: null, etat: "alerte" };
+  const manquant = moisSuivant(monthIso);
+  const jours = Math.floor((now.getTime() - datePublication(manquant).getTime()) / JOUR_MS);
+  if (jours <= 0) return { jours: 0, moisManquant: null, etat: "a_jour" };
+  return { jours, moisManquant: manquant, etat: jours > JOURS_ALERTE_TAUX ? "alerte" : jours > JOURS_DE_GRACE ? "attente" : "a_jour" };
+}
+
+/** Mois plus recent que le dernier mois complet, avec les series absentes. */
+export function moisIncomplet(
+  obs: Map<string, Map<string, number>>,
+  complet: string,
+): { month: string; manquantes: OfficialRateKey[] } | null {
+  const plusRecents = new Set<string>();
+  for (const k of OFFICIAL_RATE_KEYS) for (const p of obs.get(ECB_SERIES[k])?.keys() ?? []) if (p > complet) plusRecents.add(p);
+  const month = [...plusRecents].sort().pop();
+  if (!month) return null;
+  return { month, manquantes: OFFICIAL_RATE_KEYS.filter((k) => obs.get(ECB_SERIES[k])?.get(month) === undefined) };
 }

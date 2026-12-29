@@ -62,7 +62,7 @@ html[data-bottom-sheet] [data-chatbot-invite] {
      - Sapin profond  #1F221A : fond nuit / texte jour / Hero+OffMkt
      - Crème velin    #F0E6CC : fond jour / texte nuit
      - Cuivre         #E0AF6E : accent unique, boutons (texte sapin), logo,
-                                filets, bordures, line-art ambient (2 modes)
+                                bordures des boutons (2 modes)
      - Blanc chaud    #FAF5E9 : cartes claires
    Le vert de l'ancienne palette est retire du site public (27 dec. 2026).
    Bascule pilotée par .dark sur <html> (toggle mapa_theme).
@@ -74,7 +74,6 @@ html[data-bottom-sheet] [data-chatbot-invite] {
   --accent-primary:   #E0AF6E;
   --accent-secondary: #e0af6e;
   --ambient-bg:       #F0E6CC;
-  --ambient-stroke:   #e0af6e;
   --ambient-text:     #1F221A;
   --hero-bg:          #1F221A;
   --offmarket-bg:     #1F221A;
@@ -87,7 +86,6 @@ html[data-bottom-sheet] [data-chatbot-invite] {
   --accent-primary:   #E0AF6E;
   --accent-secondary: #e0af6e;
   --ambient-bg:       #1F221A;
-  --ambient-stroke:   #e0af6e;
   --ambient-text:     #F0E6CC;
   --hero-bg:          #1F221A;
   --offmarket-bg:     #1F221A;
@@ -415,7 +413,6 @@ p {
 .prose-mapa blockquote {
   margin: 1.5rem 0;
   padding-left: 1.25rem;
-  border-left: 2px solid var(--gold);
   color: var(--ink);
   font-style: italic;
 }
@@ -667,47 +664,6 @@ body {
    l'affichage si un choix est deja enregistre (CONSENT_DECIDED_SCRIPT). */
 html.consent-decided [data-consent-banner] {
   display: none;
-}
-
-/* ============================================================
-   Filaments de l'arriere-plan (AmbientBackgroundLite), oct. 2026.
-   Un calque <svg> par filament. Telephone : derive lente en CSS sur
-   "transform" seulement (calcul et affichage par le compositeur du
-   navigateur, aucun redessin de la page, aucun JavaScript par image),
-   activee apres le chargement (data-filaments="on"), en pause si
-   l'onglet est cache ou le fond hors de l'ecran (data-paused).
-   "Reduire les animations" : immobiles partout.
-   ============================================================ */
-.ambient-filament {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-@media (max-width: 768px) {
-  [data-filaments="on"] .ambient-filament {
-    will-change: transform;
-    animation: mapa-filament-drift var(--drift-dur, 44s) ease-in-out infinite alternate;
-  }
-  [data-filaments="on"][data-paused] .ambient-filament {
-    animation-play-state: paused;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ambient-filament {
-    animation: none !important;
-  }
-}
-@keyframes mapa-filament-drift {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(var(--dx, 24px), var(--dy, 16px), 0);
-  }
-  100% {
-    transform: translate3d(calc(var(--dx, 24px) * -0.6), calc(var(--dy, 16px) * 0.4), 0);
-  }
 }
 
 /* ============================================================

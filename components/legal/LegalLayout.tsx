@@ -85,7 +85,7 @@ export function LegalLayout({ eyebrow, title, updatedAt, sommaire, pdfFile, pdfL
 
       <GrilleTexte titre={sommaire} rubriques={rubriques}>
         {disclaimer && (
-          <aside className="lecture mb-10 border-l-2 border-gold pl-5 text-[17px] leading-relaxed text-ink-mid">
+          <aside className="lecture mb-10 text-[17px] leading-relaxed text-ink-mid">
             {disclaimerTitle ? <p className="font-semibold text-ink">{disclaimerTitle}</p> : null}
             <p className="mt-1">{typographie(disclaimer)}</p>
           </aside>

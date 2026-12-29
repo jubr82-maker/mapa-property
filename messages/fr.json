@@ -1534,7 +1534,7 @@
     "network_error": "Une erreur est survenue. Contactez-nous via les boutons de contact disponibles sur le site.",
     "fallback_reply": "Je ne parviens pas à vous répondre à l'instant. Réessayez dans un moment, ou utilisez notre formulaire de contact : un conseiller vous répondra personnellement.",
     "fallback_offmarket": "L'accès off-market nécessite un NDA contractuel et une capacité financière vérifiée. Je vous mets volontiers en relation avec Julien, utilisez les boutons de contact disponibles sur le site.",
-    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : entre 3 % et 5 % HT. Détails sur la page Honoraires.",
+    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : entre 3\u00a0% et 5\u00a0% HT. Détails sur la page Honoraires.",
     "fallback_mandate": "Nous proposons 4 mandats de vente (Exclusif, Semi, Simple, Autonome) et un mandat de recherche. Chacun définit l'engagement et les honoraires.",
     "fallback_estimate": "Vous recevez tout de suite les prix officiels de votre commune, puis un avis de valeur fait par un professionnel. La demande prend 3 minutes : /services/estimer. Si vous vendez, la visite d'estimation est gratuite et sans engagement.",
     "rate_limit_reached": "Vous avez atteint la limite de messages pour aujourd'hui. Contactez directement l'agence, un conseiller vous répondra avec plaisir.",
@@ -4182,12 +4182,16 @@
     "domain_line": "Le nom de domaine {domain} expire dans {days} jours : pensez au renouvellement.",
     "footer": "Détails dans l'administration, groupe Pilotage."
   },
+  "marche_officiel": {
+    "peu_de_ventes": "Peu de ventes dans cette commune : la fourchette est plus large."
+  },
   "admin_pilotage": {
     "email_claude_reminder": "Rappel d'échéance de Claude",
     "task_claude_reminders": "Rappels Claude (e-mail)",
     "rates_fallback_hint": "Aucune donnée BCE en base : le site affiche les valeurs de secours de {month}.",
     "rates_stale": "Taux d'intérêt non mis à jour depuis {month}",
     "rates_ok_hint": "Statistiques BCE, vérifiées chaque jour par la tâche planifiée.",
+    "rates_late_hint": "La BCE a dû publier les taux de {month} il y a {days, plural, one {#\u00a0jour} other {#\u00a0jours}}, ils ne sont pas encore sur le site. La cause est écrite plus bas, dans le journal des tâches, ligne « Taux BCE ».",
     "rates_label": "Taux d'intérêt des simulateurs",
     "eyebrow": "Pilotage",
     "open": "Ouvrir",
@@ -4908,7 +4912,7 @@
       "faq_q3": "Qui réalise la transaction à l'étranger ?",
       "faq_a3": "En France, en Allemagne et en Italie, MAPA Property peut la conduire elle-même. Dans les autres pays, la négociation et la transaction sont réalisées par une agence locale habilitée, qui représente le client sur place.",
       "faq_q4": "Quels sont les honoraires à l'international ?",
-      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat."
+      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8\u00a0% HT du prix d'acquisition selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat."
     }
   },
   "value_opinion": {
@@ -6550,7 +6554,7 @@
         "h2": "Acheter : biens publiés, liste d'attente et mandat de recherche",
         "p": [
           "Un acquéreur peut consulter les biens publiés à la vente, ou rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique. Pour une recherche plus ciblée, le mandat de recherche confie à MAPA Property la mission de trouver le bien et de piloter son acquisition, en ne défendant que les intérêts de l'acquéreur.",
-          "Au Luxembourg, les honoraires de recherche sont compris entre 3 % et 5 % HT du prix d'acquisition. La recherche elle-même est gratuite, uniquement avec un mandat de recherche exclusif : la commission est due à l'acte, si l'achat se conclut. En Europe, une avance est demandée à la signature du mandat, toujours déduite de la commission. Toutes les recherches sont notées dans un journal de mission, dont le client peut recevoir une copie.",
+          "Au Luxembourg, les honoraires de recherche sont compris entre 3\u00a0% et 5\u00a0% HT du prix d'acquisition. La recherche elle-même est gratuite, uniquement avec un mandat de recherche exclusif : la commission est due à l'acte, si l'achat se conclut. En Europe, une avance est demandée à la signature du mandat, toujours déduite de la commission. Toutes les recherches sont notées dans un journal de mission, dont le client peut recevoir une copie.",
           "Le mandat de recherche active aussi le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market. La sélection Off-Market est accessible sur demande motivée, après signature d'un accord de confidentialité et vérification de la capacité d'achat.",
           "Pour préparer un budget, il faut compter au Luxembourg environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour une résidence principale, le crédit d'impôt Bëllegen Akt réduit les droits d'enregistrement jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de première acquisition, sous réserve de la publication de la loi."
         ]
@@ -6559,7 +6563,7 @@
         "h2": "Louer et faire gérer un bien",
         "p": [
           "MAPA Property accompagne la location dans les deux sens : trouver une location parmi les biens publiés, ou mettre un bien en location. Dans ce second cas, l'agence sélectionne les locataires sur dossier complet, avec les vérifications d'identité et de lutte contre le blanchiment (KYC), puis prépare un contrat de bail conforme.",
-          "Les honoraires de mise en location sont d'un mois de loyer HT, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte 5 % HT du loyer annuel + TVA 17 %, sans gestion des loyers. Elle couvre les entrées et les sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
+          "Les honoraires de mise en location sont d'un mois de loyer HT, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte 5\u00a0% HT du loyer annuel + TVA 17\u00a0%, sans gestion des loyers. Elle couvre les entrées et les sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
           "Tout loyer proposé respecte le plafond légal luxembourgeois : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006 sur le bail à usage d'habitation."
         ]
       },
@@ -6575,7 +6579,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3 % et 8 % HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 h (48 h le week-end)."
+          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3\u00a0% et 8\u00a0% HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 h (48 h le week-end)."
         ]
       }
     ],
@@ -6625,8 +6629,8 @@
         "h2": "Comment MAPA Property travaille à Luxembourg-Ville",
         "p": [
           "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % HT du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
-          "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : la commission, comprise entre 3 % et 5 % HT du prix d'acquisition, est due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
-          "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte 5 % HT du loyer annuel + TVA 17 %, pour les entrées et les sorties des locataires, sans gestion des loyers. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
+          "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : la commission, comprise entre 3\u00a0% et 5\u00a0% HT du prix d'acquisition, est due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
+          "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte 5\u00a0% HT du loyer annuel + TVA 17\u00a0%, pour les entrées et les sorties des locataires, sans gestion des loyers. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
         ]
       }
     ]

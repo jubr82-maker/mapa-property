@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   }
   const r = await refreshBceRate();
   if (!r.ok) {
+    // db_error_... : la base refuse ; sinon la BCE ne repond pas ou est en retard.
     const status = r.detail.startsWith("db_error") ? 500 : 502;
     return NextResponse.json({ ok: false, month: r.month, error: r.detail }, { status });
   }

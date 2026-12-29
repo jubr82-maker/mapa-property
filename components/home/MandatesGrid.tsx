@@ -198,16 +198,8 @@ export function MandatesGrid() {
           ))}
         </div>
 
-        {/* ════════ SEPARATEUR VISUEL ════════ */}
-        <div className="my-16 flex items-center justify-center md:my-24">
-          <div
-            aria-hidden
-            className="h-px w-24 bg-gold/40"
-          />
-        </div>
-
-        {/* ════════ SECTION ACHETER ════════ */}
-        <header className="mb-5 max-w-3xl md:mb-8">
+        {/* ════════ SECTION ACHETER ════════ (separee par l'espace, sans filet) */}
+        <header className="mb-5 mt-20 max-w-3xl md:mb-8 md:mt-28">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("acheter_eyebrow")}
           </p>
@@ -267,7 +259,7 @@ export function MandatesGrid() {
               </Link>
             </div>
             {/* Mention discrete avance sur frais (full width sous le grid) */}
-            <p className="mt-6 max-w-3xl border-t border-text-contrast/15 pt-4 text-xs italic leading-relaxed text-text-contrast/65">
+            <p className="mt-8 max-w-3xl text-xs italic leading-relaxed text-text-contrast/65">
               {t("recherche_avance_note")}
             </p>
           </div>

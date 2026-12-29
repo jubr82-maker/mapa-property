@@ -60,7 +60,10 @@ await test("mandats : aucune carte, aucun fond, aucun cadre hors du formulaire (
         const cadre = c.filter((x) => /^(?:[a-z]+:)*(?:border|rounded(?:-.+)?|bg-.+|shadow(?:-.+)?)$/.test(x));
         assert.deepEqual(cadre, [], `${l} ${type} <${m[1]}> ${m[2]}`);
       }
-      assert.match(page, /<aside class="border-l-2 border-gold /, `${l} ${type} : filet vertical des honoraires`);
+      // 30 dec. 2026 : aucune ligne decorative, meme fine. Les boutons gardent leur bordure.
+      for (const m of page.matchAll(/<(article|section|div|aside|header|ul|ol|li|dl|span)\b[^>]*class="([^"]*)"/g))
+        assert.ok(!/(?:^|\s)border-(?:[tblxy]|gold)|(?:^|\s)divide-|(?:^|\s)h-px(?:\s|$)/.test(m[2]), `${l} ${type} filet : ${m[2]}`);
+      assert.match(page, /<aside [^>]*data-mandat-honoraires/, `${l} ${type} : honoraires`);
       assert.match(page, new RegExp(`data-mandat-atouts`), `${l} ${type}`);
     }
 });

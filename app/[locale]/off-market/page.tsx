@@ -163,7 +163,7 @@ export default async function OffMarketListPage({
 
 function Step({ num, title, text }: { num: string; title: string; text: string }) {
   return (
-    <li className="border-l border-gold/40 pl-4">
+    <li className="min-w-0">
       <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
         {num}
       </p>

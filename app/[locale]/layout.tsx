@@ -216,10 +216,8 @@ export default async function LocaleLayout({
         className="min-h-dvh bg-bg text-ink antialiased"
         style={{ backgroundColor: "var(--ambient-bg)" }}
       >
-        {/* STEP3a-FORET : AmbientBackgroundLite — fond crème velin
-            #F0E6CC (jour) / sapin #1F221A (nuit) + 4 line-art cuivre
-            citron #e0af6e en vague océanique marquée, réaction souris
-            ±100px. ScrollProgressBar + NoiseOverlay préservés. */}
+        {/* Fond uni, creme le jour et sapin la nuit, sans aucune ligne
+            decorative (30 dec. 2026). */}
         <AmbientBackgroundLite />
         <ScrollProgressBar />
         <NoiseOverlay />

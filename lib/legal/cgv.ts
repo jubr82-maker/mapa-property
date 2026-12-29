@@ -103,7 +103,7 @@ const sectionsFr: LegalSection[] = [
     paragraphs: [
       "Le mandat de recherche est exclusif.",
       "L'honoraire est dû en cas d'identification d'un bien correspondant aux critères convenus, et de conclusion d'une opération avec ce bien dans un délai de vingt-quatre (24) mois suivant l'identification.",
-      "Au Luxembourg, la recherche est gratuite, sans avance, uniquement avec un mandat de recherche exclusif. En Europe, une avance est due à la signature du mandat : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0% à moins de 250\u00a0km de Luxembourg-Ville, 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0% dans le reste de l'Europe, au-delà de 250 km. Hors Europe, l'avance est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
+      "Au Luxembourg, la recherche est gratuite, sans avance, uniquement avec un mandat de recherche exclusif. En Europe, une avance est due à la signature du mandat : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0% à moins de 250\u00a0km de Luxembourg-Ville, 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0% dans le reste de l'Europe, au-delà de 250\u00a0km. Hors Europe, l'avance est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
       "Les 250\u00a0km se mesurent par la route (itinéraire GPS), depuis le centre de Luxembourg-Ville jusqu'à la localité la plus éloignée de la zone de recherche, à la date de signature.",
       "Le mandat de recherche est conclu pour une durée à partir de deux (2) mois. Aucun mandat de recherche ne démarre sans accord de financement ou preuve de fonds.",
       "Au Luxembourg, si le Mandant met fin au mandat sans raison valable, il doit à MAPA une pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",

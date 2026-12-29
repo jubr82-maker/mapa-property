@@ -117,8 +117,8 @@ function ArcovaContent() {
         </ul>
       </section>
 
-      {/* Note finale en EVIDENCE : encart distinct, accent cuivre */}
-      <div className="rounded-lg border-l-4 border-gold bg-gold/10 p-6">
+      {/* Note finale en evidence : fond cuivre tres clair, sans filet */}
+      <div className="rounded-lg bg-gold/10 p-6">
         <p className="text-base leading-relaxed text-ink">{t("platform_note")}</p>
       </div>
       </div>

@@ -4182,12 +4182,16 @@
     "domain_line": "The domain {domain} expires in {days} days: plan the renewal.",
     "footer": "Details in the admin, management menu."
   },
+  "marche_officiel": {
+    "peu_de_ventes": "Few sales in this municipality: the range is wider."
+  },
   "admin_pilotage": {
     "email_claude_reminder": "Claude deadline reminder",
     "task_claude_reminders": "Claude reminders (e-mail)",
     "rates_fallback_hint": "No ECB data in the database: the site shows the fallback values of {month}.",
     "rates_stale": "Interest rates not updated since {month}",
     "rates_ok_hint": "ECB statistics, checked every day by the scheduled task.",
+    "rates_late_hint": "The ECB should have published the rates for {month} {days, plural, one {#\u00a0day} other {#\u00a0days}} ago, but they are not on the site yet. The cause is written below, in the task log, on the ECB rates line.",
     "rates_label": "Simulator interest rates",
     "eyebrow": "Management",
     "open": "Open",

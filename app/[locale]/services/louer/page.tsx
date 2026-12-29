@@ -71,7 +71,7 @@ export default async function RentPage({
           ))}
         </div>
 
-        <p className="lecture mt-12 border-l-2 border-gold pl-5 text-base leading-relaxed text-ink-mid">
+        <p className="lecture mt-12 text-base leading-relaxed text-ink-mid">
           {t("legal_notice")}
         </p>
 

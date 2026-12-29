@@ -141,7 +141,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           </div>
         </div>
 
-        <div className="rounded-xl border border-gold/40 bg-bg-soft p-6">
+        <div className="rounded-xl bg-bg-soft p-6">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
             {t("monthly_label")}
           </p>
@@ -227,7 +227,7 @@ function YieldSim() {
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-gold/40 bg-bg-soft p-6">
+          <div className="rounded-xl bg-bg-soft p-6">
             <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
               {t("gross_yield")}
             </p>
@@ -361,7 +361,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           </div>
         </div>
 
-        <div className="rounded-xl border border-gold/40 bg-bg-soft p-6">
+        <div className="rounded-xl bg-bg-soft p-6">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
             {t("max_acquisition")}
           </p>

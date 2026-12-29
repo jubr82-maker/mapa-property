@@ -22,7 +22,7 @@ export function TarifsVisite({ langue, tarifs }: { langue: ReplyLang; tarifs: Ta
       <h2 id="tarifs-visite" className="t-h3 scroll-mt-32">{typographie(m.titre)}</h2>
       <div className="min-w-0 space-y-4">
       <p className="lecture">{typographie(m.intro)}</p>
-      <dl className="divide-y divide-gold/40 border-y border-gold/40">
+      <dl className="divide-y divide-line">
         {lignes.map(([bien, ht]) => (
           <div key={bien} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <dt className="text-base text-ink">{bien}</dt>

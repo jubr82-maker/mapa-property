@@ -1,0 +1,83 @@
+// Aucune ligne decorative dans le contenu du site public (30 dec. 2026) :
+// permises seulement en en-tete et en pied de page. Tableau des taux sans
+// bordure, marge basse plus haute que la bulle d'Elena. Lecture des fichiers et
+// rendu en memoire : ni reseau ni base.
+// Lancement : pnpm test:lignes
+import { strict as assert } from "node:assert";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const racine = join(import.meta.dirname, "..");
+const lire = (p: string) => readFileSync(join(racine, p), "utf8");
+let ok = 0;
+let ko = 0;
+const test = (nom: string, fn: () => void) => {
+  try {
+    fn();
+    ok++;
+    console.log(`PASS ${nom}`);
+  } catch (e) {
+    ko++;
+    console.log(`FAIL ${nom}\n  ${e instanceof Error ? e.message.slice(0, 1500) : e}`);
+  }
+};
+
+const fichiers = (d: string): string[] =>
+  readdirSync(join(racine, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? fichiers(`${d}/${f.name}`) : f.name.endsWith(".tsx") ? [`${d}/${f.name}`] : []));
+const sansCommentaires = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+/** En-tete et pied de page : lignes discretes permises. */
+const PERMIS = new Set(["components/layout/Header.tsx", "components/layout/Footer.tsx", "components/effects/ScrollProgressBar.tsx"]);
+const publics = [...fichiers("app"), ...fichiers("components")].filter((f) => !/^(app|components)\/admin\//.test(f) && !PERMIS.has(f));
+
+/** Filets dores : traits d'un pixel ou deux, bordure doree d'un seul cote, separateurs dores. */
+export function lignesDorees(source: string): string[] {
+  const trouves: string[] = [];
+  for (const m of sansCommentaires(source).matchAll(/["'`]([^"'`\n]*)["'`]/g)) {
+    const c = m[1].split(/\s+/);
+    // Barre d'avancement d'un formulaire : une information, pas un decor.
+    if (c.includes("transition-[width]")) continue;
+    const a = (r: RegExp) => c.some((x) => r.test(x));
+    const dore = a(/^(?:bg|border|divide)-(?:gold|copper|accent-warm)(?:-|\/|$)/) || a(/^bg-current$/);
+    const trait = a(/^(?:h|w)-(?:px|0\.5|\[[12]px\])$/) || a(/^border-[tblrxy](?:-\d)?$/) || a(/^divide-[xy]$/);
+    if (dore && trait) trouves.push(m[1]);
+  }
+  return trouves;
+}
+
+test("le controle reconnait un filet dore et laisse passer un bouton", () => {
+  assert.equal(lignesDorees('<div className="h-px w-24 bg-gold/40" />').length, 1);
+  assert.equal(lignesDorees('<aside className="border-l-2 border-gold pl-6">').length, 1);
+  assert.equal(lignesDorees('<dl className="divide-y divide-gold/40">').length, 1);
+  assert.equal(lignesDorees('<a className="rounded-full border border-gold px-5">').length, 0);
+});
+
+test(`aucun filet dore dans le contenu (${publics.length} fichiers publics)`, () => {
+  assert.ok(publics.length > 100, String(publics.length));
+  assert.deepEqual(publics.flatMap((f) => lignesDorees(lire(f)).map((c) => `${f} : ${c}`)), []);
+});
+
+test("fond du site : plus aucune courbe, ni dans le code ni dans la feuille de style", () => {
+  assert.ok(!/<svg|<path|<animate/.test(lire("components/effects/AmbientBackgroundLite.tsx")));
+  assert.ok(!/ambient-filament|mapa-filament|--ambient-stroke/.test(lire("app/globals.css")));
+  assert.ok(!/bg-|h-px|h-0\.5/.test(sansCommentaires(lire("components/ui/SignatureLine.tsx"))));
+});
+
+test("taux moyens : libelle a gauche, taux a droite, aucune bordure, taux jamais coupe", () => {
+  const s = sansCommentaires(lire("components/simulators/RatesTable.tsx"));
+  assert.ok(!/border|divide-|<table/.test(s));
+  assert.ok(/justify-between/.test(s) && /<dt className="min-w-0/.test(s) && /<dd className="shrink-0 text-right/.test(s) && /<Valeur /.test(s));
+  assert.ok(!/truncate|line-clamp|overflow-hidden/.test(s));
+});
+
+test("pied de page : la marge du bas depasse la bulle d'Elena", () => {
+  const bulle = lire("components/chatbot/ChatbotBubble.tsx");
+  // Tailwind : une unite vaut 4 px. Ecart du bas + plus grande taille de la bulle.
+  const ecart = Number(/fixed bottom-(\d+) right-\d+ z-50 inline-flex/.exec(bulle)?.[1] ?? NaN) * 4;
+  const taille = Math.max(...[...bulle.matchAll(/(?:^|[\s:])size-(1[0-9])\b/g)].map((m) => Number(m[1]) * 4));
+  const marge = Number(/pb-\[calc\((\d+(?:\.\d+)?)rem\+env\(safe-area-inset-bottom\)\)\]/.exec(lire("components/layout/Footer.tsx"))?.[1] ?? NaN) * 16;
+  assert.ok(marge >= ecart + taille + 16, `marge ${marge} px, bulle ${ecart + taille} px`);
+});
+
+console.log(`\n${ok} PASS, ${ko} FAIL`);
+process.exit(ko ? 1 : 0);

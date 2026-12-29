@@ -1442,10 +1442,9 @@ partie("R. Avis de valeur PDF", async () => {
     check(`avis clients : texte en encre foncee sur fond clair (contraste ${contrast.toFixed(2)}:1 >= 4,5:1), or seulement en mode sombre`,
       contrast >= 4.5 && /data-review-text/.test(rc) && /text-ink[^"]*dark:text-gold/.test(rc) && !/style=\{\{ color: "#e0af6e" \}\}/.test(rc));
     const amb = read("components/effects/AmbientBackgroundLite.tsx");
-    check("filaments : aucun SMIL avant l'hydratation, derive CSS sur mobile apres chargement, pause onglet cache ou hors ecran, immobiles si animations reduites",
-      (amb.match(/^\s*begin="indefinite"$/gm) ?? []).length === 4 && /beginElement\(\)/.test(amb) && /setAttribute\("data-filaments", "on"\)/.test(amb) && /requestIdleCallback/.test(amb) && /addEventListener\("load", start/.test(amb) && /visibilitychange/.test(amb) && /IntersectionObserver/.test(amb) &&
-      /prefers-reduced-motion: reduce/.test(amb) && /\[data-filaments="on"\] \.ambient-filament \{\s*will-change: transform;\s*animation: mapa-filament-drift/.test(css) && /\[data-paused\] \.ambient-filament \{\s*animation-play-state: paused;/.test(css) &&
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\.ambient-filament \{\s*animation: none !important;/.test(css) && !/@keyframes mapa-filament-drift[^}]*\{[^}]*(width|height|top|left|d:)/.test(css));
+    // 30 dec. 2026 (Julien) : aucune ligne decorative. Les courbes sont retirees.
+    check("fond du site : couleur unie, aucune courbe, aucune animation ni script",
+      /backgroundColor: "var\(--ambient-bg\)"/.test(amb) && !/<svg|<path|<animate|use client|useEffect/.test(amb) && !/ambient-filament|mapa-filament-drift|--ambient-stroke/.test(css));
   }
   // Fiche de l'admin : memes corrections (alias et objets).
   const entries = estimationInputEntries({ terrace: 12, terraceSurface: 12, rentData: { rentPerM2Month: 31.2, yieldRate: 0.03 } });

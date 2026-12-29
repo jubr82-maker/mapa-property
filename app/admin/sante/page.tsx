@@ -10,7 +10,7 @@ import { LCP_PHASE_ORDER, type LcpDiagnosis } from "@/lib/pilotage/lcp-diagnosis
 import { loadCronRuns, loadEmailLog, loadFormHealth } from "@/lib/pilotage/health";
 import { deployInfo, domainStatus, loadBackupStatus } from "@/lib/pilotage/site-facts";
 import { fetchLatestInterestRates } from "@/lib/data";
-import { effectiveRates, formatRateMonth, isRateStale } from "@/lib/rates";
+import { effectiveRates, formatRateMonth, retardTaux } from "@/lib/rates";
 import { ClaudeAlerts } from "@/components/admin/ClaudeAlerts";
 import { claudeAlerts } from "@/lib/claude/deadlines";
 import { loadClaudeDeadlines } from "@/lib/claude/deadlines-store";
@@ -66,10 +66,18 @@ export default async function SantePage() {
     loadEmailOutage(),
     loadLastBackupSuccess(),
   ]);
-  // Taux BCE (nov. 2026) : alerte si le dernier mois enregistre a plus de 3 mois.
+  // Taux BCE (30 dec. 2026) : retard mesure sur le calendrier de publication de
+  // la BCE. Attente signalee apres 7 jours, alerte rouge apres 45 jours.
   const ecb = effectiveRates(ratesRow);
   const ratesMonth = formatRateMonth(ecb.month, ADMIN_LOCALE);
-  const ratesStale = isRateStale(ecb.month);
+  const ratesRetard = retardTaux(ecb.month);
+  const ratesStale = ratesRetard.etat === "alerte";
+  const ratesHints = [
+    ratesRetard.etat !== "a_jour" && ratesRetard.moisManquant
+      ? t("rates_late_hint", { month: formatRateMonth(ratesRetard.moisManquant, ADMIN_LOCALE), days: ratesRetard.jours })
+      : null,
+    ecb.isFallback ? t("rates_fallback_hint", { month: ratesMonth }) : null,
+  ].filter(Boolean);
   const domain = domainStatus();
   const deploy = deployInfo();
 
@@ -140,8 +148,8 @@ export default async function SantePage() {
           <Stat
             label={t("rates_label")}
             value={ratesStale ? t("rates_stale", { month: ratesMonth }) : ratesMonth}
-            hint={ecb.isFallback ? t("rates_fallback_hint", { month: ratesMonth }) : t("rates_ok_hint")}
-            tone={ratesStale ? "critical" : ecb.isFallback ? "warning" : "ok"}
+            hint={ratesHints.length ? ratesHints.join(" ") : t("rates_ok_hint")}
+            tone={ratesStale ? "critical" : ratesHints.length ? "warning" : "ok"}
           />
         </div>
         <p id="sauvegardes" className="text-xs text-ink-soft"><TexteEntier texte={t("backup_note")} /></p>

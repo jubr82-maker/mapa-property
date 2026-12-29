@@ -16,7 +16,7 @@ export async function OpenSearches({
 }: {
   locale: string;
   className?: string;
-  /** Liste a filets, sans cartes (page du mandat de recherche). */
+  /** Liste sans cartes ni filets (page du mandat de recherche). */
   sansCadre?: boolean;
 }) {
   const open = (await fetchPublicSearches()).filter((s) => s.status === "published");
@@ -31,7 +31,7 @@ export async function OpenSearches({
           <li key={s.id}>
             <Link
               href={`/recherches/${s.reference}`}
-              className={`block h-full text-left transition-colors hover:border-gold hover:text-gold-text ${sansCadre ? "border-t border-gold/50 py-4" : "rounded-md border border-line bg-bg p-4"}`}
+              className={`block h-full text-left transition-colors hover:text-gold-text ${sansCadre ? "py-4" : "rounded-md border border-line bg-bg p-4 hover:border-gold"}`}
             >
               <span className="block font-display text-lg font-bold leading-snug text-ink"><TexteEntier texte={localizedText(s, "title", locale) || s.reference} /></span>
               <span className="mt-1 block text-sm text-ink-mid">{s.communes.join(", ")}</span>

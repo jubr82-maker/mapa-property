@@ -14,7 +14,9 @@ import {
   ECB_SOURCE,
   buildRatesJson,
   latestCompleteMonth,
+  moisIncomplet,
   parseEcbCsv,
+  retardTaux,
 } from "@/lib/rates";
 
 export type BceResult = { ok: boolean; detail: string; month?: string; rate?: number };
@@ -60,10 +62,25 @@ export async function fetchEcbRates(fetcher: EcbFetcher = defaultFetcher) {
   }
   const latest = latestCompleteMonth(merged);
   if (!latest) return { ok: false as const, detail: "parse_failed" };
-  return { ok: true as const, ...latest };
+  return { ok: true as const, ...latest, incomplet: moisIncomplet(merged, latest.month) };
 }
 
-export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: RatesStore } = {}): Promise<BceResult> {
+/**
+ * Le mois est deja en base. Avant le 30 dec. 2026, ce cas etait toujours une
+ * reussite, meme quand la BCE avait publie un mois plus recent auquel il
+ * manquait une seule serie : le site restait sur l'ancien mois sans que rien
+ * ne le dise. Desormais le mois incomplet et les series absentes sont ecrits
+ * au journal, et le retard sur le calendrier devient un echec visible.
+ */
+function dejaEnBase(month: string, rate: number, incomplet: { month: string; manquantes: string[] } | null, now: Date): BceResult {
+  const retard = retardTaux(month, now);
+  const suite = incomplet ? `_incomplet_${incomplet.month}_manque_${incomplet.manquantes.join("+")}` : "";
+  if (retard.etat === "a_jour") return { ok: true, detail: `unchanged_${month}${suite}`, month, rate };
+  return { ok: false, detail: `retard_${retard.jours}j_attendu_${retard.moisManquant}_en_base_${month}${suite}`, month, rate };
+}
+
+export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: RatesStore; now?: Date } = {}): Promise<BceResult> {
+  const now = opts.now ?? new Date();
   let ecb: Awaited<ReturnType<typeof fetchEcbRates>>;
   try {
     ecb = await fetchEcbRates(opts.fetcher);
@@ -71,7 +88,7 @@ export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: Rates
     return { ok: false, detail: `ecb_unreachable${e instanceof Error && e.name === "TimeoutError" ? "_timeout" : ""}` };
   }
   if (!ecb.ok) return { ok: false, detail: ecb.detail };
-  const { month, official } = ecb;
+  const { month, official, incomplet } = ecb;
 
   if (!opts.store && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     // Taux lu mais pas enregistre : ce n'est pas une reussite (audit I194).
@@ -81,7 +98,7 @@ export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: Rates
 
   const existing = await store.monthExists(month);
   if (existing.error) return { ok: false, detail: `db_error_${existing.error}`, month };
-  if (existing.exists) return { ok: true, detail: `unchanged_${month}`, month, rate: official.average };
+  if (existing.exists) return dejaEnBase(month, official.average, incomplet, now);
 
   const base = {
     reference_month: month,
@@ -100,8 +117,14 @@ export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: Rates
   if (error && (error.code === "PGRST204" || error.code === "42703")) {
     ({ error } = await store.insert(base));
   }
-  // Mois deja insere entre-temps (index unique du SQL 41) : pas un echec.
-  if (error?.code === "23505") return { ok: true, detail: `unchanged_${month}`, month, rate: official.average };
+  // Doublon refuse par la base : le mois est relu. S'il y est, une autre tache
+  // l'a insere entre-temps (index unique du SQL 41), ce n'est pas un echec.
+  // S'il n'y est pas, une AUTRE contrainte bloque l'ecriture : echec signale.
+  if (error?.code === "23505") {
+    const relu = await store.monthExists(month);
+    if (relu.exists) return dejaEnBase(month, official.average, incomplet, now);
+    return { ok: false, detail: `db_error_23505_mois_absent_${month}`, month };
+  }
   if (error) {
     console.error("[bce] insertion", { code: error.code });
     return { ok: false, detail: `db_error_${error.code ?? "insert"}`, month };

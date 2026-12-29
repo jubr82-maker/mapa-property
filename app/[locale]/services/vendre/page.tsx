@@ -115,7 +115,7 @@ export default async function SellPage({
 
         {/* Estimate CTA */}
         <FadeInOnScroll>
-        <section className="rounded-2xl border border-gold/40 bg-gradient-to-br from-bg-soft via-bg to-bg-soft p-8 sm:p-12">
+        <section className="rounded-2xl bg-bg-soft p-8 sm:p-12">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">

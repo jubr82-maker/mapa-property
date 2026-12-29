@@ -129,8 +129,9 @@ await test("enregistrement : cles officielles + cles du simulateur, colonne rate
 await test("pas de doublon pour un meme mois (deuxieme passage : unchanged)", async () => {
   const m = memoryStore();
   const f = fixedFetcher({ n: CSV_N, pr: CSV_PR });
-  await refreshBceRate({ fetcher: f, store: m.store });
-  const second = await refreshBceRate({ fetcher: f, store: m.store });
+  const now = new Date("2026-11-10T06:00:00Z");
+  await refreshBceRate({ fetcher: f, store: m.store, now });
+  const second = await refreshBceRate({ fetcher: f, store: m.store, now });
   assert.equal(second.detail, "unchanged_2026-09");
   assert.equal(m.inserts, 1);
   assert.equal(m.rows.length, 1);
@@ -199,12 +200,59 @@ await test("base sans ligne BCE (ancienne ligne mai 2026) : valeurs de secours d
   assert.ok(data.includes('.eq("source", ECB_SOURCE)') && data.includes("nullsFirst: false"));
 });
 
-await test("alerte a plus de 3 mois", () => {
-  const now = new Date("2026-11-17T08:00:00Z");
-  assert.equal(rates.isRateStale("2026-09", now), false);
-  assert.equal(rates.isRateStale("2026-08", now), false);
-  assert.equal(rates.isRateStale("2026-07", now), true);
-  assert.equal(rates.isRateStale(null, now), true);
+const jour = (d: string) => new Date(`${d}T06:00:00Z`);
+
+await test("calendrier : octobre 2026 publie le 2 decembre, novembre le 6 janvier 2027", () => {
+  assert.equal(rates.datePublication("2026-10").toISOString().slice(0, 10), "2026-12-02");
+  assert.equal(rates.datePublication("2026-11").toISOString().slice(0, 10), "2027-01-06");
+  // Sans date connue : le 8 du deuxieme mois suivant, y compris au passage de l'annee.
+  assert.equal(rates.datePublication("2026-12").toISOString().slice(0, 10), "2027-02-08");
+});
+
+await test("nouvelle publication complete : octobre 2026 est enregistre quand septembre est en base", async () => {
+  const octobre = (csv: string) => csv.replaceAll("2026-09", "2026-10").replaceAll("2026-08", "2026-09");
+  const m = memoryStore([{ reference_month: "2026-09", source: rates.ECB_SOURCE, rates: rates.FALLBACK_RATES }]);
+  const r = await refreshBceRate({ fetcher: fixedFetcher({ n: octobre(CSV_N), pr: octobre(CSV_PR) }), store: m.store, now: jour("2026-12-03") });
+  assert.equal(r.ok, true);
+  assert.equal(r.detail, "inserted_2026-10");
+  assert.equal(m.rows.length, 2);
+});
+
+await test("octobre incomplet : la serie absente est nommee, puis le retard devient un echec", async () => {
+  // Octobre publie pour toutes les series sauf les prets renegocies.
+  const avecOctobre = (csv: string) => [csv, ...csv.split("\n").filter((l) => l.includes("2026-09")).map((l) => l.replace("2026-09", "2026-10"))].join("\n");
+  const pr = avecOctobre(CSV_PR).split("\n").filter((l) => !(l.includes("EUR.R,") && l.includes("2026-10"))).join("\n");
+  const fetcher = fixedFetcher({ n: avecOctobre(CSV_N), pr });
+  const enBase = { reference_month: "2026-09", source: rates.ECB_SOURCE, rates: rates.FALLBACK_RATES };
+  const tot = await refreshBceRate({ fetcher, store: memoryStore([enBase]).store, now: jour("2026-12-04") });
+  assert.equal(tot.ok, true);
+  assert.equal(tot.detail, "unchanged_2026-09_incomplet_2026-10_manque_average_renegotiated");
+  const tard = await refreshBceRate({ fetcher, store: memoryStore([enBase]).store, now: jour("2026-12-29") });
+  assert.equal(tard.ok, false);
+  assert.equal(tard.detail, "retard_27j_attendu_2026-10_en_base_2026-09_incomplet_2026-10_manque_average_renegotiated");
+});
+
+await test("doublon refuse par la base : reussite seulement si le mois est vraiment enregistre", async () => {
+  const fetcher = fixedFetcher({ n: CSV_N, pr: CSV_PR });
+  const conflit = async () => ({ error: { code: "23505", message: "duplicate key" } });
+  const absent = await refreshBceRate({ fetcher, now: jour("2026-11-10"), store: { monthExists: async () => ({ exists: false }), insert: conflit } });
+  assert.equal(absent.ok, false);
+  assert.equal(absent.detail, "db_error_23505_mois_absent_2026-09");
+  let lectures = 0;
+  const present = await refreshBceRate({ fetcher, now: jour("2026-11-10"), store: { monthExists: async () => ({ exists: ++lectures > 1 }), insert: conflit } });
+  assert.equal(present.ok, true);
+  assert.equal(present.detail, "unchanged_2026-09");
+});
+
+await test("alerte a plus de 45 jours de retard sur le calendrier de publication", () => {
+  assert.equal(rates.JOURS_ALERTE_TAUX, 45);
+  assert.equal(rates.retardTaux("2026-09", jour("2026-12-01")).etat, "a_jour");
+  assert.equal(rates.retardTaux("2026-09", jour("2026-12-05")).etat, "a_jour");
+  assert.deepEqual(rates.retardTaux("2026-09", jour("2026-12-29")), { jours: 27, moisManquant: "2026-10", etat: "attente" });
+  assert.equal(rates.retardTaux("2026-09", jour("2027-01-16")).etat, "attente"); // 45 jours
+  assert.equal(rates.retardTaux("2026-09", jour("2027-01-17")).etat, "alerte"); // 46 jours
+  assert.equal(rates.retardTaux("2026-10", jour("2027-01-10")).etat, "a_jour");
+  assert.equal(rates.retardTaux(null, jour("2026-12-29")).etat, "alerte");
   const sante = read("app/admin/sante/page.tsx");
   assert.ok(sante.includes('t("rates_stale", { month: ratesMonth })'));
   const fr = JSON.parse(read("messages/fr.json"));

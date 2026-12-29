@@ -140,14 +140,6 @@ export async function Hero({ locale }: { locale: string }) {
         }}
       />
 
-      {/* Brackets dorés (4 coins) */}
-      <div aria-hidden className="pointer-events-none absolute inset-6 sm:inset-10">
-        <Bracket position="top-left" />
-        <Bracket position="top-right" />
-        <Bracket position="bottom-left" />
-        <Bracket position="bottom-right" />
-      </div>
-
       {/* POL4 : HUD data-corners retiré (FRAME 001, coordonnées 49°/6°,
           VOL.I, LIVE·LU — décor debug, sans valeur). */}
 
@@ -232,33 +224,6 @@ export async function Hero({ locale }: { locale: string }) {
         </span>
       </a>
     </HeroScrollContainer>
-  );
-}
-
-type Position = "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
-const positionMap: Record<Position, string> = {
-  "top-left": "top-0 left-0",
-  "top-right": "top-0 right-0",
-  "bottom-left": "bottom-0 left-0",
-  "bottom-right": "bottom-0 right-0",
-};
-
-function Bracket({ position }: { position: Position }) {
-  const rotate = {
-    "top-left": "rotate-0",
-    "top-right": "rotate-90",
-    "bottom-right": "rotate-180",
-    "bottom-left": "-rotate-90",
-  }[position];
-  return (
-    <span
-      data-sur-sombre
-      className={`absolute ${positionMap[position]} size-5 ${rotate} text-gold-bright`}
-    >
-      <span className="absolute left-0 top-0 h-px w-5 bg-current" />
-      <span className="absolute left-0 top-0 h-5 w-px bg-current" />
-    </span>
   );
 }
 

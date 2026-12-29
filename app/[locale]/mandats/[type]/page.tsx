@@ -66,9 +66,9 @@ async function MandatePage({
   );
 }
 
-// 27 dec. 2026 : aucune carte ni aucun cadre. Les sections se separent par
-// l'espace et un filet cuivre fin.
-const SECTION = "mt-14 border-t border-gold/50 pt-12 lg:mt-16 lg:pt-14";
+// 27 et 30 dec. 2026 : aucune carte, aucun cadre, aucun filet. Les sections se
+// separent par l'espace seulement.
+const SECTION = "mt-20 lg:mt-24";
 const COLONNES: Record<number, string> = {
   3: "sm:grid-cols-2 xl:grid-cols-3",
   4: "sm:grid-cols-2 xl:grid-cols-4",
@@ -123,8 +123,8 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
             )}
           </div>
 
-          {/* Honoraires : aucun cadre, un filet cuivre vertical a gauche. */}
-          <aside className="border-l-2 border-gold pl-6 lg:pl-8" data-mandat-honoraires>
+          {/* Honoraires : aucun cadre, aucun filet. */}
+          <aside className="min-w-0" data-mandat-honoraires>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
               {tCommon("rate_label")}
             </p>
@@ -268,7 +268,7 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
           />
         </section>
         {recherche && (
-          <div className="mt-14 border-t border-gold/50 lg:mt-16">
+          <div className="mt-20 lg:mt-24">
             <OpenSearches locale={locale} sansCadre />
             <IntentSections locale={locale} intent="search" faqKey="mandat-recherche" />
           </div>
