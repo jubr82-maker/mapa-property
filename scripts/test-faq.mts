@@ -81,8 +81,8 @@ test("SQL 24, 36, 77 puis 88 : questions et reponses du site mot pour mot (FR, E
         for (const f of ["faq_q", "faq_a"]) {
           const v = String(m[intent][`${f}${i}`]);
           if (f === "faq_q") assert.ok(sql.includes(`'${v.replace(/'/g, "''")}'`), `${l} ${key} ${f}${i}`);
-          // 29/12/2026 : le SQL 88 apporte les textes de la nuit. « 24 h » du fichier vaut « 24 heures » en base.
-          else assert.equal(v.replace(/\u00a0/g, " ").replace(/(24|48) h(?= |\))/g, "$1 heures"), enBase.get(`${key} ${questionsFr[intent][`faq_q${i}`]}`)?.[l], `${l} ${key} ${f}${i}`);
+          // 29/12/2026 : le SQL 88 apporte les textes de la nuit.
+          else assert.equal(v.replace(/\u00a0/g, " "), enBase.get(`${key} ${questionsFr[intent][`faq_q${i}`]}`)?.[l], `${l} ${key} ${f}${i}`);
         }
       }
     }

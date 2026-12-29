@@ -35,6 +35,7 @@
     "test:acces": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-7-acces.mts",
     "test:marche": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-marche-officiel.mts",
     "test:barometre": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-barometre-demande.mts",
+    "test:passerelle": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-passerelle-ia.mts",
     "test:tables": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-fuites.mts",
     "test:sauvegarde": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sauvegarde.mts",
     "import:marche": "node --import tsx scripts/opendata/importer.mts",

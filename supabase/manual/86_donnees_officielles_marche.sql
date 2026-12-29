@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS public.marche_officiel_valeurs (
   CONSTRAINT marche_officiel_unite CHECK (unite IN ('eur_m2', 'eur_are', 'eur')),
   CONSTRAINT marche_officiel_source CHECK (char_length(source) BETWEEN 1 AND 300),
   CONSTRAINT marche_officiel_valeurs_positives CHECK (
-    valeur > 0
+    valeur > 0 AND valeur <> 'NaN'::numeric
     AND (valeur_min IS NULL OR (valeur_min > 0 AND valeur_min <= valeur))
     AND (valeur_max IS NULL OR valeur_max >= valeur)
     AND (nb_ventes IS NULL OR nb_ventes >= 0)
@@ -83,7 +83,8 @@ CREATE POLICY mapa86_admin_suppr ON public.marche_officiel_valeurs
 REVOKE ALL ON public.marche_officiel_valeurs FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.marche_officiel_valeurs TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.marche_officiel_valeurs TO authenticated;
--- Lecture par le serveur : la sauvegarde de chaque jour en a besoin.
+-- Lecture seule pour le serveur : la sauvegarde de chaque jour en a besoin.
+REVOKE ALL ON public.marche_officiel_valeurs FROM service_role;
 GRANT SELECT ON public.marche_officiel_valeurs TO service_role;
 
 COMMIT;

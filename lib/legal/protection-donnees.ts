@@ -30,7 +30,7 @@ const CLAUSE: Record<Langue, LegalSection[]> = {
     {
       heading: "Ce que nous ne transmettons jamais volontairement à une intelligence artificielle",
       paragraphs: [
-        "Vos nom et prénom, téléphone, e-mail, adresse, date et lieu de naissance, pièces d'identité, documents de vérification (KYC), documents bancaires ou de financement, ni le contenu de vos échanges privés avec nous. Si vous écrivez une de ces informations à Eléna ou dans la recherche, un filtre automatique bloque le message ou masque l'information. Aucun filtre n'étant infaillible, nous vous invitons à ne pas y écrire de données personnelles.",
+        "Nous ne transmettons jamais volontairement vos nom et prénom, téléphone, e-mail, adresse, date et lieu de naissance, pièces d'identité, documents de vérification (KYC), documents bancaires ou de financement, ni le contenu de vos échanges privés avec nous. Si vous écrivez une de ces informations à Eléna ou dans la recherche, un filtre automatique bloque le message ou masque l'information. Aucun filtre n'étant infaillible, nous vous invitons à ne pas y écrire de données personnelles.",
         "Chaque demande envoyée à l'intelligence artificielle est déclenchée manuellement par nous, sauf les réponses d'Eléna et la recherche en texte libre, qui répondent à votre propre demande.",
       ],
     },
@@ -57,7 +57,7 @@ const CLAUSE: Record<Langue, LegalSection[]> = {
     {
       heading: "What we never knowingly pass on to an artificial intelligence",
       paragraphs: [
-        "Your first and last name, telephone number, e-mail, address, date and place of birth, identity documents, verification documents (KYC), bank or financing documents, or the content of your private exchanges with us. If you write any of this information to Eléna or in the search, an automatic filter blocks the message or masks the information. As no filter is infallible, please do not enter personal data there.",
+        "We never knowingly pass on your first and last name, telephone number, e-mail, address, date and place of birth, identity documents, verification documents (KYC), bank or financing documents, or the content of your private exchanges with us. If you write any of this information to Eléna or in the search, an automatic filter blocks the message or masks the information. As no filter is infallible, please do not enter personal data there.",
         "Every request sent to the artificial intelligence is triggered manually by us, except for Eléna's answers and the free text search, which respond to your own request.",
       ],
     },
@@ -84,7 +84,7 @@ const CLAUSE: Record<Langue, LegalSection[]> = {
     {
       heading: "Was wir niemals wissentlich an eine künstliche Intelligenz übermitteln",
       paragraphs: [
-        "Ihren Vor- und Nachnamen, Ihre Telefonnummer, E-Mail-Adresse, Anschrift, Ihr Geburtsdatum und Ihren Geburtsort, Ausweisdokumente, Prüfunterlagen (KYC), Bank- oder Finanzierungsunterlagen sowie den Inhalt Ihres privaten Austauschs mit uns. Wenn Sie eine dieser Angaben an Eléna oder in die Suche schreiben, blockiert ein automatischer Filter die Nachricht oder maskiert die Angabe. Da kein Filter unfehlbar ist, bitten wir Sie, dort keine personenbezogenen Daten einzugeben.",
+        "Wir übermitteln niemals wissentlich Ihren Vor- und Nachnamen, Ihre Telefonnummer, E-Mail-Adresse, Anschrift, Ihr Geburtsdatum und Ihren Geburtsort, Ausweisdokumente, Prüfunterlagen (KYC), Bank- oder Finanzierungsunterlagen sowie den Inhalt Ihres privaten Austauschs mit uns. Wenn Sie eine dieser Angaben an Eléna oder in die Suche schreiben, blockiert ein automatischer Filter die Nachricht oder maskiert die Angabe. Da kein Filter unfehlbar ist, bitten wir Sie, dort keine personenbezogenen Daten einzugeben.",
         "Jede Anfrage an die künstliche Intelligenz wird von uns manuell ausgelöst, mit Ausnahme der Antworten von Eléna und der Freitextsuche, die auf Ihre eigene Anfrage antworten.",
       ],
     },

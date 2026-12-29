@@ -42,6 +42,12 @@ export function lignesDorees(source: string): string[] {
     const trait = a(/^(?:h|w)-(?:px|0\.5|\[[12]px\])$/) || a(/^border-[tblrxy](?:-\d)?$/) || a(/^divide-[xy]$/);
     if (dore && trait) trouves.push(m[1]);
   }
+  // Styles en ligne : trait dore, ou hauteur ou largeur d'un ou deux pixels sur fond dore.
+  for (const m of sansCommentaires(source).matchAll(/style=\{\{([\s\S]*?)\}\}/g)) {
+    const s = m[1];
+    const dore = /var\(--(?:color-)?(?:gold|copper|accent-warm)/.test(s);
+    if (dore && (/border(?:Top|Right|Bottom|Left)\s*:/.test(s) || /\b(?:height|width)\s*:\s*["']?[12](?:px)?["']?\s*(?:,|$)/.test(s))) trouves.push(s.trim());
+  }
   return trouves;
 }
 
@@ -49,6 +55,8 @@ test("le controle reconnait un filet dore et laisse passer un bouton", () => {
   assert.equal(lignesDorees('<div className="h-px w-24 bg-gold/40" />').length, 1);
   assert.equal(lignesDorees('<aside className="border-l-2 border-gold pl-6">').length, 1);
   assert.equal(lignesDorees('<dl className="divide-y divide-gold/40">').length, 1);
+  assert.equal(lignesDorees('<div style={{ height: 1, background: "var(--gold)" }} />').length, 1);
+  assert.equal(lignesDorees('<p style={{ color: "var(--gold)" }}>').length, 0);
   assert.equal(lignesDorees('<a className="rounded-full border border-gold px-5">').length, 0);
 });
 

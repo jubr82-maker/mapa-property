@@ -295,7 +295,7 @@
     "title": "Six métiers, une méthode",
     "subtitle": "Conseil sous mandat, exécution rigoureuse, discrétion contractuelle.",
     "valuation_title": "Estimation et avis de valeur",
-    "valuation_text": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 h (48 h le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement.",
+    "valuation_text": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 heures (48 heures le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement.",
     "search_title": "Mandat de recherche",
     "search_text": "Le buyer's agent défendant l'intérêt exclusif de l'acquéreur, à Luxembourg comme à l'international.",
     "negotiation_title": "Négociation et défense",
@@ -538,7 +538,7 @@
     "advisor_block_roles": "Real Estate Director\nExclusive Sourcing Specialist",
     "form_eyebrow": "Demande d'information",
     "form_title": "Une question sur ce bien ?",
-    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24 h (48 h le week-end).",
+    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end).",
     "similar": "Biens similaires",
     "others_title": "Autres biens",
     "download_pdf": "Télécharger / Imprimer",
@@ -615,7 +615,7 @@
     "rgpd_notice": "Vos données sont confidentielles et utilisées uniquement pour vous recontacter.",
     "success_eyebrow": "Demande reçue",
     "success_title": "Merci, votre demande a été enregistrée.",
-    "success_text": "MAPA Property vous recontacte personnellement sous 24 h (48 h le week-end).",
+    "success_text": "MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end).",
     "send_another": "Envoyer une nouvelle demande",
     "error_limit": "Trop d'envois en peu de temps. Attendez une minute, puis réessayez. Vos réponses restent à l'écran.",
     "error_server": "Nous n'avons pas pu confirmer que votre demande est arrivée. Vos réponses restent à l'écran : réessayez dans quelques instants. Si le problème persiste, appelez-nous ou écrivez-nous.",
@@ -717,7 +717,7 @@
     "error": "Veuillez accepter le NDA et confirmer votre capacité financière, puis vérifier vos coordonnées.",
     "success_eyebrow": "Demande NDA reçue",
     "success_title": "Votre demande est en cours de validation.",
-    "success_text": "Votre demande de NDA a bien été reçue. MAPA Property vous recontacte personnellement sous 24 h (48 h le week-end) pour l'envoi du NDA contractuel."
+    "success_text": "Votre demande de NDA a bien été reçue. MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end) pour l'envoi du NDA contractuel."
   },
   "rgpd": {
     "consent_label": "J'accepte que mes données soient utilisées par MAPA Property pour traiter ma demande conformément à la politique de confidentialité (RGPD).",
@@ -762,7 +762,7 @@
     "message_autonome": "Bonjour, je souhaite un mandat autonome (assistance ponctuelle).",
     "message_recherche": "Bonjour, je souhaite vous confier un mandat de recherche.",
     "form_eyebrow": "Démarrer",
-    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24 h (48 h le week-end).",
+    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end).",
     "reco_label": "Notre recommandation",
     "reco_text": "Le mandat exclusif reste notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation."
   },
@@ -972,12 +972,12 @@
     "how_title": "Comment ça se passe",
     "how_question": "Comment ça se passe ?",
     "bref_1": "Tout de suite : les prix officiels de votre commune.",
-    "bref_2": "Sous 24 h (48 h le week-end) : l'avis de valeur de Julien Brebion.",
+    "bref_2": "Sous 24 heures (48 heures le week-end) : l'avis de valeur de Julien Brebion.",
     "bref_3": "Si vous vendez : visite gratuite, sans engagement.",
     "bref_4": "Sans projet de vente : visite et rapport écrit, à partir de {tarif}.",
     "step_1_label": "Tout de suite",
     "step_1": "Les prix officiels de votre commune par e-mail (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.",
-    "step_2_label": "Sous 24 h (48 h le week-end)",
+    "step_2_label": "Sous 24 heures (48 heures le week-end)",
     "step_2": "L'avis de valeur indicatif personnalisé de Julien Brebion, directeur immobilier chez MAPA Property.",
     "step_3_label": "Si vous vendez",
     "step_3": "Une visite d'estimation gratuite et sans engagement.",
@@ -1302,7 +1302,7 @@
   "contact_page": {
     "eyebrow": "Contact",
     "title": "Une conversation peut tout changer.",
-    "intro": "Mandat de vente, recherche, accès off-market, conseil patrimonial : MAPA Property vous recontacte personnellement sous 24 h (48 h le week-end).",
+    "intro": "Mandat de vente, recherche, accès off-market, conseil patrimonial : MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end).",
     "form_title": "Écrivez-nous",
     "call_label": "Appeler",
     "email_label": "Écrire",
@@ -1689,7 +1689,7 @@
   "seo_pages": {
     "contact": {
       "title": "Contacter l'agence immobilière, MAPA Property",
-      "description": "Mandat de vente, recherche, accès off-market ou conseil patrimonial au Luxembourg : écrivez-nous, réponse personnalisée sous 24 h (48 h le week-end)."
+      "description": "Mandat de vente, recherche, accès off-market ou conseil patrimonial au Luxembourg : réponse personnalisée sous 24 heures (48 heures le week-end)."
     },
     "simulators": {
       "title": "Simulateurs de crédit et de rendement, MAPA Property",
@@ -1697,7 +1697,7 @@
     },
     "estimate": {
       "title": "Estimation immobilière au Luxembourg, MAPA Property",
-      "description": "Estimez votre bien au Luxembourg : les prix officiels de votre commune tout de suite, puis un avis de valeur professionnel sous 24 h (48 h le week-end)."
+      "description": "Estimez votre bien au Luxembourg : les prix officiels de votre commune tout de suite, puis un avis de valeur sous 24 heures (48 heures le week-end)."
     },
     "estimate_building": {
       "title": "Estimer un immeuble de rapport, MAPA Property",
@@ -4836,7 +4836,7 @@
       "faq_q3": "L'agence peut-elle intervenir sans mandat ?",
       "faq_a3": "Non. MAPA Property n'agit que sous mandat signé et ne défend qu'un seul intérêt à la fois : celui du vendeur ou celui de l'acquéreur qui l'a mandatée.",
       "faq_q4": "Peut-on faire estimer son bien ?",
-      "faq_a4": "**Oui, et c'est gratuit.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 h (48 h le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**",
+      "faq_a4": "**Oui, et c'est gratuit.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**",
       "faq_q5": "Dans quelles langues le site est-il disponible ?",
       "faq_a5": "En français, en anglais et en allemand."
     },
@@ -4868,7 +4868,7 @@
       "faq_q3": "Quand les honoraires sont-ils dus ?",
       "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent HT (+ TVA 17 %), sur le prix net vendeur.",
       "faq_q4": "L'estimation est-elle payante ?",
-      "faq_a4": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 h (48 h le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**"
+      "faq_a4": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**"
     },
     "rent": {
       "meta_title": "Louer un bien immobilier au Luxembourg",
@@ -6570,7 +6570,7 @@
       {
         "h2": "Estimer à partir de données publiques",
         "p": [
-          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 h (48 h le week-end). Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}.",
+          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 heures (48 heures le week-end). Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}.",
           "Nos avis de valeur s'appuient sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
           "Les outils numériques, intelligence artificielle comprise, servent à croiser des données de marché et à structurer une analyse plus vite. Le jugement sur un bien, une visite ou une négociation reste celui de l'agence."
         ]
@@ -6579,7 +6579,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3\u00a0% et 8\u00a0% HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 h (48 h le week-end)."
+          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3\u00a0% et 8\u00a0% HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 heures (48 heures le week-end)."
         ]
       }
     ],
@@ -12429,7 +12429,7 @@
     "rate": "Ce n'est pas la bonne réponse.",
     "source": "Source : {source}",
     "estimer_titre": "Et votre bien, combien vaut-il ?",
-    "estimer_texte": "Vous recevez tout de suite les prix officiels de votre commune, puis mon avis de valeur indicatif sous 24 h (48 h le week-end). Gratuit et sans engagement.",
+    "estimer_texte": "Vous recevez tout de suite les prix officiels de votre commune, puis mon avis de valeur indicatif sous 24 heures (48 heures le week-end). Gratuit et sans engagement.",
     "estimer": "Estimer mon bien gratuitement",
     "signature": "Julien Brebion, directeur immobilier chez MAPA Property"
   },

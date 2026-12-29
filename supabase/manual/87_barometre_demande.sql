@@ -12,14 +12,24 @@
 --   b) leads de type « property_request » dont property_ref est le slug
 --      d'un bien (demande envoyee depuis la page d'un bien).
 -- La commune, le type et le prix viennent du BIEN demande. Sans bien relie,
--- une demande du CRM garde sa ville et sa categorie, prix inconnu.
+-- une demande du CRM garde sa ville et sa categorie, sans tranche de prix.
 --
 -- Double compte evite : une demande du site peut revenir par l'import
 -- Apimo. Pour un meme bien et un meme jour (heure de Luxembourg), une
 -- demande du site ne compte que si elle depasse le nombre de demandes deja
 -- presentes dans le CRM. Le total peut donc etre un peu trop bas, jamais
--- gonfle par ces doublons d'un meme jour. Un doublon importe avec la date
--- d'un autre jour compterait deux fois.
+-- gonfle par ces doublons d'un meme jour.
+-- Demande du CRM SANS bien relie : impossible de savoir si elle est aussi
+-- comptee comme demande du site. Elle n'entre donc jamais dans les memes
+-- lignes : elle est rangee a part, tranche « bien non relié ». A mesurer
+-- avant de se servir des chiffres :
+--   SELECT count(*) FILTER (WHERE bien_id IS NULL) AS sans_bien, count(*) AS total
+--   FROM public.crm_demandes;
+-- Limites restantes : un doublon importe avec la date d'un autre jour compte
+-- deux fois ; plusieurs demandes d'une meme personne comptent chacune ; les
+-- essais et les messages indesirables non effaces comptent aussi. Une ligne
+-- « pas assez de données » dit qu'il existe entre 1 et 4 demandes : ne pas
+-- publier ce tableau tel quel.
 -- Non compte : demandes off-market, et leads dont le bien n'existe plus.
 --
 -- Vie privee : aucun nom, aucune coordonnee, aucun message n'est lu.
@@ -124,8 +134,9 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
         ELSE 'à préciser'
       END AS operation,
       COALESCE(p_types ->> public.mapa_barometre_cle(CASE WHEN b.id IS NOT NULL THEN b.property_type ELSE t.categorie END), 'à préciser') AS type_bien,
-      -- Rang de la tranche : 1 a 5 vente, 11 a 14 location, 90 et 91 sans prix.
+      -- Rang de la tranche : 1 a 5 vente, 11 a 14 location, 90 et 91 sans prix, 92 sans bien.
       CASE
+        WHEN b.id IS NULL THEN 92
         WHEN b.price_on_demand IS TRUE THEN 90
         WHEN b.price IS NULL OR b.price <= 0 THEN 91
         WHEN b.transaction = 'rent' THEN
@@ -157,6 +168,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
       WHEN 13 THEN '2 500 à 3 999 € par mois'
       WHEN 14 THEN '4 000 € et plus par mois'
       WHEN 90 THEN 'prix sur demande'
+      WHEN 92 THEN 'bien non relié'
       ELSE 'prix inconnu'
     END,
     CASE WHEN z.n >= 5 THEN z.n END,

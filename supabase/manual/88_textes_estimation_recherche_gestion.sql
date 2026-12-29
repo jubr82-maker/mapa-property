@@ -18,6 +18,11 @@
 --
 -- Sauvegarde : l'ancien texte est copie AVANT la modification dans la table
 -- existante public.sauvegarde_textes_20261227 (tbl, id, col, ancien, le).
+-- A VERIFIER AVANT (lecture seule) : cette table n'est definie dans aucun
+-- fichier du depot. Si elle a une cle unique sur (tbl, id, col) et contient
+-- deja une de ces reponses, tout s'arrete et rien n'est change :
+--   SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint
+--   WHERE conrelid = 'public.sauvegarde_textes_20261227'::regclass;
 -- Rejouable : la seconde execution ne sauvegarde rien et ne change rien.
 -- Mode d'emploi : coller le fichier ENTIER, Run. Un seul tableau (controles).
 -- Apres execution : enregistrer une question frequente dans l'admin, sur
@@ -178,8 +183,10 @@ UNION ALL
 SELECT '4. pages ou il reste une ancienne regle (250 ou 500 euros, preavis de 15 jours, 6 % a 8 %, TTC)',
        coalesce(string_agg(DISTINCT f.page_key, ', '), '0'), '0'
 FROM public.faqs f
-WHERE f.answer_fr ~ '(250|500)\s*(euros|€)\s*HT' AND f.answer_fr !~ '1\s*500\s*€'
-   OR f.answer_fr ILIKE '%préavis de 15 jours%'
-   OR f.answer_fr ~ '6\s*%\s*à\s*8\s*%'
-   OR f.answer_fr LIKE '%TTC%'
+-- Espaces insecables remplaces d'abord : \s ne les voit pas toujours.
+CROSS JOIN LATERAL (SELECT translate(f.answer_fr, chr(160) || chr(8239), '  ') AS texte) x
+WHERE x.texte ~ '(250|500)\s*(euros|€)\s*HT' AND x.texte !~ '1\s*500\s*€'
+   OR x.texte ILIKE '%préavis de 15 jours%'
+   OR x.texte ~ '6\s*%\s*à\s*8\s*%'
+   OR x.texte LIKE '%TTC%'
 ORDER BY 1;

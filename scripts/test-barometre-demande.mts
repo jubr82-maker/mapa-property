@@ -52,6 +52,8 @@ await test("SQL : lecture seule, ferme au public, chiffre seulement a partir de 
   assert.equal((sql.match(/REVOKE ALL ON FUNCTION [^;]* FROM PUBLIC, anon;/g) ?? []).length, 2);
   assert.ok(!/GRANT[^;]*\banon\b/.test(sql));
   assert.ok(/CASE WHEN z\.n >= 5 THEN z\.n END/.test(sql) && /ELSE 'pas assez de données'/.test(sql));
+  // Demande du CRM sans bien : jamais melangee aux demandes dont le bien est connu.
+  assert.ok(/WHEN b\.id IS NULL THEN 92/.test(sql) && /WHEN 92 THEN 'bien non relié'/.test(sql));
   assert.ok(!/[\u2013\u2014]/.test(brut));
 });
 

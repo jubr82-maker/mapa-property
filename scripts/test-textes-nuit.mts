@@ -68,7 +68,7 @@ test("estimation : texte exact demande par Julien, en base (SQL 88) et chez Elen
   assert.equal(rempli(textes88.find((t) => t.page === "*")!.answer.fr), attendu);
   assert.equal(rempli(FILE_ENTRIES.find((e) => e.id === "E043")!.answer.fr), attendu);
   const site = publics("fr").find(([k]) => k === "intent_pages.sell.faq_a4")![1];
-  assert.equal(rempli(site).replace("24 h (48 h le", "24 heures (48 heures le"), attendu);
+  assert.equal(rempli(site), attendu);
 });
 
 test("pages de presentation du mandat de recherche : aucun montant en euros", () => {
