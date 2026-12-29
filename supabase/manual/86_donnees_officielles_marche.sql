@@ -83,6 +83,8 @@ CREATE POLICY mapa86_admin_suppr ON public.marche_officiel_valeurs
 REVOKE ALL ON public.marche_officiel_valeurs FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.marche_officiel_valeurs TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.marche_officiel_valeurs TO authenticated;
+-- Lecture par le serveur : la sauvegarde de chaque jour en a besoin.
+GRANT SELECT ON public.marche_officiel_valeurs TO service_role;
 
 COMMIT;
 

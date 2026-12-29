@@ -13,7 +13,7 @@ import { exportDatabase, type BackupPayload } from "../lib/backup/export";
 import { runNightlyBackup } from "../lib/backup/nightly";
 import * as rotation from "../lib/backup/rotation";
 import * as rapport from "../lib/backup/report";
-import { TABLES_PRIVEES, tablesDesSql } from "../lib/security/tables-base.mjs";
+import { TABLES_PRIVEES, TABLES_PUBLIQUES, tablesDesSql } from "../lib/security/tables-base.mjs";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -128,10 +128,11 @@ await test("SQL 78 et suivants : chaque table nouvelle, copies comprises, est cl
   const noms: string[] = [];
   for (const sql of sqls) for (const t of tablesCreees(sql)) {
     noms.push(t);
-    assert.ok((TABLES_PRIVEES as string[]).includes(t), `${t} : non classee`);
+    // Publique : seulement les prix officiels du SQL 86, sans donnee de personne.
+    assert.ok(t === "marche_officiel_valeurs" ? Object.hasOwn(TABLES_PUBLIQUES, t) : (TABLES_PRIVEES as string[]).includes(t), `${t} : non classee`);
     assert.ok(lisibleParLeServeur(sql, t), `${t} : la sauvegarde de la nuit ne pourrait pas la lire et s'arreterait`);
   }
-  assert.deepEqual(noms.sort(), ["effacements", "elena_textes_sauvegarde_83", "email_preferences_jetons", "email_preferences_sauvegarde_81", "email_preferences_sauvegarde_81b", "mandats_sauvegarde_78", "offmarket_prix_sauvegarde_80f", "property_search_private_sauvegarde_78"]);
+  assert.deepEqual(noms.sort(), ["effacements", "elena_textes_sauvegarde_83", "email_preferences_jetons", "email_preferences_sauvegarde_81", "email_preferences_sauvegarde_81b", "mandats_sauvegarde_78", "marche_officiel_valeurs", "offmarket_prix_sauvegarde_80f", "property_search_private_sauvegarde_78"]);
   const b = fausseBase(Object.fromEntries(noms.map((t) => [t, { cle: ["id"], lignes: [{ id: "1" }] }])));
   assert.deepEqual(Object.keys((await exportDatabase(b.sb, loin)).data).sort(), noms);
   // Le controle voit bien un droit oublie ou retire apres coup.
