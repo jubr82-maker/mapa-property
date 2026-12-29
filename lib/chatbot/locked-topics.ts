@@ -195,9 +195,15 @@ function buildBrokerPositionReply(locale: Locale): string {
   return BROKER_POSITION[locale].paragraphs.join(" ");
 }
 
+/** « Combien coute le pack video / une estimation ? » : ce n'est pas une question sur le taux des mandats. */
+const AUTRE_PRESTATION = /pack\s*vid[ée]o|video\s*pack|videopaket|\bdrone\b|estimation|valuation|[ée]valuation|bewertung/i;
+const PARLE_DE_MANDAT = /honoraires?\b|commission\b|mandat|provision|honorare/i;
+
 interface LockedTopic {
   id: string;
   pattern: RegExp;
+  /** Le motif est reconnu, mais la question porte sur autre chose. */
+  sauf?: (texte: string) => boolean;
   build: (locale: Locale) => string;
 }
 
@@ -222,6 +228,7 @@ const LOCKED_TOPICS: LockedTopic[] = [
   {
     id: "mandate_rates",
     pattern: /honoraires?\b|commission\b|tarifs?\b|combien.*(prenez|coûte|coute)|what.*(charge|fee|commission)|ihre (honorare|provision|tarife)|was kostet/i,
+    sauf: (texte) => AUTRE_PRESTATION.test(texte) && !PARLE_DE_MANDAT.test(texte),
     build: buildMandateRatesReply,
   },
   {
@@ -253,7 +260,7 @@ export function getLockedTopicsReply(
   locale: string,
 ): string | null {
   const loc = normalizeLocale(locale);
-  const matched = LOCKED_TOPICS.filter((t) => t.pattern.test(userText));
+  const matched = LOCKED_TOPICS.filter((t) => t.pattern.test(userText) && !t.sauf?.(userText));
   if (matched.length === 0) return null;
   return matched.map((t) => t.build(loc)).join(" ");
 }

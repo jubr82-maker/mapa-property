@@ -41,8 +41,17 @@ export function averageTranslation(rows: UsageRow[]): { avgUsd: number | null; c
   return { avgUsd: total / count, count };
 }
 
-/** « 200 $ », « 12,34 $ » (symbole court, comme dans la carte). */
+/**
+ * « 200 $ », « 12,34 $ » (symbole court, comme dans la carte). Une question a
+ * Elena coute bien moins d'un centime : sous 1 $, quatre decimales quand le
+ * montant n'est pas rond au centime (29 dec. 2026). Avant, « 0 $ » restait
+ * affiche alors que des appels etaient comptes.
+ */
 export function formatUsd(v: number, locale = "fr-LU"): string {
+  const format = (n: number, min: number, max: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: min, maximumFractionDigits: max }).format(n);
+  if (v > 0 && v < 0.0001) return `< ${format(0.0001, 4, 4)}`;
+  const dixMilliemes = Math.round(v * 10_000);
+  if (v > 0 && v < 1 && dixMilliemes % 100 !== 0) return format(v, 4, 4);
   const whole = Number.isInteger(Math.round(v * 100) / 100);
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(v);
+  return format(v, whole ? 0 : 2, 2);
 }

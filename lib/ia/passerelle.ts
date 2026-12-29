@@ -83,7 +83,12 @@ export type DemandeIA = {
   accord?: string | null;
 };
 
-export type ReponseIA = ClaudeCall & { champs: string[]; raison?: string };
+/**
+ * `technique` : le refus ne vient pas du texte de la personne (base illisible,
+ * texte deja publie, erreur de code). Ne jamais lui dire qu'elle a ecrit des
+ * coordonnees (29 dec. 2026).
+ */
+export type ReponseIA = ClaudeCall & { champs: string[]; raison?: string; technique?: boolean };
 
 /** Texte d'annonce : au-dela de 4 mots inconnus ET de 35 % des mots, l'appel est bloque. */
 const SEUIL_INCONNUS_MIN = 4;
@@ -132,6 +137,13 @@ function sansMasques(texte: string, masques: readonly string[] | undefined): str
  * barriere 3 (audit B10).
  */
 const ADRESSE_AGENCE = new RegExp(echapper(ORGANIZATION_ADDRESS.streetAddress).replace(/\s+/g, "\\s+"), "giu");
+
+/**
+ * Ligne d'un texte deja publie que la barriere 3 refuserait (29 dec. 2026).
+ * L'appelant l'ecarte : une seule annonce qui cite une rue ne coupe plus
+ * Elena pour tout le monde. Le controle de preparerEnvoi reste entier.
+ */
+export const lignePublieeRefusee = (texte: string): boolean => barriereDonnees(normaliser(texte).replace(ADRESSE_AGENCE, " ")) !== null;
 
 /**
  * Tour precedent d'une conversation (audit B10). S'il est arrete par une
@@ -281,8 +293,9 @@ export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fe
   const refus = async (raison: string, publie = false): Promise<ReponseIA> => {
     // Noms de champs et code seulement, jamais le texte.
     console.warn("[ia/passerelle] appel bloque", { fonction: d.fonction, raison, publie });
-    await signalerRefus(publie ? `publie_${raison}` : raison, d.fonction);
-    return { ok: false, code: "doubt", usage: { inputTokens: 0, outputTokens: 0 }, champs, raison };
+    const code = publie ? `publie_${raison}` : raison;
+    await signalerRefus(code, d.fonction);
+    return { ok: false, code: "doubt", usage: { inputTokens: 0, outputTokens: 0 }, champs, raison, ...(REFUS_A_SIGNALER.test(code) ? { technique: true } : {}) };
   };
   const regle = FONCTIONS_IA[d.fonction] as Regle | undefined;
   if (!regle) return refus("fonction_inconnue");

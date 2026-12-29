@@ -406,6 +406,17 @@ export function masquerContactsVisiteur(texte: string, index: IndexContacts, gar
 const DEGUISES: { type: string; re: RegExp }[] = [
   { type: "email", re: /\b(?:arobase|arrobase|klammeraffe|at sign)\b|\b(?:point|dot|punkt)\s+(?:lu|com|fr|de|be|net|org|eu|ch)\b|[([{]\s*(?:at|a)\s*[)\]}]/giu },
 ];
+/**
+ * Numero de piece d'identite ou matricule (29 dec. 2026) : le nom de la piece,
+ * puis presque aussitot un code d'au moins cinq chiffres. « Quelle piece
+ * d'identite pour un bien a 450000 euros ? » passe.
+ */
+const PIECE_IDENTITE = new RegExp(
+  "(?<!\\p{L})(?:passe?ports?|cartes?\\s+(?:nationale\\s+)?d['’\\s]?\\s*identit[ée]|pi[èe]ces?\\s+d['’\\s]?\\s*identit[ée]|titre\\s+de\\s+s[ée]jour|permis\\s+de\\s+conduire|matricules?|num[ée]ro\\s+national|s[ée]curit[ée]\\s+sociale|identity\\s+card|id\\s+card|residence\\s+permit|driving\\s+licen[cs]e|social\\s+security|reisepass|personalausweis|aufenthaltstitel|f[üu]hrerschein|sozialversicherung)(?:nummer)?(?!\\p{L})" +
+    "(?:[\\s:,.#-]+|(?:n[°o]|num[ée]ro|number|nummer|nr|est|is|ist|lautet|le|la|the|de|du)(?![\\p{L}\\d]))*" +
+    "(?=(?:[\\p{L}-]*\\d){5})[\\p{L}\\d][\\p{L}\\d-]{4,}",
+  "giu",
+);
 /** Unites apres un nombre : ce n'est pas un numero de rue. Suivi d'un separateur ou de la fin. */
 const PAS_UN_NUMERO = "(?![\\p{L}\\d])(?!\\s*(?:€|eur|m2|m²|%|km|m\\b|min|h\\b|er\\b|e\\b|[èe]me|ares?|ha\\b|hectares?|chambres?|pi[eè]ces?|places?|voitures?|garages?|parkings?|emplacements?|salles?|bains?|caves?|terrasses?|balcons?|logements?|appartements?|unit[ée]s|lots?|maisons?|studios?|[ée]tages?|niveaux|minutes?|zimmer|schlafzimmer|wohnungen|einheiten|r[äa]ume|b[äa]der|stellpl[äa]tze|minuten|bedrooms?|bathrooms?|rooms?|units?|apartments?|houses?|floors?))";
 const PARTICULES = "(?:(?:de|du|des|la|le|les|den|der)\\s+|d['’]|l['’])";
@@ -472,6 +483,7 @@ function donneeDans(texte: string): Blocage | null {
     ...DONNEES_PAR_TYPE,
     ...ADRESSES_LIBRES.map((re) => ({ type: "adresse", re })),
     ...DEGUISES,
+    { type: "piece", re: PIECE_IDENTITE },
   ];
   for (const { type, re } of candidats) {
     for (const m of texte.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`))) {

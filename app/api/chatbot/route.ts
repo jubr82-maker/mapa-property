@@ -388,7 +388,9 @@ export async function POST(req: Request) {
     const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps, pages }, { apiKey });
     await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage, { champs: r.champs });
     if (r.kind !== "answer") {
-      if (r.kind === "unavailable" && r.code === "doubt") doute = true;
+      // Refus technique (base illisible, texte publie en cause) : le visiteur
+      // n'a rien ecrit de personnel, il recoit la reponse par defaut.
+      if (r.kind === "unavailable" && r.code === "doubt" && !r.technique) doute = true;
       if (r.kind === "unavailable") console.warn("[api/chatbot] Claude indisponible", { code: r.code });
       return null;
     }

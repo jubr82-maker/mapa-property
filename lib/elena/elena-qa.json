@@ -906,7 +906,13 @@
       "variants_fr": [
         "vidéo du bien",
         "drone",
-        "film"
+        "film",
+        "quel est le prix du pack vidéo",
+        "combien coûte le pack vidéo",
+        "how much is the video pack",
+        "price of the video pack",
+        "was kostet das Videopaket",
+        "Preis des Videopakets"
       ],
       "answer": {
         "fr": "Une option sur devis, quel que soit le mandat : tournage professionnel, drone si pertinent, post-production et fichiers haute définition pour les réseaux et le site.",

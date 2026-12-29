@@ -20,7 +20,7 @@
 //   - longueur bornee.
 import { parseJsonObject, type ClaudeTurn, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
 import { listeVersIA } from "@/lib/conformite/versia";
-import { appelerIA } from "@/lib/ia/passerelle";
+import { appelerIA, lignePublieeRefusee } from "@/lib/ia/passerelle";
 import { mettreReperes, REPERE_RE } from "@/lib/ia/nettoyage";
 import { ELENA_BUTTON_PATHS } from "./button-paths";
 import type { ElenaEntry, ElenaLang } from "./qa";
@@ -51,7 +51,7 @@ export type ElenaContext = {
 export type ClaudeAnswer =
   | { kind: "answer"; text: string; entryIds: string[]; propertyIds: string[]; pagePaths: string[]; usage: ClaudeUsage; champs: string[] }
   | { kind: "not_found"; usage: ClaudeUsage; champs: string[] }
-  | { kind: "unavailable"; code: string; usage: ClaudeUsage; champs: string[] };
+  | { kind: "unavailable"; code: string; usage: ClaudeUsage; champs: string[]; technique?: boolean };
 
 export const ELENA_MAX_ANSWER_CHARS = 1200;
 /** Tours de conversation precedents envoyes a Claude (masques). */
@@ -178,6 +178,31 @@ export function checkAnswer(p: Parsed, ctx: ElenaContext, lang: ElenaLang): { ok
 }
 
 /**
+ * Retire du contenu publie les seules lignes que la passerelle refuserait
+ * (adresse exacte, numero...), au lieu de perdre toutes les reponses. Les
+ * identifiants ecartes vont au journal technique, jamais le texte.
+ */
+export function sourcesEnvoyables(ctx: ElenaContext, lang: ElenaLang): { ctx: ElenaContext; ecartees: string[] } {
+  const ecartees: string[] = [];
+  const garder = (id: string, texte: string) => {
+    if (!lignePublieeRefusee(texte)) return true;
+    ecartees.push(id);
+    return false;
+  };
+  const vide: ElenaContext = { entries: [], faqs: [], properties: [] };
+  const ligne = (c: Partial<ElenaContext>) => sourcesBlock({ ...vide, ...c }, lang);
+  return {
+    ctx: {
+      entries: ctx.entries.filter((e) => e.isTemplate || garder(e.id, ligne({ entries: [e] }))),
+      faqs: ctx.faqs.filter((f) => garder(`F:${f.id}`, ligne({ faqs: [f] }))),
+      properties: ctx.properties.filter((p) => garder(`P:${p.id}`, ligne({ properties: [p] }))),
+      pages: ctx.pages?.filter((p) => garder(`PAGE:${p.path}`, ligne({ pages: [p] }))),
+    },
+    ecartees,
+  };
+}
+
+/**
  * Appel a Claude pour une question deja passee par les regles (sujets
  * verrouilles, recherche de biens, hors sujet, question reconnue).
  */
@@ -185,7 +210,7 @@ export async function askClaude(
   question: string,
   history: ClaudeTurn[],
   lang: ElenaLang,
-  ctx: ElenaContext,
+  publie: ElenaContext,
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
 ): Promise<ClaudeAnswer> {
   const turns: ClaudeTurn[] = [...history.slice(-ELENA_HISTORY_TURNS), { role: "user" as const, content: question }];
@@ -193,8 +218,10 @@ export async function askClaude(
   while (turns.length && turns[0].role !== "user") turns.shift();
   // Chantier 2A : biens envoyes par liste blanche (versIA), memes champs qu'avant.
   // Titre d'un bien publie : une adresse ou un nom qui s'y trouverait est retire.
-  const biens = (listeVersIA("bien", ctx.properties) as ElenaContextProperty[]).map((p) => ({ ...p, title: mettreReperes(p.title ?? "").texte.replace(REPERE_RE, "").replace(/\s{2,}/g, " ").trim() }));
-  const champs: Record<string, string> = { langue: lang, contenu_publie: elenaSystem({ ...ctx, properties: biens }, lang) };
+  const biens = (listeVersIA("bien", publie.properties) as ElenaContextProperty[]).map((p) => ({ ...p, title: mettreReperes(p.title ?? "").texte.replace(REPERE_RE, "").replace(/\s{2,}/g, " ").trim() }));
+  const { ctx, ecartees } = sourcesEnvoyables({ ...publie, properties: biens }, lang);
+  if (ecartees.length) console.warn("[elena] sources publiees non envoyees a l'IA (adresse ou numero dans le texte)", { ids: ecartees.join(", ") });
+  const champs: Record<string, string> = { langue: lang, contenu_publie: elenaSystem(ctx, lang) };
   const cles = turns.map((t, i) => (i === turns.length - 1 ? "question" : `${t.role === "user" ? "historique_visiteur" : "historique_elena"}_${i}`));
   turns.forEach((t, i) => (champs[cles[i]] = t.content.slice(0, 2000)));
   const call = await appelerIA(
@@ -210,7 +237,7 @@ export async function askClaude(
     opts,
   );
   const envoyes = call.champs;
-  if (!call.ok) return { kind: "unavailable", code: call.code, usage: call.usage, champs: envoyes };
+  if (!call.ok) return { kind: "unavailable", code: call.code, usage: call.usage, champs: envoyes, ...(call.technique ? { technique: true } : {}) };
   const parsed = parseClaudeAnswer(call.text);
   if (!parsed) return { kind: "unavailable", code: "incomplete", usage: call.usage, champs: envoyes };
   const checked = checkAnswer(parsed, ctx, lang);

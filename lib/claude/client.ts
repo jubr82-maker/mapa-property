@@ -13,7 +13,7 @@
 //
 // 25 dec. 2026 : RESERVE a lib/ia/passerelle.ts (appelerIA), point de passage
 // unique. Tout autre appel fait echouer scripts/test-passerelle-ia.mts.
-import type { ClaudeModel } from "@/lib/claude/pricing";
+import { estimateTokens, type ClaudeModel } from "@/lib/claude/pricing";
 import { controlerSortieIA, retirerValeursChiffrees, type RaisonBlocageIA, type ValeurConnue } from "@/lib/conformite/versia";
 
 export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
@@ -124,6 +124,11 @@ export async function callClaudeMessages(r: ClaudeRequest, opts: { apiKey?: stri
     if (!text.trim() || body?.stop_reason === "max_tokens") return { ok: false, code: "incomplete", usage };
     return { ok: true, text, usage };
   } catch {
+    // Delai depasse (29 dec. 2026) : la demande est partie et peut etre
+    // facturee, mais Claude n'a pas rendu le nombre de jetons. Le texte envoye
+    // est compte par estimation, pour que l'appel apparaisse dans le compteur
+    // et dans le plafond du jour. Connexion impossible : rien a compter.
+    if (ctrl.signal.aborted) return { ok: false, code: "network", usage: { inputTokens: estimateTokens(JSON.stringify(claudeRequestBody(r))), outputTokens: 0 } };
     return { ok: false, code: "network", usage: NO_USAGE };
   } finally {
     clearTimeout(timer);
