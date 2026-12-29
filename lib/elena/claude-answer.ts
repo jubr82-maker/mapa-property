@@ -22,6 +22,7 @@ import { parseJsonObject, type ClaudeTurn, type ClaudeUsage, type Fetcher } from
 import { listeVersIA } from "@/lib/conformite/versia";
 import { appelerIA, lignePublieeRefusee } from "@/lib/ia/passerelle";
 import { mettreReperes, REPERE_RE } from "@/lib/ia/nettoyage";
+import { sansGras } from "@/lib/faq/gras";
 import { ELENA_BUTTON_PATHS } from "./button-paths";
 import type { ElenaEntry, ElenaLang } from "./qa";
 
@@ -59,7 +60,7 @@ export const ELENA_HISTORY_TURNS = 6;
 
 const LANG_NAME: Record<ElenaLang, string> = { fr: "French", en: "English", de: "German" };
 
-const oneLine = (s: string) => String(s ?? "").replace(/\s+/g, " ").trim();
+const oneLine = (s: string) => sansGras(String(s ?? "")).replace(/\s+/g, " ").trim();
 
 /** Liste des sources, chacune avec un identifiant que Claude doit citer. */
 export function sourcesBlock(ctx: ElenaContext, lang: ElenaLang): string {

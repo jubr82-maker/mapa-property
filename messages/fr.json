@@ -342,11 +342,11 @@
     "autonomous_text": "Pour les vendeurs qui souhaitent gérer eux-mêmes les visites. 1 % HT + 17 % TVA, durée à partir de 2 mois reconductibles (backup juridique et notarial).",
     "recherche_title": "Mandat de Recherche",
     "recherche_subtitle": "Sourcing exclusif",
-    "recherche_rate": "À partir de 3 % HT",
+    "recherche_rate": "Selon mission",
     "recherche_rate_note": "*voir Honoraires d'agence",
     "recherche_text": "Sous mandat exclusif, MAPA Property identifie vos biens off-market au Luxembourg et pilote leur acquisition à l'international, avec un partenaire local habilité.",
     "recherche_coverage": "Luxembourg · Union européenne · International (Émirats, Royaume-Uni, Suisse, Amériques)",
-    "recherche_avance_note": "Une avance sur frais est exigible à la signature du mandat, intégralement déduite de la commission à la signature de l'acte authentique.",
+    "recherche_avance_note": "Au Luxembourg, la recherche est gratuite avec un mandat exclusif. En Europe, une avance est demandée à la signature, toujours déduite de la commission payée à l'acte.",
     "featured_badge": "Phare"
   },
   "mandates_premium": {
@@ -749,7 +749,8 @@
     "note_simple": "HT + 17 % TVA · prix net vendeur",
     "note_autonome": "HT + 17 % TVA · backup juridique et notarial",
     "note_recherche": "HT + 17 % TVA · barème selon juridiction et complexité",
-    "duration_value": "À partir de 2 mois (recommandation MAPA Property), reconductible tacitement, résiliable avec préavis de 15 jours",
+    "duration_value": "À partir de 2 mois (recommandation MAPA Property), reconductible tacitement. Les conditions de fin sont écrites dans le mandat signé.",
+    "duration_recherche": "À partir de 2 mois",
     "cta_exclusif": "Demander un mandat exclusif",
     "cta_semi_exclusif": "Demander un mandat semi-exclusif",
     "cta_simple": "Demander un mandat simple",
@@ -860,7 +861,7 @@
     "highlight_3_title": "Couverture internationale",
     "highlight_3_text": "Sous mandat signé au Luxembourg, nous opérons comme broker dans de nombreuses villes premium réparties dans plusieurs pays.",
     "highlight_4_title": "Honoraires à la performance",
-    "highlight_4_text": "Vous payez uniquement si nous trouvons et que la vente se conclut. Avance limitée.",
+    "highlight_4_text": "Au Luxembourg, la recherche est gratuite avec un mandat exclusif : notre commission est due si vous achetez.",
     "service_1": "Brief approfondi et cahier des charges",
     "service_2": "Activation de notre réseau off-market",
     "service_3": "Sourcing actif sur tous canaux pertinents",
@@ -870,9 +871,9 @@
     "when_title": "Quand choisir le mandat de recherche",
     "when_text": "Vous n'avez pas le temps ou le réseau pour identifier vous-même le bien idéal, ou vous cherchez à l'international (où l'opacité du marché est élevée). Vous voulez un conseil qui défend exclusivement votre intérêt, pas un courtier qui sert deux maîtres.",
     "advance_title": "Avance sur frais de recherche",
-    "advance_p1": "Toute mission de recherche donne lieu à une avance sur frais, intégralement déduite de nos honoraires si la transaction se conclut avec MAPA Property.",
-    "advance_p2": "Luxembourg : 250 € HT (+ TVA 17 %). Régions limitrophes, jusqu'à 100 km : à partir de 500 € HT (+ TVA 17 %). Autres pays : sur devis, selon les déplacements nécessaires.",
-    "advance_p3": "Pourquoi cette avance : un mandat de recherche nous engage à travailler exclusivement sur votre projet. Nous cessons de proposer les biens identifiés à d'autres acquéreurs, nous activons notre réseau, nous visitons et qualifions avant de vous présenter quoi que ce soit. Ce temps est réel, il précède toute transaction, et il ne peut pas être gratuit. L'avance formalise cet engagement réciproque : vous vous engagez sur un projet défini, nous y consacrons nos moyens."
+    "advance_p1": "Au Luxembourg, la recherche est gratuite, uniquement avec un mandat de recherche exclusif. En Europe, une avance est demandée à la signature du mandat. Elle est toujours déduite de notre commission, payée à l'acte.",
+    "advance_p2": "En Europe, l'avance dépend de la distance par la route depuis Luxembourg-Ville. Hors d'Europe, elle est fixée sur devis. Tous les montants, la durée et les conditions de fin du mandat figurent sur la page Honoraires et dans les conditions générales de vente.",
+    "advance_p3": "Un mandat de recherche commence avec un accord de financement ou une preuve de fonds. Toutes nos recherches sont ensuite notées dans un journal de mission : biens étudiés et proposés, visites, échanges. Vous pouvez en recevoir une copie sur demande."
   },
   "page_sell": {
     "eyebrow": "Vendre avec MAPA Property",
@@ -1533,7 +1534,7 @@
     "network_error": "Une erreur est survenue. Contactez-nous via les boutons de contact disponibles sur le site.",
     "fallback_reply": "Je ne parviens pas à vous répondre à l'instant. Réessayez dans un moment, ou utilisez notre formulaire de contact : un conseiller vous répondra personnellement.",
     "fallback_offmarket": "L'accès off-market nécessite un NDA contractuel et une capacité financière vérifiée. Je vous mets volontiers en relation avec Julien, utilisez les boutons de contact disponibles sur le site.",
-    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche 3 % à 5 % HT. Détails sur la page Honoraires.",
+    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : entre 3 % et 5 % HT. Détails sur la page Honoraires.",
     "fallback_mandate": "Nous proposons 4 mandats de vente (Exclusif, Semi, Simple, Autonome) et un mandat de recherche. Chacun définit l'engagement et les honoraires.",
     "fallback_estimate": "Vous recevez tout de suite les prix officiels de votre commune, puis un avis de valeur fait par un professionnel. La demande prend 3 minutes : /services/estimer. Si vous vendez, la visite d'estimation est gratuite et sans engagement.",
     "rate_limit_reached": "Vous avez atteint la limite de messages pour aujourd'hui. Contactez directement l'agence, un conseiller vous répondra avec plaisir.",
@@ -4831,7 +4832,7 @@
       "faq_q3": "L'agence peut-elle intervenir sans mandat ?",
       "faq_a3": "Non. MAPA Property n'agit que sous mandat signé et ne défend qu'un seul intérêt à la fois : celui du vendeur ou celui de l'acquéreur qui l'a mandatée.",
       "faq_q4": "Peut-on faire estimer son bien ?",
-      "faq_a4": "Oui, pour tous : les prix officiels de votre commune par e-mail tout de suite, puis l'avis de valeur en ligne de Julien Brebion sous 24 h (48 h le week-end). Si vous vendez, la visite d'estimation est aussi gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}.",
+      "faq_a4": "**Oui, et c'est gratuit.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 h (48 h le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**",
       "faq_q5": "Dans quelles langues le site est-il disponible ?",
       "faq_a5": "En français, en anglais et en allemand."
     },
@@ -4859,11 +4860,11 @@
       "faq_q1": "Quel mandat de vente choisir ?",
       "faq_a1": "Le mandat exclusif confie la vente à MAPA Property seule, au taux le plus bas des trois mandats complets. Le semi-exclusif vous laisse présenter vous-même des acquéreurs de votre cercle. Le mandat simple permet de confier la vente à plusieurs agences. Le mandat autonome vous laisse gérer visites et négociation, avec un appui juridique et notarial.",
       "faq_q2": "Combien de temps dure un mandat ?",
-      "faq_a2": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement et résiliable avec un préavis de 15 jours.",
+      "faq_a2": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement. Les conditions de fin sont écrites dans le mandat signé.",
       "faq_q3": "Quand les honoraires sont-ils dus ?",
       "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent HT (+ TVA 17 %), sur le prix net vendeur.",
       "faq_q4": "L'estimation est-elle payante ?",
-      "faq_a4": "Si vous vendez, tout est gratuit : les prix officiels de votre commune par e-mail tout de suite, l'avis de valeur en ligne de Julien Brebion sous 24 h (48 h le week-end), puis une visite d'estimation sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}."
+      "faq_a4": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 h (48 h le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**"
     },
     "rent": {
       "meta_title": "Louer un bien immobilier au Luxembourg",
@@ -4873,7 +4874,7 @@
       "faq_q1": "Quels sont les honoraires de mise en location ?",
       "faq_a1": "Un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire conformément à la loi luxembourgeoise sur le bail d'habitation (loi du 23 juillet 2024).",
       "faq_q2": "Combien coûte la gestion locative ?",
-      "faq_a2": "De 6 % à 8 % HT du loyer mensuel : entrées et sorties des locataires avec tous les états des lieux, et mise en relation avec des entreprises si des travaux sont nécessaires. MAPA Property n'encaisse pas les loyers.",
+      "faq_a2": "5 % HT du loyer annuel + TVA 17 %, sans gestion des loyers : entrées et sorties des locataires avec tous les états des lieux, et mise en relation avec des entreprises si des travaux sont nécessaires. MAPA Property n'encaisse pas les loyers.",
       "faq_q3": "Quel est le loyer maximum autorisé au Luxembourg ?",
       "faq_a3": "Le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement (loi du 21 septembre 2006 sur le bail à usage d'habitation).",
       "faq_q4": "Comment sont choisis les locataires ?",
@@ -4881,13 +4882,13 @@
     },
     "search": {
       "meta_title": "Mandat de recherche immobilière au Luxembourg",
-      "meta_description": "Mandat de recherche MAPA Property : l'agence trouve votre bien au Luxembourg ou à l'étranger et défend vos seuls intérêts. Honoraires 3 % à 5 % HT.",
+      "meta_description": "Mandat de recherche MAPA Property : l'agence trouve votre bien au Luxembourg ou à l'étranger et défend vos seuls intérêts jusqu'à l'acte.",
       "service_name": "Mandat de recherche immobilière",
-      "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, ses honoraires sont de 3 % à 5 % HT du prix d'acquisition, avec une avance sur frais de 250 euros HT (+ TVA 17 %), déduite des honoraires si l'achat se conclut.",
+      "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, la recherche est gratuite avec un mandat exclusif, et la commission est due à l'acte, si vous achetez. Le détail figure sur la page Honoraires.",
       "faq_q1": "Combien coûte un mandat de recherche ?",
-      "faq_a1": "Au Luxembourg, 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
+      "faq_a1": "Au Luxembourg, la recherche est gratuite, uniquement avec un mandat de recherche exclusif. Si vous achetez, notre commission est de 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis.",
       "faq_q2": "À quoi sert l'avance sur frais ?",
-      "faq_a2": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros HT (+ TVA 17 %) au Luxembourg, à partir de 500 euros HT (+ TVA 17 %) dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
+      "faq_a2": "Au Luxembourg, aucune avance n'est demandée : la recherche est gratuite avec un mandat de recherche exclusif. En Europe, l'avance permet de commencer la mission. Elle est toujours déduite de la commission, payée à l'acte. Hors d'Europe, elle est fixée sur devis. Les montants figurent sur la page Honoraires et dans les conditions générales de vente.",
       "faq_q3": "La recherche inclut-elle les biens hors marché ?",
       "faq_a3": "Oui. Le mandat active le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market.",
       "faq_q4": "Peut-on chercher hors du Luxembourg ?",
@@ -4907,7 +4908,7 @@
       "faq_q3": "Qui réalise la transaction à l'étranger ?",
       "faq_a3": "En France, en Allemagne et en Italie, MAPA Property peut la conduire elle-même. Dans les autres pays, la négociation et la transaction sont réalisées par une agence locale habilitée, qui représente le client sur place.",
       "faq_q4": "Quels sont les honoraires à l'international ?",
-      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat."
+      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat."
     }
   },
   "value_opinion": {
@@ -6542,14 +6543,14 @@
         "p": [
           "Une vente commence par une estimation, puis par le choix d'un mandat. MAPA Property propose quatre mandats de vente, dont les taux sont publics, calculés sur le prix net vendeur et exprimés HT, la TVA luxembourgeoise de 17 % s'ajoutant : le mandat exclusif à 3 %, le mandat semi-exclusif à 4 %, le mandat simple à 5 % et le mandat autonome à 1 %.",
           "Le mandat exclusif confie la vente à MAPA Property seule et mobilise l'ensemble de ses moyens de commercialisation. Le semi-exclusif permet au vendeur de présenter lui-même des acquéreurs de son cercle privé. Le mandat simple autorise plusieurs agences en parallèle. Le mandat autonome s'adresse au vendeur qui gère lui-même visites et négociation, et qui souhaite un appui juridique et notarial.",
-          "Chaque mandat court à partir de deux mois, durée recommandée par l'agence, se reconduit tacitement et peut être résilié avec un préavis de 15 jours. Les honoraires sont dus à la signature de l'acte authentique, sauf disposition contraire écrite. Entre ces deux moments, l'agence prend en charge les photos professionnelles, la diffusion off-market puis publique selon la stratégie retenue, la sélection des acquéreurs, la négociation, le compromis et le suivi jusqu'à l'acte."
+          "Chaque mandat court à partir de deux mois, durée recommandée par l'agence, et se reconduit tacitement. Les conditions de fin sont écrites dans le mandat signé. Les honoraires sont dus à la signature de l'acte authentique, sauf disposition contraire écrite. Entre ces deux moments, l'agence prend en charge les photos professionnelles, la diffusion off-market puis publique selon la stratégie retenue, la sélection des acquéreurs, la négociation, le compromis et le suivi jusqu'à l'acte."
         ]
       },
       {
         "h2": "Acheter : biens publiés, liste d'attente et mandat de recherche",
         "p": [
           "Un acquéreur peut consulter les biens publiés à la vente, ou rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique. Pour une recherche plus ciblée, le mandat de recherche confie à MAPA Property la mission de trouver le bien et de piloter son acquisition, en ne défendant que les intérêts de l'acquéreur.",
-          "Au Luxembourg, les honoraires de recherche sont de 3 % à 5 % HT du prix d'acquisition. Une avance sur frais de 250 euros HT (+ TVA 17 %) est demandée à la signature du mandat, et entièrement déduite des honoraires si l'achat se conclut avec l'agence. Cette avance formalise un engagement réciproque : l'agence cesse de proposer les biens identifiés à d'autres acquéreurs, puis visite et qualifie avant de présenter quoi que ce soit.",
+          "Au Luxembourg, les honoraires de recherche sont compris entre 3 % et 5 % HT du prix d'acquisition. La recherche elle-même est gratuite, uniquement avec un mandat de recherche exclusif : la commission est due à l'acte, si l'achat se conclut. En Europe, une avance est demandée à la signature du mandat, toujours déduite de la commission. Toutes les recherches sont notées dans un journal de mission, dont le client peut recevoir une copie.",
           "Le mandat de recherche active aussi le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market. La sélection Off-Market est accessible sur demande motivée, après signature d'un accord de confidentialité et vérification de la capacité d'achat.",
           "Pour préparer un budget, il faut compter au Luxembourg environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour une résidence principale, le crédit d'impôt Bëllegen Akt réduit les droits d'enregistrement jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de première acquisition, sous réserve de la publication de la loi."
         ]
@@ -6558,7 +6559,7 @@
         "h2": "Louer et faire gérer un bien",
         "p": [
           "MAPA Property accompagne la location dans les deux sens : trouver une location parmi les biens publiés, ou mettre un bien en location. Dans ce second cas, l'agence sélectionne les locataires sur dossier complet, avec les vérifications d'identité et de lutte contre le blanchiment (KYC), puis prépare un contrat de bail conforme.",
-          "Les honoraires de mise en location sont d'un mois de loyer HT, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte de 6 % à 8 % HT du loyer mensuel : elle couvre les entrées et sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
+          "Les honoraires de mise en location sont d'un mois de loyer HT, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte 5 % HT du loyer annuel + TVA 17 %, sans gestion des loyers. Elle couvre les entrées et les sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
           "Tout loyer proposé respecte le plafond légal luxembourgeois : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006 sur le bail à usage d'habitation."
         ]
       },
@@ -6574,7 +6575,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont de 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 h (48 h le week-end)."
+          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3 % et 8 % HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 h (48 h le week-end)."
         ]
       }
     ],
@@ -6624,8 +6625,8 @@
         "h2": "Comment MAPA Property travaille à Luxembourg-Ville",
         "p": [
           "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % HT du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
-          "Côté acquéreur, le mandat de recherche coûte 3 % à 5 % HT du prix d'acquisition au Luxembourg, avec une avance sur frais de 250 euros HT (+ TVA 17 %), déduite des honoraires si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
-          "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte de 6 % à 8 % HT du loyer mensuel. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
+          "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : la commission, comprise entre 3 % et 5 % HT du prix d'acquisition, est due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
+          "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte 5 % HT du loyer annuel + TVA 17 %, pour les entrées et les sorties des locataires, sans gestion des loyers. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
         ]
       }
     ]
@@ -12228,7 +12229,7 @@
     "offmarket_indisponible": "Enregistré en français. La traduction anglaise et allemande a échoué ; les textes anglais et allemands déjà enregistrés sont gardés.",
     "refus_barriere_formule": "Envoi bloqué : une formule qui présente une personne (« Madame », « Herr », « appelez », « famille »...) est suivie d'un mot qui peut être un nom. Rien n'est parti. Masque ce mot ou corrige le texte.",
     "refus_barriere_contact": "Envoi bloqué : le texte contient le nom d'un contact de ta base. Rien n'est parti. Masque ce nom ou corrige le texte.",
-    "refus_barriere_donnee": "Envoi bloqué : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral ou une date de naissance. Rien n'est parti. Corrige le texte.",
+    "refus_barriere_donnee": "Envoi bloqué : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral, une date de naissance ou un numéro de pièce d'identité. Rien n'est parti. Corrige le texte.",
     "refus_contacts_illisibles": "Envoi bloqué : la liste des contacts n'a pas pu être lue pour vérifier les noms. Rien n'est parti. Recharge la page dans un moment.",
     "passage_en_cause": "Passage en cause : « {passage} »",
     "masquer_blocage": "Masquer « {mot} »",
@@ -12985,6 +12986,7 @@
     "raison_adresse": "adresse",
     "raison_naissance": "date de naissance",
     "raison_cadastre": "numéro cadastral",
+    "raison_piece": "pièce d'identité ou matricule",
     "raison_doute": "texte retenu par prudence",
     "masque": "[{raison}]",
     "liste_titre": "Parties masquées et raison",

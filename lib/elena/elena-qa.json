@@ -824,9 +824,9 @@
         "résilier"
       ],
       "answer": {
-        "fr": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement et résiliable avec un préavis de 15 jours.",
-        "en": "From two months, the duration recommended by MAPA Property. It renews automatically and can be terminated with 15 days' notice.",
-        "de": "Ab zwei Monaten, die von MAPA Property empfohlene Dauer. Er verlängert sich stillschweigend und ist mit einer Frist von 15 Tagen kündbar."
+        "fr": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement. Les conditions de fin sont écrites dans le mandat signé.",
+        "en": "From two months, the duration recommended by MAPA Property. It renews tacitly. The conditions for ending it are written in the signed mandate.",
+        "de": "Ab zwei Monaten, die von MAPA Property empfohlene Dauer. Er verlängert sich stillschweigend. Die Bedingungen für das Ende stehen im unterzeichneten Auftrag."
       },
       "button": {
         "path": "/services/vendre",
@@ -1149,9 +1149,9 @@
         "prix de l'estimation"
       ],
       "answer": {
-        "fr": "Les prix officiels de votre commune et l'avis de valeur en ligne sont gratuits pour tous. Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}. Le tarif exact est affiché avant toute demande de visite.",
-        "en": "The official prices for your municipality and the online valuation are free for everyone. If you are selling, the valuation visit is free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif}. The exact price is shown before any request for a visit.",
-        "de": "Die amtlichen Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}. Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt."
+        "fr": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**",
+        "en": "**Yes, it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation. The valuation visit to your home is also free and without obligation.\n\n**One special case:** if you need a valuation for a specific reason, with no plan to sell (inheritance, separation, bank file…), this is a specific assignment with a detailed written report. This work is charged from {tarif}.\n\n**And if you then sell with MAPA Property, this amount is fully deducted from our sale fees.**",
+        "de": "**Nein, sie ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung. Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich.\n\n**Ein Sonderfall:** Wenn Sie eine Bewertung aus einem bestimmten Grund benötigen, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen…), handelt es sich um einen besonderen Auftrag mit einem ausführlichen schriftlichen Bericht. Diese Arbeit ist kostenpflichtig, ab {tarif}.\n\n**Und wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.**"
       },
       "button": {
         "path": "/services/estimer",
@@ -1656,9 +1656,9 @@
         "honoraires recherche"
       ],
       "answer": {
-        "fr": "Au Luxembourg, 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
-        "en": "In Luxembourg, 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country. Elsewhere, on quotation set in the mandate.",
-        "de": "In Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, Frankreich eingeschlossen, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land. Anderswo auf Angebot, im Auftrag festgelegt."
+        "fr": "Au Luxembourg, la recherche est gratuite, uniquement avec un mandat de recherche exclusif. Si vous achetez, notre commission est de 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis.",
+        "en": "In Luxembourg, the search is free, only with an exclusive search mandate. If you buy, our commission is 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation.",
+        "de": "In Luxemburg ist die Suche kostenlos, nur mit einem exklusiven Suchmandat. Wenn Sie kaufen, beträgt unsere Provision 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land, mit einem Vorschuss, der von der Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas auf Angebot."
       },
       "button": {
         "path": "/mandats/recherche",
@@ -1682,12 +1682,12 @@
       "variants_fr": [
         "avance",
         "acompte recherche",
-        "250 euros"
+        "1500 euros"
       ],
       "answer": {
-        "fr": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros HT (+ TVA 17 %) au Luxembourg, à partir de 500 euros HT (+ TVA 17 %) dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
-        "en": "It formalises the mutual commitment: the agency works exclusively on your project. It is 250 euros excl. VAT (+ 17% VAT) in Luxembourg, from 500 euros excl. VAT (+ 17% VAT) in neighbouring regions up to 100 km, on quotation elsewhere, and fully deducted from the fees if the transaction is completed with MAPA Property.",
-        "de": "Er besiegelt das gegenseitige Engagement: Die Agentur arbeitet ausschließlich an Ihrem Vorhaben. Er beträgt 250 Euro zzgl. 17 % MwSt. in Luxemburg, ab 500 Euro zzgl. 17 % MwSt. in den Grenzregionen bis 100 km, anderswo auf Angebot, und wird vollständig auf die Honorare angerechnet, wenn das Geschäft mit MAPA Property zustande kommt."
+        "fr": "Au Luxembourg, aucune avance n'est demandée : la recherche est gratuite avec un mandat de recherche exclusif. En Europe, l'avance permet de commencer la mission : 1 500 € HT + TVA 17 % à moins de 250 km de Luxembourg-Ville par la route, 5 000 € HT + TVA 17 % au-delà. Hors d'Europe, elle est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
+        "en": "In Luxembourg, no advance is requested: the search is free with an exclusive search mandate. In Europe, the advance lets us start the assignment: €1,500 excl. VAT + VAT 17% less than 250 km from Luxembourg City by road, €5,000 excl. VAT + VAT 17% beyond that. Outside Europe, it is set by quotation. The advance is always deducted from the commission, paid at the notarial deed.",
+        "de": "In Luxemburg wird kein Vorschuss verlangt: Die Suche ist mit einem exklusiven Suchmandat kostenlos. In Europa ermöglicht der Vorschuss den Beginn des Auftrags: 1 500 € netto + MwSt. 17 % bei weniger als 250 km Straßenentfernung von Luxemburg-Stadt, darüber hinaus 5 000 € netto + MwSt. 17 %. Außerhalb Europas wird er auf Angebot festgelegt. Der Vorschuss wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird."
       },
       "button": {
         "path": "/mandats/recherche",
@@ -1713,9 +1713,9 @@
         "je change d'avis"
       ],
       "answer": {
-        "fr": "Non. L'avance est acquise si vous renoncez à votre projet. Elle est entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
-        "en": "No. The advance is retained if you abandon your project. It is fully deducted from the fees if the transaction is completed with MAPA Property.",
-        "de": "Nein. Der Vorschuss verbleibt, wenn Sie Ihr Vorhaben aufgeben. Er wird vollständig auf die Honorare angerechnet, wenn das Geschäft mit MAPA Property zustande kommt."
+        "fr": "Au Luxembourg, il n'y a pas d'avance. Si vous mettez fin au mandat sans raison valable, une pénalité de 1 500 € HT + TVA 17 % est due. Elle ne s'applique pas pendant les 14 jours de rétractation d'un mandat signé à distance ou hors établissement. En Europe, l'avance est remboursée dans deux cas seulement : une faute de MAPA Property non corrigée 15 jours après une mise en demeure, ou aucun bien conforme proposé pendant la première moitié du mandat. Les raisons valables et les preuves demandées sont dans les conditions générales.",
+        "en": "In Luxembourg, there is no advance. If you end the mandate without a valid reason, a penalty of €1,500 excl. VAT + VAT 17% is due. It does not apply during the 14-day withdrawal period of a mandate signed at a distance or off business premises. In Europe, the advance is refunded in two cases only: a fault by MAPA Property not corrected 15 days after formal notice, or no matching property offered during the first half of the mandate. The valid reasons and the proof required are in the terms and conditions.",
+        "de": "In Luxemburg gibt es keinen Vorschuss. Wenn Sie das Mandat ohne triftigen Grund beenden, wird eine Vertragsstrafe von 1 500 € netto + MwSt. 17 % fällig. Sie gilt nicht während der 14 Tage Widerrufsfrist eines Mandats, das im Fernabsatz oder außerhalb von Geschäftsräumen unterzeichnet wurde. In Europa wird der Vorschuss nur in zwei Fällen zurückgezahlt: bei einem Fehler von MAPA Property, der 15 Tage nach einer Mahnung nicht behoben ist, oder wenn in der ersten Hälfte des Mandats kein passendes Objekt vorgeschlagen wurde. Die triftigen Gründe und die verlangten Nachweise stehen in den AGB."
       },
       "button": {
         "path": "/mandats/recherche",
@@ -1884,9 +1884,9 @@
         "travaux"
       ],
       "answer": {
-        "fr": "MAPA Property n'encaisse pas les loyers. Nous prenons en charge les entrées et les sorties de vos locataires, avec tous les états des lieux, et nous pouvons vous mettre en relation avec des entreprises si des travaux sont nécessaires. Cette gestion coûte de 6 % à 8 % HT du loyer mensuel, selon les services inclus.",
-        "en": "MAPA Property does not collect rents. We handle your tenants' move-ins and move-outs, with all inventories, and can put you in touch with contractors if work is needed. This service costs 6% to 8% excl. VAT of the monthly rent, depending on the services included.",
-        "de": "MAPA Property zieht keine Mieten ein. Wir übernehmen Ein- und Auszüge Ihrer Mieter mit allen Übergabeprotokollen und vermitteln Ihnen bei Bedarf Handwerksbetriebe. Dieser Service kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete, je nach enthaltenen Leistungen."
+        "fr": "MAPA Property n'encaisse pas les loyers. Nous prenons en charge les entrées et les sorties de vos locataires, avec tous les états des lieux, et nous pouvons vous mettre en relation avec des entreprises si des travaux sont nécessaires. Cette gestion coûte 5 % HT du loyer annuel + TVA 17 %.",
+        "en": "MAPA Property does not collect rents. We handle your tenants' move-ins and move-outs, with all inventories, and can put you in touch with contractors if work is needed. This service costs 5% excl. VAT of the annual rent + VAT 17%.",
+        "de": "MAPA Property zieht keine Mieten ein. Wir übernehmen Ein- und Auszüge Ihrer Mieter mit allen Übergabeprotokollen und vermitteln Ihnen bei Bedarf Handwerksbetriebe. Dieser Service kostet 5 % netto der Jahresmiete + MwSt. 17 %."
       },
       "button": {
         "path": "/services/louer",
@@ -2267,9 +2267,9 @@
         "prix international"
       ],
       "answer": {
-        "fr": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat.",
-        "en": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country. Outside Europe, on quotation set in the mandate.",
-        "de": "Für eine Suche in Europa, Frankreich eingeschlossen, 3 % bis 8 % zzgl. MwSt. des Kaufpreises je nach Komplexität und Land. Außerhalb Europas auf Angebot, im Auftrag festgelegt."
+        "fr": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat.",
+        "en": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, quoted in the mandate.",
+        "de": "Für eine Suche in Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. des Kaufpreises je nach Komplexität und Land, mit einem Vorschuss, der von der Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas nach Angebot im Mandat."
       },
       "button": {
         "path": "/legal/honoraires",

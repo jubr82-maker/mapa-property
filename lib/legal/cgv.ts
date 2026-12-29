@@ -1,6 +1,7 @@
 import type { LegalSection } from "@/components/legal/LegalLayout";
 import type { LegalContent as ContenuLegal } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { clauseProtectionDonnees } from "./protection-donnees";
 
 type LegalContent = ContenuLegal & { disclaimer: string };
 
@@ -78,6 +79,7 @@ const sectionsFr: LegalSection[] = [
       "Les honoraires applicables sont précisés dans le mandat signé et dans le document Honoraires officiel MAPA Property accessible sur le site.",
       "Les honoraires sont exprimés HT, sauf mention contraire ; la TVA luxembourgeoise applicable est de 17 % à la date des présentes.",
       "L'honoraire est dû dès lors que l'intervention de MAPA Property a contribué directement ou indirectement à la conclusion de l'opération, y compris si l'acquéreur a été présenté par MAPA et que la vente se conclut postérieurement à la fin du mandat dans un délai de vingt-quatre (24) mois.",
+      "Lorsqu'une évaluation avec rapport écrit a été facturée sans projet de vente et que le Mandant vend ensuite le bien avec MAPA Property, le montant de cette évaluation est entièrement déduit des honoraires de vente.",
       "Conditions de paiement : à la signature de l'acte authentique, sauf disposition contraire écrite. Tout retard entraîne, après mise en demeure, des pénalités au taux légal majoré de 5 points, ainsi qu'une indemnité forfaitaire pour frais de recouvrement.",
     ],
   },
@@ -101,8 +103,25 @@ const sectionsFr: LegalSection[] = [
     paragraphs: [
       "Le mandat de recherche est exclusif.",
       "L'honoraire est dû en cas d'identification d'un bien correspondant aux critères convenus, et de conclusion d'une opération avec ce bien dans un délai de vingt-quatre (24) mois suivant l'identification.",
-      "Toute mission de recherche donne lieu à une avance sur frais, exigible à la signature du mandat. Elle est fixée à 250 euros hors taxes pour le Luxembourg, à un montant minimal de 500 euros hors taxes pour les régions limitrophes situées jusqu'à 100 kilomètres, et sur devis pour les autres pays selon les déplacements nécessaires.",
-      "Cette avance est intégralement déduite des honoraires dus si la transaction se conclut avec MAPA Property. Elle reste acquise à MAPA Property si le Mandant renonce à son projet.",
+      "Au Luxembourg, la recherche est gratuite, sans avance, uniquement avec un mandat de recherche exclusif. En Europe, une avance est due à la signature du mandat : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0% à moins de 250\u00a0km de Luxembourg-Ville, 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0% dans le reste de l'Europe, au-delà de 250 km. Hors Europe, l'avance est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
+      "Les 250\u00a0km se mesurent par la route (itinéraire GPS), depuis le centre de Luxembourg-Ville jusqu'à la localité la plus éloignée de la zone de recherche, à la date de signature.",
+      "Le mandat de recherche est conclu pour une durée à partir de deux (2) mois. Aucun mandat de recherche ne démarre sans accord de financement ou preuve de fonds.",
+      "Au Luxembourg, si le Mandant met fin au mandat sans raison valable, il doit à MAPA une pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",
+      "En Europe, l'avance n'est remboursée qu'en cas de faute de MAPA non corrigée quinze (15) jours après mise en demeure, ou si aucun bien conforme n'a été proposé pendant la première moitié du mandat.",
+      "La première moitié du mandat correspond à 1\u00a0mois pour un mandat de 2\u00a0mois, 1,5\u00a0mois pour 3\u00a0mois, 3\u00a0mois pour 6\u00a0mois et 6\u00a0mois pour 12\u00a0mois.",
+      "MAPA tient un journal de mission dans lequel toutes les recherches sont notées et prouvées : biens étudiés et proposés avec la date et le moyen, visites, échanges. Le Mandant peut en recevoir une copie sur demande.",
+      "Pour un bien en France, les honoraires sont calculés sur le prix total. Ils sont normalement à la charge du vendeur et sont négociables.",
+      "Le refus de crédit et l'échec de la vente du bien actuel du Mandant ne constituent pas des raisons valables. Constituent des raisons valables de fin de mandat, sur preuve officielle vérifiée par MAPA :",
+    ],
+    bullets: [
+      "le décès ou la maladie grave du Mandant, de son conjoint ou d'un enfant (certificat médical sans diagnostic) ;",
+      "la perte d'emploi, hors démission (lettre de licenciement ou document de l'ADEM) ;",
+      "la mutation professionnelle (attestation de l'employeur) ;",
+      "le retrait de l'accord de financement par la banque (courrier de la banque) ;",
+      "le divorce ou la séparation ;",
+      "la force majeure ;",
+      "une faute de MAPA non corrigée quinze (15) jours après mise en demeure ;",
+      "l'absence de tout bien conforme proposé pendant la première moitié du mandat.",
     ],
   },
   {
@@ -151,6 +170,7 @@ const sectionsFr: LegalSection[] = [
       "Pour les contrats conclus à distance ou hors lieux commerciaux avec un consommateur, le Mandant dispose d'un délai de quatorze (14) jours calendaires pour se rétracter, sans avoir à justifier de motif.",
       "La rétractation s'exerce par notification écrite à l'adresse du siège, ou par le formulaire de contact du site, ou par l'adresse e-mail affichée au clic sur le bouton « Nous contacter ».",
       "Si le Mandant a expressément demandé l'exécution immédiate de la prestation et que celle-ci a été entièrement réalisée avant la fin du délai, le droit de rétractation s'éteint.",
+      "Si le Mandant a demandé que la mission commence avant la fin du délai puis se rétracte, il doit un montant proportionnel au service déjà rendu. La pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0% prévue à l'article 10 ne s'applique pas pendant ces quatorze (14) jours.",
     ],
   },
   {
@@ -259,6 +279,7 @@ const sectionsEn: LegalSection[] = [
       "Applicable fees are set out in the signed mandate and in the official MAPA Property Fees document available on the site.",
       "Fees are expressed excluding VAT unless stated otherwise; the applicable Luxembourg VAT is 17% as of the date of these Terms.",
       "The fee is due as soon as MAPA Property's involvement has contributed directly or indirectly to the conclusion of the transaction, including where the buyer was introduced by MAPA and the sale concludes after the end of the mandate, within a period of twenty-four (24) months.",
+      "Where a valuation with a written report has been invoiced with no plan to sell and the Client then sells the property with MAPA Property, the amount of that valuation is fully deducted from the sale fees.",
       "Payment terms: on signature of the notarial deed, unless otherwise agreed in writing. Any delay triggers, after formal notice, penalties at the legal rate increased by 5 points, together with a flat-rate indemnity for collection costs.",
     ],
   },
@@ -282,8 +303,25 @@ const sectionsEn: LegalSection[] = [
     paragraphs: [
       "The search mandate is exclusive.",
       "The fee is due where a property matching the agreed criteria is identified, and a transaction concludes on that property within twenty-four (24) months of its identification.",
-      "Every search engagement carries a fee advance, payable on signature of the mandate. It is set at 250 euros excluding tax for Luxembourg, a minimum of 500 euros excluding tax for neighbouring regions within 100 kilometres, and by quotation for other countries depending on the travel required.",
-      "This advance is fully deducted from the fees due if the transaction concludes with MAPA Property. It remains retained by MAPA Property if the Client withdraws from the project.",
+      "In Luxembourg, the search is free, with no advance, only with an exclusive search mandate. In Europe, an advance is due on signature of the mandate: €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% less than 250 km from Luxembourg City, €5,000\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% beyond 250 km, in the rest of Europe. Outside Europe, the advance is set by quotation. The advance is always deducted from the commission, paid at the notarial deed.",
+      "The 250\u00a0km are measured by road (GPS route), from the centre of Luxembourg City to the furthest locality of the search area, on the date of signature.",
+      "The search mandate is concluded for a term starting at two (2) months. No search mandate starts without a financing approval or proof of funds.",
+      "In Luxembourg, if the Client ends the mandate without a valid reason, the Client owes MAPA a penalty of €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%.",
+      "In Europe, the advance is refunded only in the event of a fault by MAPA not corrected fifteen (15) days after formal notice, or if no matching property was offered during the first half of the mandate.",
+      "The first half of the mandate means 1\u00a0month for a 2-month mandate, 1.5\u00a0months for 3\u00a0months, 3\u00a0months for 6\u00a0months and 6\u00a0months for 12\u00a0months.",
+      "MAPA keeps a mission log in which all searches are recorded and evidenced: properties studied and offered with the date and means, visits, exchanges. The Client can receive a copy on request.",
+      "For a property in France, the fees are calculated on the total price. They are normally payable by the seller and are negotiable.",
+      "A refused loan and the failed sale of the Client's current property are not valid reasons. The valid reasons for ending the mandate, on official proof checked by MAPA, are:",
+    ],
+    bullets: [
+      "the death or serious illness of the Client, their spouse or a child (medical certificate without diagnosis);",
+      "loss of employment, other than resignation (dismissal letter or ADEM document);",
+      "a job transfer (certificate from the employer);",
+      "withdrawal of the financing approval by the bank (letter from the bank);",
+      "divorce or separation;",
+      "force majeure;",
+      "a fault by MAPA not corrected fifteen (15) days after formal notice;",
+      "no matching property offered during the first half of the mandate.",
     ],
   },
   {
@@ -332,6 +370,7 @@ const sectionsEn: LegalSection[] = [
       "For contracts concluded at a distance or off business premises with a consumer, the Client has a period of fourteen (14) calendar days to withdraw, without having to state a reason.",
       "Withdrawal is exercised by written notice to the registered office address, through the contact form on this site, or by the email address shown when clicking the “Contact us” button.",
       "If the Client has expressly requested immediate performance of the service and it has been fully carried out before the end of the period, the right of withdrawal lapses.",
+      "If the Client asked for the engagement to start before the end of the period and then withdraws, the Client owes an amount proportional to the service already provided. The penalty of €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% set out in article 10 does not apply during these fourteen (14) days.",
     ],
   },
   {
@@ -440,6 +479,7 @@ const sectionsDe: LegalSection[] = [
       "Die anwendbaren Honorare sind im unterzeichneten Mandat sowie im offiziellen, auf der Website verfügbaren Dokument Honorare von MAPA Property festgelegt.",
       "Die Honorare verstehen sich zzgl. MwSt., sofern nicht anders angegeben; die anwendbare luxemburgische MwSt. beträgt zum Zeitpunkt dieser AGB 17 %.",
       "Das Honorar ist geschuldet, sobald das Eingreifen von MAPA Property direkt oder indirekt zum Abschluss des Geschäfts beigetragen hat, auch wenn der Käufer von MAPA vorgestellt wurde und der Verkauf erst nach Mandatsende, innerhalb einer Frist von vierundzwanzig (24) Monaten, zustande kommt.",
+      "Wurde eine Bewertung mit schriftlichem Bericht ohne Verkaufsabsicht in Rechnung gestellt und verkauft der Mandant die Immobilie danach mit MAPA Property, wird der Betrag dieser Bewertung vollständig vom Verkaufshonorar abgezogen.",
       "Zahlungsbedingungen: bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Jeder Verzug löst nach Mahnung Verzugszinsen zum gesetzlichen Satz zuzüglich 5 Punkten sowie eine Pauschalentschädigung für Beitreibungskosten aus.",
     ],
   },
@@ -463,8 +503,25 @@ const sectionsDe: LegalSection[] = [
     paragraphs: [
       "Das Suchmandat ist exklusiv.",
       "Das Honorar ist geschuldet, wenn ein den vereinbarten Kriterien entsprechendes Objekt identifiziert wird und ein Geschäft mit diesem Objekt innerhalb von vierundzwanzig (24) Monaten nach dessen Identifizierung zustande kommt.",
-      "Jeder Suchauftrag zieht einen bei Mandatsunterzeichnung fälligen Vorschuss auf Kosten nach sich. Er beträgt 250 Euro netto für Luxemburg, mindestens 500 Euro netto für angrenzende Regionen bis 100 Kilometer, und für andere Länder je nach erforderlichen Reisen auf Angebot.",
-      "Dieser Vorschuss wird vollständig von den geschuldeten Honoraren abgezogen, wenn das Geschäft mit MAPA Property abgeschlossen wird. Er verbleibt bei MAPA Property, wenn der Mandant sein Vorhaben aufgibt.",
+      "In Luxemburg ist die Suche kostenlos, ohne Vorschuss, nur mit einem exklusiven Suchmandat. In Europa ist bei Unterzeichnung des Mandats ein Vorschuss fällig: 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% bei weniger als 250 km von Luxemburg-Stadt, 5\u00a0000\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% ab 250 km, im übrigen Europa. Außerhalb Europas wird der Vorschuss auf Angebot festgelegt. Der Vorschuss wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird.",
+      "Die 250\u00a0km werden über die Straße gemessen (GPS-Route), vom Zentrum von Luxemburg-Stadt bis zur entferntesten Ortschaft des Suchgebiets, am Tag der Unterzeichnung.",
+      "Das Suchmandat wird für eine Dauer ab zwei (2) Monaten geschlossen. Kein Suchmandat beginnt ohne Finanzierungszusage oder Kapitalnachweis.",
+      "In Luxemburg schuldet der Mandant MAPA eine Vertragsstrafe von 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%, wenn er das Mandat ohne triftigen Grund beendet.",
+      "In Europa wird der Vorschuss nur zurückgezahlt, wenn ein Fehler von MAPA fünfzehn (15) Tage nach einer Mahnung nicht behoben ist oder wenn in der ersten Hälfte des Mandats kein passendes Objekt vorgeschlagen wurde.",
+      "Die erste Hälfte des Mandats entspricht 1\u00a0Monat bei einem Mandat von 2\u00a0Monaten, 1,5\u00a0Monaten bei 3\u00a0Monaten, 3\u00a0Monaten bei 6\u00a0Monaten und 6\u00a0Monaten bei 12\u00a0Monaten.",
+      "MAPA führt ein Auftragsprotokoll, in dem alle Suchen festgehalten und belegt werden: geprüfte und vorgeschlagene Objekte mit Datum und Übermittlungsweg, Besichtigungen, Austausch. Der Mandant erhält auf Anfrage eine Kopie.",
+      "Bei einer Immobilie in Frankreich werden die Honorare auf den Gesamtpreis berechnet. Sie gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar.",
+      "Eine Kreditablehnung und der gescheiterte Verkauf der jetzigen Immobilie des Mandanten sind keine triftigen Gründe. Triftige Gründe für das Ende des Mandats, mit amtlichem Nachweis und Prüfung durch MAPA, sind:",
+    ],
+    bullets: [
+      "Tod oder schwere Krankheit des Mandanten, des Ehepartners oder eines Kindes (ärztliches Attest ohne Diagnose);",
+      "Verlust des Arbeitsplatzes, außer bei eigener Kündigung (Kündigungsschreiben oder Dokument der ADEM);",
+      "berufliche Versetzung (Bescheinigung des Arbeitgebers);",
+      "Rücknahme der Finanzierungszusage durch die Bank (Schreiben der Bank);",
+      "Scheidung oder Trennung;",
+      "höhere Gewalt;",
+      "ein Fehler von MAPA, der fünfzehn (15) Tage nach einer Mahnung nicht behoben ist;",
+      "kein passendes Objekt in der ersten Hälfte des Mandats vorgeschlagen.",
     ],
   },
   {
@@ -513,6 +570,7 @@ const sectionsDe: LegalSection[] = [
       "Bei Fernabsatzverträgen oder außerhalb von Geschäftsräumen geschlossenen Verträgen mit einem Verbraucher hat der Mandant ein Widerrufsrecht von vierzehn (14) Kalendertagen, ohne einen Grund angeben zu müssen.",
       "Der Widerruf erfolgt durch schriftliche Mitteilung an die Anschrift des Sitzes, über das Kontaktformular der Website oder an die E-Mail-Adresse, die nach Klick auf die Schaltfläche „Kontakt“ angezeigt wird.",
       "Hat der Mandant ausdrücklich die sofortige Ausführung der Leistung verlangt und wurde diese vor Ablauf der Frist vollständig erbracht, erlischt das Widerrufsrecht.",
+      "Hat der Mandant verlangt, dass der Auftrag vor Ablauf der Frist beginnt, und widerruft er danach, schuldet er einen Betrag im Verhältnis zur bereits erbrachten Leistung. Die in Artikel 10 vorgesehene Vertragsstrafe von 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% gilt während dieser vierzehn (14) Tage nicht.",
     ],
   },
   {
@@ -565,37 +623,37 @@ export const cgv: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Conditions Générales de Vente",
-    updatedAt: "Mise à jour : 2026-05-08",
+    updatedAt: "Mise à jour : 2026-12-29",
     pdfLabel: "Télécharger le PDF officiel",
     disclaimer: DISCLAIMER_FR,
     intro: [
       "Les présentes Conditions Générales de Vente (CGV) constituent le cadre contractuel entre MAPA Synergy Sàrl (« MAPA Property ») et ses clients pour l'ensemble des prestations d'agence immobilière et de broker international.",
     ],
-    sections: sectionsFr,
+    sections: [...sectionsFr, ...clauseProtectionDonnees("fr", 25)],
     copyright: COPYRIGHT_FR,
   },
   en: {
     eyebrow: "Legal",
     title: "Terms and Conditions of Sale",
-    updatedAt: "Updated: 2026-05-08",
+    updatedAt: "Updated: 2026-12-29",
     pdfLabel: "Download the official PDF",
     disclaimer: DISCLAIMER_EN,
     intro: [
       "These Terms and Conditions of Sale set out the contractual framework between MAPA Synergy Sàrl (\"MAPA Property\") and its clients for all real estate agency and international broking services. In the event of any divergence in interpretation, the French version shall prevail.",
     ],
-    sections: sectionsEn,
+    sections: [...sectionsEn, ...clauseProtectionDonnees("en", 25)],
     copyright: COPYRIGHT_EN,
   },
   de: {
     eyebrow: "Rechtliches",
     title: "Allgemeine Verkaufsbedingungen",
-    updatedAt: "Aktualisiert: 2026-05-08",
+    updatedAt: "Aktualisiert: 2026-12-29",
     pdfLabel: "Offizielles PDF herunterladen",
     disclaimer: DISCLAIMER_DE,
     intro: [
       "Diese Allgemeinen Verkaufsbedingungen bilden den vertraglichen Rahmen zwischen MAPA Synergy Sàrl („MAPA Property\") und ihren Kunden für sämtliche Immobilienagentur- und internationalen Brokerdienstleistungen. Bei Auslegungsabweichungen ist die französische Fassung maßgeblich.",
     ],
-    sections: sectionsDe,
+    sections: [...sectionsDe, ...clauseProtectionDonnees("de", 25)],
     copyright: COPYRIGHT_DE,
   },
 };

@@ -133,7 +133,7 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
             </p>
             <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={tCommon(`note_${cle}`)} /></p>
             <dl className="mt-6 space-y-4 text-sm">
-              <Stat label={tCommon("duration_label")} value={tCommon("duration_value")} />
+              <Stat label={tCommon("duration_label")} value={recherche ? tCommon("duration_recherche") : tCommon("duration_value")} />
               <Stat
                 label={tCommon("included_label")}
                 value={`${config.servicesIncluded}\u00a0${tCommon("services")}`}

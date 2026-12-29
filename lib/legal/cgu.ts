@@ -1,5 +1,6 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { clauseProtectionDonnees } from "./protection-donnees";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Toute reproduction interdite.`;
@@ -12,7 +13,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Conditions Générales d'Utilisation",
-    updatedAt: "Mise à jour : 2026-05-08",
+    updatedAt: "Mise à jour : 2026-12-29",
     pdfLabel: "Télécharger le PDF officiel",
     intro: [
       "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation du site mapaproperty.lu, édité par MAPA Synergy Sàrl (« MAPA Property »).",
@@ -102,13 +103,14 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
           "Les présentes CGU sont régies par le droit luxembourgeois. Tout litige relatif à leur interprétation ou exécution relèvera de la compétence exclusive des tribunaux de Luxembourg-Ville, sauf disposition impérative contraire en faveur du consommateur.",
         ],
       },
+      ...clauseProtectionDonnees("fr", 13),
     ],
     copyright: COPYRIGHT_FR,
   },
   en: {
     eyebrow: "Legal",
     title: "Terms of Use",
-    updatedAt: "Updated: 2026-05-08",
+    updatedAt: "Updated: 2026-12-29",
     pdfLabel: "Download the official PDF",
     intro: [
       "The French version of these Terms of Use is the legally binding version. The English version is provided for information only.",
@@ -190,13 +192,14 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
           "Luxembourg law applies. Exclusive jurisdiction: courts of Luxembourg-City, subject to mandatory consumer-protection rules.",
         ],
       },
+      ...clauseProtectionDonnees("en", 13),
     ],
     copyright: COPYRIGHT_EN,
   },
   de: {
     eyebrow: "Rechtliches",
     title: "Nutzungsbedingungen",
-    updatedAt: "Aktualisiert: 2026-05-08",
+    updatedAt: "Aktualisiert: 2026-12-29",
     pdfLabel: "Offizielles PDF herunterladen",
     intro: [
       "Die französische Fassung dieser Nutzungsbedingungen ist rechtsverbindlich. Die deutsche Fassung dient nur zur Information.",
@@ -287,6 +290,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
           "Diese Nutzungsbedingungen unterliegen luxemburgischem Recht. Jeder Streit über ihre Auslegung oder Erfüllung fällt in die ausschließliche Zuständigkeit der Gerichte der Stadt Luxemburg, vorbehaltlich zwingender gegenteiliger Bestimmungen zugunsten des Verbrauchers.",
         ],
       },
+      ...clauseProtectionDonnees("de", 13),
     ],
     copyright: COPYRIGHT_DE,
   },

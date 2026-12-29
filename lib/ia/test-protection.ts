@@ -20,7 +20,7 @@ const TOURS_MAX = 200;
 /** Remplace un passage deja masque : ni lettre, ni chiffre, ni espace. */
 const BOUCHE = "\u2022";
 
-const DONNEES: readonly Raison[] = ["telephone", "email", "iban", "adresse", "naissance", "cadastre"];
+const DONNEES: readonly Raison[] = ["telephone", "email", "iban", "adresse", "naissance", "cadastre", "piece"];
 function raisonDe(b: Blocage): Raison {
   if (b.barriere !== "donnee") return "nom";
   return (DONNEES as readonly string[]).includes(b.type) ? (b.type as Raison) : "adresse";

@@ -8,6 +8,8 @@ import { Link } from "@/i18n/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
 import { faqAffichee } from "@/lib/faq/texte";
+import { reponsePourGoogle } from "@/lib/faq/gras";
+import { TexteGras } from "@/components/ui/TexteGras";
 import { INTENT_PAGES, type IntentKey } from "@/lib/intent-pages";
 import { buildPageMetadata } from "@/lib/seo-page-meta";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
@@ -90,7 +92,7 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
             description: t(`${intent}.answer`),
             area: config.area,
           }),
-          ...(faq.length ? [faqPage(faq)] : []),
+          ...(faq.length ? [faqPage(faq.map((f) => ({ ...f, answer: reponsePourGoogle(f.answer) })))] : []),
         ]}
       />
 
@@ -109,7 +111,9 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
                   +
                 </span>
               </summary>
-              <p className="lecture mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={f.answer} /></p>
+              {f.answer.split(/\n\s*\n/).map((p, i) => (
+                <p key={i} className="lecture mt-2 text-base leading-relaxed text-ink-mid"><TexteGras texte={p} /></p>
+              ))}
             </details>
           ))}
         </div>

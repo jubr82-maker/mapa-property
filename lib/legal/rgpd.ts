@@ -1,5 +1,6 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { clauseProtectionDonnees } from "./protection-donnees";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.`;
@@ -18,7 +19,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Politique de protection des données (RGPD)",
-    updatedAt: "Mise à jour : 2026-12-07",
+    updatedAt: "Mise à jour : 2026-12-29",
     pdfLabel: "Télécharger le PDF officiel",
     intro: [
       "MAPA Synergy Sàrl (« MAPA Property ») accorde une importance particulière à la protection de vos données personnelles. La présente politique vous informe sur les traitements effectués via le site mapaproperty.lu, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi luxembourgeoise du 1er août 2018.",
@@ -68,7 +69,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "Sous-traitant, Vercel Inc. : hébergement du site. Ses fonctions, qui traitent les formulaires, sont exécutées dans la région de Stockholm.",
           "Sous-traitant, Cloudflare, Inc. : protection anti-robots des formulaires, stockage des vidéos du site et des sauvegardes de la base. Les sauvegardes de la nuit sont chiffrées avant leur envoi, avec une clé que Cloudflare ne possède pas.",
           "Sous-traitant, IONOS : envoi des e-mails du site (accusés de réception et notifications à l'équipe).",
-          "Sous-traitant, Anthropic (modèle Claude) : réponses de l'assistante Eléna, recherche en texte libre et outils internes de lecture et de traduction d'annonces immobilières. Dans les messages des visiteurs, l'e-mail, le téléphone, l'adresse, les coordonnées bancaires et le nom donné en se présentant sont repérés et masqués automatiquement avant l'envoi. Les outils internes envoient le texte des annonces, jamais les fiches des clients.",
+          "Sous-traitant, Anthropic (modèle Claude) : réponses de l'assistante Eléna, recherche en texte libre et outils internes de lecture et de traduction d'annonces immobilières. Un message de visiteur dans lequel un e-mail, un téléphone, une adresse, des coordonnées bancaires ou un nom donné en se présentant sont repérés automatiquement n'est pas envoyé (voir les parties 13 à 15). Les outils internes envoient le texte des annonces, jamais les fiches des clients.",
           "L'équipe MAPA Property, via des exports de données réalisés depuis l'espace d'administration, pour la gestion des mandats et des demandes reçues.",
           "Autorités publiques sur réquisition légale uniquement.",
         ],
@@ -125,13 +126,14 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "La présente politique peut évoluer. La version en vigueur est celle accessible sur le site, dont la date de mise à jour figure en tête de document.",
         ],
       },
+      ...clauseProtectionDonnees("fr", 13),
     ],
     copyright: COPYRIGHT_FR,
   },
   en: {
     eyebrow: "Legal",
     title: "Privacy Policy (GDPR)",
-    updatedAt: "Updated: 2026-12-07",
+    updatedAt: "Updated: 2026-12-29",
     pdfLabel: "Download the official PDF",
     intro: [
       "The French version of this policy is the legally binding version. The English version is provided for information only.",
@@ -172,7 +174,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "Vercel Inc.: hosting of the site. Its functions, which process the forms, run in the Stockholm region.",
           "Cloudflare, Inc.: anti-bot protection of the forms, storage of the site's videos and of database backups. Nightly backups are encrypted before they are sent, with a key that Cloudflare does not hold.",
           "IONOS: sending of the site's e-mails (acknowledgements and notifications to the team).",
-          "Anthropic (Claude model): answers of the assistant Eléna, free text search and internal tools that read and translate property listings. In visitors' messages, the e-mail address, phone number, address, bank details and the name given when introducing oneself are detected and masked automatically before sending. The internal tools send the text of listings, never client records.",
+          "Anthropic (Claude model): answers of the assistant Eléna, free text search and internal tools that read and translate property listings. A visitor's message in which an e-mail address, phone number, address, bank details or a name given when introducing oneself is detected automatically is not sent (see parts 13 to 15). The internal tools send the text of listings, never client records.",
         ],
       },
       {
@@ -217,13 +219,14 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "This policy may evolve. Current version available on the site, with update date.",
         ],
       },
+      ...clauseProtectionDonnees("en", 13),
     ],
     copyright: COPYRIGHT_EN,
   },
   de: {
     eyebrow: "Rechtliches",
     title: "Datenschutzerklärung (DSGVO)",
-    updatedAt: "Aktualisiert: 2026-12-07",
+    updatedAt: "Aktualisiert: 2026-12-29",
     pdfLabel: "Offizielles PDF herunterladen",
     intro: [
       "Maßgeblich ist die französische Fassung dieser Erklärung. Die deutsche Fassung dient nur zur Information.",
@@ -264,7 +267,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "Vercel Inc.: Hosting der Website. Die Funktionen, die die Formulare verarbeiten, laufen in der Region Stockholm.",
           "Cloudflare, Inc.: Anti-Bot-Schutz der Formulare, Speicherung der Videos der Website und der Datenbanksicherungen. Die nächtlichen Sicherungen werden vor der Übertragung mit einem Schlüssel verschlüsselt, den Cloudflare nicht besitzt.",
           "IONOS: Versand der E-Mails der Website (Eingangsbestätigungen und Benachrichtigungen an das Team).",
-          "Anthropic (Modell Claude): Antworten der Assistentin Eléna, Freitextsuche und interne Werkzeuge zum Lesen und Übersetzen von Immobilienanzeigen. In den Nachrichten der Besucher werden E-Mail-Adresse, Telefonnummer, Anschrift, Bankdaten und der bei der Vorstellung genannte Name automatisch erkannt und vor der Übertragung maskiert. Die internen Werkzeuge übertragen den Text der Anzeigen, niemals Kundendatensätze.",
+          "Anthropic (Modell Claude): Antworten der Assistentin Eléna, Freitextsuche und interne Werkzeuge zum Lesen und Übersetzen von Immobilienanzeigen. Eine Besuchernachricht, in der eine E-Mail-Adresse, eine Telefonnummer, eine Anschrift, Bankdaten oder ein bei der Vorstellung genannter Name automatisch erkannt wird, wird nicht übertragen (siehe Teile 13 bis 15). Die internen Werkzeuge übertragen den Text der Anzeigen, niemals Kundendatensätze.",
         ],
       },
       {
@@ -309,6 +312,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "Diese Erklärung kann sich weiterentwickeln. Aktuelle Version auf der Website.",
         ],
       },
+      ...clauseProtectionDonnees("de", 13),
     ],
     copyright: COPYRIGHT_DE,
   },

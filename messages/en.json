@@ -342,11 +342,11 @@
     "autonomous_text": "For sellers who wish to manage their own viewings. 1% excl. VAT + 17% VAT, renewable term from 2 months (legal and notarial backup).",
     "recherche_title": "Search Mandate",
     "recherche_subtitle": "Exclusive sourcing",
-    "recherche_rate": "From 3% excl. VAT",
+    "recherche_rate": "Per assignment",
     "recherche_rate_note": "*see Agency Fees",
     "recherche_text": "Under exclusive mandate, MAPA Property identifies off-market properties for you in Luxembourg and oversees their acquisition abroad, with a locally licensed partner.",
     "recherche_coverage": "Luxembourg · European Union · International (UAE, UK, Switzerland, Americas)",
-    "recherche_avance_note": "A retainer is due at mandate signing, fully deducted from the commission at the notarial deed.",
+    "recherche_avance_note": "In Luxembourg, the search is free with an exclusive mandate. In Europe, an advance is requested at signing, always deducted from the commission paid at the notarial deed.",
     "featured_badge": "Flagship"
   },
   "mandates_premium": {
@@ -749,7 +749,8 @@
     "note_simple": "excl. VAT + 17% VAT · net seller price",
     "note_autonome": "excl. VAT + 17% VAT · legal and notarial backup",
     "note_recherche": "excl. VAT + 17% VAT · scale depending on jurisdiction and complexity",
-    "duration_value": "From 2 months (MAPA Property recommendation), renewed automatically, can be ended with 15 days' notice",
+    "duration_value": "From 2 months (MAPA Property recommendation), renewed automatically. The conditions for ending it are written in the signed mandate.",
+    "duration_recherche": "From 2 months",
     "cta_exclusif": "Request an exclusive mandate",
     "cta_semi_exclusif": "Request a semi-exclusive mandate",
     "cta_simple": "Request a simple mandate",
@@ -860,7 +861,7 @@
     "highlight_3_title": "International coverage",
     "highlight_3_text": "Under mandate signed in Luxembourg, we operate as broker in numerous premium cities across several countries.",
     "highlight_4_title": "Performance-based fees",
-    "highlight_4_text": "You only pay if we find and the sale closes. Limited upfront.",
+    "highlight_4_text": "In Luxembourg, the search is free with an exclusive mandate: our commission is due if you buy.",
     "service_1": "In-depth briefing and specifications",
     "service_2": "Activation of our off-market network",
     "service_3": "Active sourcing across relevant channels",
@@ -870,9 +871,9 @@
     "when_title": "When to choose the search mandate",
     "when_text": "You don't have the time or the network to identify the ideal property yourself, or you are looking abroad (where market opacity is high). You want advice that defends exclusively your interest, not a broker serving two masters.",
     "advance_title": "Search fee advance",
-    "advance_p1": "Every search mandate carries a fee advance, fully deducted from our fees if the transaction concludes with MAPA Property.",
-    "advance_p2": "Luxembourg: €250 excl. VAT (+ 17% VAT). Neighbouring regions, up to 100 km: from €500 excl. VAT (+ 17% VAT). Other countries: by quotation, depending on the travel required.",
-    "advance_p3": "Why this advance: a search mandate commits us to working exclusively on your project. We stop offering the properties we identify to other buyers, we activate our network, we visit and qualify before presenting anything to you. This time is real, it precedes any transaction, and it cannot be free. The advance formalises this mutual commitment: you commit to a defined project, and we commit our resources to it."
+    "advance_p1": "In Luxembourg, the search is free, only with an exclusive search mandate. In Europe, an advance is requested when the mandate is signed. It is always deducted from our commission, paid at the notarial deed.",
+    "advance_p2": "In Europe, the advance depends on the road distance from Luxembourg City. Outside Europe, it is set by quotation. The amounts, the term and the conditions for ending the mandate are on the Fees page and in the terms and conditions of sale.",
+    "advance_p3": "A search mandate starts with a financing approval or proof of funds. All our searches are then recorded in a mission log: properties studied and offered, visits, exchanges. You can receive a copy on request."
   },
   "page_sell": {
     "eyebrow": "Sell with MAPA Property",
@@ -4831,7 +4832,7 @@
       "faq_q3": "Can the agency act without a mandate?",
       "faq_a3": "No. MAPA Property only acts under a signed mandate and defends a single interest at a time: that of the seller or of the buyer who appointed it.",
       "faq_q4": "Can I have my property valued?",
-      "faq_a4": "Yes, for everyone: the official prices for your municipality by e-mail straight away, then the online valuation by Julien Brebion within 24 hours (48 hours at weekends). If you are selling, the valuation visit is also free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif}.",
+      "faq_a4": "**Yes, and it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation. The valuation visit to your home is also free and without obligation.\n\n**One special case:** if you need a valuation for a specific reason, with no plan to sell (inheritance, separation, bank file…), this is a specific assignment with a detailed written report. This work is charged from {tarif}.\n\n**And if you then sell with MAPA Property, this amount is fully deducted from our sale fees.**",
       "faq_q5": "In which languages is the website available?",
       "faq_a5": "In French, English and German."
     },
@@ -4859,11 +4860,11 @@
       "faq_q1": "Which sale mandate should I choose?",
       "faq_a1": "The exclusive mandate entrusts the sale to MAPA Property alone, at the lowest rate of the three full mandates. The semi-exclusive mandate lets you introduce buyers from your own circle. The simple mandate lets you list with several agencies. The autonomous mandate lets you handle viewings and negotiation yourself, with legal and notarial support.",
       "faq_q2": "How long does a mandate last?",
-      "faq_a2": "From two months, the duration recommended by MAPA Property. It renews tacitly and can be terminated with 15 days' notice.",
+      "faq_a2": "From two months, the duration recommended by MAPA Property. It renews tacitly. The conditions for ending it are written in the signed mandate.",
       "faq_q3": "When are the fees due?",
       "faq_a3": "On signature of the notarial deed, unless otherwise agreed in writing. Rates are excl. VAT (+ 17% VAT), on the net seller price.",
       "faq_q4": "Is the valuation charged?",
-      "faq_a4": "If you are selling, everything is free: the official prices for your municipality by e-mail straight away, the online valuation by Julien Brebion within 24 hours (48 hours at weekends), then a valuation visit without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif}."
+      "faq_a4": "**No, it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation. The valuation visit to your home is also free and without obligation.\n\n**One special case:** if you need a valuation for a specific reason, with no plan to sell (inheritance, separation, bank file…), this is a specific assignment with a detailed written report. This work is charged from {tarif}.\n\n**And if you then sell with MAPA Property, this amount is fully deducted from our sale fees.**"
     },
     "rent": {
       "meta_title": "Renting property in Luxembourg",
@@ -4873,7 +4874,7 @@
       "faq_q1": "What are the letting fees?",
       "faq_a1": "One month's rent excl. VAT, inventory of fixtures included, split equally between the landlord and the tenant in accordance with the Luxembourg residential lease law (law of 23 July 2024).",
       "faq_q2": "How much does property management cost?",
-      "faq_a2": "From 6% to 8% excl. VAT of the monthly rent: tenant move-ins and move-outs with all inventories of fixtures, and referral to contractors if works are needed. MAPA Property does not collect rents.",
+      "faq_a2": "5% excl. VAT of the annual rent + VAT 17%, without rent collection: tenant move-ins and move-outs with all inventories of fixtures, and referral to contractors if works are needed. MAPA Property does not collect rents.",
       "faq_q3": "What is the maximum rent allowed in Luxembourg?",
       "faq_a3": "The annual rent may not exceed 5% of the capital invested in the dwelling (law of 21 September 2006 on residential leases).",
       "faq_q4": "How are tenants selected?",
@@ -4881,13 +4882,13 @@
     },
     "search": {
       "meta_title": "Property search mandate in Luxembourg",
-      "meta_description": "MAPA Property search mandate: the agency finds your property in Luxembourg or abroad and defends only your interests. Fees from 3% to 5% excl. VAT.",
+      "meta_description": "MAPA Property search mandate: the agency finds your property in Luxembourg or abroad and defends only your interests, through to the deed.",
       "service_name": "Property search mandate",
-      "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, its fees are 3% to 5% excl. VAT of the purchase price, with an advance of 250 euros excl. VAT (+ 17% VAT), deducted from the fees if the purchase completes.",
+      "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, the search is free with an exclusive mandate, and the commission is due at the notarial deed, if you buy. Details are on the Fees page.",
       "faq_q1": "How much does a search mandate cost?",
-      "faq_a1": "In Luxembourg, 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country. Elsewhere, quoted in the mandate.",
+      "faq_a1": "In Luxembourg, the search is free, only with an exclusive search mandate. If you buy, our commission is 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation.",
       "faq_q2": "What is the fee advance for?",
-      "faq_a2": "It formalises the mutual commitment: the agency works exclusively on your project. It is 250 euros excl. VAT (+ 17% VAT) in Luxembourg, from 500 euros excl. VAT (+ 17% VAT) in neighbouring regions up to 100 km, quoted elsewhere, and fully deducted from the fees if the transaction completes with MAPA Property.",
+      "faq_a2": "In Luxembourg, no advance is requested: the search is free with an exclusive search mandate. In Europe, the advance lets us start the assignment. It is always deducted from the commission, paid at the notarial deed. Outside Europe, it is set by quotation. The amounts are on the Fees page and in the terms and conditions of sale.",
       "faq_q3": "Does the search include off-market properties?",
       "faq_a3": "Yes. The mandate activates the agency's confidential network: partner agencies, direct owners and off-market sources.",
       "faq_q4": "Can I search outside Luxembourg?",
@@ -4907,7 +4908,7 @@
       "faq_q3": "Who carries out the transaction abroad?",
       "faq_a3": "In France, Germany and Italy, MAPA Property can conduct it itself. In other countries, negotiation and the transaction are carried out by a licensed local agency that represents the client on the ground.",
       "faq_q4": "What are the fees abroad?",
-      "faq_a4": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country. Outside Europe, quoted in the mandate."
+      "faq_a4": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, quoted in the mandate."
     }
   },
   "value_opinion": {
@@ -6549,14 +6550,14 @@
         "p": [
           "A sale starts with a valuation, followed by the choice of a mandate. MAPA Property offers four sale mandates. Its rates are published, calculated on the net seller price and stated excl. VAT, with Luxembourg VAT of 17% added on top: 3% for the exclusive mandate, 4% for the semi-exclusive mandate, 5% for the simple mandate and 1% for the autonomous mandate.",
           "The exclusive mandate gives the sale to MAPA Property alone and puts all of its marketing resources to work. The semi-exclusive mandate lets the seller introduce buyers from their own private circle. The simple mandate allows several agencies to work in parallel. The autonomous mandate is designed for sellers who handle viewings and negotiation themselves but want legal and notarial support.",
-          "Each mandate runs for at least two months, the duration the agency recommends, renews tacitly and can be terminated with 15 days' notice. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
+          "Each mandate runs from two months, the duration the agency recommends, and renews tacitly. The conditions for ending it are written in the signed mandate. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
         ]
       },
       {
         "h2": "Buying: listed properties, waiting list and search mandate",
         "p": [
           "Buyers can browse the properties listed for sale, or join the waiting list to receive new properties 24 hours before they are published. For a more targeted search, the search mandate asks MAPA Property to find the right property and manage its purchase, acting only in the buyer's interest.",
-          "In Luxembourg, search fees are 3% to 5% excl. VAT of the purchase price. An expense advance of EUR 250 excl. VAT (+ 17% VAT) is requested when the mandate is signed, and it is deducted in full from the fees if the purchase goes through with the agency. The advance formalises a mutual commitment: the agency stops offering the properties it identifies to other buyers, and visits and qualifies them before presenting anything.",
+          "In Luxembourg, search fees are 3% to 5% excl. VAT of the purchase price. The search itself is free, only with an exclusive search mandate: the commission is due at the notarial deed, if the purchase goes through. In Europe, an advance is requested when the mandate is signed, always deducted from the commission. All searches are recorded in a mission log, and the client can receive a copy.",
           "The search mandate also opens the agency's confidential network: partner agencies, private owners and off-market sources. The Off-Market selection is available on a reasoned request, after signing a non-disclosure agreement and a check of purchasing capacity.",
           "To plan a budget in Luxembourg, allow for around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a primary residence, the Bëllegen Akt tax credit reduces registration duties by up to EUR 45,000 per buyer since 16 July 2026, with no age limit and no first-time buyer condition, subject to the law being published."
         ]
@@ -6565,7 +6566,7 @@
         "h2": "Letting and managing a property",
         "p": [
           "MAPA Property helps on both sides of the rental market: finding a home to rent among the listed properties, or letting out a property. In the second case, the agency selects tenants on a complete file, with identity and anti-money laundering checks (KYC), and prepares a compliant lease.",
-          "The letting fee is one month's rent excl. VAT, check-in report included, split equally between landlord and tenant in line with the Luxembourg residential lease law of 23 July 2024. Property management is optional and costs 6% to 8% excl. VAT of the monthly rent: it covers tenant move-ins and move-outs with all inventory reports, and putting the owner in touch with contractors when work is needed. The agency does not collect rents.",
+          "The letting fee is one month's rent excl. VAT, check-in report included, split equally between landlord and tenant in line with the Luxembourg residential lease law of 23 July 2024. Property management is optional and costs 5% excl. VAT of the annual rent + VAT 17%, without rent collection: it covers tenant move-ins and move-outs with all inventory reports, and putting the owner in touch with contractors when work is needed. The agency does not collect rents.",
           "Every proposed rent complies with the Luxembourg legal cap: annual rent may not exceed 5% of the capital invested in the property, under the law of 21 September 2006 on residential leases."
         ]
       },
@@ -6581,7 +6582,7 @@
         "h2": "Beyond Luxembourg",
         "p": [
           "MAPA Property holds the European professional card for real estate agents, which allows it to act directly on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency selected by MAPA Property, and the agency remains the client's single point of contact until signing.",
-          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 24 hours (48 hours at weekends)."
+          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. In France, they are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 24 hours (48 hours at weekends)."
         ]
       }
     ],
@@ -6631,8 +6632,8 @@
         "h2": "How MAPA Property works in Luxembourg City",
         "p": [
           "For sellers, the agency works under an exclusive mandate at 3% excl. VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
-          "For buyers, the search mandate costs 3% to 5% excl. VAT of the purchase price in Luxembourg, with an expense advance of EUR 250 excl. VAT (+ 17% VAT) that is deducted from the fees if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
-          "For lettings, the letting fee is one month's rent excl. VAT, split equally between landlord and tenant, and property management costs 6% to 8% excl. VAT of the monthly rent. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
+          "For buyers, the search in Luxembourg is free with an exclusive search mandate: the commission, 3% to 5% excl. VAT of the purchase price, is due at the notarial deed, if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
+          "For lettings, the letting fee is one month's rent excl. VAT, split equally between landlord and tenant, and property management costs 5% excl. VAT of the annual rent + VAT 17%, without rent collection. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
         ]
       }
     ]
@@ -12992,6 +12993,7 @@
     "raison_adresse": "address",
     "raison_naissance": "date of birth",
     "raison_cadastre": "land registry number",
+    "raison_piece": "identity document or national ID number",
     "raison_doute": "text held back to be safe",
     "masque": "[{raison}]",
     "liste_titre": "Masked parts and reason",

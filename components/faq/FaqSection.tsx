@@ -9,7 +9,9 @@ import { faqPage } from "@/lib/seo";
 import { fetchFaqItems } from "@/lib/faq/data";
 import type { FaqLang } from "@/lib/faq/keys";
 import { faqAffichee } from "@/lib/faq/texte";
+import { reponsePourGoogle } from "@/lib/faq/gras";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteGras } from "@/components/ui/TexteGras";
 
 export async function FaqSection({
   pageKey,
@@ -32,7 +34,7 @@ export async function FaqSection({
 
   return (
     <section className={className} aria-labelledby={headingLevel === "none" ? undefined : headingId} data-faq-section={pageKey}>
-      <JsonLd data={faqPage(items.map((f) => ({ question: f.question, answer: f.answer.replace(/\s*\n+\s*/g, " ") })))} />
+      <JsonLd data={faqPage(items.map((f) => ({ question: f.question, answer: reponsePourGoogle(f.answer) })))} />
       {headingLevel === "h2" ? (
         <h2 id={headingId} className="t-h2 scroll-mt-32">
           {t("title")}
@@ -49,7 +51,7 @@ export async function FaqSection({
             </summary>
             {f.answer.split(/\n\s*\n/).map((p, i) => (
               <p key={i} className="lecture mt-2 text-base leading-relaxed text-ink-mid">
-                <TexteEntier texte={p} />
+                <TexteGras texte={p} />
               </p>
             ))}
           </details>

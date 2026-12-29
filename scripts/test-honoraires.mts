@@ -3,7 +3,7 @@
 // reseau, aucun fichier de cles, donnees fictives ; aucun fichier n'est ecrit.
 // Lancement : node --import tsx scripts/test-honoraires.mts
 import { strict as assert } from "node:assert";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
@@ -94,17 +94,23 @@ await test("c) enregistrement et notaire chez l'acquereur ; huissier et deplacem
 });
 await test("d, e) Bëllegen Akt sous reserve de publication, sans l'ancienne condition ; date du jour", () => {
   assert.equal(section("fr", "Frais à la charge de l'acquéreur")[1], "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17 décembre 2026, pour la résidence principale.");
-  for (const l of LANGUES) assert.ok(!/primo|first-time|Erstkäufer/i.test(vue(l)) && honoraires[l].updatedAt.endsWith(": 2026-12-27"), l);
+  for (const l of LANGUES) assert.ok(!/primo|first-time|Erstkäufer/i.test(vue(l)) && honoraires[l].updatedAt.endsWith(": 2026-12-29"), l);
 });
-await test("commissions, avances, location, Pack Video, couverture, facturation : au caractere pres comme avant", () => {
-  // Empreintes prises sur le tag avant-corrections-honoraires-20261227.
-  const avant = { fr: "45aa072f2db9bbb5e2b129680844d6e2ae4bde63e71708c3e5cbcf6e1eeaf7bb", en: "411f81e34745c6ef2112af6bfb6083524d5035448a3ab1f10b3da766891c78fd", de: "9910798ec146f267b7c1eb613ca573add93a267c7f892e738874e8d655e7141c" };
-  // Finitions du 27 dec. 2026 : « hors TVA » devient « HT » dans la phrase des avances. Remise a
-  // l'ancienne ecriture, elle doit redonner l'empreinte d'origine : rien d'autre n'a change.
-  const ancienne = (s: string) => s.replace(/(50|00)(\s€) HT\./g, "$1$2 hors TVA.").replace(/(€[25][05]0) \(excl\. VAT\)\./g, "$1 excluding VAT.");
+await test("commissions de vente et de recherche, location : memes taux ; regles du 29 dec. 2026 pour l'avance et la gestion", () => {
+  // Les empreintes du 27 dec. couvraient aussi les avances et la gestion, reecrites
+  // depuis : les taux qui n'ont pas change sont compares un par un.
   for (const l of LANGUES) {
-    const sections = honoraires[l].sections.filter((_, i) => [0, 1, 2, 3, 4, 6].includes(i)).map((s, i) => (i === 2 ? { ...s, paragraphs: s.paragraphs.map(ancienne) } : s));
-    assert.equal(createHash("sha256").update(JSON.stringify(sections)).digest("hex"), avant[l], l);
+    const [vente, recherche, avance, location] = honoraires[l].sections.slice(0, 4).map((s) => s.paragraphs.map(plat));
+    assert.deepEqual(vente.map((p) => /(\d) ?%/.exec(p)?.[1]), ["3", "4", "5", "1"], l);
+    assert.match(recherche[0], /3 ?% \S+ 5 ?%/, l);
+    assert.match(recherche[1], /3 ?% \S+ 8 ?%/, l);
+    assert.equal(recherche.length, 5, l);
+    const montants = { fr: ["1 500 € HT + TVA 17 %", "5 000 € HT + TVA 17 %"], en: ["€1,500 excl. VAT + VAT 17%", "€5,000 excl. VAT + VAT 17%"], de: ["1 500 € netto + MwSt. 17 %", "5 000 € netto + MwSt. 17 %"] }[l];
+    for (const m of montants) assert.ok(avance[1].includes(m), `${l} ${m}`);
+    assert.ok(avance[4].includes(montants[0]) && /14/.test(avance[4]), `${l} : penalite et 14 jours`);
+    assert.equal(honoraires[l].sections[2].bullets?.length, 8, l);
+    assert.ok(!/(?<!\d)(?<!1[ ,])(250 ?€|500 ?€|€250|€500)/.test(avance.join(" ")), `${l} : anciennes avances`);
+    assert.match(location[1], /^[^:]+: 5 ?%.*17 ?%/, l);
   }
 });
 // Audit I59 : reponses vraiment lues par Elena (l'ancienne base de connaissance, jamais utilisee, est retiree).

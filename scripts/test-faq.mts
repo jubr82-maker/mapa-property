@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_FIXED_KEYS, blogFaqKey, cityFaqKey, faqPagePaths, isFaqPageKey, slugKey } from "../lib/faq/keys";
 import { applique77, lignesDesPages } from "./test-helpers/sql77";
+import { applique88 } from "./test-helpers/sql88";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -61,7 +62,7 @@ test("SQL 23 : table, contrainte identique a la liste du code, lecture publique 
   for (const c of ["id uuid", "page_key text", "question_fr", "answer_fr", "question_en", "answer_en", "question_de", "answer_de", "position integer", "published boolean", "created_at", "updated_at"]) assert.ok(sql.includes(c), c);
 });
 
-test("SQL 24, 36 puis 77 : questions et reponses du site mot pour mot (FR, EN, DE), Steinfort extrait avec garde-fous", () => {
+test("SQL 24, 36, 77 puis 88 : questions et reponses du site mot pour mot (FR, EN, DE), Steinfort extrait avec garde-fous", () => {
   const sql = read("supabase/sql/24_faq_reprise.sql");
   // Nov. 2026 : trois reponses corrigees depuis (Bëllegen Akt, mise en
   // location, gestion locative) par le SQL 36. 27/12/2026 : HT, TVA 17 % et
@@ -69,7 +70,7 @@ test("SQL 24, 36 puis 77 : questions et reponses du site mot pour mot (FR, EN, D
   // reponse du site est comparee a la reponse de SA question, a l'identique.
   const { lignes, corrigees } = lignesDesPages();
   assert.equal(corrigees.length, 3);
-  const enBase = new Map(lignes.map((l) => [`${l.page} ${l.question}`, applique77(l).ligne.answer]));
+  const enBase = new Map(lignes.map((l) => [`${l.page} ${l.question}`, applique88(applique77(l).ligne).answer]));
   assert.equal(enBase.size, 25);
   const questionsFr = JSON.parse(read("messages/fr.json")).intent_pages;
   const sets: [string, string, number][] = [["agency", "agence", 5], ["sell", "vendre", 4], ["buy", "acheter", 4], ["rent", "louer", 4], ["search", "mandat-recherche", 4], ["broker", "broker-international", 4]];
@@ -78,12 +79,10 @@ test("SQL 24, 36 puis 77 : questions et reponses du site mot pour mot (FR, EN, D
     for (const [intent, key, count] of sets) {
       for (let i = 1; i <= count; i++) {
         for (const f of ["faq_q", "faq_a"]) {
-          // Reecrites le 27/12/2026 (deux parcours, tarif de la visite) : la base
-          // garde l'ancien texte jusqu'a la correction qui suivra la lecture 74a.
-          if (["agence faq_a4", "vendre faq_a4"].includes(`${key} ${f}${i}`)) continue;
           const v = String(m[intent][`${f}${i}`]);
           if (f === "faq_q") assert.ok(sql.includes(`'${v.replace(/'/g, "''")}'`), `${l} ${key} ${f}${i}`);
-          else assert.equal(v, enBase.get(`${key} ${questionsFr[intent][`faq_q${i}`]}`)?.[l], `${l} ${key} ${f}${i}`);
+          // 29/12/2026 : le SQL 88 apporte les textes de la nuit. « 24 h » du fichier vaut « 24 heures » en base.
+          else assert.equal(v.replace(/\u00a0/g, " ").replace(/(24|48) h(?= |\))/g, "$1 heures"), enBase.get(`${key} ${questionsFr[intent][`faq_q${i}`]}`)?.[l], `${l} ${key} ${f}${i}`);
         }
       }
     }
@@ -101,7 +100,7 @@ test("site : une section par page, une seule FAQPage, rien sans question publiee
   assert.ok(section.includes("if (items.length === 0) return null;"));
   assert.equal((section.match(/faqPage\(/g) ?? []).length, 1);
   const intent = read("components/seo/IntentSections.tsx");
-  assert.ok(intent.includes("const faq = faqKey ? [] : await intentFaq(locale, intent);") && intent.includes("...(faq.length ? [faqPage(faq)] : [])"));
+  assert.ok(intent.includes("const faq = faqKey ? [] : await intentFaq(locale, intent);") && intent.includes("...(faq.length ? [faqPage(faq.map((f) => ({ ...f, answer: reponsePourGoogle(f.answer) })))] : [])"));
   const pages: [string, string][] = [
     ["app/[locale]/agence-immobiliere-luxembourg/page.tsx", 'faqKey="agence"'],
     ["app/[locale]/services/vendre/page.tsx", 'faqKey="vendre"'],

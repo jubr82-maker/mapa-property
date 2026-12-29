@@ -53,7 +53,8 @@ test("location : un mois de loyer HT, etat des lieux inclus, loi du 23 juillet 2
   // Finitions (dec. 2026) : espaces insecables (U+00A0) dans les textes ; comparaison sur espaces normales.
   const h = readFileSync(join(root, "lib/legal/honoraires.ts"), "utf8").replace(/\u00a0/g, " ");
   assert.ok(h.includes("un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire conformément à la loi luxembourgeoise sur le bail d'habitation (loi du 23 juillet 2024)"));
-  assert.ok(h.includes("6 % à 8 % HT du loyer mensuel"));
+  // 29 dec. 2026 : tarif de la gestion locative (les insecables du fichier sont ecrites \u00a0).
+  assert.ok(h.replace(/\\u00a0/g, " ").includes("5 % HT du loyer annuel + TVA 17 %"));
   assert.ok(h.includes("MAPA Property n'encaisse pas les loyers."));
 });
 test("Journal a la place de Blog (FR, EN, DE)", () => {

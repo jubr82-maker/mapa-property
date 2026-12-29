@@ -19,6 +19,7 @@ export const TARIFS_EN_TABLEAU: Readonly<Record<number, readonly number[]>> = {
 /** Points et parentheses des abreviations : jamais une fin de phrase ni un debut de note. */
 const PROTEGER: [RegExp, string][] = [
   [/\(excl\. VAT\)/g, "\u0001excl\u0002 VAT\u0003"],
+  [/excl\.(?=\sVAT)/g, "excl\u0002"],
   [/zzgl\. /g, "zzgl\u0002 "],
   [/(\d)\. /g, "$1\u0002 "],
 ];

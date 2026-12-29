@@ -415,15 +415,18 @@ await test("F3. questions : a gauche a partir de 1024 px, centrees sur telephone
   assert.match(question("type", {}), /items-center gap-2\.5 "[^>]*data-question-boutons/);
 });
 
-await test("F4. avances : « HT », jamais « hors TVA », memes montants", async () => {
+await test("F4. avances (29 dec. 2026) : recherche gratuite au Luxembourg, 1 500 et 5 000 HT en Europe", async () => {
   const { honoraires } = await import("../lib/legal/honoraires");
-  const attendu = { fr: ["250 € HT", "À partir de 500 € HT"], en: ["€250 (excl. VAT)", "From €500 (excl. VAT)"], de: ["250 € zzgl. MwSt.", "Ab 500 € zzgl. MwSt."] };
+  const attendu = {
+    fr: ["Recherche gratuite", "1 500 € HT + TVA 17 %", "5 000 € HT + TVA 17 %", "Sur devis"],
+    en: ["Free search", "€1,500 excl. VAT + VAT 17%", "€5,000 excl. VAT + VAT 17%", "By quotation"],
+    de: ["Kostenlose Suche", "1 500 € netto + MwSt. 17 %", "5 000 € netto + MwSt. 17 %", "Auf Angebot"],
+  };
   for (const l of LANGUES) {
     const s = honoraires[l].sections[2].paragraphs;
     assert.ok(!/hors TVA|excluding VAT/.test(s.join(" ")), l);
     const lignes = lignesTarif(s[1]);
-    assert.equal(lignes.length, 3, l);
-    assert.deepEqual(lignes.slice(0, 2).map((x) => x.montant.replace(/\s/g, " ")), attendu[l]);
+    assert.deepEqual(lignes.map((x) => x.montant.replace(/\s/g, " ")), attendu[l]);
   }
 });
 

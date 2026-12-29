@@ -72,7 +72,7 @@ await test("mandats : textes dans la langue de la page, aucun reste de francais 
       const cle = mandateKey(type);
       const h = renderToStaticMarkup(await mandat(l, type));
       const t = texte(h);
-      for (const k of [`rate_${cle}`, `note_${cle}`, "duration_value", `cta_${cle}`]) assert.ok(t.includes(c[k].replace(/\s+/g, " ")), `${l} ${type} ${k}`);
+      for (const k of [`rate_${cle}`, `note_${cle}`, type === "recherche" ? "duration_recherche" : "duration_value", `cta_${cle}`]) assert.ok(t.includes(c[k].replace(/\s+/g, " ")), `${l} ${type} ${k}`);
       assert.ok(h.replace(/&#x27;/g, "'").includes(c[`message_${cle}`]), `${l} ${type} message`);
       if (l !== "fr") assert.ok(!/Demander un mandat|Discuter d'un|Démarrer un|prix net vendeur|TVA|Bonjour|Selon mission|reconductible/.test(t), `${l} ${type}`);
       assert.ok(!/[\u2013\u2014]/.test(Object.values(c).join(" ")), l);

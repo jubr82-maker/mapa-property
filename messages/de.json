@@ -342,11 +342,11 @@
     "autonomous_text": "Für Verkäufer, die Besichtigungen selbst organisieren möchten. 1 % zzgl. 17 % MwSt., Laufzeit ab 2 Monaten, verlängerbar (juristische und notarielle Rückendeckung).",
     "recherche_title": "Suchmandat",
     "recherche_subtitle": "Exklusives Sourcing",
-    "recherche_rate": "Ab 3 % zzgl. MwSt.",
+    "recherche_rate": "Je nach Auftrag",
     "recherche_rate_note": "*siehe Honorare",
     "recherche_text": "Im Rahmen eines exklusiven Mandats identifiziert MAPA Property für Sie Off-Market-Immobilien in Luxemburg und begleitet deren Erwerb im Ausland mit einem lokal zugelassenen Partner.",
     "recherche_coverage": "Luxemburg · Europäische Union · International (VAE, Vereinigtes Königreich, Schweiz, Amerika)",
-    "recherche_avance_note": "Bei Unterzeichnung des Mandats wird ein Vorschuss fällig, der vollständig von der Provision bei der notariellen Beurkundung abgezogen wird.",
+    "recherche_avance_note": "In Luxemburg ist die Suche mit einem Exklusivmandat kostenlos. In Europa wird bei Unterzeichnung ein Vorschuss verlangt, der immer von der bei der Urkunde bezahlten Provision abgezogen wird.",
     "featured_badge": "Premium"
   },
   "mandates_premium": {
@@ -749,7 +749,8 @@
     "note_simple": "zzgl. 17 % MwSt. · Nettoverkaufspreis",
     "note_autonome": "zzgl. 17 % MwSt. · juristische und notarielle Rückendeckung",
     "note_recherche": "zzgl. 17 % MwSt. · je nach Rechtsordnung und Komplexität",
-    "duration_value": "Ab 2 Monaten (Empfehlung von MAPA Property), stillschweigend verlängerbar, kündbar mit einer Frist von 15 Tagen",
+    "duration_value": "Ab 2 Monaten (Empfehlung von MAPA Property), stillschweigend verlängerbar. Die Bedingungen für das Ende stehen im unterzeichneten Mandat.",
+    "duration_recherche": "Ab 2 Monaten",
     "cta_exclusif": "Exklusivmandat anfragen",
     "cta_semi_exclusif": "Halb-Exklusivmandat anfragen",
     "cta_simple": "Einfaches Mandat anfragen",
@@ -860,7 +861,7 @@
     "highlight_3_title": "Internationale Abdeckung",
     "highlight_3_text": "Unter in Luxemburg unterzeichnetem Mandat agieren wir als Broker in zahlreichen Premium-Städten in mehreren Ländern.",
     "highlight_4_title": "Erfolgsbasierte Honorare",
-    "highlight_4_text": "Sie zahlen nur, wenn wir finden und der Verkauf zustande kommt. Begrenzter Vorschuss.",
+    "highlight_4_text": "In Luxemburg ist die Suche mit einem Exklusivmandat kostenlos: Unsere Provision ist fällig, wenn Sie kaufen.",
     "service_1": "Detailliertes Briefing und Pflichtenheft",
     "service_2": "Aktivierung unseres Off-Market-Netzwerks",
     "service_3": "Aktives Sourcing über alle relevanten Kanäle",
@@ -870,9 +871,9 @@
     "when_title": "Wann das Suchmandat wählen",
     "when_text": "Sie haben weder Zeit noch Netzwerk, um das ideale Objekt selbst zu identifizieren, oder Sie suchen international (wo die Markttransparenz gering ist). Sie möchten eine Beratung, die ausschließlich Ihr Interesse verteidigt, keinen Makler, der zwei Herren dient.",
     "advance_title": "Vorschuss auf Suchkosten",
-    "advance_p1": "Jeder Suchauftrag zieht einen Vorschuss auf Kosten nach sich, der vollständig von unserem Honorar abgezogen wird, wenn das Geschäft mit MAPA Property abgeschlossen wird.",
-    "advance_p2": "Luxemburg: 250 € zzgl. 17 % MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. 17 % MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
-    "advance_p3": "Warum dieser Vorschuss: Ein Suchmandat verpflichtet uns, ausschließlich an Ihrem Vorhaben zu arbeiten. Wir bieten die identifizierten Objekte keinen anderen Käufern mehr an, wir aktivieren unser Netzwerk, wir besichtigen und qualifizieren, bevor wir Ihnen überhaupt etwas vorstellen. Diese Zeit ist real, sie geht jeder Transaktion voraus, und sie kann nicht kostenlos sein. Der Vorschuss formalisiert dieses gegenseitige Engagement: Sie verpflichten sich auf ein definiertes Vorhaben, wir setzen dafür unsere Mittel ein."
+    "advance_p1": "In Luxemburg ist die Suche kostenlos, nur mit einem exklusiven Suchmandat. In Europa wird bei Unterzeichnung des Mandats ein Vorschuss verlangt. Er wird immer von unserer Provision abgezogen, die bei der notariellen Urkunde bezahlt wird.",
+    "advance_p2": "In Europa hängt der Vorschuss von der Straßenentfernung ab Luxemburg-Stadt ab. Außerhalb Europas wird er auf Angebot festgelegt. Angaben zu den Beträgen, zur Dauer und zu den Bedingungen für das Ende des Mandats finden Sie auf der Seite Honorare und in den Allgemeinen Verkaufsbedingungen.",
+    "advance_p3": "Ein Suchmandat beginnt mit einer Finanzierungszusage oder einem Kapitalnachweis. Alle unsere Suchen werden danach in einem Auftragsprotokoll festgehalten: geprüfte und vorgeschlagene Objekte, Besichtigungen, Austausch. Auf Anfrage erhalten Sie eine Kopie."
   },
   "page_sell": {
     "eyebrow": "Mit MAPA Property verkaufen",
@@ -1533,7 +1534,7 @@
     "network_error": "Ein Fehler ist aufgetreten. Bitte kontaktieren Sie uns über die Kontakt-Buttons auf der Website.",
     "fallback_reply": "Ich kann Ihnen gerade nicht antworten. Versuchen Sie es gleich noch einmal, oder nutzen Sie unser Kontaktformular: ein Berater meldet sich persönlich bei Ihnen.",
     "fallback_offmarket": "Der Off-Market-Zugang erfordert eine vertragliche NDA und geprüfte Finanzkraft. Ich kann Sie gerne mit Julien verbinden, nutzen Sie bitte die Kontakt-Buttons auf der Website.",
-    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat 3 % bis 5 % zzgl. MwSt. Details auf der Honorare-Seite.",
+    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat zwischen 3 % und 5 % zzgl. MwSt. Details auf der Honorare-Seite.",
     "fallback_mandate": "Wir bieten 4 Verkaufsmandate (Exklusiv, Halb-Exklusiv, Einfach, Autonom) und ein Suchmandat. Jedes definiert das Engagement und die Honorare.",
     "fallback_estimate": "Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung eines Fachmanns. Die Anfrage dauert 3 Minuten: /services/estimer. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich.",
     "rate_limit_reached": "Sie haben das heutige Nachrichtenlimit erreicht. Kontaktieren Sie die Agentur direkt, ein Berater hilft Ihnen gerne weiter.",
@@ -4831,7 +4832,7 @@
       "faq_q3": "Kann die Agentur ohne Mandat tätig werden?",
       "faq_a3": "Nein. MAPA Property handelt nur mit unterzeichnetem Mandat und vertritt jeweils nur ein Interesse: das des Verkäufers oder das des Käufers, der sie beauftragt hat.",
       "faq_q4": "Kann ich meine Immobilie bewerten lassen?",
-      "faq_a4": "Ja, für alle: die amtlichen Preise Ihrer Gemeinde sofort per E-Mail, dann die Online-Werteinschätzung von Julien Brebion innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen, ist auch die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}.",
+      "faq_a4": "**Ja, und es ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung. Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich.\n\n**Ein Sonderfall:** Wenn Sie eine Bewertung aus einem bestimmten Grund benötigen, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen…), handelt es sich um einen besonderen Auftrag mit einem ausführlichen schriftlichen Bericht. Diese Arbeit ist kostenpflichtig, ab {tarif}.\n\n**Und wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.**",
       "faq_q5": "In welchen Sprachen ist die Website verfügbar?",
       "faq_a5": "Auf Französisch, Englisch und Deutsch."
     },
@@ -4859,11 +4860,11 @@
       "faq_q1": "Welches Verkaufsmandat soll ich wählen?",
       "faq_a1": "Beim Alleinauftrag verkauft nur MAPA Property, zum niedrigsten Satz der drei vollständigen Mandate. Beim halbexklusiven Mandat können Sie selbst Käufer aus Ihrem Umfeld vorstellen. Beim einfachen Mandat können Sie mehrere Agenturen beauftragen. Beim autonomen Mandat führen Sie Besichtigungen und Verhandlung selbst, mit rechtlicher und notarieller Unterstützung.",
       "faq_q2": "Wie lange läuft ein Mandat?",
-      "faq_a2": "Ab zwei Monaten, der von MAPA Property empfohlenen Dauer. Es verlängert sich stillschweigend und kann mit einer Frist von 15 Tagen gekündigt werden.",
+      "faq_a2": "Ab zwei Monaten, der von MAPA Property empfohlenen Dauer. Es verlängert sich stillschweigend. Die Bedingungen für das Ende stehen im unterzeichneten Mandat.",
       "faq_q3": "Wann sind die Honorare fällig?",
       "faq_a3": "Bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Die Sätze verstehen sich zzgl. MwSt. (17 %) auf den Nettoverkaufspreis.",
       "faq_q4": "Ist die Bewertung kostenpflichtig?",
-      "faq_a4": "Wenn Sie verkaufen, ist alles kostenlos: die amtlichen Preise Ihrer Gemeinde sofort per E-Mail, die Online-Werteinschätzung von Julien Brebion innerhalb von 24 Stunden (48 Stunden am Wochenende), dann eine unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}."
+      "faq_a4": "**Nein, sie ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung. Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich.\n\n**Ein Sonderfall:** Wenn Sie eine Bewertung aus einem bestimmten Grund benötigen, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen…), handelt es sich um einen besonderen Auftrag mit einem ausführlichen schriftlichen Bericht. Diese Arbeit ist kostenpflichtig, ab {tarif}.\n\n**Und wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.**"
     },
     "rent": {
       "meta_title": "Immobilie in Luxemburg mieten oder vermieten",
@@ -4873,7 +4874,7 @@
       "faq_q1": "Wie hoch ist das Honorar für die Vermietung?",
       "faq_a1": "Eine Monatsmiete zzgl. MwSt., Wohnungsübergabeprotokoll inbegriffen, je zur Hälfte zwischen Vermieter und Mieter geteilt gemäß dem luxemburgischen Gesetz über den Wohnungsmietvertrag (Gesetz vom 23. Juli 2024).",
       "faq_q2": "Was kostet die Mietverwaltung?",
-      "faq_a2": "6 % bis 8 % zzgl. MwSt. der Monatsmiete: Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie Vermittlung von Handwerksbetrieben, falls Arbeiten nötig sind. MAPA Property zieht keine Mieten ein.",
+      "faq_a2": "5 % netto der Jahresmiete + MwSt. 17 %, ohne Mietinkasso: Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie Vermittlung von Handwerksbetrieben, falls Arbeiten nötig sind. MAPA Property zieht keine Mieten ein.",
       "faq_q3": "Wie hoch darf die Miete in Luxemburg höchstens sein?",
       "faq_a3": "Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen (Gesetz vom 21. September 2006 über den Wohnungsmietvertrag).",
       "faq_q4": "Wie werden die Mieter ausgewählt?",
@@ -4881,13 +4882,13 @@
     },
     "search": {
       "meta_title": "Suchauftrag für Immobilien in Luxemburg",
-      "meta_description": "Suchauftrag MAPA Property: Die Agentur findet Ihre Immobilie in Luxemburg oder im Ausland und vertritt nur Ihre Interessen. Honorar 3 % bis 5 % zzgl. MwSt.",
+      "meta_description": "Suchauftrag MAPA Property: Die Agentur findet Ihre Immobilie in Luxemburg oder im Ausland und vertritt nur Ihre Interessen, bis zur Urkunde.",
       "service_name": "Immobilien-Suchauftrag",
-      "answer": "Mit einem Suchauftrag beauftragen Sie MAPA Property, die gesuchte Immobilie zu finden und ihren Kauf zu steuern, in Luxemburg oder im Ausland. Die Agentur vertritt ausschließlich Ihre Interessen als Käufer. In Luxemburg beträgt das Honorar 3 % bis 5 % zzgl. MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro zzgl. 17 % MwSt., der bei Kaufabschluss vom Honorar abgezogen wird.",
+      "answer": "Mit einem Suchauftrag beauftragen Sie MAPA Property, die gesuchte Immobilie zu finden und ihren Kauf zu steuern, in Luxemburg oder im Ausland. Die Agentur vertritt ausschließlich Ihre Interessen als Käufer. In Luxemburg ist die Suche mit einem Exklusivmandat kostenlos, und die Provision ist bei der notariellen Urkunde fällig, wenn Sie kaufen. Einzelheiten stehen auf der Seite Honorare.",
       "faq_q1": "Was kostet ein Suchauftrag?",
-      "faq_a1": "In Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land. Andernorts nach Angebot im Mandat.",
+      "faq_a1": "In Luxemburg ist die Suche kostenlos, nur mit einem exklusiven Suchmandat. Wenn Sie kaufen, beträgt unsere Provision 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land, mit einem Vorschuss, der von der Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas auf Angebot.",
       "faq_q2": "Wozu dient der Kostenvorschuss?",
-      "faq_a2": "Er formalisiert die gegenseitige Verpflichtung: Die Agentur arbeitet ausschließlich an Ihrem Projekt. Er beträgt 250 Euro zzgl. 17 % MwSt. in Luxemburg, ab 500 Euro zzgl. 17 % MwSt. in den angrenzenden Regionen bis 100 km, andernorts nach Angebot, und wird bei Abschluss mit MAPA Property vollständig vom Honorar abgezogen.",
+      "faq_a2": "In Luxemburg wird kein Vorschuss verlangt: Die Suche ist mit einem exklusiven Suchmandat kostenlos. In Europa ermöglicht der Vorschuss den Beginn des Auftrags. Er wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird. Außerhalb Europas wird er auf Angebot festgelegt. Die Beträge stehen auf der Seite Honorare und in den Allgemeinen Verkaufsbedingungen.",
       "faq_q3": "Umfasst die Suche auch Off-Market-Immobilien?",
       "faq_a3": "Ja. Der Auftrag aktiviert das vertrauliche Netzwerk der Agentur: Partneragenturen, direkte Eigentümer und Off-Market-Quellen.",
       "faq_q4": "Kann ich auch außerhalb Luxemburgs suchen?",
@@ -4907,7 +4908,7 @@
       "faq_q3": "Wer führt die Transaktion im Ausland durch?",
       "faq_a3": "In Frankreich, Deutschland und Italien kann MAPA Property sie selbst durchführen. In anderen Ländern werden Verhandlung und Transaktion von einer zugelassenen lokalen Agentur durchgeführt, die den Kunden vor Ort vertritt.",
       "faq_q4": "Wie hoch sind die Honorare im Ausland?",
-      "faq_a4": "Für eine Suche in Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. des Kaufpreises je nach Komplexität und Land. Außerhalb Europas nach Angebot im Mandat."
+      "faq_a4": "Für eine Suche in Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. des Kaufpreises je nach Komplexität und Land, mit einem Vorschuss, der von der Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas nach Angebot im Mandat."
     }
   },
   "value_opinion": {
@@ -6547,14 +6548,14 @@
         "p": [
           "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich zzgl. der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
           "Mit dem Exklusivmandat liegt der Verkauf allein bei MAPA Property, die dafür alle ihre Vermarktungsmittel einsetzt. Beim halbexklusiven Mandat kann der Verkäufer selbst Käufer aus seinem privaten Umfeld vorstellen. Das einfache Mandat erlaubt es, mehrere Agenturen parallel zu beauftragen. Das autonome Mandat richtet sich an Verkäufer, die Besichtigungen und Verhandlungen selbst führen und dabei juristische und notarielle Unterstützung wünschen.",
-          "Jedes Mandat läuft mindestens zwei Monate, die von der Agentur empfohlene Dauer, verlängert sich stillschweigend und ist mit einer Frist von 15 Tagen kündbar. Das Honorar wird bei Unterzeichnung der notariellen Urkunde fällig, sofern schriftlich nichts anderes vereinbart ist. Dazwischen übernimmt die Agentur professionelle Fotos, die Vermarktung zunächst off-market und dann öffentlich je nach Strategie, die Auswahl der Käufer, die Verhandlung, den Vorvertrag und die Begleitung bis zur Urkunde."
+          "Jedes Mandat läuft ab zwei Monaten, der von der Agentur empfohlenen Dauer, und verlängert sich stillschweigend. Die Bedingungen für das Ende stehen im unterzeichneten Mandat. Das Honorar wird bei Unterzeichnung der notariellen Urkunde fällig, sofern schriftlich nichts anderes vereinbart ist. Dazwischen übernimmt die Agentur professionelle Fotos, die Vermarktung zunächst off-market und dann öffentlich je nach Strategie, die Auswahl der Käufer, die Verhandlung, den Vorvertrag und die Begleitung bis zur Urkunde."
         ]
       },
       {
         "h2": "Kaufen: veröffentlichte Objekte, Warteliste und Suchmandat",
         "p": [
           "Käufer können die zum Verkauf veröffentlichten Objekte ansehen oder sich in die Warteliste eintragen, um neue Objekte 24 Stunden vor ihrer öffentlichen Veröffentlichung zu erhalten. Für eine gezieltere Suche beauftragt das Suchmandat MAPA Property, das passende Objekt zu finden und den Erwerb zu steuern, ausschließlich im Interesse des Käufers.",
-          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % zzgl. MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro zzgl. 17 % MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
+          "In Luxemburg liegen die Suchhonorare zwischen 3 % und 5 % zzgl. MwSt. des Kaufpreises. Die Suche selbst ist kostenlos, nur mit einem exklusiven Suchmandat: Die Provision ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. In Europa wird bei Unterzeichnung des Mandats ein Vorschuss verlangt, der immer von der Provision abgezogen wird. Alle Suchen werden in einem Auftragsprotokoll festgehalten, von dem der Kunde eine Kopie erhalten kann.",
           "Das Suchmandat öffnet auch das vertrauliche Netzwerk der Agentur: Partneragenturen, private Eigentümer und Off-Market-Quellen. Die Off-Market-Auswahl ist auf begründete Anfrage zugänglich, nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung der Kaufkapazität.",
           "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung, vorbehaltlich der Veröffentlichung des Gesetzes."
         ]
@@ -6563,7 +6564,7 @@
         "h2": "Vermieten und verwalten lassen",
         "p": [
           "MAPA Property begleitet die Vermietung in beide Richtungen: eine Mietwohnung unter den veröffentlichten Objekten finden oder eine Immobilie vermieten. Im zweiten Fall wählt die Agentur die Mieter anhand vollständiger Unterlagen aus, mit Identitätsprüfung und Kontrollen zur Geldwäscheprävention (KYC), und bereitet einen rechtskonformen Mietvertrag vor.",
-          "Die Vermittlungsgebühr beträgt eine Monatsmiete zzgl. MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
+          "Die Vermittlungsgebühr beträgt eine Monatsmiete zzgl. MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 5 % netto der Jahresmiete + MwSt. 17 %, ohne Mietinkasso. Sie umfasst Einzüge und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
           "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
         ]
       },
@@ -6579,7 +6580,7 @@
         "h2": "Über Luxemburg hinaus",
         "p": [
           "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
-          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property persönlich innerhalb von 24 Stunden beim Kunden (48 Stunden am Wochenende)."
+          "Für eine Suche in Europa, Frankreich eingeschlossen, liegen die Honorare zwischen 3 % und 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. In Frankreich werden sie auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property persönlich innerhalb von 24 Stunden beim Kunden (48 Stunden am Wochenende)."
         ]
       }
     ],
@@ -6629,8 +6630,8 @@
         "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
         "p": [
           "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % zzgl. MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
-          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro zzgl. 17 % MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
-          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
+          "Für Käufer ist die Suche in Luxemburg mit einem exklusiven Suchmandat kostenlos. Die Provision liegt zwischen 3 % und 5 % zzgl. MwSt. des Kaufpreises und ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
+          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 5 % netto der Jahresmiete + MwSt. 17 %, für Einzüge und Auszüge der Mieter, ohne Mietinkasso. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
         ]
       }
     ]
@@ -12990,6 +12991,7 @@
     "raison_adresse": "Adresse",
     "raison_naissance": "Geburtsdatum",
     "raison_cadastre": "Katasternummer",
+    "raison_piece": "Ausweis oder nationale Kennnummer",
     "raison_doute": "Text vorsichtshalber zurückgehalten",
     "masque": "[{raison}]",
     "liste_titre": "Verdeckte Teile und Grund",

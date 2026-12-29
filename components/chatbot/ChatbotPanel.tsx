@@ -11,10 +11,12 @@ import { ContactReveal } from "@/components/contact-reveal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { getGreetingKey, type GreetingKey } from "./page-context";
 import { replyText } from "@/lib/chatbot/reply";
+import { sansGras } from "@/lib/faq/gras";
 import { cleContact, contactEnAttente, issueAccord, type RetourAccord } from "@/lib/chatbot/accord";
 import { posterFormulaire } from "@/lib/forms/envoi-formulaire";
 import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteGras } from "@/components/ui/TexteGras";
 import { typographie } from "@/lib/format/typographie";
 
 // Sprint ELENA-AVATAR : avatar photo de profil place dans public/.
@@ -120,7 +122,7 @@ export function ChatbotPanel({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: nextMessages.map(({ role, content }) => ({ role, content })),
+          messages: nextMessages.map(({ role, content }) => ({ role, content: role === "assistant" ? sansGras(content) : content })),
           locale,
           pageContext,
         }),
@@ -185,7 +187,7 @@ export function ChatbotPanel({
         locale,
         pageContext,
         turnstile_token: turnstileToken ?? undefined,
-        transcript: messages.map((m) => `${m.role}: ${m.content}`).join("\n").slice(0, 2000),
+        transcript: messages.map((m) => `${m.role}: ${sansGras(m.content)}`).join("\n").slice(0, 2000),
       },
       () => {
         setTurnstileToken(null);
@@ -255,10 +257,10 @@ export function ChatbotPanel({
                 )}
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                    m.role === "user" ? "bg-ink text-bg" : "border border-line bg-bg-soft text-ink-mid"
+                    m.role === "user" ? "bg-ink text-bg" : "whitespace-pre-line border border-line bg-bg-soft text-ink-mid"
                   }`}
                 >
-                  {m.role === "assistant" && locale === "fr" ? typographie(m.content) : m.content}
+                  {m.role === "assistant" ? <TexteGras texte={locale === "fr" ? typographie(m.content) : m.content} /> : m.content}
                 </div>
               </div>
 
