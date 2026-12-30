@@ -1,8 +1,9 @@
-import type { LegalContent as ContenuLegal } from "./types";
+import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
 
-// Page sans PDF officiel.
-type LegalContent = Omit<ContenuLegal, "pdfLabel">;
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-28";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Page d'information sur l'usage de l'intelligence artificielle.`;
@@ -15,7 +16,7 @@ export const intelligenceArtificielle: Record<"fr" | "en" | "de", LegalContent> 
   fr: {
     eyebrow: "Légal",
     title: "Intelligence artificielle",
-    updatedAt: "Mise à jour : 2026-09-29",
+    updatedAt: miseAJour("intelligence-artificielle", "fr", MODIFIE_LE),
     intro: [
       "MAPA Property utilise certains outils d'intelligence artificielle pour améliorer votre expérience et la qualité de nos contenus. Cette page explique précisément où et comment, en toute transparence.",
     ],
@@ -62,7 +63,7 @@ export const intelligenceArtificielle: Record<"fr" | "en" | "de", LegalContent> 
   en: {
     eyebrow: "Legal",
     title: "Artificial intelligence",
-    updatedAt: "Last updated: 2026-09-29",
+    updatedAt: miseAJour("intelligence-artificielle", "en", MODIFIE_LE),
     intro: [
       "MAPA Property uses certain artificial intelligence tools to improve your experience and the quality of our content. This page explains precisely where and how, in full transparency.",
     ],
@@ -109,7 +110,7 @@ export const intelligenceArtificielle: Record<"fr" | "en" | "de", LegalContent> 
   de: {
     eyebrow: "Rechtliches",
     title: "Künstliche Intelligenz",
-    updatedAt: "Letzte Aktualisierung: 2026-09-29",
+    updatedAt: miseAJour("intelligence-artificielle", "de", MODIFIE_LE),
     intro: [
       "MAPA Property setzt bestimmte Werkzeuge der künstlichen Intelligenz ein, um Ihre Erfahrung und die Qualität unserer Inhalte zu verbessern. Diese Seite erklärt transparent, wo und wie.",
     ],
