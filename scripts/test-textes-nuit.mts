@@ -98,7 +98,7 @@ test("SQL 88 : une transaction, sauvegarde avant modification, aucune suppressio
   assert.equal((sql88.match(/^COMMIT;/gm) ?? []).length, 1);
   assert.equal(textes88.length, 13);
   assert.ok(sql88.lastIndexOf("INSERT INTO public.sauvegarde_textes_20261227") < sql88.indexOf("UPDATE public.faqs"));
-  assert.ok(!/\b(DELETE|TRUNCATE|ALTER|GRANT|REVOKE|POLICY)\b|DROP TABLE (?!IF EXISTS (textes|nouveaux)_88;)/.test(sql88));
+  assert.ok(!/\b(DELETE|TRUNCATE|ALTER|GRANT|REVOKE|POLICY)\b|DROP TABLE (?!IF EXISTS pg_temp\.(textes|nouveaux)_88;)/.test(sql88));
 });
 
 await fin();

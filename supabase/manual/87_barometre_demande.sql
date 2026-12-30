@@ -27,13 +27,13 @@
 --   FROM public.crm_demandes;
 -- Limites restantes : un doublon importe avec la date d'un autre jour compte
 -- deux fois ; plusieurs demandes d'une meme personne comptent chacune ; les
--- essais et les messages indesirables non effaces comptent aussi. Une ligne
--- « pas assez de données » dit qu'il existe entre 1 et 4 demandes : ne pas
--- publier ce tableau tel quel.
+-- essais et les messages indesirables non effaces comptent aussi.
 -- Non compte : demandes off-market, et leads dont le bien n'existe plus.
 --
 -- Vie privee : aucun nom, aucune coordonnee, aucun message n'est lu.
--- « nombre » est vide sous 5 demandes (affichage « pas assez de données »).
+-- Un groupe de moins de 5 demandes n'apparait PAS DU TOUT : aucune ligne,
+-- aucun total et aucun « reste » ne signale son existence. L'absence d'un
+-- groupe veut donc dire « de 0 a 4 demandes », sans dire laquelle.
 -- Une ville non reconnue n'est jamais affichee telle quelle.
 -- Prix : prix ACTUEL du bien, pas celui du jour de la demande.
 --
@@ -85,7 +85,7 @@ LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path = '' AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.mapa_barometre_demande(p_lieux JSONB DEFAULT '{}'::jsonb, p_types JSONB DEFAULT '{}'::jsonb)
-RETURNS TABLE (commune TEXT, operation TEXT, type_bien TEXT, tranche_prix TEXT, nombre INTEGER, affichage TEXT)
+RETURNS TABLE (commune TEXT, operation TEXT, type_bien TEXT, tranche_prix TEXT, nombre INTEGER)
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
   WITH demandes_crm AS (
     SELECT d.bien_id, d.ville, d.categorie, d.type AS sens,
@@ -154,6 +154,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
     SELECT q.commune, q.operation, q.type_bien, q.rang_prix, count(*)::integer AS n
     FROM decrites q
     GROUP BY q.commune, q.operation, q.type_bien, q.rang_prix
+    HAVING count(*) >= 5
   )
   SELECT
     z.commune, z.operation, z.type_bien,
@@ -171,13 +172,12 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
       WHEN 92 THEN 'bien non relié'
       ELSE 'prix inconnu'
     END,
-    CASE WHEN z.n >= 5 THEN z.n END,
-    CASE WHEN z.n >= 5 THEN z.n::text ELSE 'pas assez de données' END
+    z.n
   FROM comptees z
   ORDER BY z.commune, z.operation DESC, z.type_bien, z.rang_prix
 $$;
 
-COMMENT ON FUNCTION public.mapa_barometre_demande(jsonb, jsonb) IS 'Demandes des 12 derniers mois par commune, type et tranche de prix. Aucun chiffre sous 5 demandes, aucune donnee personnelle.';
+COMMENT ON FUNCTION public.mapa_barometre_demande(jsonb, jsonb) IS 'Demandes des 12 derniers mois par commune, type et tranche de prix. Un groupe de moins de 5 demandes n''apparait pas, aucune donnee personnelle.';
 
 -- SECURITY INVOKER : les regles d'acces des tables s'appliquent, un compte
 -- connecte qui n'est pas administrateur ne voit aucune demande.
@@ -205,6 +205,6 @@ WITH f AS (
   UNION ALL
   SELECT 5, 'cle de comparaison', public.mapa_barometre_cle('Esch-sur-Alzette') = 'eschsuralzette' AND public.mapa_barometre_cle('Pétange') = 'petange'
   UNION ALL
-  SELECT 6, 'calcul lance, aucun chiffre sous 5 demandes', NOT EXISTS (SELECT 1 FROM public.mapa_barometre_demande() d WHERE d.nombre < 5)
+  SELECT 6, 'calcul lance, aucune ligne sous 5 demandes', NOT EXISTS (SELECT 1 FROM public.mapa_barometre_demande() d WHERE d.nombre IS NULL OR d.nombre < 5)
 )
 SELECT ordre, point, CASE WHEN ok THEN 'OK' ELSE 'ERREUR' END AS resultat FROM points ORDER BY ordre;

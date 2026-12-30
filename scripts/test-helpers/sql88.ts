@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { chaines, type Ligne } from "./sql77";
 
 export const sql88 = readFileSync(join(import.meta.dirname, "..", "..", "supabase/manual/88_textes_estimation_recherche_gestion.sql"), "utf8").replace(/^--.*$/gm, "");
-const valeurs = sql88.slice(sql88.indexOf("INSERT INTO textes_88"), sql88.indexOf("DROP TABLE IF EXISTS nouveaux_88"));
+const valeurs = sql88.slice(sql88.indexOf("INSERT INTO pg_temp.textes_88"), sql88.indexOf("DROP TABLE IF EXISTS pg_temp.nouveaux_88"));
 const plates = chaines(valeurs);
 export const textes88: Ligne[] = Array.from({ length: plates.length / 5 }, (_, i) => {
   const [page, question, fr, en, de] = plates.slice(i * 5, i * 5 + 5);

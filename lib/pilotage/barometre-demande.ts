@@ -47,9 +47,8 @@ export interface LigneBarometre {
   operation: string;
   type_bien: string;
   tranche_prix: string;
-  /** Vide sous 5 demandes. */
-  nombre: number | null;
-  affichage: string;
+  /** Toujours 5 ou plus : un groupe plus petit n'est pas renvoye. */
+  nombre: number;
 }
 
 /** Lecture apres controle de la session admin. SQL 87 absent ou panne : null, jamais un chiffre invente. */

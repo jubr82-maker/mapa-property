@@ -46,12 +46,16 @@ await test("types : chaque type du site a une famille", () => {
   assert.deepEqual(["studio", "villa", "terrain-a-batir", "garage", "bureau", "moulin"].map((s) => t[cleBarometre(s)]), ["appartement", "maison", "terrain", "parking", "bureau", "maison"]);
 });
 
-await test("SQL : lecture seule, ferme au public, chiffre seulement a partir de 5", () => {
+await test("SQL : lecture seule, ferme au public, aucune ligne sous 5 demandes", () => {
   assert.ok(!/\b(?:INSERT|UPDATE|DELETE|TRUNCATE|CREATE TABLE|ALTER|SECURITY DEFINER)\b/.test(sql));
   assert.equal((sql.match(/SECURITY INVOKER SET search_path = ''/g) ?? []).length, 2);
   assert.equal((sql.match(/REVOKE ALL ON FUNCTION [^;]* FROM PUBLIC, anon;/g) ?? []).length, 2);
   assert.ok(!/GRANT[^;]*\banon\b/.test(sql));
-  assert.ok(/CASE WHEN z\.n >= 5 THEN z\.n END/.test(sql) && /ELSE 'pas assez de données'/.test(sql));
+  // Un petit groupe disparait du resultat : filtre dans le comptage, une seule source pour les lignes.
+  assert.match(sql, /count\(\*\)::integer AS n\s+FROM decrites q\s+GROUP BY q\.commune, q\.operation, q\.type_bien, q\.rang_prix\s+HAVING count\(\*\) >= 5\s+\)/);
+  assert.match(sql, /END,\s+z\.n\s+FROM comptees z\s+ORDER BY/);
+  assert.ok(!/pas assez de données|affichage/i.test(brut), "plus aucune ligne ni colonne pour les petits groupes");
+  assert.ok(!/ROLLUP|CUBE|GROUPING/.test(sql), "aucun total qui trahirait un petit groupe");
   // Demande du CRM sans bien : jamais melangee aux demandes dont le bien est connu.
   assert.ok(/WHEN b\.id IS NULL THEN 92/.test(sql) && /WHEN 92 THEN 'bien non relié'/.test(sql));
   assert.ok(!/[\u2013\u2014]/.test(brut));
