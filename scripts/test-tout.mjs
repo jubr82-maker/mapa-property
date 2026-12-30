@@ -7,6 +7,7 @@
 // minimal de tests est exige : une recherche ratee ne passe plus pour un succes.
 // Preuve : scripts/test-audit-6-tout.mts.
 // Lancement (Julien) : node scripts/test-tout.mjs   (ou avec un mot du nom : node scripts/test-tout.mjs etape1)
+// En plusieurs lots lances en meme temps : pnpm test:tout --lot=1/4, puis 2/4, 3/4 et 4/4.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -35,7 +36,7 @@ export const FAUX_FICHIER = {
   "scripts/test-regle-admin.mts": '.replaceAll("aucun .env' + '.local", "")',
 };
 /** Sous ce nombre, la recherche des tests est cassee. A monter avec le projet. */
-export const MINIMUM = 200;
+export const MINIMUM = 215;
 /** Temps laisse a chaque test : certains (estimation, tous les cas) durent plusieurs minutes. */
 export const DELAI_MS = 10 * 60_000;
 
@@ -94,8 +95,24 @@ export function resume(lances, echecs, sautes) {
   return echecs ? `${echecs} fichier(s) de test en echec sur ${lances}${fin}` : `${lances} test(s) reussi(s)${fin}`;
 }
 
+/**
+ * Un lot sur plusieurs (« 2/4 »), pour lancer les lots en meme temps. Chaque
+ * test est dans un lot et un seul ; un lot mal ecrit rend null.
+ */
+export function lotDe(lances, lot) {
+  const m = /^(\d+)\/(\d+)$/.exec(lot);
+  const [i, n] = m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  if (i < 1 || i > n) return null;
+  return lances.filter((_, k) => k % n === i - 1);
+}
+
 function main() {
-  const { lances, sautes, erreurs } = choisir(trouverTests(), process.argv[2] ?? "");
+  const args = process.argv.slice(2);
+  const lot = args.find((a) => a.startsWith("--lot="))?.slice(6);
+  const choix = choisir(trouverTests(), args.find((a) => !a.startsWith("--")) ?? "");
+  const { sautes, erreurs } = choix;
+  const lances = lot === undefined ? choix.lances : lotDe(choix.lances, lot);
+  if (!lances) erreurs.push(`lot incompris : ${lot} (exemple : --lot=1/4)`);
   if (erreurs.length) {
     console.log(`Rien n'est lance :\n${erreurs.map((e) => `  ${e}`).join("\n")}`);
     process.exit(1);
@@ -112,7 +129,7 @@ function main() {
     if (!ok) {
       const lines = out.split("\n");
       const i = lines.map((l, k) => (/^\s*(FAIL|ECHEC|KO|✗|not ok)/.test(l) ? k : -1)).filter((k) => k >= 0);
-      const show = i.length ? i.slice(0, 12).flatMap((k) => lines.slice(k, k + 4)) : lines.slice(-15);
+      const show = i.length ? i.slice(0, 12).flatMap((k) => lines.slice(k, k + 9)) : lines.slice(-15);
       console.log(show.map((l) => `        ${l.slice(0, 300)}`).join("\n"));
     }
   }

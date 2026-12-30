@@ -59,12 +59,6 @@ function firstPercent(text: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Premier entier suivi de "mois"/"months"/"Monaten" dans une chaine. */
-function firstMonthsNumber(text: string): number | null {
-  const m = text.match(/(\d+)\s*(mois|months?|Monaten)/i);
-  return m ? Number(m[1]) : null;
-}
-
 /** Paragraphe d'une section CGV reperee par son numero ("10. ..."),
  * quelle que soit la langue de l'intitule. Lit lib/legal/cgv.ts (source
  * unique du document contractuel), jamais recopie. */
@@ -139,20 +133,18 @@ function buildVatReply(locale: Locale): string {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Taux des mandats : lu depuis les sections "Mandats de vente" et
-// "Mandats de Recherche" de lib/legal/honoraires.ts (meme source que la
-// page /legal/honoraires), jamais recopie.
+// 4. Taux des mandats de vente : lus depuis la section "Mandats de vente" de
+// lib/legal/honoraires.ts (meme source que la page /legal/honoraires), jamais
+// recopies. Mandat de recherche : texte des messages, sans pourcentage.
 // ---------------------------------------------------------------------------
 function buildMandateRatesReply(locale: Locale): string {
   const sections = honoraires[locale].sections;
   const sale = sections.find((s) => (s.heading ?? "").toLowerCase().includes(
     locale === "en" ? "sale mandate" : locale === "de" ? "verkaufsmandat" : "mandats de vente",
   ));
-  const search = sections.find((s) => (s.heading ?? "").toLowerCase().includes(
-    locale === "en" ? "search mandate" : locale === "de" ? "suchmandat" : "mandats de recherche",
-  ));
-  const parts = [...(sale?.paragraphs ?? []), ...(search?.paragraphs ?? [])];
-  return parts.join(" ");
+  // 30 dec. 2026 : aucun pourcentage du mandat de recherche chez Elena. Meme
+  // reponse que la question frequente de la page du mandat de recherche.
+  return [...(sale?.paragraphs ?? []), MESSAGES[locale].intent_pages.search.faq_a1].join(" ");
 }
 
 // ---------------------------------------------------------------------------
@@ -171,18 +163,10 @@ function buildSearchAdvanceReply(locale: Locale): string {
 
 // ---------------------------------------------------------------------------
 // 6. Duree des mandats de vente : lue depuis messages/*.json (meme cle
-// utilisee par la fiche mandat exclusif publique), jamais recopiee.
+// utilisee par les pages des mandats), jamais recopiee ni completee.
 // ---------------------------------------------------------------------------
 function buildMandateDurationReply(locale: Locale): string {
-  const months = firstMonthsNumber(MESSAGES[locale].mandates_home.exclusive_text);
-  if (months == null) {
-    if (locale === "en") return "Please see the mandate page for the exact term, or contact us.";
-    if (locale === "de") return "Die genaue Laufzeit finden Sie auf der Mandatsseite, oder kontaktieren Sie uns.";
-    return "La durée exacte figure sur la page du mandat, ou contactez-nous.";
-  }
-  if (locale === "en") return `Our sale mandates run from ${months}\u00a0months, renewable.`;
-  if (locale === "de") return `Unsere Verkaufsmandate haben eine Laufzeit ab ${months}\u00a0Monaten, verlängerbar.`;
-  return `Nos mandats de vente ont une durée à partir de ${months}\u00a0mois, reconductibles.`;
+  return MESSAGES[locale].mandate_common.duration_value;
 }
 
 // ---------------------------------------------------------------------------

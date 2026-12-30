@@ -41,22 +41,22 @@ test("arrondis au centime sans erreur de virgule flottante", () => {
   assert.equal(roundCents(1234.565), 1234.57);
 });
 
-test("TVA : chaque taux de la liste, HT + TVA = TTC au centime", () => {
+test("TVA : chaque taux de la liste, HT + TVA = total au centime", () => {
   assert.deepEqual([...VAT_RATES], [17, 14, 8, 3, 0]);
   assert.equal(DEFAULT_VAT_RATE, 17);
   const ht = 15000;
-  assert.deepEqual(commissionAmounts(ht, 17), { ht: 15000, tva: 2550, ttc: 17550 });
-  assert.deepEqual(commissionAmounts(ht, 14), { ht: 15000, tva: 2100, ttc: 17100 });
-  assert.deepEqual(commissionAmounts(ht, 8), { ht: 15000, tva: 1200, ttc: 16200 });
-  assert.deepEqual(commissionAmounts(ht, 3), { ht: 15000, tva: 450, ttc: 15450 });
-  assert.deepEqual(commissionAmounts(ht, 0), { ht: 15000, tva: 0, ttc: 15000 });
+  assert.deepEqual(commissionAmounts(ht, 17), { ht: 15000, tva: 2550, total: 17550 });
+  assert.deepEqual(commissionAmounts(ht, 14), { ht: 15000, tva: 2100, total: 17100 });
+  assert.deepEqual(commissionAmounts(ht, 8), { ht: 15000, tva: 1200, total: 16200 });
+  assert.deepEqual(commissionAmounts(ht, 3), { ht: 15000, tva: 450, total: 15450 });
+  assert.deepEqual(commissionAmounts(ht, 0), { ht: 15000, tva: 0, total: 15000 });
   // Arrondi de la TVA : 13402,13 x 17 % = 2278,3621 -> 2278,36.
-  assert.deepEqual(commissionAmounts(13402.13, 17), { ht: 13402.13, tva: 2278.36, ttc: 15680.49 });
-  assert.deepEqual(commissionAmounts(0.05, 17), { ht: 0.05, tva: 0.01, ttc: 0.06 }); // 0,0085 -> 0,01
-  assert.deepEqual(commissionAmounts(99.99, 3), { ht: 99.99, tva: 3, ttc: 102.99 }); // 2,9997 -> 3,00
+  assert.deepEqual(commissionAmounts(13402.13, 17), { ht: 13402.13, tva: 2278.36, total: 15680.49 });
+  assert.deepEqual(commissionAmounts(0.05, 17), { ht: 0.05, tva: 0.01, total: 0.06 }); // 0,0085 -> 0,01
+  assert.deepEqual(commissionAmounts(99.99, 3), { ht: 99.99, tva: 3, total: 102.99 }); // 2,9997 -> 3,00
   for (const v of VAT_RATES) {
     const a = commissionAmounts(12345.67, v);
-    assert.equal(a.ttc, roundCents(a.ht + a.tva), `TVA ${v}`);
+    assert.equal(a.total,roundCents(a.ht + a.tva), `TVA ${v}`);
   }
 });
 
@@ -132,7 +132,7 @@ test("branchement : formulaire, routes, liste, modification, fichier SQL", () =>
     assert.ok(src.includes("parseSaleCommission(body, insert.prix_vente)") && src.includes("isCommissionColumnMissing(error)") && src.includes('"commission_unavailable"'), f);
   }
   const list = read("app/admin/ventes-realisees/page.tsx") + read("app/admin/ventes-realisees/VentesTableau.tsx");
-  assert.ok(list.includes('t("col.commissionHt")') && list.includes('t("col.commissionTtc")') && list.includes("SELECT_WITH_OVERRIDE + COMMISSION_SELECT"));
+  assert.ok(list.includes('t("col.commission")') && list.includes("<TroisMontants") &&list.includes("SELECT_WITH_OVERRIDE + COMMISSION_SELECT"));
   const edit = read("app/admin/ventes-realisees/[id]/edit/page.tsx");
   assert.ok(edit.includes("storedCommission(row)") && edit.includes("if (isCommissionColumnMissing(res.error)) res = await read(BASE);"));
   // Audit du 28 dec. 2026 (IA90, IA91) : le repli sans commission seulement si ses colonnes manquent, jamais apres une panne.
@@ -147,9 +147,9 @@ test("branchement : formulaire, routes, liste, modification, fichier SQL", () =>
   for (const l of ["fr", "en", "de"]) {
     const m = JSON.parse(read(`messages/${l}.json`));
     const s = m.admin_sales;
-    for (const k of ["commission", "commissionModePercent", "commissionModeFixed", "commissionRate", "commissionAmount", "vat", "vatOption", "commissionHt", "commissionVat", "commissionTtc", "commissionNone", "commissionNeedsPrice"]) assert.ok(s.form[k], `${l} form.${k}`);
+    for (const k of ["commission", "commissionModePercent", "commissionModeFixed", "commissionRate", "commissionAmount", "vat", "vatOption", "commissionVat", "commissionNone", "commissionNeedsPrice"]) assert.ok(s.form[k], `${l} form.${k}`);
     for (const k of ["commissionMode", "commissionRate", "commissionAmount", "vatRate", "commissionUnavailable"]) assert.ok(s.errors[k], `${l} errors.${k}`);
-    assert.ok(s.col.commissionHt && s.col.commissionTtc && s.commissionNotProvided && m.admin_notices.commission && m.admin_notices.commission_title);
+    assert.ok(s.col.commission && s.montants.ht && s.montants.tva && s.montants.total &&s.commissionNotProvided && m.admin_notices.commission && m.admin_notices.commission_title);
     assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(s) + m.admin_notices.commission), `${l} tiret`);
   }
   const fr = JSON.parse(read("messages/fr.json")).admin_sales.form;

@@ -21,7 +21,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       "Descends au tableau de bord : il montre les points qui demandent une action.",
     ],
     questions: [
-      { question: "Pourquoi je ne peux pas cocher un avis de valeur ?", reponse: "Il se coche tout seul quand l'avis est envoyé. Ouvre la ligne, prépare l'avis et envoie-le. Il part sous 24\u00a0h, 48\u00a0h le week-end.", lexique: "avis-de-valeur" },
+      { question: "Pourquoi je ne peux pas cocher un avis de valeur ?", reponse: "Il se coche tout seul quand l'avis est envoyé. Ouvre la ligne, prépare l'avis et envoie-le. Il part sous 24\u00a0heures (48\u00a0heures le week-end).", lexique: "avis-de-valeur" },
       { question: "Comment faire disparaître une visite, un devis ou une raison à choisir ?", reponse: "Ouvre la demande et note ce que tu as fait. La ligne quitte la liste ensuite." },
       { question: "Puis-je ajouter mes propres tâches ?", reponse: "Oui, en bas de la liste. Écris de 2 à 200 caractères. Une tâche cochée quitte la liste le lendemain." },
       { question: "À quoi sert « Envoyer un e-mail de test » ?", reponse: "À vérifier que les e-mails du site partent. Le message va à l'adresse de l'agence, jamais à un client." },
@@ -89,7 +89,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     titre: "Activité commerciale",
     rubrique: "rub.reglages",
     but: "Suivre les demandes des clients, l'intérêt pour les biens et la qualité des annonces.",
-    etapes: ["Commence par les demandes sans suivi depuis plus de 24\u00a0h.", "Clique sur le nom pour ouvrir la demande et la traiter.", "Descends aux annonces à compléter."],
+    etapes: ["Commence par les demandes sans suivi depuis plus de 24\u00a0heures.", "Clique sur le nom pour ouvrir la demande et la traiter.", "Descends aux annonces à compléter."],
     questions: [
       { question: "Comment une demande devient-elle « Traité » ?", reponse: "Dès que tu ajoutes une note ou que tu changes son statut. Un appel non noté ne compte pas.", lexique: "statut" },
       { question: "Pourquoi une source est-elle « Inconnue » ?", reponse: "Le visiteur n'a pas accepté les statistiques. Son origine n'est donc pas connue." },

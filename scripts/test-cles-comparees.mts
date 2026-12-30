@@ -108,7 +108,7 @@ try {
       "for (const nom of nomsTrouves(envSecrets, `${f}\\n${text}`)) hits.push(`${fichierAffichable(envSecrets, f)} : valeur de ${nom}`);",
       "const f = fichierAffichable(envSecrets, chemin);",
       "for (const nom of nomsTrouves(envSecrets, `${chemin}\\n${text}`)) hits.push(`${f} : valeur de ${nom}`);",
-      "const hits = htmlFiles.flatMap((f) => s.forbiddenHits(read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));",
+      "const hits = htmlFiles.flatMap((f) => s.coordonneesRefusees(f, read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));",
     ]);
     assert.ok(!/\.env\.local|dotenv|loadEnv/.test(suite));
     assert.equal(AUCUNE_VALEUR, "aucune valeur trouvée dans le dépôt ni le build");

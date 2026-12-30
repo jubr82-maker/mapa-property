@@ -28,11 +28,17 @@ import { ogLocale } from "@/lib/seo-page-meta";
 import "../globals.css";
 import { iconUrl } from "@/lib/icons";
 
+// 30 dec. 2026 : police de secours des titres ecrite a la main (condensee, sans
+// empattement). Next.js n'a pas les mesures de Big Shoulders : sans ces deux
+// lignes, le build affiche un avertissement et le secours est une police large.
+// Meme reglage dans app/admin/layout.tsx et app/global-not-found.tsx.
 const display = Big_Shoulders({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "600", "700", "900"],
   display: "swap",
+  fallback: ["Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 const sans = Archivo({

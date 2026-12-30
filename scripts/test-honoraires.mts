@@ -46,7 +46,7 @@ const vue = (l: (typeof LANGUES)[number]) => {
   const parle = (p: string) => p.includes("{tarif_appartement}");
   const h = honoraires[l];
   const sections = h.sections.map((s) => ({ ...s, paragraphs: s.paragraphs.filter((p) => !parle(p)).map((p) => remplirTarifs(p, D, l)), suite: s.paragraphs.some(parle) ? createElement(TarifsVisite, { langue: l, tarifs: D }) : undefined }));
-  return plat(renderToStaticMarkup(createElement(LegalLayout, { ...h, sommaire: "Sommaire", sections })).replace(/<[^>]+>/g, "\n"));
+  return plat(renderToStaticMarkup(createElement(LegalLayout, { ...h, sommaire: "Sommaire", imprimer: "Imprimer", sections })).replace(/<[^>]+>/g, "\n"));
 };
 const section = (l: (typeof LANGUES)[number], titre: string) => honoraires[l].sections.find((s) => s.heading === titre)!.paragraphs.map(plat);
 
@@ -54,7 +54,7 @@ await test("a) Estimation : les quatre phrases demandees, puis le bloc des tarif
   const t = vue("fr");
   const attendu = [
     "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
-    "Avis de valeur personnalisé : gratuit, sous 24 h (48 h le week-end).",
+    "Avis de valeur personnalisé : gratuit, sous 24 heures (48 heures le week-end).",
     "Si vous vendez : visite d'estimation gratuite et sans engagement.",
     "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture.",
     "Avis de valeur sans projet de vente", "350 € HT + TVA 17 %", "Modalités de facturation",
@@ -74,10 +74,12 @@ await test("a, b) plus de simulateur, de mandat de vente potentiel, ni de PDF qu
 });
 await test("b) la meme regle dans l'intro et dans le Disclaimer, en trois langues", () => {
   const regle = {
-    fr: "En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
-    en: "If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
-    de: "Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
+    // 30 dec. 2026 : il n'y a plus de PDF, la regle ne parle plus que du mandat ou du devis signe.
+    fr: "Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
+    en: "The fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
+    de: "Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
   };
+  for (const l of LANGUES) assert.ok(!/PDF/.test(vue(l)), `${l} : PDF`);
   for (const l of LANGUES) assert.ok(honoraires[l].intro![0].endsWith(regle[l]) && honoraires[l].sections.at(-1)!.paragraphs[0].endsWith(regle[l]), l);
 });
 await test("c) enregistrement et notaire chez l'acquereur ; huissier et deplacements chez le Mandant", () => {
@@ -94,7 +96,7 @@ await test("c) enregistrement et notaire chez l'acquereur ; huissier et deplacem
 });
 await test("d, e) Bëllegen Akt sous reserve de publication, sans l'ancienne condition ; date du jour", () => {
   assert.equal(section("fr", "Frais à la charge de l'acquéreur")[1], "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17 décembre 2026, pour la résidence principale.");
-  for (const l of LANGUES) assert.ok(!/primo|first-time|Erstkäufer/i.test(vue(l)) && honoraires[l].updatedAt.endsWith(": 2026-12-29"), l);
+  for (const l of LANGUES) assert.ok(!/primo|first-time|Erstkäufer/i.test(vue(l)) && /: \d{1,2}(er|\.)? \p{L}+ \d{4}$/u.test(plat(honoraires[l].updatedAt)), `${l} : ${honoraires[l].updatedAt}`);
 });
 await test("commissions de vente et de recherche, location : memes taux ; regles du 29 dec. 2026 pour l'avance et la gestion", () => {
   // Les empreintes du 27 dec. couvraient aussi les avances et la gestion, reecrites

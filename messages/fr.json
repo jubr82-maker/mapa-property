@@ -8,7 +8,8 @@
   "gabarit": {
     "sommaire": "Sommaire",
     "avis": "À savoir",
-    "par_auteur": "Écrit par"
+    "par_auteur": "Écrit par",
+    "imprimer": "Imprimer ou enregistrer en PDF"
   },
   "common": {
     "language": "Langue",
@@ -333,13 +334,13 @@
     "rate_label": "Honoraires",
     "learn_more": "En savoir plus",
     "exclusive_title": "Exclusif",
-    "exclusive_text": "Le mandat de référence : engagement réciproque maximal, déploiement complet de nos moyens marketing. 3 % HT + 17 % TVA, durée à partir de 2 mois reconductibles.",
+    "exclusive_text": "Le mandat de référence : engagement réciproque maximal, déploiement complet de nos moyens marketing. 3 % HT + 17 % TVA. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "semi_title": "Semi-Exclusif",
-    "semi_text": "Vous gardez la main sur votre cercle privé, MAPA Property mobilise ses canaux. 4 % HT + 17 % TVA, durée à partir de 2 mois reconductibles.",
+    "semi_text": "Vous gardez la main sur votre cercle privé, MAPA Property mobilise ses canaux. 4 % HT + 17 % TVA. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "simple_title": "Simple",
-    "simple_text": "Pour les biens recherchés où plusieurs canaux peuvent être actifs en parallèle. 5 % HT + 17 % TVA, durée à partir de 2 mois reconductibles.",
+    "simple_text": "Pour les biens recherchés où plusieurs canaux peuvent être actifs en parallèle. 5 % HT + 17 % TVA. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "autonomous_title": "Autonome",
-    "autonomous_text": "Pour les vendeurs qui souhaitent gérer eux-mêmes les visites. 1 % HT + 17 % TVA, durée à partir de 2 mois reconductibles (backup juridique et notarial).",
+    "autonomous_text": "Pour les vendeurs qui souhaitent gérer eux-mêmes les visites. 1 % HT + 17 % TVA. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez. Backup juridique et notarial.",
     "recherche_title": "Mandat de Recherche",
     "recherche_subtitle": "Sourcing exclusif",
     "recherche_rate": "Selon mission",
@@ -362,7 +363,7 @@
       "rate": "3 %",
       "rate_suffix": "HT + 17 % TVA",
       "short_desc": "Engagement total MAPA Property. Marketing premium, exclusivité, négociation experte.",
-      "long_desc": "Le mandat le plus engageant : MAPA Property défend votre bien comme s'il était le sien. Un interlocuteur unique, une stratégie marketing dédiée et une négociation menée dans votre seul intérêt jusqu'à l'acte authentique. Durée à partir de 2 mois reconductibles.",
+      "long_desc": "Le mandat le plus engageant : MAPA Property défend votre bien comme s'il était le sien. Un interlocuteur unique, une stratégie marketing dédiée et une négociation menée dans votre seul intérêt jusqu'à l'acte authentique. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
       "bullet_1": "Exclusivité MAPA Property : un seul interlocuteur",
       "bullet_2": "Marketing premium et reportage photo HDR",
       "bullet_3": "Négociation et défense de votre prix",
@@ -374,7 +375,7 @@
       "rate": "4 %",
       "rate_suffix": "HT + 17 % TVA",
       "short_desc": "MAPA Property en chef de file, avec un second mandataire optionnel.",
-      "long_desc": "Vous bénéficiez du niveau de service MAPA Property tout en gardant la possibilité d'associer un second mandataire ou un acquéreur direct. Idéal pour des biens à forte visibilité où l'on souhaite tester plusieurs canaux. Durée à partir de 2 mois reconductibles.",
+      "long_desc": "Vous bénéficiez du niveau de service MAPA Property tout en gardant la possibilité d'associer un second mandataire ou un acquéreur direct. Idéal pour des biens à forte visibilité où l'on souhaite tester plusieurs canaux. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
       "bullet_1": "MAPA Property chef de file, marketing complet",
       "bullet_2": "Second mandataire ou vente directe possible",
       "bullet_3": "Coordination des visites par MAPA Property",
@@ -386,7 +387,7 @@
       "rate": "5 %",
       "rate_suffix": "HT + 17 % TVA",
       "short_desc": "Plusieurs canaux activés en parallèle pour les biens recherchés.",
-      "long_desc": "Le mandat le plus ouvert : MAPA Property travaille votre bien aux côtés d'autres canaux que vous activez librement. Adapté aux biens très recherchés où la mise en concurrence accélère la vente. Durée à partir de 2 mois reconductibles.",
+      "long_desc": "Le mandat le plus ouvert : MAPA Property travaille votre bien aux côtés d'autres canaux que vous activez librement. Adapté aux biens très recherchés où la mise en concurrence accélère la vente. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
       "bullet_1": "Mandat non exclusif : plusieurs canaux",
       "bullet_2": "Diffusion MAPA Property sur tous nos supports",
       "bullet_3": "Coordination souple avec vos autres canaux",
@@ -398,7 +399,7 @@
       "rate": "1 %",
       "rate_suffix": "HT + 17 % TVA",
       "short_desc": "Vous gérez les visites, MAPA Property sécurise le juridique et le notarial.",
-      "long_desc": "Pour les vendeurs autonomes qui veulent maîtriser leurs visites tout en bénéficiant d'un filet de sécurité juridique et notarial. MAPA Property intervient sur la rédaction, la conformité et le suivi notarial. Durée à partir de 2 mois reconductibles.",
+      "long_desc": "Pour les vendeurs autonomes qui veulent maîtriser leurs visites tout en bénéficiant d'un filet de sécurité juridique et notarial. MAPA Property intervient sur la rédaction, la conformité et le suivi notarial. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
       "bullet_1": "Vous gérez les visites en autonomie",
       "bullet_2": "Backup juridique MAPA Property sur les documents",
       "bullet_3": "Coordination notariale assurée",
@@ -580,7 +581,7 @@
     "rate": "Taux fixe {years} ans",
     "down": "Apport (20 %)",
     "notary": "Frais de notaire",
-    "disclaimer": "Calcul indicatif basé sur les taux du marché luxembourgeois en vigueur, apport 20 %, durée 25 ans, frais notaire 7 %. Non contractuel.",
+    "disclaimer": "Calcul indicatif basé sur les taux du marché luxembourgeois en vigueur, apport 20 %, durée 25 ans, droits d'enregistrement et de transcription\u00a0: 7 %. Non contractuel.",
     "cta": "Affiner avec le simulateur complet"
   },
   "form": {
@@ -749,8 +750,8 @@
     "note_simple": "HT + 17 % TVA · prix net vendeur",
     "note_autonome": "HT + 17 % TVA · backup juridique et notarial",
     "note_recherche": "HT + 17 % TVA · barème selon juridiction et complexité",
-    "duration_value": "À partir de 2 mois (recommandation MAPA Property), reconductible tacitement. Les conditions de fin sont écrites dans le mandat signé.",
-    "duration_recherche": "À partir de 2 mois",
+    "duration_value": "À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
+    "duration_recherche": "À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "cta_exclusif": "Demander un mandat exclusif",
     "cta_semi_exclusif": "Demander un mandat semi-exclusif",
     "cta_simple": "Demander un mandat simple",
@@ -763,6 +764,15 @@
     "message_recherche": "Bonjour, je souhaite vous confier un mandat de recherche.",
     "form_eyebrow": "Démarrer",
     "form_subtitle": "MAPA Property vous recontacte personnellement sous 24 heures (48 heures le week-end).",
+    "pack_title": "Pack Vidéo en option",
+    "pack_line_1_label": "Appartement jusqu'à 150\u00a0m²",
+    "pack_line_1_price": "750\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%",
+    "pack_line_2_label": "Maison jusqu'à 350\u00a0m²",
+    "pack_line_2_price": "1\u00a0250\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%",
+    "pack_line_3_label": "Maison de plus de 350\u00a0m²",
+    "pack_line_3_price": "Sur devis",
+    "pack_conditions": "Payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait.",
+    "pack_autonome": "Même tarif que pour les autres mandats, sans publication sur les réseaux de MAPA Property et sans publicité payante.",
     "reco_label": "Notre recommandation",
     "reco_text": "Le mandat exclusif reste notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation."
   },
@@ -772,11 +782,11 @@
     "highlight_1_title": "Une seule agence, un seul interlocuteur",
     "highlight_1_text": "Concentration des moyens, coordination simplifiée, cohérence du discours commercial.",
     "highlight_2_title": "Pack Vidéo en option (déductible)",
-    "highlight_2_text": "Tournage professionnel, drone si pertinent, montage. Option payante à la signature du mandat : montant déduit de la commission à l'acte notarié, uniquement si MAPA Property conclut la vente.",
+    "highlight_2_text": "Tournage professionnel, drone si pertinent, montage. Payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait. Les tarifs sont plus bas sur cette page.",
     "highlight_3_title": "Diffusion off-market d'abord",
     "highlight_3_text": "Activation de notre fichier qualifié et de nos partenaires avant toute mise en ligne.",
     "highlight_4_title": "Taux préférentiel",
-    "highlight_4_text": "3 % HT (+ 17 % TVA) : la formule la plus avantageuse pour les vendeurs engagés. Durée à partir de 2 mois reconductibles.",
+    "highlight_4_text": "3 % HT (+ 17 % TVA) : la formule la plus avantageuse pour les vendeurs engagés. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "service_1": "Visite de cadrage et estimation détaillée",
     "service_2": "Reportage photo professionnel HDR",
     "service_3": "Diffusion sur notre fichier qualifié + partenaires off-market",
@@ -791,11 +801,11 @@
   },
   "mandate_semi_exclusif": {
     "title": "Mandat Semi-Exclusif",
-    "intro": "Vous gardez la main sur votre cercle privé, MAPA Property mobilise ses canaux. Un équilibre apprécié des vendeurs avertis qui souhaitent associer leur réseau à notre savoir-faire. 4 % HT (+ 17 % TVA), durée à partir de 2 mois reconductibles.",
+    "intro": "Vous gardez la main sur votre cercle privé, MAPA Property mobilise ses canaux. Un équilibre apprécié des vendeurs avertis qui souhaitent associer leur réseau à notre savoir-faire. 4 % HT (+ 17 % TVA). À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "highlight_1_title": "Liberté + savoir-faire",
     "highlight_1_text": "Vous pouvez présenter votre bien à votre cercle de connaissances, MAPA Property agit en parallèle.",
     "highlight_2_title": "Pack marketing complet",
-    "highlight_2_text": "Photo, diffusion premium. Pack Vidéo en option payante (déductible si MAPA Property conclut).",
+    "highlight_2_text": "Photo, diffusion premium. Pack Vidéo en option payante (déductible si la vente se fait).",
     "highlight_3_title": "Honoraires si MAPA Property présente l'acquéreur",
     "highlight_3_text": "Vous ne payez les honoraires que si la vente résulte de notre intervention directe ou indirecte.",
     "service_1": "Visite de cadrage et estimation",
@@ -807,11 +817,11 @@
     "excluded_2": "Diffusion off-market premium des biens exclusifs",
     "when_title": "Quand choisir le Semi-Exclusif",
     "when_text": "Vous avez un cercle qui peut potentiellement présenter des acquéreurs (famille, amis, voisins, dirigeants), et vous souhaitez bénéficier d'un appui professionnel sans renoncer à cette possibilité. La formule équilibrée.",
-    "meta_description": "Mandat semi-exclusif : vous gardez votre cercle privé, MAPA Property mobilise ses canaux. 4% HT (+ 17% TVA), durée à partir de 2 mois reconductibles."
+    "meta_description": "Mandat semi-exclusif : vous gardez votre cercle privé, MAPA Property mobilise ses canaux. 4% HT (+ 17% TVA). À partir de deux mois."
   },
   "mandate_simple": {
     "title": "Mandat Simple",
-    "intro": "Pour les biens recherchés où plusieurs canaux peuvent être actifs en parallèle. Vous pouvez confier votre vente à plusieurs agences. 5 % HT (+ 17 % TVA), durée à partir de 2 mois reconductibles.",
+    "intro": "Pour les biens recherchés où plusieurs canaux peuvent être actifs en parallèle. Vous pouvez confier votre vente à plusieurs agences. 5 % HT (+ 17 % TVA). À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "highlight_1_title": "Aucune exclusivité",
     "highlight_1_text": "Vous gardez votre liberté totale de mandater d'autres professionnels.",
     "highlight_2_title": "Engagement modéré de MAPA Property",
@@ -822,17 +832,17 @@
     "service_2": "Photo standard",
     "service_3": "Diffusion sur les portails immobiliers",
     "service_4": "Coordination notariale",
-    "excluded_1": "Pack Vidéo",
+    "excluded_1": "Pack Vidéo (option payante)",
     "excluded_2": "Diffusion off-market premium",
     "excluded_3": "Visites accompagnées prioritaires",
     "when_title": "Quand choisir le Simple",
     "when_text": "Votre bien est très recherché et vous voulez maximiser le nombre de canaux actifs simultanément, en acceptant que la coordination soit moins fluide. Statistiquement le moins performant, mais parfois pertinent.",
-    "meta_description": "Mandat simple : plusieurs agences peuvent vendre votre bien en parallèle. 5% HT (+ 17% TVA), durée à partir de 2 mois reconductibles.",
+    "meta_description": "Mandat simple : plusieurs agences peuvent vendre votre bien en parallèle. 5% HT (+ 17% TVA). À partir de deux mois.",
     "meta_title": "Mandat de vente simple au Luxembourg"
   },
   "mandate_autonome": {
     "title": "Mandat Autonome",
-    "intro": "Pour les vendeurs qui souhaitent gérer eux-mêmes les visites et la négociation, mais veulent un backup juridique et notarial professionnel. 1 % HT (+ 17 % TVA), durée à partir de 2 mois reconductibles.",
+    "intro": "Pour les vendeurs qui souhaitent gérer eux-mêmes les visites et la négociation, mais veulent un backup juridique et notarial professionnel. 1 % HT (+ 17 % TVA). À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
     "highlight_1_title": "Vous restez le pilote",
     "highlight_1_text": "Annonce, visites, négociation : vous gérez. Nous intervenons sur demande.",
     "highlight_2_title": "Sécurité juridique",
@@ -849,7 +859,7 @@
     "excluded_5": "Diffusion off-market",
     "when_title": "Quand choisir l'Autonome",
     "when_text": "Vous souhaitez gérer vous-même la vente de votre bien et garder la main sur chaque étape ? Ce mandat vous en laisse la liberté. Nos équipes restent disponibles si vous souhaitez, à tout moment, être accompagné.",
-    "meta_description": "Mandat autonome : vous gérez visites et négociation, MAPA Property assure le suivi juridique et notarial. 1% HT (+ 17% TVA), dès 2 mois reconductibles."
+    "meta_description": "Mandat autonome : vous gérez visites et négociation, MAPA Property assure le suivi juridique et notarial. 1% HT (+ 17% TVA). À partir de deux mois."
   },
   "mandate_recherche": {
     "title": "Mandat de Recherche",
@@ -936,7 +946,7 @@
       "estimate": {
         "eyebrow": "Estimation",
         "title": "Estimation",
-        "body": "Demande gratuite en ligne : les prix officiels de votre commune tout de suite, puis notre avis de valeur sous 24 h, ou 48 heures le week-end."
+        "body": "Demande gratuite en ligne : les prix officiels de votre commune tout de suite, puis notre avis de valeur sous 24 heures (48 heures le week-end)."
       },
       "simulators": {
         "eyebrow": "Simulateurs",
@@ -1092,7 +1102,7 @@
     "monthly_max": "Mensualité max (35 %)",
     "duration": "Durée suggérée",
     "rate_used": "Taux utilisé",
-    "notary_fees": "Frais de notaire ~7 %",
+    "notary_fees": "Droits d'enregistrement et de transcription\u00a0: 7 %",
     "helps_title": "Aides applicables",
     "help_bellegen_akt_title": "Bëllegen Akt (abattement droits d'enregistrement, sous réserve de la publication de la loi)",
     "help_vat_reduced_title": "TVA réduite 3% (logement neuf, résidence principale)",
@@ -1234,7 +1244,7 @@
     "eyebrow": "Outils financiers",
     "title": "Trois calculateurs immédiats.",
     "intro": "Mensualité, rendement locatif, capacité d'emprunt : pré-remplis avec les derniers taux du marché luxembourgeois.",
-    "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35 %). Plafond loyer luxembourgeois : 5 % du capital investi par an. Frais de notaire ~7 % du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale et sous réserve de la publication de la loi.",
+    "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35 %). Plafond loyer luxembourgeois : 5 % du capital investi par an. Droits d'enregistrement et de transcription\u00a0: 7 % du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale et sous réserve de la publication de la loi.",
     "source": "Source : MAPA Property. Tous droits réservés. Toute reproduction interdite."
   },
   "simulators": {
@@ -1374,6 +1384,7 @@
     "meta_description": "Informations légales et limites du simulateur de coûts d'acquisition MAPA Property.",
     "eyebrow": "Mentions légales",
     "title": "Simulateur de coûts d'acquisition, mentions légales complètes",
+    "modifie_le": "2026-12-30",
     "updated_at": "Dernière vérification des sources : 12 mai 2026",
     "intro": "Le simulateur de coûts d'acquisition immobilière mis à disposition par MAPA Property est un outil d'aide à la décision. Les mentions ci-dessous précisent son périmètre, ses limites et le cadre juridique applicable à son utilisation.",
     "s1_title": "1. Nature de l'information affichée",
@@ -1391,7 +1402,7 @@
     "s7_title": "7. Droit applicable et juridictions compétentes",
     "s7_body": "Les présentes mentions sont régies par le droit luxembourgeois. Tout litige relatif à l'utilisation du simulateur ou à l'interprétation des présentes mentions sera de la compétence exclusive des Tribunaux d'arrondissement de Luxembourg, nonobstant pluralité de défendeurs ou appel en garantie.",
     "s8_title": "8. Modification des mentions",
-    "s8_body": "MAPA SYNERGY Sàrl se réserve le droit de modifier à tout moment, sans préavis, les paramètres, sources, méthodologies du simulateur ainsi que les présentes mentions légales. La version en vigueur est celle accessible à l'instant de l'utilisation du simulateur. Il appartient à l'utilisateur de se tenir informé des mises à jour.",
+    "s8_body": "MAPA SYNERGY Sàrl se réserve le droit de modifier à tout moment les paramètres, sources, méthodologies du simulateur ainsi que les présentes mentions légales. La version en vigueur est celle accessible à l'instant de l'utilisation du simulateur. Il appartient à l'utilisateur de se tenir informé des mises à jour.",
     "company_block_title": "Société exploitante",
     "company_name_label": "Raison sociale",
     "company_numbers_link": "Numéros d'immatriculation : voir les mentions légales",
@@ -1534,7 +1545,7 @@
     "network_error": "Une erreur est survenue. Contactez-nous via les boutons de contact disponibles sur le site.",
     "fallback_reply": "Je ne parviens pas à vous répondre à l'instant. Réessayez dans un moment, ou utilisez notre formulaire de contact : un conseiller vous répondra personnellement.",
     "fallback_offmarket": "L'accès off-market nécessite un NDA contractuel et une capacité financière vérifiée. Je vous mets volontiers en relation avec Julien, utilisez les boutons de contact disponibles sur le site.",
-    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : entre 3\u00a0% et 5\u00a0% HT. Détails sur la page Honoraires.",
+    "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : recherche gratuite au Luxembourg avec un mandat exclusif, et commission due seulement si vous achetez. Détails sur la page Honoraires.",
     "fallback_mandate": "Nous proposons 4 mandats de vente (Exclusif, Semi, Simple, Autonome) et un mandat de recherche. Chacun définit l'engagement et les honoraires.",
     "fallback_estimate": "Vous recevez tout de suite les prix officiels de votre commune, puis un avis de valeur fait par un professionnel. La demande prend 3 minutes : /services/estimer. Si vous vendez, la visite d'estimation est gratuite et sans engagement.",
     "rate_limit_reached": "Vous avez atteint la limite de messages pour aujourd'hui. Contactez directement l'agence, un conseiller vous répondra avec plaisir.",
@@ -2694,12 +2705,12 @@
     "meta_title": "Contenu du site, administration MAPA",
     "eyebrow": "Édition du site",
     "title": "Contenu du site",
-    "intro": "Textes modifiables, polices et couleurs du site public. Les changements apparaissent en ligne après « Actualiser le site ».",
+    "intro": "Textes modifiables, polices et couleurs du site public. Les changements apparaissent en ligne après « Rafraîchir le site ».",
     "tab_texts": "Textes",
     "tab_fonts": "Polices",
     "tab_colors": "Couleurs",
-    "refresh": "Actualiser le site",
-    "refresh_ok": "Site actualisé : les changements sont en ligne.",
+    "refresh": "Rafraîchir le site",
+    "refresh_ok": "Le site est à jour.",
     "busy": "…",
     "save": "Enregistrer",
     "saved": "Enregistré.",
@@ -3885,8 +3896,12 @@
       "agent": "Agent",
       "comparable": "Comparable",
       "actions": "Actions",
-      "commissionHt": "Commission HT",
-      "commissionTtc": "Commission TTC"
+      "commission": "Commission"
+    },
+    "montants": {
+      "ht": "Prix HT",
+      "tva": "TVA",
+      "total": "Total"
     },
     "edit": "Modifier",
     "editTitle": "Modifier une vente",
@@ -3962,9 +3977,7 @@
       "commissionAmount": "Commission hors taxes (€)",
       "vat": "TVA",
       "vatOption": "{rate} %",
-      "commissionHt": "Commission HT",
-      "commissionVat": "TVA ({rate} %)",
-      "commissionTtc": "Commission TTC",
+      "commissionVat": "TVA {rate} %",
       "commissionNone": "Commission non renseignée (facultative).",
       "commissionNeedsPrice": "Indiquez le prix de vente pour calculer la commission.",
       "upcomingHint": "Vente à venir : elle s'enregistre normalement et sera comptée dans le réalisé une fois la date de l'acte passée."
@@ -3972,17 +3985,14 @@
     "commissionNotProvided": "Non renseignée",
     "totals": {
       "title": "Totaux des ventes réalisées affichées",
-      "ht": "Total commission HT",
-      "tva": "Total TVA",
-      "ttc": "Total commission TTC",
+      "commissions": "Commissions",
       "notProvided": "{total, plural, =0 {Aucune vente affichée.} other {{count, plural, =0 {Toutes les ventes affichées ont une commission renseignée.} one {# vente sur {total} « Non renseignée » : comptée dans le nombre de ventes, pas dans les montants.} other {# ventes sur {total} « Non renseignée » : comptées dans le nombre de ventes, pas dans les montants.}}}}"
     },
     "recap": {
       "title": "Récapitulatif par agent",
       "sales": "Ventes",
       "notProvided": "Non renseignées",
-      "ht": "Total HT",
-      "ttc": "Total TTC",
+      "commissions": "Commissions",
       "agentShare": "Part de l'agent HT",
       "mapaShare": "Part MAPA Property HT",
       "share": "{pct} %",
@@ -3990,7 +4000,7 @@
     },
     "upcoming": {
       "badge": "À venir",
-      "total": "À venir : {count, plural, one {# vente} other {# ventes}}, {ht} HT (non comptées dans les totaux ci-dessus)."
+      "total": "À venir : {count, plural, one {# vente} other {# ventes}} (non comptées dans les totaux ci-dessus)."
     }
   },
   "admin_nav": {
@@ -4272,8 +4282,8 @@
     "kind_estimation": "Estimation",
     "state_handled": "Traité",
     "state_waiting": "À traiter",
-    "state_late24": "Plus de 24 h",
-    "state_late48": "Plus de 48 h",
+    "state_late24": "Plus de 24 heures",
+    "state_late48": "Plus de 48 heures",
     "source_chatbot": "Assistant (chatbot)",
     "source_estimation": "Estimation",
     "source_campaign": "Campagne",
@@ -4683,6 +4693,8 @@
     "jshort_admin_faq_deleted": "Question supprimée",
     "event_admin_faq_reordered": "Ordre des questions modifié",
     "jshort_admin_faq_reordered": "Ordre des questions",
+    "event_admin_site_refreshed": "Pages du site rafraîchies",
+    "jshort_admin_site_refreshed": "Site rafraîchi",
     "email_test_title": "Vérifier l'envoi des e-mails",
     "email_test": "E-mail de test",
     "email_claude_overuse": "Alerte de dépense de Claude",
@@ -4864,7 +4876,7 @@
       "faq_q1": "Quel mandat de vente choisir ?",
       "faq_a1": "Le mandat exclusif confie la vente à MAPA Property seule, au taux le plus bas des trois mandats complets. Le semi-exclusif vous laisse présenter vous-même des acquéreurs de votre cercle. Le mandat simple permet de confier la vente à plusieurs agences. Le mandat autonome vous laisse gérer visites et négociation, avec un appui juridique et notarial.",
       "faq_q2": "Combien de temps dure un mandat ?",
-      "faq_a2": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement. Les conditions de fin sont écrites dans le mandat signé.",
+      "faq_a2": "À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez.",
       "faq_q3": "Quand les honoraires sont-ils dus ?",
       "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent HT (+ TVA 17 %), sur le prix net vendeur.",
       "faq_q4": "L'estimation est-elle payante ?",
@@ -4890,7 +4902,7 @@
       "service_name": "Mandat de recherche immobilière",
       "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, la recherche est gratuite avec un mandat exclusif, et la commission est due à l'acte, si vous achetez. Le détail figure sur la page Honoraires.",
       "faq_q1": "Combien coûte un mandat de recherche ?",
-      "faq_a1": "Au Luxembourg, la recherche est gratuite, uniquement avec un mandat de recherche exclusif. Si vous achetez, notre commission est de 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis.",
+      "faq_a1": "Au Luxembourg, la recherche est gratuite avec un mandat de recherche exclusif : notre commission n'est due que si vous achetez, à la signature de l'acte. En Europe, France comprise, la commission dépend de la complexité et du pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis.",
       "faq_q2": "À quoi sert l'avance sur frais ?",
       "faq_a2": "Au Luxembourg, aucune avance n'est demandée : la recherche est gratuite avec un mandat de recherche exclusif. En Europe, l'avance permet de commencer la mission. Elle est toujours déduite de la commission, payée à l'acte. Hors d'Europe, elle est fixée sur devis. Les montants figurent sur la page Honoraires et dans les conditions générales de vente.",
       "faq_q3": "La recherche inclut-elle les biens hors marché ?",
@@ -4912,7 +4924,7 @@
       "faq_q3": "Qui réalise la transaction à l'étranger ?",
       "faq_a3": "En France, en Allemagne et en Italie, MAPA Property peut la conduire elle-même. Dans les autres pays, la négociation et la transaction sont réalisées par une agence locale habilitée, qui représente le client sur place.",
       "faq_q4": "Quels sont les honoraires à l'international ?",
-      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8\u00a0% HT du prix d'acquisition selon la complexité et le pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat."
+      "faq_a4": "Pour une recherche en Europe, France comprise, la commission dépend de la complexité et du pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis défini au mandat."
     }
   },
   "value_opinion": {
@@ -5861,7 +5873,7 @@
     "lang_missing": "à traduire",
     "field_question": "Question ({lang})",
     "field_answer": "Réponse ({lang})",
-    "answer_hint": "Texte simple. Une ligne vide sépare deux paragraphes.",
+    "answer_hint": "Une ligne vide sépare deux paragraphes. Pour mettre en gras, entourez le texte de deux étoiles\u00a0: **comme ceci**. Pour afficher le tarif de l'avis de valeur réglé dans l'admin, écrivez '{tarif}'.",
     "field_published": "Visible sur le site",
     "submit_create": "Créer la question",
     "submit_save": "Enregistrer",
@@ -6323,7 +6335,7 @@
     "requested_limit_rolling": "Limite de 10 demandes sur 24 heures atteinte : réessayez à l'heure indiquée en haut de la liste.",
     "refused_button": "Google a refusé (quota dépassé)",
     "refused_paused": "Demandes en pause après un refus de Google : reprise {when, select, today {vers {time}} other {demain vers {time}}}",
-    "refused_paused_hint": "Une page refusée dans les dernières 24 h n'est plus comptée comme demandée. Les boutons de demande se réactivent tout seuls à l'heure de reprise.",
+    "refused_paused_hint": "Une page refusée dans les dernières 24 heures n'est plus comptée comme demandée. Les boutons de demande se réactivent tout seuls à l'heure de reprise.",
     "refused_paused_error": "Demandes en pause après un refus de Google : attendez l'heure de reprise indiquée en haut de la liste.",
     "refused_err": "La pause n'a pas pu être enregistrée. Réessayez.",
     "recent_title": "Demandées ces dernières 24 heures",
@@ -6547,14 +6559,14 @@
         "p": [
           "Une vente commence par une estimation, puis par le choix d'un mandat. MAPA Property propose quatre mandats de vente, dont les taux sont publics, calculés sur le prix net vendeur et exprimés HT, la TVA luxembourgeoise de 17 % s'ajoutant : le mandat exclusif à 3 %, le mandat semi-exclusif à 4 %, le mandat simple à 5 % et le mandat autonome à 1 %.",
           "Le mandat exclusif confie la vente à MAPA Property seule et mobilise l'ensemble de ses moyens de commercialisation. Le semi-exclusif permet au vendeur de présenter lui-même des acquéreurs de son cercle privé. Le mandat simple autorise plusieurs agences en parallèle. Le mandat autonome s'adresse au vendeur qui gère lui-même visites et négociation, et qui souhaite un appui juridique et notarial.",
-          "Chaque mandat court à partir de deux mois, durée recommandée par l'agence, et se reconduit tacitement. Les conditions de fin sont écrites dans le mandat signé. Les honoraires sont dus à la signature de l'acte authentique, sauf disposition contraire écrite. Entre ces deux moments, l'agence prend en charge les photos professionnelles, la diffusion off-market puis publique selon la stratégie retenue, la sélection des acquéreurs, la négociation, le compromis et le suivi jusqu'à l'acte."
+          "À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez. Les honoraires sont dus à la signature de l'acte authentique, sauf disposition contraire écrite. Entre ces deux moments, l'agence prend en charge les photos professionnelles, la diffusion off-market puis publique selon la stratégie retenue, la sélection des acquéreurs, la négociation, le compromis et le suivi jusqu'à l'acte."
         ]
       },
       {
         "h2": "Acheter : biens publiés, liste d'attente et mandat de recherche",
         "p": [
           "Un acquéreur peut consulter les biens publiés à la vente, ou rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique. Pour une recherche plus ciblée, le mandat de recherche confie à MAPA Property la mission de trouver le bien et de piloter son acquisition, en ne défendant que les intérêts de l'acquéreur.",
-          "Au Luxembourg, les honoraires de recherche sont compris entre 3\u00a0% et 5\u00a0% HT du prix d'acquisition. La recherche elle-même est gratuite, uniquement avec un mandat de recherche exclusif : la commission est due à l'acte, si l'achat se conclut. En Europe, une avance est demandée à la signature du mandat, toujours déduite de la commission. Toutes les recherches sont notées dans un journal de mission, dont le client peut recevoir une copie.",
+          "Au Luxembourg, la recherche est gratuite et sans avance avec un mandat de recherche exclusif : notre commission n'est due que si l'achat se conclut, à la signature de l'acte. En Europe, une avance est demandée à la signature du mandat, toujours déduite de la commission. Toutes les recherches sont notées dans un journal de mission, dont le client peut recevoir une copie.",
           "Le mandat de recherche active aussi le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market. La sélection Off-Market est accessible sur demande motivée, après signature d'un accord de confidentialité et vérification de la capacité d'achat.",
           "Pour préparer un budget, il faut compter au Luxembourg environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour une résidence principale, le crédit d'impôt Bëllegen Akt réduit les droits d'enregistrement jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de première acquisition, sous réserve de la publication de la loi."
         ]
@@ -6579,7 +6591,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont compris entre 3\u00a0% et 8\u00a0% HT du prix d'acquisition selon la complexité et le pays. En France, ils sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 heures (48 heures le week-end)."
+          "Pour une recherche en Europe, France comprise, la commission dépend de la complexité et du pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24 heures (48 heures le week-end)."
         ]
       }
     ],
@@ -6629,7 +6641,7 @@
         "h2": "Comment MAPA Property travaille à Luxembourg-Ville",
         "p": [
           "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % HT du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
-          "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : la commission, comprise entre 3\u00a0% et 5\u00a0% HT du prix d'acquisition, est due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
+          "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : notre commission est écrite dans le mandat et due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
           "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte 5\u00a0% HT du loyer annuel + TVA 17\u00a0%, pour les entrées et les sorties des locataires, sans gestion des loyers. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
         ]
       }
@@ -7835,7 +7847,7 @@
         "filtrage": "Résultats de filtrage datés",
         "goaml": "Accès goAML actif et suppléant prêt",
         "registres": "Registres à jour : formations, contrôles, conservation, veille",
-        "listes": "Listes de sanctions à jour (Union européenne et Nations unies, moins de 48 h)"
+        "listes": "Listes de sanctions à jour (Union européenne et Nations unies, moins de 48 heures)"
       },
       "statuts": {
         "pret": "Prêt",
@@ -7852,7 +7864,7 @@
         "controles_vides": "Contrôles internes vides",
         "illisible": "Lecture impossible",
         "listes_absentes": "Liste absente",
-        "listes_anciennes": "Listes de plus de 48 h"
+        "listes_anciennes": "Listes de plus de 48 heures"
       },
       "urgent": {
         "nomination": "faire signer la nomination par le gérant.",
@@ -8290,7 +8302,7 @@
         "formation_ancienne": "À compléter par toi : dernière formation de plus d'un an, ajouter la nouvelle",
         "controles": "À compléter par toi : ajouter un contrôle interne",
         "listes_absentes": "À faire par toi : télécharger les listes de sanctions",
-        "listes_anciennes": "À faire par toi : listes de plus de 48 h, les télécharger"
+        "listes_anciennes": "À faire par toi : listes de plus de 48 heures, les télécharger"
       },
       "suppleant_sql": "Adresse e-mail du suppléant à renseigner par SQL (fin du SQL 49)",
       "signe_le": "Signée le {date} par {nom}",
@@ -9730,14 +9742,14 @@
     "v_none": "aucune",
     "v_error": "lecture impossible",
     "v_not_configured": "non configurée",
-    "l_alertes": "Alertes des dernières 24 h : rouges {rouges}, orange {oranges}",
-    "l_connexions": "Connexions des dernières 24 h : nouveaux appareils {nouveaux_appareils}, échecs {echecs}",
-    "l_exports": "Exports des dernières 24 h : {exports}, dont inhabituels {inhabituels}",
-    "l_fiche_piege": "Fiche piège : événements des dernières 24 h {evenements}, dernier contrôle {controle}",
+    "l_alertes": "Alertes des dernières 24 heures : rouges {rouges}, orange {oranges}",
+    "l_connexions": "Connexions des dernières 24 heures : nouveaux appareils {nouveaux_appareils}, échecs {echecs}",
+    "l_exports": "Exports des dernières 24 heures : {exports}, dont inhabituels {inhabituels}",
+    "l_fiche_piege": "Fiche piège : événements des dernières 24 heures {evenements}, dernier contrôle {controle}",
     "l_controle_fuite": "Contrôle de fuite : points en rouge {rouges}, plus ancien contrôle {controle}",
     "l_cles_code": "Clés dans le code publié : dernier contrôle {controle}",
     "l_appels": "Appels du jour : {appels}",
-    "l_bloques": "Appels bloqués par la barrière (24 h) : {bloques}",
+    "l_bloques": "Appels bloqués par la barrière (24 heures) : {bloques}",
     "l_cout": "Coût : aujourd'hui {jour} $, ce mois {mois} $ sur un budget de {budget} $",
     "l_a_finir": "Dossiers à finir : {nombre} (parties manquantes indiquées)",
     "l_expirations": "Pièces d'identité qui expirent dans les 60 jours : {nombre}",
@@ -9761,7 +9773,7 @@
     "page_direct": "Calculé à l'instant : le rapport de ce matin n'est pas encore enregistré.",
     "bloc_emails": "E-mails clients",
     "l_fetes_brouillon": "Brouillons de fêtes à relire et envoyer : {nombre}",
-    "l_biens_contacts": "Biens publiés depuis 24 h avec des contacts qui correspondent : {biens}, contacts {contacts}"
+    "l_biens_contacts": "Biens publiés depuis 24 heures avec des contacts qui correspondent : {biens}, contacts {contacts}"
   },
   "admin_import": {
     "fil": "Retour aux contacts",
@@ -10588,9 +10600,9 @@
     "proposer_contacts": "Proposer à ces contacts",
     "voir_dans_liste": "Voir dans la liste des contacts",
     "bien_aucun_compatible": "Aucun contact ne cherche un bien comme celui-ci pour l'instant (8 km, score de 50 % et plus).",
-    "avant_premiere_proposition": "{n, plural, one {# contact compatible a donné son accord. Vous pouvez retarder la publication de 24 h et lui proposer le bien en avant-première.} other {# contacts compatibles ont donné leur accord. Vous pouvez retarder la publication de 24 h et leur proposer le bien en avant-première.}}",
-    "avant_premiere_preparer": "Préparer l'avant-première (24 h)",
-    "biens_publies_titre": "Biens publiés depuis 24 h",
+    "avant_premiere_proposition": "{n, plural, one {# contact compatible a donné son accord. Vous pouvez retarder la publication de 24 heures et lui proposer le bien en avant-première.} other {# contacts compatibles ont donné leur accord. Vous pouvez retarder la publication de 24 heures et leur proposer le bien en avant-première.}}",
+    "avant_premiere_preparer": "Préparer l'avant-première (24 heures)",
+    "biens_publies_titre": "Biens publiés depuis 24 heures",
     "biens_publies_ligne": "{n, plural, one {# contact correspond} other {# contacts correspondent}}",
     "dest_recherche": "Rechercher",
     "dest_recherche_aide": "Nom, prénom, e-mail ou référence",
@@ -12720,7 +12732,7 @@
     "facture_copie_refusee": "La copie n'a pas marché. Sélectionnez les montants à la main.",
     "facture_ht": "Montant HT",
     "facture_tva": "TVA {taux}",
-    "facture_total": "Total TTC",
+    "facture_total": "Total",
     "sur_devis": "Sur devis",
     "surface_a_verifier": "Surface à vérifier",
     "surface_ecart": "Avec la surface totale déclarée, le tarif serait de {tarif}",

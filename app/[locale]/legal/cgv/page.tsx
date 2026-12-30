@@ -35,7 +35,7 @@ export default async function Page({
       sommaire={tg("sommaire")}
       disclaimerTitle={tg("avis")}
       disclaimer={data.disclaimer}
-      pdfLabel={data.pdfLabel}
+      imprimer={tg("imprimer")}
       intro={data.intro}
       sections={data.sections}
       copyright={data.copyright}

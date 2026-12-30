@@ -14,6 +14,7 @@ export const TARIFS_EN_TABLEAU: Readonly<Record<number, readonly number[]>> = {
   1: [0, 1, 2],
   2: [1],
   3: [0, 1],
+  4: [1, 2, 3],
 };
 
 /** Points et parentheses des abreviations : jamais une fin de phrase ni un debut de note. */

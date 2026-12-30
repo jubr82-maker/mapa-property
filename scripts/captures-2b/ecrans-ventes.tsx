@@ -2,7 +2,7 @@
 // captures et le controle visuel hors ligne. Donnees de demonstration
 // fictives reprenant le constat de Julien (1440 px) : prix au m² de
 // 10 180 €, date avec pastille « À venir », commune Mondorf-les-Bains,
-// tableau a 12 colonnes. Aucune vraie vente, aucune vraie adresse.
+// tableau a 11 colonnes. Aucune vraie vente, aucune vraie adresse.
 import { VentesTableau, type VenteLigne } from "@/app/admin/ventes-realisees/VentesTableau";
 
 const lignes: VenteLigne[] = [
@@ -16,7 +16,7 @@ const lignes: VenteLigne[] = [
     prix_vente: 1476100,
     agentLabel: "Agent Démo",
     comparable_override: null,
-    commission: { ht: 44283, ttc: 51811.11 },
+    commission: { ht: 44283, tva: 7528.11, total: 51811.11, taux: 17 },
     aVenir: true,
     effective: true,
     autoEffective: true,
@@ -46,7 +46,7 @@ const lignes: VenteLigne[] = [
     prix_vente: 1002730,
     agentLabel: "Agent Démo",
     comparable_override: false,
-    commission: { ht: 30081.9, ttc: 35195.82 },
+    commission: { ht: 30081.9, tva: 5113.92, total: 35195.82, taux: 17 },
     aVenir: false,
     effective: false,
     autoEffective: false,

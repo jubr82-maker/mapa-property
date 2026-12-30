@@ -1,5 +1,9 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
+
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-30";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Source : MAPA Property (https://mapaproperty.lu). Tous droits réservés. Toute reproduction interdite.`;
@@ -12,8 +16,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Mentions légales",
-    updatedAt: "Mise à jour : 2026-05-08",
-    pdfLabel: "Télécharger le PDF officiel",
+    updatedAt: miseAJour("mentions", "fr", MODIFIE_LE),
     sections: [
       {
         heading: "Éditeur du site",
@@ -24,6 +27,8 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
           "RCS Luxembourg B241974.",
           "Autorisation d'établissement (AE) : 10108681/0-1-2-3.",
           "TVA intracommunautaire : LU 31988923.",
+          // Loi luxembourgeoise du 14 aout 2000 : une adresse de courrier electronique est obligatoire.
+          "Email : admin@mapagroup.org ou par le formulaire de contact.",
         ],
       },
       {
@@ -31,7 +36,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Frédéric Mannis, Gérant.",
           "Téléphone : disponible via le bouton « Nous contacter » en bas de page.",
-          "Email : disponible via le bouton « Nous contacter » en bas de page.",
+          "Email : admin@mapagroup.org ou par le formulaire de contact.",
         ],
       },
       {
@@ -85,8 +90,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Legal notice",
-    updatedAt: "Updated: 2026-05-08",
-    pdfLabel: "Download the official PDF",
+    updatedAt: miseAJour("mentions", "en", MODIFIE_LE),
     intro: [
       "The French version of this notice is the legally binding version. The English version is provided for information only.",
     ],
@@ -98,13 +102,15 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
           "Legal form: Luxembourg limited liability company.",
           "Registered office: 26, rue du Commerce, L-3450 Dudelange, Grand Duchy of Luxembourg.",
           "RCS Luxembourg B241974. Establishment authorisation: 10108681/0-1-2-3. VAT: LU 31988923.",
+          "Email: admin@mapagroup.org or via the contact form.",
         ],
       },
       {
         heading: "Publication director",
         paragraphs: [
           "Frédéric Mannis, Manager.",
-          "Contact details available via the \"Contact us\" button at the bottom of the page.",
+          "Phone: available via the \"Contact us\" button at the bottom of the page.",
+          "Email: admin@mapagroup.org or via the contact form.",
         ],
       },
       {
@@ -155,8 +161,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Impressum",
-    updatedAt: "Aktualisiert: 2026-05-08",
-    pdfLabel: "Offizielles PDF herunterladen",
+    updatedAt: miseAJour("mentions", "de", MODIFIE_LE),
     intro: [
       "Die französische Fassung dieses Impressums ist rechtsverbindlich. Die deutsche Fassung dient nur zur Information.",
     ],
@@ -168,13 +173,15 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
           "Rechtsform: Luxemburger Gesellschaft mit beschränkter Haftung.",
           "Sitz: 26, rue du Commerce, L-3450 Dudelange, Großherzogtum Luxemburg.",
           "RCS Luxemburg B241974. Niederlassungsgenehmigung: 10108681/0-1-2-3. USt-IdNr.: LU 31988923.",
+          "E-Mail: admin@mapagroup.org oder über das Kontaktformular.",
         ],
       },
       {
         heading: "Verantwortlich",
         paragraphs: [
           "Frédéric Mannis, Geschäftsführer.",
-          "Kontaktdaten verfügbar über die Schaltfläche „Kontakt\" am Seitenende.",
+          "Telefon: verfügbar über die Schaltfläche „Kontakt\" am Seitenende.",
+          "E-Mail: admin@mapagroup.org oder über das Kontaktformular.",
         ],
       },
       {

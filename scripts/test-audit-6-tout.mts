@@ -99,7 +99,12 @@ test("H14 : trop peu de tests trouves, un mot inconnu ou un script reserve depla
   assert.match(t.choisir(tests, "mot-qui-n-existe-pas").erreurs.join(), /aucun test/);
   assert.match(t.choisir(tests.filter((f) => f !== "scripts/test-fuites.mjs")).erreurs.join(), /introuvable/);
 });
-test("un controle long (test-audit-4-estimation, 3 a 4 minutes) a au moins 10 minutes, et un arret est dit", () => {
+test("lots : chaque test est lance une fois et une seule ; un lot mal ecrit est refuse", () => {
+  const { lances } = t.choisir(tests) as { lances: string[] };
+  assert.deepEqual([1, 2, 3, 4].flatMap((i) => t.lotDe(lances, `${i}/4`) as string[]).sort(), [...lances].sort());
+  for (const faux of ["", "0/4", "5/4", "1", "a/b", "1/0"]) assert.equal(t.lotDe(lances, faux), null, faux);
+});
+test("un controle long(test-audit-4-estimation, 3 a 4 minutes) a au moins 10 minutes, et un arret est dit", () => {
   assert.ok(t.DELAI_MS >= 600_000, String(t.DELAI_MS));
   assert.match(source, /timeout: DELAI_MS/);
   assert.match(source, /ETIMEDOUT/);

@@ -1,4 +1,4 @@
-// Ventes realisees : vue des tableaux (liste a 12 colonnes et vue par
+// Ventes realisees : vue des tableaux (liste a 11 colonnes et vue par
 // commune), extraite de page.tsx (confort visuel, dec. 2026). Composant
 // non async : toutes les donnees arrivent en props, deja calculees par la
 // page (libelles de type et d'agent, comparabilite, commission, vente a
@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { TroisMontants } from "@/components/admin/TroisMontants";
 import { DateAvecPastille, Valeur } from "@/components/ui/Valeur";
 import { NomPropre } from "@/components/ui/NomPropre";
 import { formatPrice } from "@/lib/format/numbers";
@@ -30,8 +31,8 @@ export type VenteLigne = {
   /** Nom affiche de l'agent. */
   agentLabel: string;
   comparable_override: boolean | null;
-  /** Commission HT et TTC, ou null (non renseignee). */
-  commission: { ht: number; ttc: number } | null;
+  /** Commission : prix HT, TVA avec son taux, total ; ou null (non renseignee). */
+  commission: { ht: number; tva: number; total: number; taux: number } | null;
   /** Acte apres aujourd'hui (pastille « À venir »). */
   aVenir: boolean;
   /** Comparabilite effective et comparabilite automatique (12 mois). */
@@ -76,7 +77,7 @@ function VentesTableauCorps({ vue, lignes, colonneComparableAbsente }: VentesTab
 
   if (vue === "liste") {
     return (
-      <AdminTable cadre="rounded-lg border border-line bg-white" data-card-primary="2" data-card-keep="1,2,4,6,8,9,12" className="text-sm">
+      <AdminTable cadre="rounded-lg border border-line bg-white" data-card-primary="2" data-card-keep="1,2,4,6,8,11" className="text-sm">
         <thead className="bg-ink/5 text-left">
           <tr>
             <th className={TH}>{t("col.date")}</th>
@@ -86,8 +87,7 @@ function VentesTableauCorps({ vue, lignes, colonneComparableAbsente }: VentesTab
             <th className={TH_NUM}>{t("col.surface")}</th>
             <th className={TH_NUM}>{t("col.price")}</th>
             <th className={TH_NUM}>{t("col.pricePerM2")}</th>
-            <th className={TH_NUM}>{t("col.commissionHt")}</th>
-            <th className={TH_NUM}>{t("col.commissionTtc")}</th>
+            <th className={TH_NUM}>{t("col.commission")}</th>
             <th className={TH}>{t("col.agent")}</th>
             <th className={TH}>{t("col.comparable")}</th>
             <th className={TH}>{t("col.actions")}</th>
@@ -119,10 +119,7 @@ function VentesTableauCorps({ vue, lignes, colonneComparableAbsente }: VentesTab
                   <Valeur type="prix" valeur={ppsqm} />
                 </td>
                 <td className="k-num px-3 py-2 font-mono text-xs">
-                  {com ? <Valeur type="prixCentimes" valeur={com.ht} /> : <span className="text-ink-soft">{t("commissionNotProvided")}</span>}
-                </td>
-                <td className="k-num px-3 py-2 font-mono text-xs font-bold">
-                  {com ? <Valeur type="prixCentimes" valeur={com.ttc} /> : <span className="font-normal text-ink-soft">{t("commissionNotProvided")}</span>}
+                  {com ? <TroisMontants {...com} /> : <span className="text-ink-soft">{t("commissionNotProvided")}</span>}
                 </td>
                 <td className="px-3 py-2 text-xs">{r.agentLabel}</td>
                 <td className="px-3 py-2">

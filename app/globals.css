@@ -467,11 +467,28 @@ p {
   /* Chrome global (Header, Footer, nav, CtaBand) masque ; le <header
      data-fiche-header> de la fiche et le <footer data-fiche-print-footer>
      print-only restent visibles. */
-  header:not([data-fiche-header]),
+  header:not([data-fiche-header]):not([data-entete-juridique]),
   footer:not([data-fiche-print-footer]),
   nav,
+  [data-consent-banner],
   .print\:hidden {
     display: none !important;
+  }
+  /* Pages juridiques (30 dec. 2026) : seul le texte est imprime, noir sur
+     blanc. Tout ce qui entoure la page (en-tete, pied de page, bulle d'Elena,
+     bandeau des cookies, fonds decoratifs) et tous les boutons sont retires. */
+  body:has([data-page-juridique]) > *:not(:has([data-page-juridique])),
+  main:has([data-page-juridique]) ~ *,
+  [data-page-juridique] button {
+    display: none !important;
+  }
+  [data-page-juridique] {
+    padding: 0 !important;
+  }
+  [data-page-juridique],
+  [data-page-juridique] * {
+    background: transparent !important;
+    color: #000000 !important;
   }
   a[href] {
     color: inherit;

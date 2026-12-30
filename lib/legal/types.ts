@@ -5,7 +5,6 @@ export interface LegalContent {
   eyebrow: string;
   title: string;
   updatedAt: string;
-  pdfLabel: string;
   intro?: string[];
   sections: LegalSection[];
   copyright: string;

@@ -78,7 +78,7 @@ async function partiesDuBuild(s: Statique) {
   if (!hasBuild) return;
   await partie("M. Coordonnees dans le HTML prerendu", () => {
     const htmlFiles = s.walk(".next/server/app", (x) => /\.(html|rsc)$/.test(x) && !/[\\/]admin[\\/]|[\\/]admin\.(html|rsc)$/.test(x));
-    const hits = htmlFiles.flatMap((f) => s.forbiddenHits(read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));
+    const hits = htmlFiles.flatMap((f) => s.coordonneesRefusees(f, read(f)).map((l) => `${fichierAffichable(envSecrets, f)} : ${l}`));
     check(`HTML prerendu : aucune coordonnee en clair (${htmlFiles.length} fichiers)`, htmlFiles.length > 0 && hits.length === 0, hits.slice(0, 10).join(" ; "));
   });
   await partie("P. Feuille de l'admin hors du site public", () => {
@@ -207,7 +207,7 @@ async function runtime(s: Statique) {
           unverified.push(`${p} (${r.status})`);
           continue;
         }
-        const hits = s.forbiddenHits(r.body ?? "");
+        const hits = s.coordonneesRefusees(p, r.body ?? "");
         check(`${p} : aucune coordonnee en clair dans le HTML (statut ${r.status})`, hits.length === 0, hits.join(", "));
         verified++;
       }

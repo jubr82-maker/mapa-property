@@ -11,8 +11,8 @@ export const STATUTS_PILOTAGE = {
   "voyant.rouge": { nom: "Rouge", veutDire: "Un point est à traiter en premier.", change: "Il revient au vert au contrôle suivant, quand le point est réglé." },
 
   "suivi_demande.waiting": { nom: "À traiter", veutDire: "La demande est arrivée et personne n'a encore répondu dans l'outil.", change: "Elle passe à « Traité » dès la première note ou le premier changement de statut." },
-  "suivi_demande.late24": { nom: "Plus de 24\u00a0h", veutDire: "La demande attend depuis plus de 24\u00a0h.", change: "Elle passe à « Traité » dès la première note ou le premier changement de statut." },
-  "suivi_demande.late48": { nom: "Plus de 48\u00a0h", veutDire: "La demande attend depuis plus de 48\u00a0h. Commence par celle-ci.", change: "Elle passe à « Traité » dès la première note ou le premier changement de statut." },
+  "suivi_demande.late24": { nom: "Plus de 24\u00a0heures", veutDire: "La demande attend depuis plus de 24\u00a0heures.", change: "Elle passe à « Traité » dès la première note ou le premier changement de statut." },
+  "suivi_demande.late48": { nom: "Plus de 48\u00a0heures", veutDire: "La demande attend depuis plus de 48\u00a0heures. Commence par celle-ci.", change: "Elle passe à « Traité » dès la première note ou le premier changement de statut." },
   "suivi_demande.handled": { nom: "Traité", veutDire: "Quelqu'un a écrit une note ou changé le statut de la demande.", change: "Rien à faire de plus ici. La suite se passe sur la fiche de la demande." },
 
   "connexion.ok": { nom: "Réussie", veutDire: "La personne est bien entrée dans le back-office.", change: "La ligne ne change plus. Chaque nouvel essai ajoute une ligne." },

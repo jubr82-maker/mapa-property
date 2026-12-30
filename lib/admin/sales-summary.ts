@@ -1,5 +1,5 @@
 // Totaux des commissions des ventes realisees (nov. 2026) : periode filtree,
-// totaux HT, TVA, TTC et recapitulatif par agent avec sa part. Module pur,
+// prix HT, TVA, total et recapitulatif par agent avec sa part. Module pur,
 // partage par la liste des ventes et l'ecran de remuneration.
 //
 // Ventes sans commission : comptees dans le nombre de ventes, pas dans les
@@ -67,7 +67,7 @@ export function monthsInPeriod(from: string, to: string): number {
 
 export type SaleForSummary = { agent: string } & Record<string, unknown>;
 
-export type CommissionTotals = { count: number; notProvided: number; ht: number; tva: number; ttc: number };
+export type CommissionTotals = { count: number; notProvided: number; ht: number; tva: number; total: number };
 
 export type AgentSummary = CommissionTotals & { key: string; sharePct: number; agentHt: number; mapaHt: number };
 
@@ -78,7 +78,7 @@ export function splitCommission(ht: number, sharePct: number): { agentHt: number
 }
 
 function emptyTotals(): CommissionTotals {
-  return { count: 0, notProvided: 0, ht: 0, tva: 0, ttc: 0 };
+  return { count: 0, notProvided: 0, ht: 0, tva: 0, total: 0 };
 }
 
 function add(t: CommissionTotals, sale: SaleForSummary): void {
@@ -91,10 +91,10 @@ function add(t: CommissionTotals, sale: SaleForSummary): void {
   const a = commissionAmounts(c.ht, c.vat);
   t.ht = roundCents(t.ht + a.ht);
   t.tva = roundCents(t.tva + a.tva);
-  t.ttc = roundCents(t.ttc + a.ttc);
+  t.total = roundCents(t.total + a.total);
 }
 
-/** Totaux des ventes donnees : HT, TVA, TTC (somme des montants de chaque vente, au centime). */
+/** Totaux des ventes donnees : prix HT, TVA, total (somme des montants de chaque vente, au centime). */
 export function commissionTotals(sales: readonly SaleForSummary[]): CommissionTotals {
   const t = emptyTotals();
   for (const s of sales) add(t, s);

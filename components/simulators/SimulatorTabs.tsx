@@ -170,7 +170,7 @@ function YieldSim() {
   const [purchase, setPurchase] = useState(500_000);
   const [rentMonthly, setRentMonthly] = useState(2_500);
   const [chargesYear, setChargesYear] = useState(3_000);
-  const [mgmtRate, setMgmtRate] = useState(8); // %
+  const [mgmtRate, setMgmtRate] = useState(5); // %
 
   const grossYield = ((rentMonthly * 12) / purchase) * 100;
   const netCharges =

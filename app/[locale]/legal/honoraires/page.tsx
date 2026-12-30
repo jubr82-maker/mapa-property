@@ -48,8 +48,7 @@ export default async function Page({
       title={data.title}
       updatedAt={data.updatedAt}
       sommaire={tg("sommaire")}
-      pdfFile="MAPA_Honoraires.pdf"
-      pdfLabel={data.pdfLabel}
+      imprimer={tg("imprimer")}
       intro={data.intro}
       sections={sections}
       copyright={data.copyright}

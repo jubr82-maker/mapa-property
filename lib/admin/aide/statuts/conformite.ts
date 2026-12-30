@@ -17,7 +17,7 @@ export const STATUTS_CONFORMITE = {
   "conf_points.formation_ancienne": { nom: "Formation de plus d'un an", veutDire: "La dernière formation notée a plus d'un an.", change: "Il change quand tu notes une formation plus récente." },
   "conf_points.controles_vides": { nom: "Contrôles internes vides", veutDire: "Aucun contrôle interne n'est noté dans le registre.", change: "Il change quand tu ajoutes une ligne au registre des contrôles internes." },
   "conf_points.listes_absentes": { nom: "Liste absente", veutDire: "Une liste de sanctions n'a jamais été téléchargée.", change: "Il change quand le téléchargement des listes réussit." },
-  "conf_points.listes_anciennes": { nom: "Listes de plus de 48\u00a0h", veutDire: "Une liste de sanctions n'a pas été mise à jour depuis plus de 48\u00a0h.", change: "Il change au prochain téléchargement réussi." },
+  "conf_points.listes_anciennes": { nom: "Listes de plus de 48\u00a0heures", veutDire: "Une liste de sanctions n'a pas été mise à jour depuis plus de 48\u00a0heures.", change: "Il change au prochain téléchargement réussi." },
   "conf_points.illisible": { nom: "Lecture impossible", veutDire: "Une donnée de ce point n'a pas pu être lue. On ne sait donc pas s'il est prêt.", change: "Recharge la page. Si l'état reste, préviens Julien." },
 
   "conf_documents.approuvee_version": { nom: "Approuvée, avec sa version", veutDire: "Le document est approuvé et son numéro de version est noté.", change: "Une nouvelle version signée remplace la date et la version." },

@@ -17,8 +17,8 @@ import {
   type CommissionMode,
 } from "@/lib/admin/sale-commission";
 import { isUpcomingSale, luxembourgToday } from "@/lib/admin/sales-summary";
-import { formatPrice } from "@/lib/format/numbers";
 import { DateField } from "@/components/ui/DateField";
+import { TroisMontants } from "@/components/admin/TroisMontants";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
@@ -84,10 +84,6 @@ const emptyState = (): State => ({
 });
 
 const MODE_LABEL: Record<CommissionMode, string> = { pourcentage: "form.commissionModePercent", montant_fixe: "form.commissionModeFixed" };
-
-function fmtCents(n: number): string {
-  return formatPrice(n, "fr", { decimals: 2 });
-}
 
 const ENERGIES = ["A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"];
 
@@ -427,20 +423,7 @@ export function SaleForm({
         {commissionError ? (
           <p className="text-red-700">{commissionError}</p>
         ) : amounts ? (
-          <dl className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-            <div>
-              <dt className="inline">{t("form.commissionHt")} : </dt>
-              <dd className="inline font-bold">{fmtCents(amounts.ht)}</dd>
-            </div>
-            <div>
-              <dt className="inline">{t("form.commissionVat", { rate: vatRate })} : </dt>
-              <dd className="inline font-bold">{fmtCents(amounts.tva)}</dd>
-            </div>
-            <div>
-              <dt className="inline">{t("form.commissionTtc")} : </dt>
-              <dd className="inline font-bold">{fmtCents(amounts.ttc)}</dd>
-            </div>
-          </dl>
+          <TroisMontants {...amounts} taux={vatRate} className="max-w-xs" />
         ) : (
           <p className="text-[#3D4F63]/70">{commissionValue !== null && percent ? t("form.commissionNeedsPrice") : t("form.commissionNone")}</p>
         )}

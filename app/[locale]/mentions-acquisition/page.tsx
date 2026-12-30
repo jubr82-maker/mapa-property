@@ -5,6 +5,7 @@ import { ContactReveal } from "@/components/contact-reveal";
 import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { pageAlternates } from "@/lib/seo";
 import { anneeCopyright } from "@/lib/legal/annee-copyright";
+import { miseAJour } from "@/lib/legal/date-mise-a-jour";
 import { Link } from "@/i18n/navigation";
 
 import { withSocial } from "@/lib/seo-page-meta";
@@ -56,9 +57,9 @@ async function MentionsAcquisitionPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/mentions-acquisition" />
-    <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+    <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28" data-page-juridique>
       <div className="page-large">
-        <header className="mb-12 lg:mb-16">
+        <header className="mb-12 lg:mb-16" data-entete-juridique>
           <p
             className="font-mono text-xs uppercase tracking-[0.3em]"
             style={{ color: "var(--gold-text)" }}
@@ -68,7 +69,10 @@ async function MentionsAcquisitionPage({
           <h1 className="mt-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
+          <p className="mt-3 text-[15px] text-ink-soft">
+            {miseAJour("mentions-acquisition", locale === "en" || locale === "de" ? locale : "fr", t("modifie_le"))}
+          </p>
+          <p className="mt-1 text-[15px] text-ink-soft">
             {t("updated_at")}
           </p>
           <p className="lecture mt-6 text-lg leading-relaxed text-ink-mid">

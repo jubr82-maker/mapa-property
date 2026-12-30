@@ -391,7 +391,8 @@ await test("5. bloc « Avis de valeur sans projet de vente » : HT + TVA, jamais
   assert.ok(/suite: s\.paragraphs\.some\(parle\) \? <TarifsVisite langue=\{langue\} tarifs=\{tarifs\} \/>/.test(page));
   const { honoraires } = await import("../lib/legal/honoraires");
   for (const l of ["fr", "en", "de"] as const) assert.equal(honoraires[l].sections.filter((s) => s.paragraphs.some((p) => p.includes("{tarif_appartement}"))).length, 1, l);
-  assert.deepEqual([plat(honoraires.fr.updatedAt), plat(honoraires.fr.sections[0].paragraphs[0])], ["Mise à jour : 2026-12-27", "Mandat Exclusif : 3 % HT du prix net vendeur. Pack Vidéo en option."]);
+  assert.match(plat(honoraires.fr.updatedAt), /^Mise à jour : \d{1,2}(er)? \p{L}+ \d{4}$/u);
+  assert.deepEqual([plat(honoraires.fr.sections[0].paragraphs[0])], ["Mandat Exclusif : 3 % HT du prix net vendeur. Pack Vidéo en option."]);
   assert.ok(honoraires.fr.intro![0].includes("indiqués HT"));
 });
 

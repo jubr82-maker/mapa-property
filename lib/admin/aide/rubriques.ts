@@ -32,7 +32,7 @@ export const AIDE_RUBRIQUES: Readonly<Record<RubriqueId, AideRubrique>> = {
   "rub.estimations": {
     but: "Traiter les demandes d'estimation, suivre les visites et leur facture, et transformer un vendeur en mandat.",
     gestes: [
-      { texte: "Envoie l'avis de valeur sous 24\u00a0h (48\u00a0h le week-end).", href: "/admin/estimations", lien: "Estimations" },
+      { texte: "Envoie l'avis de valeur sous 24\u00a0heures (48\u00a0heures le week-end).", href: "/admin/estimations", lien: "Estimations" },
       { texte: "Suis les demandes de mandat reçues par le site.", href: "/admin/mandats", lien: "Mandats" },
     ],
   },

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { GrilleTexte } from "@/components/layout/GabaritTexte";
+import { BoutonImprimer } from "@/components/legal/BoutonImprimer";
 import { typographie } from "@/lib/format/typographie";
 import { lignesTarif, type LigneTarif } from "@/lib/legal/tableau-honoraires";
-import { sbUrl } from "@/lib/supabase-url";
 import { ancre } from "@/lib/ui/sommaire";
 
 export interface LegalSection {
@@ -21,8 +21,8 @@ interface Props {
   updatedAt: string;
   /** Titre du sommaire, dans la langue de la page (messages, gabarit.sommaire). */
   sommaire: string;
-  pdfFile?: string; // path inside Documents bucket
-  pdfLabel?: string;
+  /** Libelle du bouton d'impression (messages, gabarit.imprimer). */
+  imprimer: string;
   /** Titre de l'encadre d'avertissement (messages, gabarit.avis). */
   disclaimerTitle?: string;
   disclaimer?: string;
@@ -59,27 +59,17 @@ function blocs(section: LegalSection): (string | LigneTarif[])[] {
   return suite;
 }
 
-export function LegalLayout({ eyebrow, title, updatedAt, sommaire, pdfFile, pdfLabel, disclaimerTitle, disclaimer, intro, sections, copyright }: Props) {
+export function LegalLayout({ eyebrow, title, updatedAt, sommaire, imprimer, disclaimerTitle, disclaimer, intro, sections, copyright }: Props) {
   const avecAncre = sections.map((s, i) => ({ ...s, id: ancre(s.heading ?? "", i) }));
   const rubriques = avecAncre.flatMap((s) => (s.heading ? [{ id: s.id, label: typographie(s.heading) }] : []));
   return (
-    <article className="page-cadre pt-32 pb-20 lg:pt-40 lg:pb-28">
-      <header className="mb-10 lg:mb-14">
+    <article className="page-cadre pt-32 pb-20 lg:pt-40 lg:pb-28" data-page-juridique>
+      <header className="mb-10 lg:mb-14" data-entete-juridique>
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-text">{eyebrow}</p>
         <h1 className="mt-2 t-h1">{typographie(title)}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
           <p className="text-[15px] text-ink-soft">{typographie(updatedAt)}</p>
-          {pdfFile && (
-            <a
-              href={sbUrl("Documents", pdfFile)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-gold-text underline underline-offset-4 hover:text-ink"
-            >
-              <span aria-hidden>↓</span>
-              {pdfLabel}
-            </a>
-          )}
+          <BoutonImprimer libelle={imprimer} />
         </div>
       </header>
 

@@ -4,7 +4,7 @@
 // (affichage en direct), les routes (validation serveur) et la liste.
 //
 // Colonnes (supabase/sql/32_ventes_commission.sql) : commission_mode,
-// commission_taux, commission_ht, tva_taux. Le TTC n'est pas stocke : il
+// commission_taux, commission_ht, tva_taux. Le total n'est pas stocke : il
 // se calcule (HT + TVA, chacun arrondi au centime).
 
 export const COMMISSION_MODES = ["pourcentage", "montant_fixe"] as const;
@@ -51,11 +51,11 @@ export function commissionFromRate(price: number, rate: number): number {
   return roundCents((price * rate) / 100);
 }
 
-/** HT, TVA et TTC, chacun au centime. */
-export function commissionAmounts(ht: number, vat: number): { ht: number; tva: number; ttc: number } {
+/** Prix HT, TVA et total, chacun au centime. */
+export function commissionAmounts(ht: number, vat: number): { ht: number; tva: number; total: number } {
   const h = roundCents(ht);
   const tva = roundCents((h * vat) / 100);
-  return { ht: h, tva, ttc: roundCents(h + tva) };
+  return { ht: h, tva, total: roundCents(h + tva) };
 }
 
 /**

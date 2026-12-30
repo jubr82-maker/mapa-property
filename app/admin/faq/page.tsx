@@ -9,6 +9,7 @@ import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { RafraichirSite } from "@/components/admin/RafraichirSite";
 import { FaqMoveButtons } from "@/components/admin/faq/FaqMoveButtons";
 
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -48,9 +49,12 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">{t("title")}</h1>
           <p className="mt-2 max-w-2xl text-sm text-[#3D4F63]/80">{t("intro")}</p>
         </div>
-        <Link href={filter ? `/admin/faq/new?page=${encodeURIComponent(filter)}` : "/admin/faq/new"} className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90">
-          {t("new_button")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <RafraichirSite />
+          <Link href={filter ? `/admin/faq/new?page=${encodeURIComponent(filter)}` : "/admin/faq/new"} className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90">
+            {t("new_button")}
+          </Link>
+        </div>
       </header>
 
       {error ? <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{t("unavailable")} <ErreurExpliquee cle="site.table_absente" suite /></p> : null}

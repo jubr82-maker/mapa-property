@@ -1,7 +1,11 @@
 import type { LegalSection } from "@/components/legal/LegalLayout";
 import type { LegalContent as ContenuLegal } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
 import { clauseProtectionDonnees } from "./protection-donnees";
+
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-30";
 
 type LegalContent = ContenuLegal & { disclaimer: string };
 
@@ -86,7 +90,7 @@ const sectionsFr: LegalSection[] = [
   {
     heading: "8. Pack Vidéo",
     paragraphs: [
-      "Le Pack Vidéo (tournage professionnel, drone si pertinent, montage) est toujours proposé en option, sur devis, quel que soit le mandat souscrit. Il n'est jamais inclus d'office.",
+      "Le Pack Vidéo (tournage professionnel, drone si pertinent, montage) est toujours proposé en option, au tarif indiqué sur la page Honoraires, quel que soit le mandat souscrit. Il n'est jamais inclus d'office.",
       "En cas de retrait du mandat avant signature du compromis, les frais déjà engagés au titre du Pack Vidéo restent dus par le Mandant.",
     ],
   },
@@ -103,7 +107,7 @@ const sectionsFr: LegalSection[] = [
     paragraphs: [
       "Le mandat de recherche est exclusif.",
       "L'honoraire est dû en cas d'identification d'un bien correspondant aux critères convenus, et de conclusion d'une opération avec ce bien dans un délai de vingt-quatre (24) mois suivant l'identification.",
-      "Au Luxembourg, la recherche est gratuite, sans avance, uniquement avec un mandat de recherche exclusif. En Europe, une avance est due à la signature du mandat : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0% à moins de 250\u00a0km de Luxembourg-Ville, 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0% dans le reste de l'Europe, au-delà de 250\u00a0km. Hors Europe, l'avance est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
+      "Au Luxembourg, la recherche est gratuite, sans avance, uniquement avec un mandat de recherche exclusif. En Europe, une avance est due à la signature du mandat : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0% jusqu'à 250\u00a0km inclus de Luxembourg-Ville, 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0% dans le reste de l'Europe, au-delà de 250\u00a0km. Hors Europe, l'avance est fixée sur devis. L'avance est toujours déduite de la commission, payée à l'acte.",
       "Les 250\u00a0km se mesurent par la route (itinéraire GPS), depuis le centre de Luxembourg-Ville jusqu'à la localité la plus éloignée de la zone de recherche, à la date de signature.",
       "Le mandat de recherche est conclu pour une durée à partir de deux (2) mois. Aucun mandat de recherche ne démarre sans accord de financement ou preuve de fonds.",
       "Au Luxembourg, si le Mandant met fin au mandat sans raison valable, il doit à MAPA une pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",
@@ -286,7 +290,7 @@ const sectionsEn: LegalSection[] = [
   {
     heading: "8. Video Pack",
     paragraphs: [
-      "The Video Pack (professional filming, drone footage where relevant, editing) is always offered as an option, by quotation, regardless of the mandate signed. It is never included by default.",
+      "The Video Pack (professional filming, drone footage where relevant, editing) is always offered as an option, at the price shown on the Fees page, regardless of the mandate signed. It is never included by default.",
       "If the mandate is withdrawn before signature of the compromis, the costs already incurred for the Video Pack remain due by the Client.",
     ],
   },
@@ -303,7 +307,7 @@ const sectionsEn: LegalSection[] = [
     paragraphs: [
       "The search mandate is exclusive.",
       "The fee is due where a property matching the agreed criteria is identified, and a transaction concludes on that property within twenty-four (24) months of its identification.",
-      "In Luxembourg, the search is free, with no advance, only with an exclusive search mandate. In Europe, an advance is due on signature of the mandate: €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% less than 250 km from Luxembourg City, €5,000\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% beyond 250 km, in the rest of Europe. Outside Europe, the advance is set by quotation. The advance is always deducted from the commission, paid at the notarial deed.",
+      "In Luxembourg, the search is free, with no advance, only with an exclusive search mandate. In Europe, an advance is due on signature of the mandate: €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% up to and including 250 km from Luxembourg City, €5,000\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% beyond 250 km, in the rest of Europe. Outside Europe, the advance is set by quotation. The advance is always deducted from the commission, paid at the notarial deed.",
       "The 250\u00a0km are measured by road (GPS route), from the centre of Luxembourg City to the furthest locality of the search area, on the date of signature.",
       "The search mandate is concluded for a term starting at two (2) months. No search mandate starts without a financing approval or proof of funds.",
       "In Luxembourg, if the Client ends the mandate without a valid reason, the Client owes MAPA a penalty of €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%.",
@@ -486,7 +490,7 @@ const sectionsDe: LegalSection[] = [
   {
     heading: "8. Videopaket",
     paragraphs: [
-      "Das Videopaket (professioneller Dreh, Drohnenaufnahmen falls relevant, Schnitt) wird unabhängig vom unterzeichneten Mandat stets als Option auf Angebot angeboten. Es ist niemals standardmäßig enthalten.",
+      "Das Videopaket (professioneller Dreh, Drohnenaufnahmen falls relevant, Schnitt) wird unabhängig vom unterzeichneten Mandat stets als Option zu dem auf der Seite Honorare genannten Preis angeboten. Es ist niemals standardmäßig enthalten.",
       "Bei Rücktritt vom Mandat vor Unterzeichnung des Vorvertrags bleiben die bereits angefallenen Kosten des Videopakets vom Mandanten geschuldet.",
     ],
   },
@@ -503,7 +507,7 @@ const sectionsDe: LegalSection[] = [
     paragraphs: [
       "Das Suchmandat ist exklusiv.",
       "Das Honorar ist geschuldet, wenn ein den vereinbarten Kriterien entsprechendes Objekt identifiziert wird und ein Geschäft mit diesem Objekt innerhalb von vierundzwanzig (24) Monaten nach dessen Identifizierung zustande kommt.",
-      "In Luxemburg ist die Suche kostenlos, ohne Vorschuss, nur mit einem exklusiven Suchmandat. In Europa ist bei Unterzeichnung des Mandats ein Vorschuss fällig: 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% bei weniger als 250 km von Luxemburg-Stadt, 5\u00a0000\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% ab 250 km, im übrigen Europa. Außerhalb Europas wird der Vorschuss auf Angebot festgelegt. Der Vorschuss wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird.",
+      "In Luxemburg ist die Suche kostenlos, ohne Vorschuss, nur mit einem exklusiven Suchmandat. In Europa ist bei Unterzeichnung des Mandats ein Vorschuss fällig: 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% bis einschließlich 250 km von Luxemburg-Stadt, 5\u00a0000\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% über 250 km, im übrigen Europa. Außerhalb Europas wird der Vorschuss auf Angebot festgelegt. Der Vorschuss wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird.",
       "Die 250\u00a0km werden über die Straße gemessen (GPS-Route), vom Zentrum von Luxemburg-Stadt bis zur entferntesten Ortschaft des Suchgebiets, am Tag der Unterzeichnung.",
       "Das Suchmandat wird für eine Dauer ab zwei (2) Monaten geschlossen. Kein Suchmandat beginnt ohne Finanzierungszusage oder Kapitalnachweis.",
       "In Luxemburg schuldet der Mandant MAPA eine Vertragsstrafe von 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%, wenn er das Mandat ohne triftigen Grund beendet.",
@@ -623,8 +627,7 @@ export const cgv: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Conditions Générales de Vente",
-    updatedAt: "Mise à jour : 2026-12-29",
-    pdfLabel: "Télécharger le PDF officiel",
+    updatedAt: miseAJour("cgv", "fr", MODIFIE_LE),
     disclaimer: DISCLAIMER_FR,
     intro: [
       "Les présentes Conditions Générales de Vente (CGV) constituent le cadre contractuel entre MAPA Synergy Sàrl (« MAPA Property ») et ses clients pour l'ensemble des prestations d'agence immobilière et de broker international.",
@@ -635,8 +638,7 @@ export const cgv: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Terms and Conditions of Sale",
-    updatedAt: "Updated: 2026-12-29",
-    pdfLabel: "Download the official PDF",
+    updatedAt: miseAJour("cgv", "en", MODIFIE_LE),
     disclaimer: DISCLAIMER_EN,
     intro: [
       "These Terms and Conditions of Sale set out the contractual framework between MAPA Synergy Sàrl (\"MAPA Property\") and its clients for all real estate agency and international broking services. In the event of any divergence in interpretation, the French version shall prevail.",
@@ -647,8 +649,7 @@ export const cgv: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Allgemeine Verkaufsbedingungen",
-    updatedAt: "Aktualisiert: 2026-12-29",
-    pdfLabel: "Offizielles PDF herunterladen",
+    updatedAt: miseAJour("cgv", "de", MODIFIE_LE),
     disclaimer: DISCLAIMER_DE,
     intro: [
       "Diese Allgemeinen Verkaufsbedingungen bilden den vertraglichen Rahmen zwischen MAPA Synergy Sàrl („MAPA Property\") und ihren Kunden für sämtliche Immobilienagentur- und internationalen Brokerdienstleistungen. Bei Auslegungsabweichungen ist die französische Fassung maßgeblich.",

@@ -107,8 +107,13 @@ await test("C13 : estimation creee ou modifiee, photos enregistrees, site actual
   semer();
   assert.equal((await estimation.PATCH(req({ status: "in_progress" }, {}, "PATCH"), params({ id: ID }))).status, 200);
   assert.equal((await photos.POST(req({ photos: [] }), params({ id: ID }))).status, 200);
-  assert.equal((await actualiser.POST()).status, 200);
-  assert.deepEqual(notees(), [["property", "estimation_updated", "estimation_requests", ID], ["property", "photos_saved", "properties", ID], ["settings", "site_refreshed", null, null]]);
+  assert.equal((await actualiser.POST(req({}))).status, 200);
+  assert.deepEqual(notees(), [["property", "estimation_updated", "estimation_requests", ID], ["property", "photos_saved", "properties", ID], ["settings", "site_refreshed", "settings", null]]);
+  // 30 dec. 2026 : la ligne est aussi au journal des actions ; une autre origine est refusee, sans ligne.
+  const lignes = () => (db.tables.bo_audit_log ?? []).filter((l) => l.action === "site_refreshed").length;
+  assert.equal(lignes(), 1);
+  assert.equal((await actualiser.POST(req({}, { origin: "http://autre.test" }))).status, 403);
+  assert.equal(lignes(), 1);
 });
 await test("C13 : une estimation saisie a la main laisse une ligne", async () => {
   semer();

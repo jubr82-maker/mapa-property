@@ -33,8 +33,7 @@ export default async function Page({
       title={data.title}
       updatedAt={data.updatedAt}
       sommaire={tg("sommaire")}
-      // MAPA_CGU.pdf absent du bucket Documents (reponse 400, oct. 2026) : pas de
-      // bouton PDF, cette page HTML est la version de reference.
+      imprimer={tg("imprimer")}
       intro={data.intro}
       sections={data.sections}
       copyright={data.copyright}

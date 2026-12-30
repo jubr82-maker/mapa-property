@@ -33,6 +33,7 @@ export default async function Page({
       title={data.title}
       updatedAt={data.updatedAt}
       sommaire={tg("sommaire")}
+      imprimer={tg("imprimer")}
       intro={data.intro}
       sections={data.sections}
       copyright={data.copyright}

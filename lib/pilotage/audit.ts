@@ -27,6 +27,7 @@ export type AdminAuditAction =
   | "document_deleted"
   | "settings_content_changed"
   | "settings_design_changed"
+  | "site_refreshed"
   | "performance_measured"
   | "backup_run"
   | "controle_started"
@@ -70,6 +71,7 @@ const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
   document_deleted: "delete",
   settings_content_changed: "settings",
   settings_design_changed: "settings",
+  site_refreshed: "settings",
   performance_measured: null,
   backup_run: null,
   controle_started: null,

@@ -1,5 +1,9 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
+
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-30";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Honoraires HT, TVA luxembourgeoise applicable.`;
@@ -12,10 +16,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Honoraires",
-    updatedAt: "Mise à jour : 2026-12-29",
-    pdfLabel: "Télécharger le PDF officiel",
+    updatedAt: miseAJour("honoraires", "fr", MODIFIE_LE),
     intro: [
-      "Les honoraires de MAPA Property sont publics, indiqués HT, et soumis à la TVA luxembourgeoise (17 % à la date des présentes). En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
+      "Les honoraires de MAPA Property sont publics, indiqués HT, et soumis à la TVA luxembourgeoise (17 % à la date des présentes). Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
     ],
     sections: [
       {
@@ -41,9 +44,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Avance sur frais de recherche",
         paragraphs: [
           "Au Luxembourg, la recherche est gratuite, uniquement avec un mandat de recherche exclusif : notre commission est due à l'acte, si vous achetez. En Europe, une avance est demandée à la signature du mandat. Elle est toujours déduite de notre commission, payée à l'acte.",
-          "Luxembourg : recherche gratuite, sans avance. Europe, à moins de 250\u00a0km de Luxembourg-Ville : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0%. Reste de l'Europe, au-delà de 250 km : 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0%. Hors Europe : sur devis.",
+          "Luxembourg : recherche gratuite, sans avance. Europe, jusqu'à 250\u00a0km inclus de Luxembourg-Ville : 1\u00a0500 €\u00a0HT +\u00a0TVA\u00a017\u00a0%. Reste de l'Europe, au-delà de 250 km : 5\u00a0000 €\u00a0HT +\u00a0TVA\u00a017\u00a0%. Hors Europe : sur devis.",
           "Les 250\u00a0km se mesurent par la route (itinéraire GPS), depuis le centre de Luxembourg-Ville jusqu'à la localité la plus éloignée de la zone de recherche, à la date de signature.",
-          "Un mandat de recherche dure à partir de 2\u00a0mois. Il commence seulement avec un accord de financement ou une preuve de fonds.",
+          "À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez. Un mandat de recherche commence seulement avec un accord de financement ou une preuve de fonds.",
           "Au Luxembourg, si vous mettez fin au mandat sans raison valable, une pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0% est due. Pour un mandat signé à distance ou hors établissement, elle ne s'applique pas pendant les 14\u00a0jours du droit de rétractation.",
           "En Europe, l'avance est remboursée dans deux cas seulement : une faute de MAPA Property non corrigée 15\u00a0jours après une mise en demeure, ou aucun bien conforme proposé pendant la première moitié du mandat (1\u00a0mois pour un mandat de 2\u00a0mois, 1,5\u00a0mois pour 3\u00a0mois, 3\u00a0mois pour 6\u00a0mois, 6\u00a0mois pour 12\u00a0mois).",
           "Toutes nos recherches sont notées dans un journal de mission : biens étudiés et proposés, avec la date et le moyen, visites, échanges. Vous pouvez en recevoir une copie sur demande.",
@@ -72,15 +75,20 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Pack Vidéo",
         paragraphs: [
-          "Toujours en option, sur devis, quel que soit le mandat souscrit.",
-          "Comprend tournage professionnel, drone si pertinent, post-production, masters HD pour réseaux et site.",
+          // Grille de Julien (25 avril 2026) : les memes montants dans messages/*.json (pack_video) et chez Elena.
+          "Toujours en option, quel que soit le mandat souscrit. Comprend tournage professionnel, drone si pertinent, post-production, masters HD pour réseaux et site.",
+          "Appartement jusqu'à 150\u00a0m² : 750\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",
+          "Maison jusqu'à 350\u00a0m² : 1\u00a0250\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",
+          "Maison de plus de 350\u00a0m² : sur devis.",
+          "Mandats exclusif, semi-exclusif et simple : payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait.",
+          "Mandat autonome : même tarif, sans publication sur les réseaux de MAPA Property et sans publicité payante.",
         ],
       },
       {
         heading: "Estimation",
         paragraphs: [
           "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
-          "Avis de valeur personnalisé : gratuit, sous 24\u00a0h (48\u00a0h le week-end).",
+          "Avis de valeur personnalisé : gratuit, sous 24\u00a0heures (48\u00a0heures le week-end).",
           "Si vous vendez : visite d'estimation gratuite et sans engagement.",
           "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture. Si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.",
           // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
@@ -111,7 +119,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Disclaimer",
         paragraphs: [
-          "Les présents honoraires sont indicatifs et susceptibles d'évolution. Les honoraires applicables sont ceux indiqués dans le mandat signé. En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
+          "Les présents honoraires sont indicatifs et susceptibles d'évolution. Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
         ],
       },
     ],
@@ -120,10 +128,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Fees",
-    updatedAt: "Updated: 2026-12-29",
-    pdfLabel: "Download the official PDF",
+    updatedAt: miseAJour("honoraires", "en", MODIFIE_LE),
     intro: [
-      "MAPA Property fees are public, expressed excluding VAT (Luxembourg VAT at 17%). If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
+      "MAPA Property fees are public, expressed excluding VAT (Luxembourg VAT at 17%). The fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
     ],
     sections: [
       {
@@ -149,9 +156,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Search fee advance",
         paragraphs: [
           "In Luxembourg, the search is free, only with an exclusive search mandate: our commission is due at the notarial deed, if you buy. In Europe, an advance is requested when the mandate is signed. It is always deducted from our commission, paid at the notarial deed.",
-          "Luxembourg: free search, no advance. Europe, less than 250\u00a0km from Luxembourg City: €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%. Rest of Europe, beyond 250 km: €5,000\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%. Outside Europe: by quotation.",
+          "Luxembourg: free search, no advance. Europe, up to and including 250\u00a0km from Luxembourg City: €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%. Rest of Europe, beyond 250 km: €5,000\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%. Outside Europe: by quotation.",
           "The 250\u00a0km are measured by road (GPS route), from the centre of Luxembourg City to the furthest locality of the search area, on the date of signature.",
-          "A search mandate lasts from 2\u00a0months. It only starts with a financing approval or proof of funds.",
+          "From two months. The duration and the conditions for ending it are written in the mandate you sign. A search mandate only starts with a financing approval or proof of funds.",
           "In Luxembourg, if you end the mandate without a valid reason, a penalty of €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% is due. For a mandate signed at a distance or off business premises, it does not apply during the 14\u00a0days of the right of withdrawal.",
           "In Europe, the advance is refunded in two cases only: a fault by MAPA Property not corrected 15\u00a0days after formal notice, or no matching property offered during the first half of the mandate (1\u00a0month for a 2-month mandate, 1.5\u00a0months for 3\u00a0months, 3\u00a0months for 6\u00a0months, 6\u00a0months for 12\u00a0months).",
           "All our searches are recorded in a mission log: properties studied and offered, with the date and means, visits, exchanges. You can receive a copy on request.",
@@ -179,8 +186,12 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Video Pack",
         paragraphs: [
-          "Always optional, by quotation, regardless of the mandate signed.",
-          "Includes professional filming, drone footage where relevant, post-production, HD masters for social media and the site.",
+          "Always optional, regardless of the mandate signed. Includes professional filming, drone footage where relevant, post-production, HD masters for social media and the site.",
+          "Flat up to 150\u00a0m²: €750\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%.",
+          "House up to 350\u00a0m²: €1,250\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%.",
+          "House over 350\u00a0m²: by quotation.",
+          "Exclusive, semi-exclusive and simple mandates: payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through.",
+          "Autonomous mandate: same price, without publication on MAPA Property's social media and without paid advertising.",
         ],
       },
       {
@@ -218,7 +229,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Disclaimer",
         paragraphs: [
-          "Indicative fees, subject to evolution. Applicable fees are those in the signed mandate. If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
+          "Indicative fees, subject to evolution. The fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
         ],
       },
     ],
@@ -227,10 +238,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Honorare",
-    updatedAt: "Aktualisiert: 2026-12-29",
-    pdfLabel: "Offizielles PDF herunterladen",
+    updatedAt: miseAJour("honoraires", "de", MODIFIE_LE),
     intro: [
-      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
+      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
     ],
     sections: [
       {
@@ -256,9 +266,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Vorschuss auf Suchkosten",
         paragraphs: [
           "In Luxemburg ist die Suche kostenlos, nur mit einem exklusiven Suchmandat: Unsere Provision ist bei der notariellen Urkunde fällig, wenn Sie kaufen. In Europa wird bei Unterzeichnung des Mandats ein Vorschuss verlangt. Er wird immer von unserer Provision abgezogen, die bei der notariellen Urkunde bezahlt wird.",
-          "Luxemburg: kostenlose Suche, ohne Vorschuss. Europa, weniger als 250\u00a0km von Luxemburg-Stadt: 1\u00a0500 €\u00a0netto +\u00a0MwSt.\u00a017\u00a0%. Übriges Europa, ab 250 km: 5\u00a0000 €\u00a0netto +\u00a0MwSt.\u00a017\u00a0%. Außerhalb Europas: auf Angebot.",
+          "Luxemburg: kostenlose Suche, ohne Vorschuss. Europa, bis einschließlich 250\u00a0km von Luxemburg-Stadt: 1\u00a0500 €\u00a0netto +\u00a0MwSt.\u00a017\u00a0%. Übriges Europa, über 250 km: 5\u00a0000 €\u00a0netto +\u00a0MwSt.\u00a017\u00a0%. Außerhalb Europas: auf Angebot.",
           "Die 250\u00a0km werden über die Straße gemessen (GPS-Route), vom Zentrum von Luxemburg-Stadt bis zur entferntesten Ortschaft des Suchgebiets, am Tag der Unterzeichnung.",
-          "Ein Suchmandat läuft ab 2\u00a0Monaten. Es beginnt nur mit einer Finanzierungszusage oder einem Kapitalnachweis.",
+          "Ab zwei Monaten. Die Dauer und die Bedingungen für das Ende stehen im Mandat, das Sie unterzeichnen. Ein Suchmandat beginnt nur mit einer Finanzierungszusage oder einem Kapitalnachweis.",
           "In Luxemburg wird eine Vertragsstrafe von 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% fällig, wenn Sie das Mandat ohne triftigen Grund beenden. Bei einem im Fernabsatz oder außerhalb von Geschäftsräumen unterzeichneten Mandat gilt sie nicht während der 14\u00a0Tage des Widerrufsrechts.",
           "In Europa wird der Vorschuss nur in zwei Fällen zurückgezahlt: bei einem Fehler von MAPA Property, der 15\u00a0Tage nach einer Mahnung nicht behoben ist, oder wenn in der ersten Hälfte des Mandats kein passendes Objekt vorgeschlagen wurde (1\u00a0Monat bei einem Mandat von 2\u00a0Monaten, 1,5\u00a0Monate bei 3\u00a0Monaten, 3\u00a0Monate bei 6\u00a0Monaten, 6\u00a0Monate bei 12\u00a0Monaten).",
           "Alle unsere Suchen werden in einem Auftragsprotokoll festgehalten: geprüfte und vorgeschlagene Objekte mit Datum und Übermittlungsweg, Besichtigungen, Austausch. Auf Anfrage erhalten Sie eine Kopie.",
@@ -287,8 +297,12 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Videopaket",
         paragraphs: [
-          "Immer optional, auf Angebot, unabhängig vom unterzeichneten Mandat.",
-          "Umfasst professionellen Dreh, Drohnenaufnahmen falls relevant, Postproduktion, HD-Master für soziale Netzwerke und die Website.",
+          "Immer optional, unabhängig vom unterzeichneten Mandat. Umfasst professionellen Dreh, Drohnenaufnahmen falls relevant, Postproduktion, HD-Master für soziale Netzwerke und die Website.",
+          "Wohnung bis 150\u00a0m²: 750\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%.",
+          "Haus bis 350\u00a0m²: 1\u00a0250\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%.",
+          "Haus über 350\u00a0m²: auf Angebot.",
+          "Exklusives, halb-exklusives und einfaches Mandat: zahlbar bei Unterzeichnung des Mandats, danach vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt.",
+          "Autonomes Mandat: gleicher Preis, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung.",
         ],
       },
       {
@@ -326,7 +340,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Hinweis",
         paragraphs: [
-          "Indikative Honorare, Änderungen vorbehalten. Maßgeblich sind die im unterzeichneten Mandat genannten Honorare. Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
+          "Indikative Honorare, Änderungen vorbehalten. Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
         ],
       },
     ],

@@ -1,6 +1,10 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
 import { clauseProtectionDonnees } from "./protection-donnees";
+
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-30";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Toute reproduction interdite.`;
@@ -13,8 +17,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Conditions Générales d'Utilisation",
-    updatedAt: "Mise à jour : 2026-12-29",
-    pdfLabel: "Télécharger le PDF officiel",
+    updatedAt: miseAJour("cgu", "fr", MODIFIE_LE),
     intro: [
       "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation du site mapaproperty.lu, édité par MAPA Synergy Sàrl (« MAPA Property »).",
       "L'accès au site implique l'acceptation pleine et entière des présentes CGU.",
@@ -31,7 +34,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "2. Accès au site",
         paragraphs: [
           "L'accès est libre et gratuit. Certaines fonctionnalités (formulaires, off-market) requièrent la transmission de données personnelles (cf. Politique RGPD).",
-          "MAPA Property se réserve le droit de modifier, suspendre ou interrompre tout ou partie du site sans préavis.",
+          "MAPA Property se réserve le droit de modifier, suspendre ou interrompre tout ou partie du site à tout moment.",
         ],
       },
       {
@@ -110,8 +113,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Terms of Use",
-    updatedAt: "Updated: 2026-12-29",
-    pdfLabel: "Download the official PDF",
+    updatedAt: miseAJour("cgu", "en", MODIFIE_LE),
     intro: [
       "The French version of these Terms of Use is the legally binding version. The English version is provided for information only.",
       "These Terms govern access to and use of mapaproperty.lu, published by MAPA Synergy Sàrl (\"MAPA Property\").",
@@ -127,7 +129,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "2. Access",
         paragraphs: [
           "Access is free. Some features require personal data submission (see Privacy Policy).",
-          "MAPA Property reserves the right to modify, suspend or interrupt the site without notice.",
+          "MAPA Property reserves the right to modify, suspend or interrupt the site at any time.",
         ],
       },
       {
@@ -199,8 +201,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Nutzungsbedingungen",
-    updatedAt: "Aktualisiert: 2026-12-29",
-    pdfLabel: "Offizielles PDF herunterladen",
+    updatedAt: miseAJour("cgu", "de", MODIFIE_LE),
     intro: [
       "Die französische Fassung dieser Nutzungsbedingungen ist rechtsverbindlich. Die deutsche Fassung dient nur zur Information.",
       "Diese Bedingungen regeln den Zugriff auf und die Nutzung von mapaproperty.lu, herausgegeben von MAPA Synergy Sàrl („MAPA Property\").",
@@ -218,7 +219,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "2. Zugang zur Website",
         paragraphs: [
           "Der Zugang ist frei und kostenlos. Einige Funktionen (Formulare, Off-Market) erfordern die Übermittlung personenbezogener Daten (siehe Datenschutzerklärung).",
-          "MAPA Property behält sich das Recht vor, die Website ganz oder teilweise ohne Vorankündigung zu ändern, auszusetzen oder einzustellen.",
+          "MAPA Property behält sich das Recht vor, die Website jederzeit ganz oder teilweise zu ändern, auszusetzen oder einzustellen.",
         ],
       },
       {

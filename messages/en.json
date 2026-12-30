@@ -8,7 +8,8 @@
   "gabarit": {
     "sommaire": "On this page",
     "avis": "Please note",
-    "par_auteur": "Written by"
+    "par_auteur": "Written by",
+    "imprimer": "Print or save as PDF"
   },
   "common": {
     "language": "Language",
@@ -333,13 +334,13 @@
     "rate_label": "Fees",
     "learn_more": "Learn more",
     "exclusive_title": "Exclusive",
-    "exclusive_text": "The reference mandate: maximum mutual commitment, full marketing deployment. 3% excl. VAT + 17% VAT, renewable term from 2 months.",
+    "exclusive_text": "The reference mandate: maximum mutual commitment, full marketing deployment. 3% excl. VAT + 17% VAT. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "semi_title": "Semi-Exclusive",
-    "semi_text": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT + 17% VAT, renewable term from 2 months.",
+    "semi_text": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT + 17% VAT. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "simple_title": "Simple",
-    "simple_text": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT + 17% VAT, renewable term from 2 months.",
+    "simple_text": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT + 17% VAT. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "autonomous_title": "Autonomous",
-    "autonomous_text": "For sellers who wish to manage their own viewings. 1% excl. VAT + 17% VAT, renewable term from 2 months (legal and notarial backup).",
+    "autonomous_text": "For sellers who wish to manage their own viewings. 1% excl. VAT + 17% VAT. From two months. The duration and the conditions for ending it are written in the mandate you sign. Legal and notarial backup.",
     "recherche_title": "Search Mandate",
     "recherche_subtitle": "Exclusive sourcing",
     "recherche_rate": "Per assignment",
@@ -362,7 +363,7 @@
       "rate": "3%",
       "rate_suffix": "excl. VAT + 17% VAT",
       "short_desc": "Full MAPA Property commitment. Premium marketing, exclusivity, expert negotiation.",
-      "long_desc": "The most committed mandate: MAPA Property defends your property as if it were its own. A single point of contact, a dedicated marketing strategy and a negotiation led solely in your interest through to the notarial deed. Renewable term from 2 months.",
+      "long_desc": "The most committed mandate: MAPA Property defends your property as if it were its own. A single point of contact, a dedicated marketing strategy and a negotiation led solely in your interest through to the notarial deed. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
       "bullet_1": "MAPA Property exclusivity: one single point of contact",
       "bullet_2": "Premium marketing and HDR photo reportage",
       "bullet_3": "Negotiation and defence of your price",
@@ -374,7 +375,7 @@
       "rate": "4%",
       "rate_suffix": "excl. VAT + 17% VAT",
       "short_desc": "MAPA Property in the lead, with an optional second agent.",
-      "long_desc": "You enjoy the full MAPA Property service level while keeping the option to bring on a second agent or accept a direct buyer. Ideal for high-visibility properties where testing several channels helps. Renewable term from 2 months.",
+      "long_desc": "You enjoy the full MAPA Property service level while keeping the option to bring on a second agent or accept a direct buyer. Ideal for high-visibility properties where testing several channels helps. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
       "bullet_1": "MAPA Property lead agent, full marketing",
       "bullet_2": "Second agent or direct sale allowed",
       "bullet_3": "Viewings coordinated by MAPA Property",
@@ -386,7 +387,7 @@
       "rate": "5%",
       "rate_suffix": "excl. VAT + 17% VAT",
       "short_desc": "Multiple channels activated in parallel for sought-after properties.",
-      "long_desc": "The most open mandate: MAPA Property markets your property alongside other channels you freely activate. Suited to highly sought-after properties where competition accelerates the sale. Renewable term from 2 months.",
+      "long_desc": "The most open mandate: MAPA Property markets your property alongside other channels you freely activate. Suited to highly sought-after properties where competition accelerates the sale. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
       "bullet_1": "Non-exclusive mandate: multiple channels",
       "bullet_2": "Distribution across all MAPA Property media",
       "bullet_3": "Flexible coordination with your other channels",
@@ -398,7 +399,7 @@
       "rate": "1%",
       "rate_suffix": "excl. VAT + 17% VAT",
       "short_desc": "You handle viewings, MAPA Property secures the legal and notarial side.",
-      "long_desc": "For autonomous sellers who want to manage their viewings while benefiting from a legal and notarial safety net. MAPA Property handles drafting, compliance and notarial follow-up. Renewable term from 2 months.",
+      "long_desc": "For autonomous sellers who want to manage their viewings while benefiting from a legal and notarial safety net. MAPA Property handles drafting, compliance and notarial follow-up. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
       "bullet_1": "You run viewings on your own",
       "bullet_2": "MAPA Property legal backup on documents",
       "bullet_3": "Notarial coordination secured",
@@ -580,7 +581,7 @@
     "rate": "Fixed rate {years} years",
     "down": "Deposit (20%)",
     "notary": "Notary fees",
-    "disclaimer": "Indicative calculation based on current Luxembourg market rates, 20% deposit, 25-year term, 7% notary fees. Not contractual.",
+    "disclaimer": "Indicative calculation based on current Luxembourg market rates, 20% deposit, 25-year term, registration and transcription duties: 7%. Not contractual.",
     "cta": "Refine with the full simulator"
   },
   "form": {
@@ -749,8 +750,8 @@
     "note_simple": "excl. VAT + 17% VAT · net seller price",
     "note_autonome": "excl. VAT + 17% VAT · legal and notarial backup",
     "note_recherche": "excl. VAT + 17% VAT · scale depending on jurisdiction and complexity",
-    "duration_value": "From 2 months (MAPA Property recommendation), renewed automatically. The conditions for ending it are written in the signed mandate.",
-    "duration_recherche": "From 2 months",
+    "duration_value": "From two months. The duration and the conditions for ending it are written in the mandate you sign.",
+    "duration_recherche": "From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "cta_exclusif": "Request an exclusive mandate",
     "cta_semi_exclusif": "Request a semi-exclusive mandate",
     "cta_simple": "Request a simple mandate",
@@ -763,6 +764,15 @@
     "message_recherche": "Hello, I would like to entrust you with a search mandate.",
     "form_eyebrow": "Get started",
     "form_subtitle": "MAPA Property will contact you personally within 24 hours (48 hours at weekends).",
+    "pack_title": "Optional Video Pack",
+    "pack_line_1_label": "Flat up to 150\u00a0m²",
+    "pack_line_1_price": "€750\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%",
+    "pack_line_2_label": "House up to 350\u00a0m²",
+    "pack_line_2_price": "€1,250\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%",
+    "pack_line_3_label": "House over 350\u00a0m²",
+    "pack_line_3_price": "By quotation",
+    "pack_conditions": "Payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through.",
+    "pack_autonome": "Same price as for the other mandates, without publication on MAPA Property's social media and without paid advertising.",
     "reco_label": "Our recommendation",
     "reco_text": "The exclusive mandate remains our recommendation. The Luxembourg market is small; listing the same property with several agencies exposes it on the same platforms and signals a rushed sale, often unfavourable in negotiation."
   },
@@ -772,11 +782,11 @@
     "highlight_1_title": "One agency, one point of contact",
     "highlight_1_text": "Resources concentrated, coordination simplified, consistent commercial narrative.",
     "highlight_2_title": "Video Pack as paid option (deductible)",
-    "highlight_2_text": "Professional shoot, drone if relevant, editing. Optional, payable upon signing the mandate: amount deducted from the commission at the deed, only if MAPA Property closes the sale.",
+    "highlight_2_text": "Professional shoot, drone if relevant, editing. Payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through. Prices are further down this page.",
     "highlight_3_title": "Off-market first",
     "highlight_3_text": "Activation of our qualified database and partners before any public listing.",
     "highlight_4_title": "Preferred rate",
-    "highlight_4_text": "3% excl. VAT (+ 17% VAT): the most advantageous formula for committed sellers. Renewable term from 2 months.",
+    "highlight_4_text": "3% excl. VAT (+ 17% VAT): the most advantageous formula for committed sellers. From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "service_1": "Briefing visit and detailed valuation",
     "service_2": "Professional HDR photo shoot",
     "service_3": "Distribution to our qualified database + off-market partners",
@@ -791,11 +801,11 @@
   },
   "mandate_semi_exclusif": {
     "title": "Semi-Exclusive Mandate",
-    "intro": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT (+ 17% VAT), renewable term from 2 months.",
+    "intro": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT (+ 17% VAT). From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "highlight_1_title": "Freedom + know-how",
     "highlight_1_text": "You can present your property to your own circle, MAPA Property acts in parallel.",
     "highlight_2_title": "Full marketing pack",
-    "highlight_2_text": "Photo, premium distribution. Video Pack as a paid option (deductible if MAPA Property closes).",
+    "highlight_2_text": "Photo, premium distribution. Video Pack as a paid option (deductible if the sale goes through).",
     "highlight_3_title": "Fees only if MAPA Property introduces the buyer",
     "highlight_3_text": "You only pay if the sale results from our direct or indirect intervention.",
     "service_1": "Briefing visit and valuation",
@@ -807,11 +817,11 @@
     "excluded_2": "Premium off-market distribution reserved for Exclusive",
     "when_title": "When to choose Semi-Exclusive",
     "when_text": "You have a circle that may potentially present buyers (family, friends, neighbours, executives) and you want professional support without giving up that possibility. The balanced formula.",
-    "meta_description": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT (+ 17% VAT), renewable term from 2 months."
+    "meta_description": "You keep your private circle in hand, MAPA Property mobilises its channels. 4% excl. VAT (+ 17% VAT). From two months."
   },
   "mandate_simple": {
     "title": "Simple Mandate",
-    "intro": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT), renewable term from 2 months.",
+    "intro": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT). From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "highlight_1_title": "No exclusivity",
     "highlight_1_text": "You retain full freedom to mandate other professionals.",
     "highlight_2_title": "Moderate MAPA Property engagement",
@@ -822,17 +832,17 @@
     "service_2": "Standard photography",
     "service_3": "Distribution on real-estate portals",
     "service_4": "Notarial coordination",
-    "excluded_1": "Video Pack",
+    "excluded_1": "Video Pack (paid option)",
     "excluded_2": "Premium off-market distribution",
     "excluded_3": "Priority accompanied viewings",
     "when_title": "When to choose Simple",
     "when_text": "Your property is highly sought-after and you want to maximise the number of channels active simultaneously, accepting that coordination will be less fluid. Statistically the least performing, but sometimes relevant.",
-    "meta_description": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT), renewable term from 2 months.",
+    "meta_description": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT). From two months.",
     "meta_title": "Simple sales mandate in Luxembourg"
   },
   "mandate_autonome": {
     "title": "Autonomous Mandate",
-    "intro": "For sellers who wish to manage viewings and negotiations themselves, but want professional legal and notarial backup. 1% excl. VAT (+ 17% VAT), renewable term from 2 months.",
+    "intro": "For sellers who wish to manage viewings and negotiations themselves, but want professional legal and notarial backup. 1% excl. VAT (+ 17% VAT). From two months. The duration and the conditions for ending it are written in the mandate you sign.",
     "highlight_1_title": "You stay in the driver's seat",
     "highlight_1_text": "Listing, viewings, negotiation: you handle it. We step in on request.",
     "highlight_2_title": "Legal safety",
@@ -849,7 +859,7 @@
     "excluded_5": "Off-market distribution",
     "when_title": "When to choose Autonomous",
     "when_text": "You want to handle the sale of your property yourself and keep control of every step? This mandate gives you that freedom. Our team remains available at any time should you wish to be supported.",
-    "meta_description": "Autonomous mandate: you handle viewings and negotiation, MAPA Property provides legal and notarial backup. 1% excl. VAT (+ 17% VAT), from 2 months."
+    "meta_description": "Autonomous mandate: you handle viewings and negotiation, MAPA Property provides legal and notarial backup. 1% excl. VAT (+ 17% VAT). From two months."
   },
   "mandate_recherche": {
     "title": "Search Mandate",
@@ -1092,7 +1102,7 @@
     "monthly_max": "Max monthly (35%)",
     "duration": "Suggested duration",
     "rate_used": "Rate used",
-    "notary_fees": "Notary fees ~7%",
+    "notary_fees": "Registration and transcription duties: 7%",
     "helps_title": "Applicable aids",
     "help_bellegen_akt_title": "Bëllegen Akt (registration duty rebate, subject to the law being published)",
     "help_vat_reduced_title": "Reduced VAT 3% (new build, primary residence)",
@@ -1234,7 +1244,7 @@
     "eyebrow": "Financial tools",
     "title": "Three instant calculators.",
     "intro": "Monthly payment, rental yield, borrowing capacity: pre-filled with the latest Luxembourg market rates.",
-    "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Notary fees ~7% of acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence and subject to the law being published.",
+    "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Registration and transcription duties: 7% of the acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence and subject to the law being published.",
     "source": "Source: MAPA Property. All rights reserved. Reproduction prohibited."
   },
   "simulators": {
@@ -1374,6 +1384,7 @@
     "meta_description": "Legal information and limitations of the MAPA Property acquisition cost simulator.",
     "eyebrow": "Legal notice",
     "title": "Acquisition cost simulator, full legal notice",
+    "modifie_le": "2026-12-30",
     "updated_at": "Sources last verified: 12 May 2026",
     "intro": "The real estate acquisition cost simulator provided by MAPA Property is a decision-support tool. The notices below set out its scope, limitations and the legal framework applicable to its use.",
     "s1_title": "1. Nature of the information displayed",
@@ -1391,7 +1402,7 @@
     "s7_title": "7. Governing law and competent courts",
     "s7_body": "This notice is governed by Luxembourg law. Any dispute relating to the use of the simulator or the interpretation of this notice shall fall within the exclusive jurisdiction of the District Courts of Luxembourg, notwithstanding plurality of defendants or third-party proceedings.",
     "s8_title": "8. Modification of the notice",
-    "s8_body": "MAPA SYNERGY Sàrl reserves the right to modify, at any time and without notice, the parameters, sources and methodologies of the simulator as well as this legal notice. The version in force is the one accessible at the moment the simulator is used. It is the user's responsibility to keep informed of updates.",
+    "s8_body": "MAPA SYNERGY Sàrl reserves the right to modify at any time the parameters, sources and methodologies of the simulator as well as this legal notice. The version in force is the one accessible at the moment the simulator is used. It is the user's responsibility to keep informed of updates.",
     "company_block_title": "Operating company",
     "company_name_label": "Legal name",
     "company_numbers_link": "Registration numbers: see the legal notice",
@@ -1534,7 +1545,7 @@
     "network_error": "An error occurred. Please contact us via the contact buttons on the site.",
     "fallback_reply": "I cannot answer right now. Please try again in a moment, or use our contact form: an advisor will get back to you personally.",
     "fallback_offmarket": "Off-market access requires a contractual NDA and verified financial capacity. I'd be glad to put you in touch with Julien, please use the contact buttons on the site.",
-    "fallback_fees": "Sale mandates: Exclusive 3%, Semi-Exclusive 4%, Simple 5%, Autonomous 1% (excl. VAT). Search mandate 3% to 5% excl. VAT. Full details on the Fees page.",
+    "fallback_fees": "Sale mandates: Exclusive 3%, Semi-Exclusive 4%, Simple 5%, Autonomous 1% (excl. VAT). Search mandate: free search in Luxembourg with an exclusive mandate, commission due only if you buy. Full details on the Fees page.",
     "fallback_mandate": "We offer 4 sale mandates (Exclusive, Semi, Simple, Autonomous) and a Search mandate. Each defines the engagement and fees.",
     "fallback_estimate": "You receive the official prices for your municipality straight away, then a valuation by a professional. The request takes 3 minutes: /services/estimer. If you are selling, the valuation visit is free and without obligation.",
     "rate_limit_reached": "You have reached today's message limit. Please contact the agency directly, an advisor will be glad to help.",
@@ -2699,7 +2710,7 @@
     "tab_fonts": "Fonts",
     "tab_colors": "Colours",
     "refresh": "Refresh website",
-    "refresh_ok": "Website refreshed: changes are live.",
+    "refresh_ok": "The website is up to date.",
     "busy": "…",
     "save": "Save",
     "saved": "Saved.",
@@ -3885,8 +3896,12 @@
       "agent": "Agent",
       "comparable": "Comparable",
       "actions": "Actions",
-      "commissionHt": "Commission excl. VAT",
-      "commissionTtc": "Commission incl. VAT"
+      "commission": "Commission"
+    },
+    "montants": {
+      "ht": "Price excl. VAT",
+      "tva": "VAT",
+      "total": "Total"
     },
     "edit": "Edit",
     "editTitle": "Edit a sale",
@@ -3962,9 +3977,7 @@
       "commissionAmount": "Commission excl. VAT (€)",
       "vat": "VAT",
       "vatOption": "{rate} %",
-      "commissionHt": "Commission excl. VAT",
-      "commissionVat": "VAT ({rate} %)",
-      "commissionTtc": "Commission incl. VAT",
+      "commissionVat": "VAT {rate} %",
       "commissionNone": "Commission not provided (optional).",
       "commissionNeedsPrice": "Enter the sale price to calculate the commission.",
       "upcomingHint": "Upcoming sale: it is saved normally and will count as completed once the deed date has passed."
@@ -3972,17 +3985,14 @@
     "commissionNotProvided": "Not provided",
     "totals": {
       "title": "Totals of the completed sales shown",
-      "ht": "Total commission excl. VAT",
-      "tva": "Total VAT",
-      "ttc": "Total commission incl. VAT",
+      "commissions": "Commissions",
       "notProvided": "{total, plural, =0 {No sale shown.} other {{count, plural, =0 {All sales shown have a commission.} one {# sale out of {total} \"Not provided\": counted in the number of sales, not in the amounts.} other {# sales out of {total} \"Not provided\": counted in the number of sales, not in the amounts.}}}}"
     },
     "recap": {
       "title": "Summary by agent",
       "sales": "Sales",
       "notProvided": "Not provided",
-      "ht": "Total excl. VAT",
-      "ttc": "Total incl. VAT",
+      "commissions": "Commissions",
       "agentShare": "Agent share excl. VAT",
       "mapaShare": "MAPA Property share excl. VAT",
       "share": "{pct} %",
@@ -3990,7 +4000,7 @@
     },
     "upcoming": {
       "badge": "Upcoming",
-      "total": "Upcoming: {count, plural, one {# sale} other {# sales}}, {ht} excl. VAT (not counted in the totals above)."
+      "total": "Upcoming: {count, plural, one {# sale} other {# sales}} (not counted in the totals above)."
     }
   },
   "admin_nav": {
@@ -4272,8 +4282,8 @@
     "kind_estimation": "Valuation",
     "state_handled": "Handled",
     "state_waiting": "To handle",
-    "state_late24": "Over 24 h",
-    "state_late48": "Over 48 h",
+    "state_late24": "Over 24 hours",
+    "state_late48": "Over 48 hours",
     "source_chatbot": "Assistant (chatbot)",
     "source_estimation": "Valuation",
     "source_campaign": "Campaign",
@@ -4683,6 +4693,8 @@
     "jshort_admin_faq_deleted": "Question deleted",
     "event_admin_faq_reordered": "FAQ order changed",
     "jshort_admin_faq_reordered": "Question order",
+    "event_admin_site_refreshed": "Website pages refreshed",
+    "jshort_admin_site_refreshed": "Site refreshed",
     "email_test_title": "Check that e-mails are sent",
     "email_test": "Test e-mail",
     "email_claude_overuse": "Claude spending alert",
@@ -4864,7 +4876,7 @@
       "faq_q1": "Which sale mandate should I choose?",
       "faq_a1": "The exclusive mandate entrusts the sale to MAPA Property alone, at the lowest rate of the three full mandates. The semi-exclusive mandate lets you introduce buyers from your own circle. The simple mandate lets you list with several agencies. The autonomous mandate lets you handle viewings and negotiation yourself, with legal and notarial support.",
       "faq_q2": "How long does a mandate last?",
-      "faq_a2": "From two months, the duration recommended by MAPA Property. It renews tacitly. The conditions for ending it are written in the signed mandate.",
+      "faq_a2": "From two months. The duration and the conditions for ending it are written in the mandate you sign.",
       "faq_q3": "When are the fees due?",
       "faq_a3": "On signature of the notarial deed, unless otherwise agreed in writing. Rates are excl. VAT (+ 17% VAT), on the net seller price.",
       "faq_q4": "Is the valuation charged?",
@@ -4890,7 +4902,7 @@
       "service_name": "Property search mandate",
       "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, the search is free with an exclusive mandate, and the commission is due at the notarial deed, if you buy. Details are on the Fees page.",
       "faq_q1": "How much does a search mandate cost?",
-      "faq_a1": "In Luxembourg, the search is free, only with an exclusive search mandate. If you buy, our commission is 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation.",
+      "faq_a1": "In Luxembourg, the search is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. In Europe, including France, the commission depends on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation.",
       "faq_q2": "What is the fee advance for?",
       "faq_a2": "In Luxembourg, no advance is requested: the search is free with an exclusive search mandate. In Europe, the advance lets us start the assignment. It is always deducted from the commission, paid at the notarial deed. Outside Europe, it is set by quotation. The amounts are on the Fees page and in the terms and conditions of sale.",
       "faq_q3": "Does the search include off-market properties?",
@@ -4912,7 +4924,7 @@
       "faq_q3": "Who carries out the transaction abroad?",
       "faq_a3": "In France, Germany and Italy, MAPA Property can conduct it itself. In other countries, negotiation and the transaction are carried out by a licensed local agency that represents the client on the ground.",
       "faq_q4": "What are the fees abroad?",
-      "faq_a4": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, quoted in the mandate."
+      "faq_a4": "For a search in Europe, including France, the commission depends on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, quoted in the mandate."
     }
   },
   "value_opinion": {
@@ -5868,7 +5880,7 @@
     "lang_missing": "to translate",
     "field_question": "Question ({lang})",
     "field_answer": "Answer ({lang})",
-    "answer_hint": "Plain text. A blank line separates two paragraphs.",
+    "answer_hint": "A blank line separates two paragraphs. For bold text, put two stars on each side: **like this**. To show the valuation price set in the admin, write '{tarif}'.",
     "field_published": "Visible on the site",
     "submit_create": "Create question",
     "submit_save": "Save",
@@ -6330,7 +6342,7 @@
     "requested_limit_rolling": "Limit of 10 requests in 24 hours reached: try again at the time shown at the top of the list.",
     "refused_button": "Google refused (quota exceeded)",
     "refused_paused": "Requests paused after Google refused one: resuming {when, select, today {around {time}} other {tomorrow around {time}}}",
-    "refused_paused_hint": "A page refused within the last 24 h no longer counts as requested. The request buttons turn back on by themselves at the resume time.",
+    "refused_paused_hint": "A page refused within the last 24 hours no longer counts as requested. The request buttons turn back on by themselves at the resume time.",
     "refused_paused_error": "Requests are paused after Google refused one: wait for the resume time shown at the top of the list.",
     "refused_err": "The pause could not be saved. Try again.",
     "recent_title": "Requested in the last 24 hours",
@@ -6554,14 +6566,14 @@
         "p": [
           "A sale starts with a valuation, followed by the choice of a mandate. MAPA Property offers four sale mandates. Its rates are published, calculated on the net seller price and stated excl. VAT, with Luxembourg VAT of 17% added on top: 3% for the exclusive mandate, 4% for the semi-exclusive mandate, 5% for the simple mandate and 1% for the autonomous mandate.",
           "The exclusive mandate gives the sale to MAPA Property alone and puts all of its marketing resources to work. The semi-exclusive mandate lets the seller introduce buyers from their own private circle. The simple mandate allows several agencies to work in parallel. The autonomous mandate is designed for sellers who handle viewings and negotiation themselves but want legal and notarial support.",
-          "Each mandate runs from two months, the duration the agency recommends, and renews tacitly. The conditions for ending it are written in the signed mandate. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
+          "From two months. The duration and the conditions for ending it are written in the mandate you sign. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
         ]
       },
       {
         "h2": "Buying: listed properties, waiting list and search mandate",
         "p": [
           "Buyers can browse the properties listed for sale, or join the waiting list to receive new properties 24 hours before they are published. For a more targeted search, the search mandate asks MAPA Property to find the right property and manage its purchase, acting only in the buyer's interest.",
-          "In Luxembourg, search fees are 3% to 5% excl. VAT of the purchase price. The search itself is free, only with an exclusive search mandate: the commission is due at the notarial deed, if the purchase goes through. In Europe, an advance is requested when the mandate is signed, always deducted from the commission. All searches are recorded in a mission log, and the client can receive a copy.",
+          "In Luxembourg, the search is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. In Europe, an advance is requested when the mandate is signed, always deducted from the commission. All searches are recorded in a mission log, and the client can receive a copy.",
           "The search mandate also opens the agency's confidential network: partner agencies, private owners and off-market sources. The Off-Market selection is available on a reasoned request, after signing a non-disclosure agreement and a check of purchasing capacity.",
           "To plan a budget in Luxembourg, allow for around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a primary residence, the Bëllegen Akt tax credit reduces registration duties by up to EUR 45,000 per buyer since 16 July 2026, with no age limit and no first-time buyer condition, subject to the law being published."
         ]
@@ -6586,7 +6598,7 @@
         "h2": "Beyond Luxembourg",
         "p": [
           "MAPA Property holds the European professional card for real estate agents, which allows it to act directly on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency selected by MAPA Property, and the agency remains the client's single point of contact until signing.",
-          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. In France, they are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 24 hours (48 hours at weekends)."
+          "For a search in Europe, France included, the commission depends on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 24 hours (48 hours at weekends)."
         ]
       }
     ],
@@ -6636,7 +6648,7 @@
         "h2": "How MAPA Property works in Luxembourg City",
         "p": [
           "For sellers, the agency works under an exclusive mandate at 3% excl. VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
-          "For buyers, the search in Luxembourg is free with an exclusive search mandate: the commission, 3% to 5% excl. VAT of the purchase price, is due at the notarial deed, if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
+          "For buyers, the search in Luxembourg is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. The waiting list also lets buyers receive new properties 24 hours before they are published.",
           "For lettings, the letting fee is one month's rent excl. VAT, split equally between landlord and tenant, and property management costs 5% excl. VAT of the annual rent + VAT 17%, without rent collection. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
         ]
       }
@@ -7842,7 +7854,7 @@
         "filtrage": "Dated screening results",
         "goaml": "goAML access active and deputy ready",
         "registres": "Registers up to date: training, controls, retention, monitoring",
-        "listes": "Sanctions lists up to date (European Union and United Nations, under 48 h)"
+        "listes": "Sanctions lists up to date (European Union and United Nations, under 48 hours)"
       },
       "statuts": {
         "pret": "Ready",
@@ -7859,7 +7871,7 @@
         "controles_vides": "No internal controls recorded",
         "illisible": "Could not be read",
         "listes_absentes": "List missing",
-        "listes_anciennes": "Lists older than 48 h"
+        "listes_anciennes": "Lists older than 48 hours"
       },
       "urgent": {
         "nomination": "have the manager sign the appointment.",
@@ -8297,7 +8309,7 @@
         "formation_ancienne": "To complete by you: last training over a year old, add the new one",
         "controles": "To complete by you: add an internal check",
         "listes_absentes": "To do by you: download the sanctions lists",
-        "listes_anciennes": "To do by you: lists older than 48 h, download them"
+        "listes_anciennes": "To do by you: lists older than 48 hours, download them"
       },
       "suppleant_sql": "Deputy e-mail address to be set by SQL (end of SQL 49)",
       "signe_le": "Signed on {date} by {nom}",
@@ -9737,14 +9749,14 @@
     "v_none": "none",
     "v_error": "cannot be read",
     "v_not_configured": "not configured",
-    "l_alertes": "Alerts in the last 24 h: red {rouges}, orange {oranges}",
-    "l_connexions": "Logins in the last 24 h: new devices {nouveaux_appareils}, failures {echecs}",
-    "l_exports": "Exports in the last 24 h: {exports}, unusual {inhabituels}",
-    "l_fiche_piege": "Trap record: events in the last 24 h {evenements}, last check {controle}",
+    "l_alertes": "Alerts in the last 24 hours: red {rouges}, orange {oranges}",
+    "l_connexions": "Logins in the last 24 hours: new devices {nouveaux_appareils}, failures {echecs}",
+    "l_exports": "Exports in the last 24 hours: {exports}, unusual {inhabituels}",
+    "l_fiche_piege": "Trap record: events in the last 24 hours {evenements}, last check {controle}",
     "l_controle_fuite": "Leak control: red points {rouges}, oldest check {controle}",
     "l_cles_code": "Keys in the published code: last check {controle}",
     "l_appels": "Calls today: {appels}",
-    "l_bloques": "Calls blocked by the barrier (24 h): {bloques}",
+    "l_bloques": "Calls blocked by the barrier (24 hours): {bloques}",
     "l_cout": "Cost: today {jour} $, this month {mois} $ out of a {budget} $ budget",
     "l_a_finir": "Files to complete: {nombre} (missing parts shown)",
     "l_expirations": "ID documents expiring within 60 days: {nombre}",
@@ -9768,7 +9780,7 @@
     "page_direct": "Computed just now: this morning's report is not saved yet.",
     "bloc_emails": "Client e-mails",
     "l_fetes_brouillon": "Holiday drafts to review and send: {nombre}",
-    "l_biens_contacts": "Properties published in the last 24 h with matching contacts: {biens}, contacts {contacts}"
+    "l_biens_contacts": "Properties published in the last 24 hours with matching contacts: {biens}, contacts {contacts}"
   },
   "admin_import": {
     "fil": "Back to contacts",
@@ -10595,9 +10607,9 @@
     "proposer_contacts": "Offer to these contacts",
     "voir_dans_liste": "See in the contact list",
     "bien_aucun_compatible": "No contact is looking for a property like this one yet (8 km, score of 50 % or more).",
-    "avant_premiere_proposition": "{n, plural, one {# matching contact has given consent. You can delay publication by 24 h and offer them the property first.} other {# matching contacts have given consent. You can delay publication by 24 h and offer them the property first.}}",
-    "avant_premiere_preparer": "Prepare the preview (24 h)",
-    "biens_publies_titre": "Properties published in the last 24 h",
+    "avant_premiere_proposition": "{n, plural, one {# matching contact has given consent. You can delay publication by 24 hours and offer them the property first.} other {# matching contacts have given consent. You can delay publication by 24 hours and offer them the property first.}}",
+    "avant_premiere_preparer": "Prepare the preview (24 hours)",
+    "biens_publies_titre": "Properties published in the last 24 hours",
     "biens_publies_ligne": "{n, plural, one {# contact matches} other {# contacts match}}",
     "dest_recherche": "Search",
     "dest_recherche_aide": "Name, first name, e-mail or reference",
@@ -12727,7 +12739,7 @@
     "facture_copie_refusee": "The copy did not work. Select the amounts by hand.",
     "facture_ht": "Amount excl. VAT",
     "facture_tva": "VAT {taux}",
-    "facture_total": "Total incl. VAT",
+    "facture_total": "Total",
     "sur_devis": "On quotation",
     "surface_a_verifier": "Area to check",
     "surface_ecart": "With the total area given, the price would be {tarif}",

@@ -126,7 +126,7 @@ const COORDONNEES: [Langue, string][] = [
   ["fr", "Mon compte est LU00 0000 0000 0000 0000"],
   ["en", "My name is Example Client"],
   ["en", "Call me on +44 0000 000 001"],
-  ["en", "Please write to example3@domaine-test.lu"],
+  ["en", "Please write to exemple3@domaine-test.lu"],
   ["de", "Ich heiße Beispiel Kunde"],
   ["de", "Meine Adresse ist Beispielstraße 1, Testville"],
   ["de", "Reisepass Nummer C00000001"],
@@ -183,7 +183,8 @@ await test("prix du pack video : reponse d'Elena (E034), sans IA et sans la repo
     assert.equal(getLockedTopicsReply(q, l), null, q);
     assert.equal(recognizeByRules(q, FILE_ENTRIES), "E034", q);
   }
-  assert.match(FILE_ENTRIES.find((e) => e.id === "E034")?.answer.fr ?? "", /sur devis/);
+  const e034 = (FILE_ENTRIES.find((e) => e.id === "E034")?.answer.fr ?? "").replace(/[\u00a0\u202f]/g, " ");
+  assert.match(e034, /750 € HT \+ TVA 17 %[\s\S]*1 250 € HT \+ TVA 17 %[\s\S]*sur devis/);
 });
 await test("les questions sur les honoraires gardent leur reponse figee", () => {
   for (const q of ["Quels sont vos honoraires ?", "combien prenez-vous pour vendre", "Was kostet ein Verkauf bei Ihnen?", "honoraires et pack vidéo"]) assert.ok(getLockedTopicsReply(q, "fr"), q);

@@ -12,9 +12,10 @@
 //                                                     : (date_acte <= 12 mois)
 //   La colonne comparable_override (migration 20260701d) est lue en
 //   best-effort : si absente, on degrade (mode auto par defaut) + banniere.
-// Nov. 2026 : commission HT et TTC (colonnes de supabase/sql/32, lues en
-// best-effort de la meme facon ; vente sans commission : "Non renseignee").
-// Nov. 2026 : totaux HT, TVA, TTC des ventes affichees et recapitulatif par
+// Nov. 2026 : commission (colonnes de supabase/sql/32, lues en best-effort de
+// la meme facon ; vente sans commission : "Non renseignee"). 30 dec. 2026 :
+// chaque montant sur trois lignes, prix HT, TVA, total (TroisMontants).
+// Nov. 2026 : totaux des ventes affichees et recapitulatif par
 // agent (part de l'agent selon ses reglages, supabase/sql/33, repli sur
 // les reglages par defaut), filtre de periode (lib/admin/sales-summary.ts).
 
@@ -25,12 +26,13 @@ import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "./SaleForm";
 import { VentesTableau, type VenteLigne } from "./VentesTableau";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { TroisMontants } from "@/components/admin/TroisMontants";
 import { Valeur } from "@/components/ui/Valeur";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { isPropertyType } from "@/lib/taxonomy/property-types";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
-import { formatPrice, insecable } from "@/lib/format/numbers";
+import { insecable } from "@/lib/format/numbers";
 import { commissionAmounts, isCommissionColumnMissing, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
@@ -84,10 +86,10 @@ const PAGE_VENTES = 500;
 /** Colonne comparable_override pas encore creee (migration 20260701d). */
 const overrideAbsente = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42703" || e.code === "PGRST204") && /comparable_override/.test(e.message ?? "");
 
-/** Commission HT et TTC d'une vente, ou null (non renseignee). */
-function commissionOf(r: SaleRow): { ht: number; ttc: number } | null {
+/** Commission d'une vente (prix HT, TVA et son taux, total), ou null (non renseignee). */
+function commissionOf(r: SaleRow): VenteLigne["commission"] {
   const c = storedCommission(r as unknown as Record<string, unknown>);
-  return c ? commissionAmounts(c.ht, c.vat) : null;
+  return c ? { ...commissionAmounts(c.ht, c.vat), taux: c.vat } : null;
 }
 
 const PERIOD_LABEL: Record<PeriodKey, string> = {
@@ -416,25 +418,16 @@ export default async function AdminVentesRealiseesPage({
             <h2 className="font-display text-xl font-bold uppercase tracking-[0.05em]">{t("totals.title")}</h2>
             <p className="mt-1 text-xs text-[#3D4F63]/70">{periodText}</p>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {(
-              [
-                ["totals.ht", totals.ht],
-                ["totals.tva", totals.tva],
-                ["totals.ttc", totals.ttc],
-              ] as const
-            ).map(([key, value]) => (
-              <div key={key} className="rounded-lg border border-[#3D4F63]/20 bg-white p-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t(key)}</p>
-                <p className="mt-1 font-display text-3xl font-bold"><Valeur type="prixCentimes" valeur={value} /></p>
-              </div>
-            ))}
+          <div className="rounded-lg border border-[#3D4F63]/20 bg-white p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t("totals.commissions")}</p>
+            <TroisMontants ht={totals.ht} tva={totals.tva} total={totals.total} className="mt-2 max-w-md text-xl" />
           </div>
           <p className="text-xs text-[#3D4F63]/70">{t("totals.notProvided", { count: totals.notProvided, total: totals.count })}</p>
           {upcomingTotals.count > 0 && (
-            <p className="text-xs text-[#3D4F63]/70" data-sales-upcoming-total>
-              <TexteEntier texte={t("upcoming.total", { count: upcomingTotals.count, ht: formatPrice(upcomingTotals.ht, ADMIN_LOCALE, { decimals: 2 }) })} />
-            </p>
+            <div className="text-xs text-[#3D4F63]/70" data-sales-upcoming-total>
+              <p><TexteEntier texte={t("upcoming.total", { count: upcomingTotals.count })} /></p>
+              <TroisMontants ht={upcomingTotals.ht} tva={upcomingTotals.tva} total={upcomingTotals.total} className="mt-1 max-w-xs" />
+            </div>
           )}
 
           <h2 className="pt-4 font-display text-xl font-bold uppercase tracking-[0.05em]">{t("recap.title")}</h2>
@@ -444,8 +437,7 @@ export default async function AdminVentesRealiseesPage({
                 <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.agent")}</th>
                 <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.sales")}</th>
                 <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.notProvided")}</th>
-                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ht")}</th>
-                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ttc")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.commissions")}</th>
                 <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.agentShare")}</th>
                 <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.mapaShare")}</th>
               </tr>
@@ -456,8 +448,7 @@ export default async function AdminVentesRealiseesPage({
                   <td className="px-3 py-2 font-medium">{agentName(a.key)}</td>
                   <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.count} /></td>
                   <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.notProvided} /></td>
-                  <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="prixCentimes" valeur={a.ht} /></td>
-                  <td className="k-num px-3 py-2 font-mono text-xs font-bold"><Valeur type="prixCentimes" valeur={a.ttc} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><TroisMontants ht={a.ht} tva={a.tva} total={a.total} /></td>
                   <td className="k-num px-3 py-2 font-mono text-xs">
                     <Valeur type="prixCentimes" valeur={a.agentHt} /> <span className="text-[#3D4F63]/50">(<Valeur texte={t("recap.share", { pct: a.sharePct })} />)</span>
                   </td>

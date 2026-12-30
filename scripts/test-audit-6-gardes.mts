@@ -137,7 +137,9 @@ await test("C5, H13 : toutes les pages de l'admin sont demandees, et une partie 
   const sec = read("scripts/security/test-security.ts");
   assert.match(sec, /for \(const p of pagesAdmin\.map\(fill\)\)/);
   assert.match(sec, /unverified\.length === 0/);
-  assert.ok(sec.includes("NOMS_CLES_SECRETES.includes(mm[1])"));
+  // 28 dec. 2026 : la lecture du fichier de cles est dans cles-comparees.ts.
+  assert.match(sec, /import \{[^}]*\bchargerCles\b[^}]*\} from "\.\/cles-comparees";/);
+  assert.ok(read("scripts/security/cles-comparees.ts").includes("const secrete = NOMS_CLES_SECRETES.includes(nom) ||"));
   assert.ok(!/NOTE : \.env\.local absent|requetes en memoire non lancees/.test(sec));
 });
 

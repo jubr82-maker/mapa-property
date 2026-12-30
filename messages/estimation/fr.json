@@ -1,6 +1,6 @@
 {
   "formulaire": {
-    "mention": "Chiffres indicatifs, établis à partir de données de marché\u00a0: ils n'ont pas de valeur contractuelle. Pour votre bien, Julien Brebion, directeur immobilier chez MAPA Property, vous envoie sous 24\u00a0h (48\u00a0h le week-end) un avis de valeur personnalisé. Les questions de financement et de formalités notariales relèvent de votre banque et de votre notaire.",
+    "mention": "Chiffres indicatifs, établis à partir de données de marché\u00a0: ils n'ont pas de valeur contractuelle. Pour votre bien, Julien Brebion, directeur immobilier chez MAPA Property, vous envoie sous 24\u00a0heures (48\u00a0heures le week-end) un avis de valeur personnalisé. Les questions de financement et de formalités notariales relèvent de votre banque et de votre notaire.",
     "echec_envoi": "Nous n'avons pas pu confirmer la réception de votre demande. Vos réponses sont toujours à l'écran. Réessayez dans quelques instants. Si le problème continue, contactez-nous."
   },
   "email": {
@@ -12,7 +12,7 @@
   },
   "email_immeuble": {
     "subject": "Votre demande d'estimation pour un immeuble de rapport",
-    "body": "Merci pour votre demande. Julien Brebion, directeur immobilier chez MAPA Property, vous contacte sous 24\u00a0h (48\u00a0h le week-end) pour convenir de la transmission de vos documents. L'avis de valeur de votre immeuble suit, dans un délai convenu avec vous.",
+    "body": "Merci pour votre demande. Julien Brebion, directeur immobilier chez MAPA Property, vous contacte sous 24\u00a0heures (48\u00a0heures le week-end) pour convenir de la transmission de vos documents. L'avis de valeur de votre immeuble suit, dans un délai convenu avec vous.",
     "vente": "L'avis de valeur et la visite sont gratuits et sans engagement.",
     "convenance": "La visite et le rapport écrit sont sur devis."
   },

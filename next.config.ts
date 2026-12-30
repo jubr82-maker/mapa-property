@@ -1,5 +1,6 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import { IMAGE_REMOTE_PATTERNS } from "./lib/image-hosts";
+import { datesLegales } from "./lib/legal/dates-git";
 import { cspHeaders } from "./lib/security/csp";
 import type { NextConfig } from "next";
 
@@ -93,10 +94,14 @@ const ROOT_STATIC_FILES = [
   .map((f) => f.replace(/\./g, "\\."))
   .join("|");
 
+// Dates « Mise a jour » des pages juridiques, lues dans git une seule fois :
+// les processus du build heritent de la variable (lib/legal/dates-git.ts).
+process.env.LEGAL_DATES ??= JSON.stringify(datesLegales(process.cwd()));
+
 const nextConfig: NextConfig = {
   // Date de construction, affichee dans Sante du site (oct. 2026). Valeur
   // non secrete, utilisee seulement cote serveur.
-  env: { BUILD_TIMESTAMP: new Date().toISOString() },
+  env: { BUILD_TIMESTAMP: new Date().toISOString(), LEGAL_DATES: process.env.LEGAL_DATES },
   // Etape 0 (dec. 2026, Search Console du 22/11) : metadonnees toujours
   // dans <head>, jamais envoyees en flux dans <body>. Sans ce reglage, une
   // page rendue a la demande (liste /biens filtree) recevait sa balise

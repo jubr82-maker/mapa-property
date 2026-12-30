@@ -67,12 +67,12 @@ await test("totaux HT, TVA, TTC : somme des ventes au centime, ventes sans commi
     sale("ancienne_valeur", null, null),
   ];
   const t = commissionTotals(sales);
-  assert.deepEqual(t, { count: 5, notProvided: 2, ht: 16234.61, tva: 2648.77, ttc: 18883.38 });
-  assert.equal(Math.round((t.ht + t.tva) * 100), Math.round(t.ttc * 100));
-  assert.deepEqual(commissionTotals([]), { count: 0, notProvided: 0, ht: 0, tva: 0, ttc: 0 });
+  assert.deepEqual(t, { count: 5, notProvided: 2, ht: 16234.61, tva: 2648.77, total: 18883.38 });
+  assert.equal(Math.round((t.ht + t.tva) * 100), Math.round(t.total * 100));
+  assert.deepEqual(commissionTotals([]), { count: 0, notProvided: 0, ht: 0, tva: 0, total: 0 });
   for (const vat of [17, 14, 8, 3, 0]) {
     const one = commissionTotals([sale("julien", "montant_fixe", 1000, vat)]);
-    assert.deepEqual([one.ht, one.tva, one.ttc], [1000, vat * 10, 1000 + vat * 10]);
+    assert.deepEqual([one.ht, one.tva, one.total], [1000, vat * 10, 1000 + vat * 10]);
   }
 });
 
@@ -88,7 +88,7 @@ await test("parts : 80 % agent, 20 % MAPA Property, au centime, somme exacte", (
 await test("recapitulatif par agent : ancienne valeur reattribuee, agent sans vente, part reglee", () => {
   const sales = [sale("julien", "pourcentage", 15000, 17, 3), sale("ancienne_valeur", "montant_fixe", 5000, 17), sale("julien", null, null)];
   const [j] = summaryByAgent(sales, [DEFAULT_AGENT], 80);
-  assert.deepEqual(j, { key: "julien", count: 3, notProvided: 1, ht: 20000, tva: 3400, ttc: 23400, sharePct: 80, agentHt: 16000, mapaHt: 4000 });
+  assert.deepEqual(j, { key: "julien", count: 3, notProvided: 1, ht: 20000, tva: 3400, total: 23400, sharePct: 80, agentHt: 16000, mapaHt: 4000 });
   const two = summaryByAgent(sales, [{ ...DEFAULT_AGENT, sharePct: 75 }, { ...DEFAULT_AGENT, key: "nouvel_agent" }], 80);
   assert.equal(two.length, 2);
   assert.deepEqual([two[0].agentHt, two[0].mapaHt], [15000, 5000]);
@@ -158,8 +158,8 @@ await test("liste des ventes : filtres, totaux, recapitulatif, formulaire ; trad
     const all = JSON.stringify([m.filters, m.totals, m.recap, m.form.commissionNeedsPrice]);
     assert.ok(!/[–—]/.test(all), l);
     for (const k of ["period", "periodMonth", "periodYear", "periodPrevYear", "periodAll", "periodDates", "from", "to", "periodRange", "periodAllText"]) assert.ok(m.filters[k], `${l} filters.${k}`);
-    for (const k of ["title", "ht", "tva", "ttc", "notProvided"]) assert.ok(m.totals[k], `${l} totals.${k}`);
-    for (const k of ["title", "sales", "notProvided", "ht", "ttc", "agentShare", "mapaShare", "share", "defaults"]) assert.ok(m.recap[k], `${l} recap.${k}`);
+    for (const k of ["title", "commissions", "notProvided"]) assert.ok(m.totals[k], `${l} totals.${k}`);
+    for (const k of ["title", "sales", "notProvided", "commissions", "agentShare", "mapaShare", "share", "defaults"]) assert.ok(m.recap[k], `${l} recap.${k}`);
   }
   const fr = JSON.parse(read("messages/fr.json")).admin_sales;
   assert.equal(fr.form.commissionNeedsPrice, "Indiquez le prix de vente pour calculer la commission.");

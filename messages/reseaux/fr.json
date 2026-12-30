@@ -60,7 +60,7 @@
           "sous": "Avis de valeur gratuit sur mapaproperty.lu"
         }
       ],
-      "legende": "Propriétaire {a} ? Les travaux, les extérieurs et la classe énergie comptent dans la valeur de votre bien.\n\nRecevez tout de suite les prix officiels de votre commune, puis l'avis de valeur de Julien Brebion sous 24 h (48 h le week-end) :\n{lien}\n\n{mention}"
+      "legende": "Propriétaire {a} ? Les travaux, les extérieurs et la classe énergie comptent dans la valeur de votre bien.\n\nRecevez tout de suite les prix officiels de votre commune, puis l'avis de valeur de Julien Brebion sous 24 heures (48 heures le week-end) :\n{lien}\n\n{mention}"
     },
     "carrousel_acquereurs": {
       "slides": [

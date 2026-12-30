@@ -34,6 +34,7 @@ const SENSITIVE: Record<JournalEntry["source"], string[]> = {
     "document_deleted",
     "settings_content_changed",
     "settings_design_changed",
+    "site_refreshed",
   ],
   offmarket: ["offmarket_delete", "request_status_change"],
 };

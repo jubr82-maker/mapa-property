@@ -21,6 +21,8 @@ import { ELENA_BUTTON_PATHS } from "../lib/elena/button-paths";
 import { compteur } from "./test-helpers/compteur";
 import { applique77,cibles77, lignesDesPages, lignesInserees, sql77, transaction77 } from "./test-helpers/sql77";
 import { applique88 } from "./test-helpers/sql88";
+import { applique89 } from "./test-helpers/sql89";
+import { applique90 } from "./test-helpers/sql90";
 
 const root = join(import.meta.dirname, "..");
 const { test, fin } = compteur();
@@ -226,23 +228,22 @@ await test("SQL 77 applique aux SQL 24, 36 et 37 : textes attendus, aucun effet 
   }
 });
 
-await test("SQL 37, 77 puis 88 : colonnes, 106 entrees sans doublon, controle final, reponses mot pour mot", () => {
+await test("SQL 37, 77, 88, 89 puis 90 : colonnes, 106 entrees sans doublon, controle final, reponses mot pour mot", () => {
   const sql = readFileSync(join(root, "supabase/sql/37_elena_reponses.sql"), "utf8");
   for (const c of ["variants_fr text[]", "button_path text", "button_label_fr text", "button_label_en text", "button_label_de text", "source text", "is_template boolean NOT NULL DEFAULT false"]) assert.ok(sql.includes(c), c);
   assert.equal((sql.match(/^INSERT INTO public\.faqs/gm) ?? []).length, 106);
   assert.equal((sql.match(/WHERE NOT EXISTS \(SELECT 1 FROM public\.faqs WHERE page_key = 'elena' AND question_fr = /g) ?? []).length, 106);
   assert.ok(/count\(\*\) AS lignes_elena/.test(sql));
   assert.ok(!/\b(GRANT|REVOKE|POLICY|ROW LEVEL)\b/.test(sql.replace(/^--.*$/gm, "")));
-  // Chaque reponse du fichier, mot pour mot : celle du SQL 37 apres le SQL 77.
-  // Reponses sur
-  // l'estimation reecrites le 27/12/2026 (deux parcours, tarif de la visite) :
-  // la base garde l'ancien texte jusqu'a la correction qui suivra la lecture 74a.
+  // Chaque reponse du fichier, mot pour mot : celle de la base apres tous les SQL.
   // 29/12/2026 : le SQL 88 corrige E031, E043, E062, E063, E064, E070 et E084.
-  const REECRITES = ["E022", "E042", "E044", "E045", "E047"];
+  // 30/12/2026 : le SQL 89 corrige E033 et E034 (Pack Video), le SQL 90 corrige
+  // E022, E042, E044, E045, E047 (estimation) et E062 (recherche). Plus aucune
+  // exception. Tant que 89 et 90 ne sont pas executes, la base garde l'ancien texte.
   const anglaise = new Map(FILE_ENTRIES.map((e) => [e.question.fr, e.question]));
-  const enBase = new Map(lignesInserees(sql).map((l) => [l.question, applique88(applique77(l).ligne, anglaise.get(l.question)?.en, anglaise.get(l.question)?.de)]));
+  const enBase = new Map(lignesInserees(sql).map((l) => [l.question, applique90(applique89(applique88(applique77(l).ligne, anglaise.get(l.question)?.en, anglaise.get(l.question)?.de)))]));
   assert.equal(enBase.size, 106);
-  for (const e of FILE_ENTRIES) if (!REECRITES.includes(e.id)) for (const l of ["fr", "en", "de"] as const) assert.equal(enBase.get(e.question.fr)?.answer[l], e.answer[l], `${e.id} ${l}`);
+  for (const e of FILE_ENTRIES) for (const l of ["fr", "en", "de"] as const) assert.equal(enBase.get(e.question.fr)?.answer[l], e.answer[l], `${e.id} ${l}`);
 });
 
 await fin();

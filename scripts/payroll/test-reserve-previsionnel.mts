@@ -131,7 +131,8 @@ test("vente du 11/12/2026 : enregistrable, exclue du realise, comptee dans le pr
   assert.ok(page.includes("const saleRecords = split.realized;") && page.includes('t("upcoming.badge")') && page.includes('t("upcoming.total"'));
   const fr = JSON.parse(read("messages/fr.json")).admin_sales;
   assert.equal(fr.upcoming.badge, "À venir");
-  assert.ok(fr.upcoming.total.startsWith("À venir : {count, plural, one {# vente} other {# ventes}}, {ht} HT"));
+  // 30 dec. 2026 : le montant est sous la phrase, sur trois lignes (TroisMontants).
+  assert.ok(fr.upcoming.total.startsWith("À venir : {count, plural, one {# vente} other {# ventes}} (") && /data-sales-upcoming-total>[\s\S]{0,200}<TroisMontants ht=\{upcomingTotals\.ht\}/.test(page));
 });
 
 test("net d'equilibre : coherent avec netVersBrut et brutDepuisCoutTotal, realise et previsionnel", () => {

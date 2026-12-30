@@ -39,6 +39,8 @@ const display = Big_Shoulders({
   subsets: ["latin"],
   weight: ["500", "600", "700", "900"],
   display: "swap",
+  fallback: ["Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 const sans = Archivo({

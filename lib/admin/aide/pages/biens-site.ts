@@ -73,7 +73,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
       { question: "Pourquoi mon texte est-il refusé ?", reponse: "Il contient une formule que MAPA n'emploie pas. La page te propose un remplacement : applique-le, ou réécris la phrase, puis enregistre." },
       { question: "Que se passe-t-il si je change le mandat ?", reponse: "Le lien personnel du vendeur peut être coupé. La page te demande de confirmer avant. Il faudra ensuite lui préparer un nouveau lien.", lexique: "espace-vendeur" },
       { question: "C'est quoi les contacts compatibles ?", reponse: "Ce sont des personnes dont la recherche ressemble à ce bien. Rien ne leur est envoyé tout seul : c'est toi qui les contactes." },
-      { question: "Pourquoi me propose-t-on d'attendre 24\u00a0h avant de publier ?", reponse: "Des contacts ont accepté d'être prévenus avant tout le monde. Tu peux leur parler du bien d'abord. Le bien ne se publie pas tout seul à la fin : reviens le publier." },
+      { question: "Pourquoi me propose-t-on d'attendre 24\u00a0heures avant de publier ?", reponse: "Des contacts ont accepté d'être prévenus avant tout le monde. Tu peux leur parler du bien d'abord. Le bien ne se publie pas tout seul à la fin : reviens le publier." },
     ],
   },
   {
@@ -255,10 +255,10 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     etapes: [
       "Choisis l'onglet : textes, polices ou couleurs.",
       "Modifie une ligne et enregistre-la.",
-      "Clique sur « Actualiser le site » pour mettre les changements en ligne.",
+      "Clique sur « Rafraîchir le site » pour mettre les changements en ligne.",
     ],
     questions: [
-      { question: "J'ai enregistré, mais le site n'a pas changé : pourquoi ?", reponse: "Il reste une étape : clique sur « Actualiser le site », en haut de la page." },
+      { question: "J'ai enregistré, mais le site n'a pas changé : pourquoi ?", reponse: "Il reste une étape : clique sur « Rafraîchir le site », en haut de la page." },
       { question: "Puis-je enregistrer plusieurs lignes d'un coup ?", reponse: "Non, chaque ligne a son propre bouton. Enregistre une ligne avant de passer à la suivante." },
       { question: "Dois-je changer le texte dans les trois langues ?", reponse: "Oui, si le sens change. Chaque langue a sa ligne et rien n'est traduit tout seul." },
       { question: "Où changer le texte d'un bien ou d'un article ?", reponse: "Pas ici. Le texte d'un bien se change dans sa fiche, celui d'un article dans le blog.", lien: { href: "/admin/blog", texte: "Ouvrir les articles" } },

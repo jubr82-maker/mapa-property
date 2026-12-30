@@ -83,6 +83,7 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
   const rubriques = [
     { id: "pourquoi", label: tCommon("highlights") },
     { id: "inclus", label: tCommon("included_title") },
+    ...(recherche ? [] : [{ id: "pack-video", label: tCommon("pack_title") }]),
     { id: "quand", label: t("when_title") },
     ...(recherche ? [{ id: "avance", label: t("advance_title") }] : []),
     { id: "contact-form", label: tCommon("form_eyebrow") },
@@ -199,6 +200,25 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
             </div>
           )}
         </section>
+
+        {/* Pack Video, mandats de vente seulement. La deduction n'est pas annoncee
+            pour le mandat autonome (question posee a Julien, bilan du 30 dec. 2026). */}
+        {!recherche && (
+          <section className={SECTION} data-mandat-pack-video>
+            <h2 id="pack-video" className="t-h2 scroll-mt-32">{tCommon("pack_title")}</h2>
+            <dl className="mt-6 max-w-2xl space-y-4 text-base leading-relaxed sm:text-lg">
+              {([1, 2, 3] as const).map((n) => (
+                <div key={n} className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+                  <dt className="text-ink">{tCommon(`pack_line_${n}_label`)}</dt>
+                  <dd className="font-semibold text-ink">{tCommon(`pack_line_${n}_price`)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="lecture mt-6 text-base leading-relaxed text-ink-mid sm:text-lg">
+              <TexteEntier texte={tCommon(config.slug === "autonome" ? "pack_autonome" : "pack_conditions")} />
+            </p>
+          </section>
+        )}
 
         <section className={SECTION}>
           <h2 id="quand" className="t-h2 scroll-mt-32">

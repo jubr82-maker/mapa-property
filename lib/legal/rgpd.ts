@@ -1,6 +1,10 @@
 import type { LegalContent } from "./types";
 import { anneeCopyright } from "./annee-copyright";
+import { miseAJour } from "./date-mise-a-jour";
 import { clauseProtectionDonnees } from "./protection-donnees";
+
+/** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
+const MODIFIE_LE = "2026-12-30";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.`;
@@ -19,8 +23,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Politique de protection des données (RGPD)",
-    updatedAt: "Mise à jour : 2026-12-29",
-    pdfLabel: "Télécharger le PDF officiel",
+    updatedAt: miseAJour("rgpd", "fr", MODIFIE_LE),
     intro: [
       "MAPA Synergy Sàrl (« MAPA Property ») accorde une importance particulière à la protection de vos données personnelles. La présente politique vous informe sur les traitements effectués via le site mapaproperty.lu, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi luxembourgeoise du 1er août 2018.",
     ],
@@ -133,8 +136,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Privacy Policy (GDPR)",
-    updatedAt: "Updated: 2026-12-29",
-    pdfLabel: "Download the official PDF",
+    updatedAt: miseAJour("rgpd", "en", MODIFIE_LE),
     intro: [
       "The French version of this policy is the legally binding version. The English version is provided for information only.",
       "MAPA Synergy Sàrl (\"MAPA Property\") values your privacy. This policy informs you about data processing on mapaproperty.lu under EU Regulation 2016/679 (GDPR) and Luxembourg law of 1 August 2018.",
@@ -226,8 +228,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Datenschutzerklärung (DSGVO)",
-    updatedAt: "Aktualisiert: 2026-12-29",
-    pdfLabel: "Offizielles PDF herunterladen",
+    updatedAt: miseAJour("rgpd", "de", MODIFIE_LE),
     intro: [
       "Maßgeblich ist die französische Fassung dieser Erklärung. Die deutsche Fassung dient nur zur Information.",
       "MAPA Synergy Sàrl („MAPA Property\") schützt Ihre Daten gemäß DSGVO (EU) 2016/679 und luxemburgischem Gesetz vom 1. August 2018.",

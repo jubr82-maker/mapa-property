@@ -22,7 +22,7 @@ export const PAGES_CONFORMITE: readonly AideDePage[] = [
     questions: [
       { question: "Que se passe-t-il quand je vérifie un nom ?", reponse: "Le nom est comparé à la copie des listes de sanctions gardée par le back-office. Il n'est pas enregistré et ne part vers aucun autre site." },
       { question: "« À examiner » veut-il dire que mon client est sur une liste ?", reponse: "Non. Un nom se ressemble, c'est tout. Compare avec la date de naissance dans le dossier du client avant de conclure." },
-      { question: "Dois-je télécharger les listes moi-même ?", reponse: "Non, elles se téléchargent chaque jour. Le bouton sert si une liste manque ou a plus de 48\u00a0h. Il peut prendre jusqu'à 4 minutes." },
+      { question: "Dois-je télécharger les listes moi-même ?", reponse: "Non, elles se téléchargent chaque jour. Le bouton sert si une liste manque ou a plus de 48\u00a0heures. Il peut prendre jusqu'à 4 minutes." },
       { question: "Comment déposer un document signé ?", reponse: "Télécharge le modèle prérempli, fais-le signer, puis dépose le PDF ou la photo, 4\u00a0Mo au plus. La date de signature ne peut pas être dans le futur." },
       { question: "Qui peut exporter les registres ?", reponse: "Un administrateur connecté avec son empreinte ou son visage, qui écrit de nouveau son code à 6 chiffres. L'export est noté dans le journal des accès." },
     ],

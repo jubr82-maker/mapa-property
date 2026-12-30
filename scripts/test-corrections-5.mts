@@ -173,8 +173,8 @@ const formulaire = (etape: string, etat: Record<string, unknown>, l: "fr" | "en"
     react.useState = etatDeReact;
   }
 };
-await test("5a. mention du bas : « sous 24 h (48 h le week-end) » en quatre langues, plus « sur demande »", () => {
-  const delai = { fr: "vous envoie sous 24 h (48 h le week-end) un avis de valeur personnalisé", en: "within 24 hours (48 hours at weekends)", de: "innerhalb von 24 Stunden (48 Stunden am Wochenende)", lb: "24 Stonnen (48 Stonnen um Weekend)" };
+await test("5a. mention du bas : « sous 24 heures (48 heures le week-end) » en quatre langues, plus « sur demande »", () => {
+  const delai = { fr: "vous envoie sous 24 heures (48 heures le week-end) un avis de valeur personnalisé", en: "within 24 hours (48 hours at weekends)", de: "innerhalb von 24 Stunden (48 Stunden am Wochenende)", lb: "24 Stonnen (48 Stonnen um Weekend)" };
   for (const [l, d] of Object.entries(delai)) {
     const m = plat(X.textesEstimation(l as "fr").formulaire.mention);
     assert.ok(m.includes(d) && !/sur demande|on request|auf Anfrage|op Ufro/i.test(m) && !/[\u2013\u2014]/.test(m), `${l} : ${m}`);

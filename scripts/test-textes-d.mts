@@ -93,11 +93,11 @@ test("reponses figees d'Elena : aucune ancienne valeur, et la vraie duree des ma
   assert.deepEqual(dites.filter((r) => /40[\s\u00a0\u202f.,]?000|loyers encaiss|selon l.?usage|collected rents|eingenommenen/i.test(r.texte)).map((r) => `${r.langue} ${r.sujet}`), []);
   for (const l of ["fr", "en", "de"]) {
     assert.match(dites.find((r) => r.langue === l && r.sujet === "bellegen")!.texte, /45[\s\u00a0\u202f.,]?000/, l);
-    assert.match(dites.find((r) => r.langue === l && r.sujet === "duree")!.texte, /\b2[\s\u00a0](mois|months|Monaten)/, `${l} : duree des mandats remplacee par un renvoi`);
+    assert.match(dites.find((r) => r.langue === l && r.sujet === "duree")!.texte, /\b(deux\smois|two\smonths|zwei\sMonaten)\b/,`${l} : duree des mandats remplacee par un renvoi`);
     // Reprise 6, N1 : meme promesse que la page des mandats (« a partir de »), jamais une duree minimale.
     const duree = dites.find((r) => r.langue === l && r.sujet === "duree")!.texte;
     const page = JSON.parse(readFileSync(join(root, `messages/${l}.json`), "utf8")).mandate_common.duration_value as string;
-    const DES = ({ fr: /(à partir de|dès)[\s\u00a0]2/i, en: /\bfrom[\s\u00a0]2/i, de: /\bab[\s\u00a0]2/i } as Record<string, RegExp>)[l];
+    const DES = ({ fr: /^À\spartir\sde\sdeux\smois\./, en: /^From\stwo\smonths\./, de: /^Ab\szwei\sMonaten\./ } as Record<string, RegExp>)[l];
     const autres = FILE_ENTRIES.filter((e) => /mandat|mandate/i.test(e.question[l as "fr"]) && /durée minim|minimum term|Mindestlaufzeit/i.test(e.answer[l as "fr"])).map((e) => e.id);
     assert.deepEqual(autres, [], `${l} : autres reponses d'Elena`);
     assert.match(page, DES, `${l} : page des mandats`);

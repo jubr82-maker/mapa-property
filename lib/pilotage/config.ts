@@ -9,7 +9,7 @@ export const LEAD_FOLLOWUP_CRITICAL_HOURS = 48;
 export const LOGIN_BURST_THRESHOLD = 5;
 export const LOGIN_BURST_WINDOW_MINUTES = 15;
 
-/** Expiration du nom de domaine (registrar Gandi) et preavis d'alerte. */
+/** Expiration du nom de domaine (registrar Gandi) et avance de l'alerte, en mois. */
 export const DOMAIN_NAME = "mapaproperty.lu";
 export const DOMAIN_EXPIRY_DATE = "2027-06-13";
 export const DOMAIN_ALERT_MONTHS = 3;
