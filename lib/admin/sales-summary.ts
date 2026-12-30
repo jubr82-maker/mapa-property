@@ -67,7 +67,8 @@ export function monthsInPeriod(from: string, to: string): number {
 
 export type SaleForSummary = { agent: string } & Record<string, unknown>;
 
-export type CommissionTotals = { count: number; notProvided: number; ht: number; tva: number; total: number };
+/** `taux` : taux de TVA commun aux ventes additionnees ; null si elles en ont plusieurs, absent sans commission. */
+export type CommissionTotals = { count: number; notProvided: number; ht: number; tva: number; total: number; taux?: number | null };
 
 export type AgentSummary = CommissionTotals & { key: string; sharePct: number; agentHt: number; mapaHt: number };
 
@@ -89,6 +90,7 @@ function add(t: CommissionTotals, sale: SaleForSummary): void {
     return;
   }
   const a = commissionAmounts(c.ht, c.vat);
+  t.taux = t.taux === undefined || t.taux === c.vat ? c.vat : null;
   t.ht = roundCents(t.ht + a.ht);
   t.tva = roundCents(t.tva + a.tva);
   t.total = roundCents(t.total + a.total);

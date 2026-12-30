@@ -332,7 +332,9 @@ await test("3. aucun e-mail avec un prix de visite : avis et affinage en attente
   depart({ delaiVente: "3_mois" });
   db.tables.reglages_prix = [];
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
-  assert.ok(!/TTC|HT/.test(envois[0].text ?? ""));
+  // Sans les liens : le code aleatoire du lien de preferences peut contenir « HT ».
+  const sansLiens = (envois[0].text ?? "").replace(/https:\/\/\S+/g, "");
+  assert.ok(sansLiens.length > 200 && !/TTC|HT/.test(sansLiens));
 });
 await test("3. Aujourd'hui : alerte « Tarifs illisibles : verifier Pilotage », absente quand les tarifs se lisent", async () => {
   for (const [nom, casser] of ILLISIBLE) {

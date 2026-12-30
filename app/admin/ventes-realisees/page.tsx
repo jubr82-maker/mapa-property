@@ -420,13 +420,13 @@ export default async function AdminVentesRealiseesPage({
           </div>
           <div className="rounded-lg border border-[#3D4F63]/20 bg-white p-5">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t("totals.commissions")}</p>
-            <TroisMontants ht={totals.ht} tva={totals.tva} total={totals.total} className="mt-2 max-w-md text-xl" />
+            <TroisMontants ht={totals.ht} tva={totals.tva} total={totals.total} taux={totals.taux} className="mt-2 max-w-md text-xl" />
           </div>
           <p className="text-xs text-[#3D4F63]/70">{t("totals.notProvided", { count: totals.notProvided, total: totals.count })}</p>
           {upcomingTotals.count > 0 && (
             <div className="text-xs text-[#3D4F63]/70" data-sales-upcoming-total>
               <p><TexteEntier texte={t("upcoming.total", { count: upcomingTotals.count })} /></p>
-              <TroisMontants ht={upcomingTotals.ht} tva={upcomingTotals.tva} total={upcomingTotals.total} className="mt-1 max-w-xs" />
+              <TroisMontants ht={upcomingTotals.ht} tva={upcomingTotals.tva} total={upcomingTotals.total} taux={upcomingTotals.taux} className="mt-1 max-w-xs" />
             </div>
           )}
 
@@ -448,7 +448,7 @@ export default async function AdminVentesRealiseesPage({
                   <td className="px-3 py-2 font-medium">{agentName(a.key)}</td>
                   <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.count} /></td>
                   <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.notProvided} /></td>
-                  <td className="k-num px-3 py-2 font-mono text-xs"><TroisMontants ht={a.ht} tva={a.tva} total={a.total} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><TroisMontants ht={a.ht} tva={a.tva} total={a.total} taux={a.taux} /></td>
                   <td className="k-num px-3 py-2 font-mono text-xs">
                     <Valeur type="prixCentimes" valeur={a.agentHt} /> <span className="text-[#3D4F63]/50">(<Valeur texte={t("recap.share", { pct: a.sharePct })} />)</span>
                   </td>

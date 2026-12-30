@@ -137,14 +137,29 @@ await test("phase 5 : les 7 % sont les droits d'enregistrement et de transcripti
   for (const l of LANGUES) assert.ok(messages(l).some(([, v]) => v.includes(attendu[l])), l);
 });
 
+await test("phase 5 : aucun « 24 h » ni « 48 h » dans les e-mails clients ni dans les textes du code", () => {
+  const abrege = /(?<![\w-])(24|48)(?: |\\u00a0|&nbsp;)?h(?![\w-])/i;
+  for (const oui of ["sous 24 h", "24h", "48\\u00a0h.", "48&nbsp;h"]) assert.match(oui, abrege);
+  assert.deepEqual(fautes(aPlat(JSON.parse(lire("lib/email/modeles-emails.json"))), abrege), []);
+  const code = ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/));
+  const sansCommentaires = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+  assert.deepEqual(code.flatMap((f) => plat(sansCommentaires(lire(f))).split("\n").filter((x) => abrege.test(x)).map((x) => `${f} : ${x.trim().slice(0, 120)}`)), []);
+});
+
+await test("ponctuation : ni double point, ni virgule ou point-virgule colle au mot suivant, dans tous les textes", () => {
+  for (const l of LANGUES) assert.deepEqual(fautes([...tout(l), ...aPlat(JSON.parse(lire("lib/email/modeles-emails.json")))], /(?<!\.)\.\.(?!\.)|\p{L}[,;]\p{L}{2}/u), [], l);
+});
+
+const POURCENTS = /\b3 ?%? (à|to|bis|et|and|und) [58] ?%/i;
 await test("phase 5 : gestion a 5 % dans le simulateur, 250 km inclus, aucun pourcentage de recherche hors de la page Honoraires", () => {
   assert.match(lire("components/simulators/SimulatorTabs.tsx"), /\[\w*(?:mgmt|management|gestion)\w*, set\w+\] = useState\(5\)/i);
   for (const l of LANGUES) {
     assert.deepEqual(fautes(tout(l), /(moins de|less than|under|within|weniger als|unter) 250 ?km/i), [], l);
     // Les frais de notaire en Suisse (3 a 5 %) sont un autre sujet.
     const sansPage = [...messages(l), ...elena(l), ...LLMS].filter(([, v]) => !/Suisse|Switzerland|Schweiz/.test(v));
-    assert.deepEqual(fautes(sansPage, /\b3 ?%? (à|to|bis) [58] ?%/i), [], l);
+    assert.deepEqual(fautes(sansPage, POURCENTS), [], l);
   }
+  for (const t of ["3 % à 5 %", "de 3 à 8 %", "entre 3 % et 5 %", "between 3% and 5%", "3% to 8%", "zwischen 3 % und 8 %", "3 bis 5 %"]) assert.match(t, POURCENTS);
   const inclus: Record<L, RegExp> = { fr: /jusqu'à 250 km inclus/, en: /up to and including 250 km/, de: /bis einschließlich 250 km/ };
   for (const l of LANGUES) assert.ok(legal(l).some(([k, v]) => k.startsWith("honoraires") && inclus[l].test(v)) && elena(l).some(([, v]) => inclus[l].test(v)), l);
 });
