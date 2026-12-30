@@ -1,4 +1,4 @@
-// Bloc « Avis de valeur sans projet de vente » de la page Honoraires (27 dec.
+// Bloc « Évaluation à un motif précis » de la page Honoraires (27 dec.
 // 2026). Les montants viennent de Pilotage > Reglages des prix, ecrits
 // « 350 € HT + TVA 17 % ». Aucun montant dans les textes. Pas de hook : rendu par
 // le serveur. Textes : messages/estimation/<langue>.json (fr, en, de, lb).

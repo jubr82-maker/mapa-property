@@ -91,7 +91,7 @@ export const MARCHE_OFFMARKET: Record<LangueMarche, ContenuMarche> = {
     eyebrow: "Off-Market",
     title: "Off-market in Luxembourg and Europe: the properties that are never published",
     intro: [
-      "Some properties never go through the property portals. They are sold discreetly, between a seller who does not want exposure and a buyer introduced by a trusted intermediary. This is what is known as the off-market. If you have been through all the listings without finding your property, it may simply be that it was never published.",
+      "Some properties never go through the property portals. They are sold discreetly, between a seller who does not want exposure and a buyer introduced by a trusted intermediary. This is what is known as the off-market property market. If you have been through all the listings without finding your property, it may simply be that it was never published.",
     ],
     sections: [
       {
@@ -103,13 +103,13 @@ export const MARCHE_OFFMARKET: Record<LangueMarche, ContenuMarche> = {
       {
         heading: "How many sales take place without a listing?",
         paragraphs: [
-          "No official statistics measure the off-market in Europe. The recent figures available (2024 to 2026) give an order of magnitude: around one home sale in ten takes place without a public listing, and around one in three at the high end of the market.",
+          "No official statistics measure off-market sales in Europe. The recent figures available (2024 to 2026) give an order of magnitude: around one home sale in ten takes place without a public listing, and around one in three at the high end of the market.",
         ],
         note: "Order of magnitude calculated by MAPA Property from the following sources: England and Wales, 11.4% of home sales in 2024 (TwentyEA study, Property & Homemover Report, 2025); France, 5 to 10% of sales according to estimates by the profession (2024 to 2026); Spain, 30% of luxury sales (Lucas Fox, idealista, December\u00a02026); France, 30 to 40% of sales above €5\u00a0million (estimates by Barnes and Sotheby's, 2026); Vienna, 30 to 40% of sales above €1\u00a0million (estimate by a Viennese agency, 2026). In Luxembourg, no study measures this market.",
       },
       {
         heading: "Off-market is not reserved for an elite",
-        paragraphs: ["It concerns every serious buyer, whatever their budget, as soon as:"],
+        paragraphs: ["It concerns every serious buyer, whatever their budget, provided that:"],
         bullets: [
           "you have been through all the listings without finding the property that suits you;",
           "you are looking for a rare or unusual property;",
@@ -135,12 +135,12 @@ export const MARCHE_OFFMARKET: Record<LangueMarche, ContenuMarche> = {
       {
         heading: "The exclusive search mandate",
         paragraphs: [
-          "Access to the off-market requires an exclusive search mandate. In Luxembourg, the search is free: our commission is due only if you buy, when the notarial deed is signed. In Europe, an advance is requested at the start, then fully deducted from our commission. Details are given on the Fees page.",
+          "Access to off-market property requires an exclusive search mandate. In Luxembourg, the search is free: our commission is due only if you buy, when the notarial deed is signed. In Europe, an advance is requested at the start, then fully deducted from our commission. Details are given on the Fees page.",
         ],
       },
     ],
     fin: "Your ideal property may already exist. It is simply not online.",
-    bouton: "Entrust my search",
+    bouton: "Entrust my search to MAPA Property",
   },
   de: {
     eyebrow: "Off-Market",
@@ -158,13 +158,13 @@ export const MARCHE_OFFMARKET: Record<LangueMarche, ContenuMarche> = {
       {
         heading: "Wie viele Verkäufe finden ohne Anzeige statt?",
         paragraphs: [
-          "Keine amtliche Statistik misst den Off-Market in Europa. Die verfügbaren aktuellen Zahlen (2024 bis 2026) geben eine Größenordnung an: Etwa einer von zehn Wohnungsverkäufen findet ohne öffentliche Anzeige statt, im gehobenen Segment etwa einer von drei.",
+          "Keine amtliche Statistik misst den Off-Market in Europa. Die verfügbaren aktuellen Zahlen (2024 bis 2026) geben eine Größenordnung an: Etwa einer von zehn Verkäufen von Wohnimmobilien findet ohne öffentliche Anzeige statt, im gehobenen Segment etwa einer von drei.",
         ],
-        note: "Größenordnung, von MAPA Property anhand der folgenden Quellen berechnet: England und Wales, 11,4\u00a0% der Wohnungsverkäufe im Jahr 2024 (Studie TwentyEA, Property & Homemover Report, 2025); Frankreich, 5 bis 10\u00a0% der Verkäufe nach Schätzungen der Branche (2024 bis 2026); Spanien, 30\u00a0% der Luxusverkäufe (Lucas Fox, idealista, Dezember\u00a02026); Frankreich, 30 bis 40\u00a0% der Verkäufe über 5\u00a0Mio.\u00a0€ (Schätzungen von Barnes und Sotheby's, 2026); Wien, 30 bis 40\u00a0% der Verkäufe über 1\u00a0Mio.\u00a0€ (Schätzung einer Wiener Agentur, 2026). In Luxemburg misst keine Studie diesen Markt.",
+        note: "Größenordnung, von MAPA Property anhand der folgenden Quellen berechnet: England und Wales, 11,4\u00a0% der Verkäufe von Wohnimmobilien im Jahr 2024 (Studie TwentyEA, Property & Homemover Report, 2025); Frankreich, 5 bis 10\u00a0% der Verkäufe nach Schätzungen der Branche (2024 bis 2026); Spanien, 30\u00a0% der Luxusverkäufe (Lucas Fox, idealista, Dezember\u00a02026); Frankreich, 30 bis 40\u00a0% der Verkäufe über 5\u00a0Mio.\u00a0€ (Schätzungen von Barnes und Sotheby's, 2026); Wien, 30 bis 40\u00a0% der Verkäufe über 1\u00a0Mio.\u00a0€ (Schätzung einer Wiener Agentur, 2026). In Luxemburg misst keine Studie diesen Markt.",
       },
       {
-        heading: "Off-Market ist nicht einer Elite vorbehalten",
-        paragraphs: ["Er betrifft jeden ernsthaften Käufer, unabhängig vom Budget, sobald:"],
+        heading: "Der Off-Market ist nicht einer Elite vorbehalten",
+        paragraphs: ["Er betrifft jeden ernsthaften Käufer, unabhängig vom Budget, wenn:"],
         bullets: [
           "Sie alle Anzeigen durchgesehen haben, ohne die passende Immobilie zu finden;",
           "Sie eine seltene oder ungewöhnliche Immobilie suchen;",

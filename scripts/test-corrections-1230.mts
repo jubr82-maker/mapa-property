@@ -106,6 +106,14 @@ await test("soir, phase 3 : etape 4 d'Estimer mot pour mot ; l'estimation est gr
     const e = JSON.parse(lire(`messages/${l}.json`)).estimate_page;
     assert.deepEqual([plat(e.step_4_label), plat(e.step_4)], etape4[l], l);
     assert.deepEqual(fautes([...tout(l), ...aide, ...lb], curiosite), [], `${l} : curiosite`);
+    // Mandats simple et autonome : le Pack Video est annonce comme une option, page Honoraires et pages des mandats.
+    const option = { fr: ["Mandat Simple", "Mandat Autonome", "Pack Vidéo en option."], en: ["Simple", "Autonomous", "Video Pack optional."], de: ["Einfach", "Autonom", "Videopaket optional."] }[l as "fr" | "en" | "de"];
+    for (const nom of option.slice(0, 2)) assert.ok(lire("lib/legal/honoraires.ts").split("\n").some((x) => x.trim().startsWith(`"${nom}`) && x.includes(option[2])), `${l} : ${nom}`);
+    const pages = JSON.parse(lire(`messages/${l}.json`));
+    assert.match(pages.mandate_simple.excluded_1, /déductible|deductible|anrechenbar/, l);
+    assert.match(pages.mandate_autonome.excluded_1, /option payante|paid option|kostenpflichtige Option/, l);
+    // Immeuble, sur devis : le motif et la deduction sont dits aussi, sur la page et dans l'e-mail.
+    for (const v of [JSON.parse(lire(`messages/${l}.json`)).estimate_building.offer_convenance, JSON.parse(lire(`messages/estimation/${l}.json`)).email_immeuble.convenance]) assert.ok(/motif précis|specific purpose|bestimmten Zweck/.test(v) && /dédui|deduct|abgezogen/.test(v), `${l} : ${v}`);
     // Chaque texte public qui annonce un prix sans projet de vente dit aussi qu'il est deduit.
     const annonces = [...messages(l).filter(([k]) => !k.startsWith("admin")), ...elena(l), ...LLMS, ...lb, ...emails].filter(([, v]) => sansVente.test(v) && payante.test(v));
     assert.ok(annonces.length >= 8, `${l} : ${annonces.length}`);

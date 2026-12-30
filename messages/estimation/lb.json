@@ -14,21 +14,21 @@
     "subject": "Är Demande fir d'Estimatioun vun engem Renditehaus",
     "body": "Merci fir Är Demande. De Julien Brebion, Immobiliedirekter bei MAPA Property, kontaktéiert Iech bannent 24\u00a0Stonnen (48\u00a0Stonnen um Weekend), fir mat Iech ze kucken, wéi Dir Är Dokumenter schécke kënnt. D'Wäertaschätzung vun Ärem Renditehaus kënnt duerno, an engem Delai, dee mat Iech ofgemaach gëtt.",
     "vente": "D'Wäertaschätzung an de Besuch si gratis an ouni Engagement.",
-    "convenance": "De Besuch an de schrëftleche Rapport ginn op Devis gemaach."
+    "convenance": "Fir eng Wäertaschätzung fir e bestëmmten Zweck ginn de Besuch an den detailléierte schrëftleche Rapport op Devis gemaach. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft."
   },
   "avis_email": {
     "subject": "Är indikativ Wäertaschätzung vu MAPA Property",
     "salutation": "Moien,",
     "body": "Am Unhang fannt Dir déi indikativ Wäertaschätzung vun Ärer Immobilie. D'Berechnung ass Zeil fir Zeil erkläert, vum Referenzpräis vun Ärer Gemeng aus a mat den Informatiounen, déi Dir mir geschéckt hutt.\n\nDës Aschätzung ass gratis a gëtt ouni Besuch gemaach. {visite}\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
     "visite_vente": "Wann Dir wëllt, kommen ech Är Immobilie kucken. De Besuch fir d'Estimatioun ass gratis an ouni Engagement.",
-    "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: {tarif} fir Är Immobilie. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
-    "visite_devis": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: ech schécken Iech als éischt en Devis. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
-    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Fir eng Wäertaschätzung fir e bestëmmten Zweck (Ierfschaft, Trennung, Bankdossier), ouni Verkafsprojet, kaschten de Besuch an de schrëftleche Rapport eppes, ab {tarif}. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
+    "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech en detailléierte schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: {tarif} fir Är Immobilie. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
+    "visite_devis": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech en detailléierte schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: ech schécken Iech als éischt en Devis. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
+    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Fir eng Wäertaschätzung fir e bestëmmten Zweck (Ierfschaft, Trennung, Bankdossier), ouni Verkafsprojet, kaschten de Besuch an den detailléierte schrëftleche Rapport eppes, ab {tarif}. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
     "fichier": "waertaschaetzung"
   },
   "tarifs_visite": {
     "titre": "Wäertaschätzung fir e bestëmmten Zweck",
-    "intro": "D'Wäertaschätzung online ass gratis fir jiddereen. Fir eng Ierfschaft, eng Trennung oder e Bankdossier, ouni Verkafsprojet, kascht de Besuch vun Ärer Immobilie mat engem schrëftleche Rapport eppes. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
+    "intro": "D'Wäertaschätzung online ass gratis fir jiddereen. Fir eng Ierfschaft, eng Trennung oder e Bankdossier, ouni Verkafsprojet, kascht de Besuch vun Ärer Immobilie mat engem detailléierte schrëftleche Rapport eppes. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
     "appartement": "Appartement bis {m2} m²",
     "maison": "Haus bis {m2} m²",
     "grand": "Appartement oder Haus iwwer dëse Flächen",

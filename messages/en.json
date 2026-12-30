@@ -673,7 +673,7 @@
   },
   "offmarket": {
     "eyebrow": "Off-Market",
-    "market_link": "Understanding the off-market",
+    "market_link": "Understanding the off-market property market",
     "hero_eyebrow": "Off-Market: confidential access",
     "hero_title": "Exclusive Off-Market",
     "hero_subtitle": "Under mandate. Under NDA. Off the portals.",
@@ -835,7 +835,7 @@
     "service_2": "Standard photography",
     "service_3": "Distribution on real-estate portals",
     "service_4": "Notarial coordination",
-    "excluded_1": "Video Pack (paid option)",
+    "excluded_1": "Video Pack (paid option, deductible if the sale goes through)",
     "excluded_2": "Premium off-market distribution",
     "excluded_3": "Priority accompanied viewings",
     "when_title": "When to choose Simple",
@@ -855,7 +855,7 @@
     "service_1": "Initial valuation",
     "service_2": "Legal audit of the file",
     "service_3": "Notarial coordination",
-    "excluded_1": "Professional photo / video",
+    "excluded_1": "Professional photography, and video (Video Pack as a paid option)",
     "excluded_2": "Portal listings",
     "excluded_3": "Accompanied viewings",
     "excluded_4": "Direct negotiation",
@@ -1022,7 +1022,7 @@
     "form_title": "Your request",
     "after": "After our first conversation, we send you a secure link to provide your documents.",
     "offer_vente": "Valuation and visit free and without obligation.",
-    "offer_convenance": "Visit and written report by quotation.",
+    "offer_convenance": "Valuation for a specific purpose: visit and detailed written report by quotation. This amount is fully deducted from our fees if you then sell with MAPA Property.",
     "f_lots": "Number of units",
     "lots_help": "Including homes, shops and offices.",
     "reason_error": "Choose the reason for your request.",
@@ -1703,7 +1703,7 @@
   "seo_pages": {
     "offmarket_market": {
       "title": "Off-market property in Luxembourg and Europe",
-      "description": "Some properties are sold without ever being published. What the off-market is, who it is for and how MAPA Property gives you access to it."
+      "description": "Some properties are sold without ever being published. What off-market property is, who it is for and how MAPA Property gives you access to it."
     },
     "contact": {
       "title": "Contact our real estate agency, MAPA Property",
@@ -4751,7 +4751,7 @@
     "waitlist": "Waiting list",
     "acquisition_notice": "Acquisition simulator notice",
     "offmarket": "Off-Market",
-    "offmarket_market": "The off-market",
+    "offmarket_market": "The off-market property market",
     "arcova": "ARCOVA",
     "about": "About us",
     "services": "Services",

@@ -14,7 +14,7 @@
     "subject": "Ihre Schätzungsanfrage für ein Renditehaus",
     "body": "Vielen Dank für Ihre Anfrage. Julien Brebion, Immobiliendirektor bei MAPA Property, meldet sich innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende) bei Ihnen, um die Übermittlung Ihrer Dokumente zu vereinbaren. Die Werteinschätzung Ihres Renditehauses folgt in einer mit Ihnen vereinbarten Frist.",
     "vente": "Die Werteinschätzung und die Besichtigung sind kostenlos und unverbindlich.",
-    "convenance": "Die Besichtigung und der schriftliche Bericht erfolgen auf Angebot."
+    "convenance": "Bei einer Bewertung für einen bestimmten Zweck erfolgen die Besichtigung und der ausführliche schriftliche Bericht auf Angebot. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen."
   },
   "avis_email": {
     "subject": "Ihre unverbindliche Werteinschätzung von MAPA Property",
@@ -23,7 +23,7 @@
     "visite_vente": "Wenn Sie es wünschen, sehe ich mir Ihre Immobilie an. Die Besichtigung für die Schätzung ist kostenlos und unverbindlich.",
     "visite_convenance": "Wenn Sie es wünschen, sehe ich mir Ihre Immobilie an und übergebe Ihnen einen ausführlichen schriftlichen Bericht. Diese Bewertung für einen bestimmten Zweck ist kostenpflichtig: {tarif} für Ihre Immobilie. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "visite_devis": "Wenn Sie es wünschen, sehe ich mir Ihre Immobilie an und übergebe Ihnen einen ausführlichen schriftlichen Bericht. Diese Bewertung für einen bestimmten Zweck ist kostenpflichtig: Ich sende Ihnen zuerst ein Angebot. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
-    "visite_general": "Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Für eine Bewertung für einen bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen), ohne Verkaufsabsicht, sind die Besichtigung und der ausführliche schriftliche Bericht kostenpflichtig, ab {tarif}. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
+    "visite_general": "Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Bei einer Bewertung für einen bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen), ohne Verkaufsabsicht, sind die Besichtigung und der ausführliche schriftliche Bericht kostenpflichtig, ab {tarif}. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "fichier": "werteinschaetzung"
   },
   "tarifs_visite": {

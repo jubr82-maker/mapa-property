@@ -77,7 +77,7 @@ await test("b) la meme regle dans l'intro et dans le Disclaimer, en trois langue
     // 30 dec. 2026 : il n'y a plus de PDF, la regle ne parle plus que du mandat ou du devis signe.
     fr: "Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'évaluation à un motif précis, sans projet de vente, les tarifs de cette page s'appliquent.",
     en: "The fees stated in the signed mandate or quotation apply. For a valuation for a specific purpose, with no plan to sell, the prices on this page apply.",
-    de: "Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
+    de: "Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Bei der Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
   };
   for (const l of LANGUES) assert.ok(!/PDF/.test(vue(l)), `${l} : PDF`);
   for (const l of LANGUES) assert.ok(honoraires[l].intro![0].endsWith(regle[l]) && honoraires[l].sections.at(-1)!.paragraphs[0].endsWith(regle[l]), l);

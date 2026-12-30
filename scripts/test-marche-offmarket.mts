@@ -55,6 +55,27 @@ await test("tous les textes affiches, dans l'ordre, un seul titre principal", ()
   }
 });
 
+// Texte de Julien recopie ici : une phrase changee dans le module est vue.
+await test("texte francais de Julien, mot pour mot", () => {
+  const c = MARCHE_OFFMARKET.fr;
+  assert.equal(c.title, "Off-market au Luxembourg et en Europe : les biens qui ne sont jamais publiés");
+  assert.deepEqual(c.sections.map((s) => s.heading), ["Qu'est-ce que l'off-market ?", "Combien de ventes se font hors annonces ?", "L'off-market n'est pas réservé à une élite", "Ce que cela change pour vous", "Comment MAPA Property vous y donne accès", "Le mandat de recherche exclusif"]);
+  const attendu = [
+    "Certains biens ne passent jamais par les portails immobiliers. Ils se vendent dans la discrétion, entre un vendeur qui ne veut pas s'exposer et un acquéreur présenté par un intermédiaire de confiance. C'est ce qu'on appelle le marché off-market. Si vous avez fait le tour des annonces sans trouver votre bien, c'est peut-être simplement qu'il n'a jamais été publié.",
+    "Un bien off-market est à vendre, mais il n'apparaît sur aucun portail, aucun site d'annonces, aucune vitrine. Il circule par le réseau des professionnels : agences, notaires, avocats, family offices, promoteurs en pré-commercialisation. Seuls les acquéreurs sérieux et accompagnés y ont accès.",
+    "Aucune statistique officielle ne mesure l'off-market en Europe. Les chiffres récents disponibles (2024 à 2026) donnent un ordre de grandeur : environ une vente de logement sur dix se fait sans annonce publique, et environ une sur trois dans le haut de gamme.",
+    "Ordre de grandeur calculé par MAPA Property à partir des sources suivantes : Angleterre et Pays de Galles, 11,4 % des ventes de logements en 2024 (étude TwentyEA, Property & Homemover Report, 2025) ; France, 5 à 10 % des ventes selon les estimations de la profession (2024 à 2026) ; Espagne, 30 % des ventes de luxe (Lucas Fox, idealista, décembre 2026) ; France, 30 à 40 % des ventes de plus de 5 M€ (estimations Barnes et Sotheby's, 2026) ; Vienne, 30 à 40 % des ventes de plus de 1 M€ (estimation d'une agence viennoise, 2026). Au Luxembourg, aucune étude ne mesure ce marché.",
+    "Il concerne tout acquéreur sérieux, quel que soit son budget, dès lors que : vous avez fait le tour des annonces sans trouver le bien qui vous correspond ; vous cherchez un bien rare ou atypique ; vous visez une commune où l'offre publiée est trop faible ; vous voulez éviter la course aux visites et les surenchères.",
+    "Moins de concurrence : le bien vous est présenté avant d'être exposé à des milliers d'acheteurs. Une négociation plus sereine : pas de file d'attente, pas de pression d'une annonce qui vient de sortir. La discrétion des deux côtés : ni la vente ni votre projet d'achat ne sont rendus publics. Des opportunités rapides : ces biens partent souvent vite, auprès de quelques acquéreurs choisis.",
+    "Au Luxembourg, nous activons directement notre réseau de vendeurs, de professionnels et de partenaires. En France, en Allemagne et en Italie, nous intervenons avec notre carte professionnelle européenne d'agent immobilier. Ailleurs, nous agissons comme broker : une agence locale habilitée, sélectionnée par nos soins, réalise les actes réglementés, et MAPA Property reste votre seul interlocuteur du début à la fin. Pour nos biens confidentiels, le dossier complet est communiqué après la signature d'un accord de confidentialité et la vérification de votre capacité financière.",
+    "L'accès à l'off-market passe par un mandat de recherche exclusif. Au Luxembourg, la recherche est gratuite : notre commission n'est due que si vous achetez, à la signature de l'acte. En Europe, une avance est demandée au départ, puis entièrement déduite de notre commission. Le détail figure sur la page Honoraires.",
+    "Votre bien idéal existe peut-être déjà. Il n'est simplement pas en ligne.",
+    "Confier ma recherche",
+  ];
+  const ecrit = [...c.intro, ...c.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets ?? []), ...(s.note ? [s.note] : [])]), c.fin, c.bouton];
+  assert.equal(plat(ecrit.join(" ")), attendu.join(" "));
+});
+
 await test("memes sections, memes chiffres et memes sources dans les trois langues, aucun autre chiffre", () => {
   const plan = (l: L) => MARCHE_OFFMARKET[l].sections.map((s) => [s.paragraphs.length, s.bullets?.length ?? 0, Boolean(s.note)]);
   const chiffres = (l: L) => (plat(JSON.stringify(MARCHE_OFFMARKET[l])).match(/\d+(?:[.,]\d+)?/g) ?? []).map((x) => x.replace(",", "."));

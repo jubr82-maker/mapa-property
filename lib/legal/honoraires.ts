@@ -26,8 +26,8 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Mandat Exclusif : 3 % HT du prix net vendeur. Pack Vidéo en option.",
           "Mandat Semi-Exclusif : 4 % HT du prix net vendeur. Pack Vidéo en option.",
-          "Mandat Simple : 5 % HT du prix net vendeur.",
-          "Mandat Autonome : 1 % HT du prix net vendeur (backup juridique et notarial, assistance ponctuelle).",
+          "Mandat Simple : 5 % HT du prix net vendeur. Pack Vidéo en option.",
+          "Mandat Autonome : 1 % HT du prix net vendeur (backup juridique et notarial, assistance ponctuelle). Pack Vidéo en option.",
         ],
       },
       {
@@ -140,8 +140,8 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Exclusive: 3% (excl. VAT) of net seller price. Video Pack optional.",
           "Semi-Exclusive: 4%. Video Pack optional.",
-          "Simple: 5%.",
-          "Autonomous: 1% (excl. VAT) of net seller price (legal and notarial backup, à la carte assistance).",
+          "Simple: 5%. Video Pack optional.",
+          "Autonomous: 1% (excl. VAT) of net seller price (legal and notarial backup, à la carte assistance). Video Pack optional.",
         ],
       },
       {
@@ -243,7 +243,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
     title: "Honorare",
     updatedAt: miseAJour("honoraires", "de", MODIFIE_LE),
     intro: [
-      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
+      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Bei der Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
     ],
     sections: [
       {
@@ -251,8 +251,8 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Exklusiv: 3 % zzgl. MwSt. des Nettoverkäuferpreises. Videopaket optional.",
           "Halb-Exklusiv: 4 %. Videopaket optional.",
-          "Einfach: 5 %.",
-          "Autonom: 1 % zzgl. MwSt. (juristische und notarielle Rückendeckung, punktuelle Unterstützung).",
+          "Einfach: 5 %. Videopaket optional.",
+          "Autonom: 1 % zzgl. MwSt. (juristische und notarielle Rückendeckung, punktuelle Unterstützung). Videopaket optional.",
         ],
       },
       {
@@ -344,7 +344,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Hinweis",
         paragraphs: [
-          "Indikative Honorare, Änderungen vorbehalten. Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
+          "Indikative Honorare, Änderungen vorbehalten. Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Bei der Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
         ],
       },
     ],
