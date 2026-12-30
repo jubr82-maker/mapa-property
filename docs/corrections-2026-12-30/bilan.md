@@ -1,6 +1,6 @@
 # Bilan des corrections du 30 décembre 2026
 
-Branche `corrections-20261230`. Rien n'a été envoyé ni mis en ligne. Aucun SQL n'a été exécuté.
+Branche `corrections-20261230`. Rien n'a été envoyé ni mis en ligne. Aucun SQL écrit ou modifié pendant cette mission n'a été exécuté.
 
 « Vérifié » veut dire : contrôlé par un test ou par lecture du code. Aucune page n'a été ouverte dans un navigateur et aucun build n'a été lancé : l'aspect à l'écran et à l'impression est donc « non vérifié ».
 
@@ -70,11 +70,16 @@ Pour le visiteur : pendant le chargement, les titres s'affichent dans une police
 
 ### Phase 10, tests
 - 269 fichiers de test lancés, plus les types, le moteur d'estimation (16 sur 16) et l'acquisition (34 sur 34).
-- Au dernier passage complet, 268 sur 269 ont réussi. `test-corrections-3` a échoué une fois, puis réussi trois fois de suite. Voir le point 3.
+- Au dernier passage complet, après les corrections du contrôle neutre, 269 sur 269 ont réussi.
 - Cinq fichiers réservés à Julien n'ont pas été lancés, parce qu'ils demandent les clés, le build ou la vraie base.
 
 ### Phase 11, contrôle neutre
-Voir la fin de ce document.
+Un contrôleur qui n'avait pas fait le travail a relu chaque phase.
+- **Premier passage :** phase 2 refusée. Quatre phrases allemandes avaient un double point, et une autre une espace manquante. Il a aussi demandé des tests plus stricts et le taux de TVA sur les totaux.
+- **Deuxième passage, après corrections :** phase 2 validée, ainsi que toutes les corrections. Un nouveau test cherche ces fautes de ponctuation dans tous les textes, en trois langues.
+- **Sa dernière remarque,** sur un test des délais trop tolérant, a été appliquée après sa relecture : le test corrigé passe, mais le contrôleur ne l'a pas relu.
+- **Réserves qui restent :** la phase 3 n'est faite qu'en partie. Le contrôle final des SQL 89 et 90 ne cherche les anciens textes qu'en français.
+- **Écart du contrôleur :** deux de ses commandes contenaient un `echo`, interdit par la consigne. Aucun effet sur les fichiers.
 
 ## 2. Questions pour Julien
 

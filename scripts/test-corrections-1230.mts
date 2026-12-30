@@ -142,7 +142,7 @@ await test("phase 5 : aucun « 24 h » ni « 48 h » dans les e-mails clients ni
   for (const oui of ["sous 24 h", "24h", "48\\u00a0h.", "48&nbsp;h"]) assert.match(oui, abrege);
   assert.deepEqual(fautes(aPlat(JSON.parse(lire("lib/email/modeles-emails.json"))), abrege), []);
   const code = ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/));
-  const sansCommentaires = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+  const sansCommentaires = (s: string) => s.replace(/(^|\s|\{)\/\*[\s\S]*?\*\//g, "$1").replace(/(^|\s)\/\/.*$/gm, "");
   assert.deepEqual(code.flatMap((f) => plat(sansCommentaires(lire(f))).split("\n").filter((x) => abrege.test(x)).map((x) => `${f} : ${x.trim().slice(0, 120)}`)), []);
 });
 
