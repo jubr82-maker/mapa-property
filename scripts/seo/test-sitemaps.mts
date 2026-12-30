@@ -15,7 +15,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compteur } from "../test-helpers/compteur";
 import { installFakeSupabase } from "../test-helpers/fake-supabase";
-import { SITE_URL, SITEMAP_TYPES, STATIC_PATHS, renderSitemapIndex, renderSitemapXml, sitemapEntries } from "../../lib/sitemaps";
+import { LOCALIZED_PATHS, SITE_URL, SITEMAP_TYPES, STATIC_PATHS, renderSitemapIndex, renderSitemapXml, sitemapEntries } from "../../lib/sitemaps";
 import { PRIVATE_PATHS, QUERY_ALLOW, QUERY_DISALLOW } from "../../lib/robots-rules";
 import { luxembourgCities } from "../../lib/cities";
 import { isTestPagePath } from "../../lib/host-redirect";
@@ -64,11 +64,14 @@ const PAGES_FIXES = [
   "/services/marches-actifs", "/qui-sommes-nous", "/auteur/julien-brebion", "/recherches", "/blog", "/faq", "/contact", "/mentions-acquisition",
   "/legal/mentions-legales", "/legal/cgu", "/legal/cgv", "/legal/rgpd", "/legal/honoraires", "/legal/intelligence-artificielle",
 ];
-await test(`pages : ${PAGES_FIXES.length} pages fixes x 3 langues + les 6 pages biens a vendre / a louer`, () => {
+/** Pages dont l'adresse change selon la langue (30 dec. 2026). */
+const PAGES_PAR_LANGUE = [{ fr: "/off-market/marche-off-market", en: "/off-market/off-market-property", de: "/off-market/off-market-immobilien" }];
+await test(`pages : ${PAGES_FIXES.length} pages fixes x 3 langues + les pages a une adresse par langue + les 6 pages biens a vendre / a louer`, () => {
   assert.deepEqual([...STATIC_PATHS].sort(), [...PAGES_FIXES].sort());
+  assert.deepEqual(LOCALIZED_PATHS, PAGES_PAR_LANGUE);
   const fixes = pages.map((e) => new URL(e.url)).filter((u) => !u.search).map((u) => u.pathname);
-  assert.deepEqual(fixes.sort(), ["fr", "en", "de"].flatMap((l) => PAGES_FIXES.map((p) => `/${l}${p}`)).sort());
-  assert.equal(pages.length, PAGES_FIXES.length * 3 + 6);
+  assert.deepEqual(fixes.sort(), (["fr", "en", "de"] as const).flatMap((l) => [...PAGES_FIXES, ...PAGES_PAR_LANGUE.map((c) => c[l])].map((p) => `/${l}${p}`)).sort());
+  assert.equal(pages.length, PAGES_FIXES.length * 3 + PAGES_PAR_LANGUE.length * 3 + 6);
   const withQuery = pages.filter((e) => e.url.includes("?")).map((e) => new URL(e.url).pathname + new URL(e.url).search);
   assert.deepEqual(withQuery.sort(), ["/de/biens?transaction=rent", "/de/biens?transaction=sale", "/en/biens?transaction=rent", "/en/biens?transaction=sale", "/fr/biens?transaction=rent", "/fr/biens?transaction=sale"]);
   assert.ok(!pages.some((e) => e.url.includes("/liste-attente")), "liste d'attente hors du sitemap");
@@ -112,7 +115,11 @@ await test("chaque adresse : jamais bloquee, jamais noindex, canonical = elle-me
     assert.ok(typeof m.robots !== "string" && m.robots?.index !== false, `${p} : noindex`);
     // Chaque langue pointe vers la meme page, jamais vers une autre.
     const bare = p.slice(3);
-    assert.deepEqual(Object.fromEntries(Object.entries(m.alternates?.languages ?? {}).map(([l, u]) => [l, absolue(u)])), { fr: `${SITE_URL}/fr${bare}`, en: `${SITE_URL}/en${bare}`, de: `${SITE_URL}/de${bare}`, "x-default": `${SITE_URL}/fr${bare}` }, `${p} : hreflang`);
+    const c = PAGES_PAR_LANGUE.find((x) => Object.values(x).includes(bare)) ?? { fr: bare, en: bare, de: bare };
+    const attendu = { fr: `${SITE_URL}/fr${c.fr}`, en: `${SITE_URL}/en${c.en}`, de: `${SITE_URL}/de${c.de}`, "x-default": `${SITE_URL}/fr${c.fr}` };
+    assert.deepEqual(Object.fromEntries(Object.entries(m.alternates?.languages ?? {}).map(([l, u]) => [l, absolue(u)])), attendu, `${p} : hreflang`);
+    const entree = pages.find((e) => e.url === `${SITE_URL}${p}`);
+    if (entree) assert.deepEqual(entree.languages, attendu, `${p} : hreflang du plan du site`);
   }
 });
 

@@ -1,8 +1,10 @@
 // Deux parcours de l'estimation (27 dec. 2026, regle de Julien) :
 //  - VENTE : visite d'estimation gratuite et sans engagement ;
-//  - CONVENANCE (succession, separation, banque, simple valeur) : la visite et
-//    le rapport ecrit sont payants. L'avis de valeur en ligne reste gratuit
-//    pour tous.
+//  - CONVENANCE, evaluation a un motif precis (succession, separation, dossier
+//    bancaire) : la visite et le rapport ecrit sont payants, et deduits de nos
+//    honoraires si le client vend ensuite avec nous. L'avis de valeur en ligne
+//    reste gratuit pour tous. « valeur_seule » est encore dans cette liste, et
+//    dans la base (SQL 74) : question posee a Julien le 30 dec. 2026.
 // Module pur, partage par le formulaire, la route, l'admin et les textes. Un
 // tarif s'ecrit partout « 350 € HT + TVA 17 % » (prixHt), a partir du HT et du
 // taux de TVA regles dans Pilotage > Reglages des prix. Aucun montant TTC n'est

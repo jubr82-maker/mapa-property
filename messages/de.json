@@ -673,6 +673,7 @@
   },
   "offmarket": {
     "eyebrow": "Off-Market",
+    "market_link": "Den Off-Market verstehen",
     "hero_eyebrow": "Off-Market: vertraulicher Zugang",
     "hero_title": "Exklusives Off-Market",
     "hero_subtitle": "Mit Mandat. Unter NDA. Abseits der Portale.",
@@ -767,12 +768,14 @@
     "pack_title": "Videopaket als Option",
     "pack_line_1_label": "Wohnung bis 150\u00a0m²",
     "pack_line_1_price": "750\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%",
-    "pack_line_2_label": "Haus bis 350\u00a0m²",
-    "pack_line_2_price": "1\u00a0250\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%",
-    "pack_line_3_label": "Haus über 350\u00a0m²",
-    "pack_line_3_price": "Auf Angebot",
+    "pack_line_2_label": "Wohnung über 150\u00a0m²",
+    "pack_line_2_price": "Auf Angebot",
+    "pack_line_3_label": "Haus bis 350\u00a0m²",
+    "pack_line_3_price": "1\u00a0250\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%",
+    "pack_line_4_label": "Haus über 350\u00a0m²",
+    "pack_line_4_price": "Auf Angebot",
     "pack_conditions": "Zahlbar bei Unterzeichnung des Mandats, danach vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt.",
-    "pack_autonome": "Gleicher Preis wie bei den anderen Mandaten, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung.",
+    "pack_autonome": "Gleicher Preis wie bei den anderen Mandaten, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung. Das Videopaket wird nicht vom Honorar abgezogen.",
     "reco_label": "Unsere Empfehlung",
     "reco_text": "Das Exklusivmandat bleibt unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Objekt bei mehreren Agenturen zu listen, zeigt es auf denselben Plattformen und signalisiert einen eiligen Verkauf, oft nachteilig in der Verhandlung."
   },
@@ -984,15 +987,15 @@
     "bref_1": "Sofort: die amtlichen Preise Ihrer Gemeinde.",
     "bref_2": "Innerhalb von 24 Stunden (48 Stunden am Wochenende): die Werteinschätzung von Julien Brebion.",
     "bref_3": "Wenn Sie verkaufen: kostenlose Besichtigung, unverbindlich.",
-    "bref_4": "Ohne Verkaufsabsicht: Besichtigung und schriftlicher Bericht, ab {tarif}.",
+    "bref_4": "Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht: ausführlicher schriftlicher Bericht, ab {tarif}, von unserem Honorar abgezogen, wenn Sie danach verkaufen.",
     "step_1_label": "Sofort",
     "step_1": "Die amtlichen Preise Ihrer Gemeinde per E-Mail (Quelle: Observatoire de l'Habitat). Das sind Anhaltspunkte, noch nicht der Wert Ihrer Immobilie.",
     "step_2_label": "Innerhalb von 24 Stunden (48 Stunden am Wochenende)",
     "step_2": "Die persönliche, unverbindliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property.",
     "step_3_label": "Wenn Sie verkaufen",
     "step_3": "Eine kostenlose und unverbindliche Besichtigung für die Schätzung.",
-    "step_4_label": "Ohne Verkaufsabsicht",
-    "step_4": "Eine Besichtigung und ein schriftlicher Bericht, ab {tarif}. Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt.",
+    "step_4_label": "Bewertung für einen bestimmten Zweck",
+    "step_4": "Erbschaft, Trennung, Bankunterlagen, ohne Verkaufsabsicht: ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "how_end": "Die Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos.",
     "disclaimer_title": "Ein Fachmann prüft Ihre Immobilie. Die Besichtigung macht die Schätzung genau.",
     "disclaimer_p1": "Unsere Werteinschätzung stützt sich auf öffentliche Daten des Observatoire de l'Habitat (Luxemburger Wohnungsministerium) und auf die Marktkenntnis unserer Agentur.",
@@ -1698,6 +1701,10 @@
     "note_journal": "Mit Unterstützung künstlicher Intelligenz verfasst, Inhalt von MAPA Property geprüft und freigegeben."
   },
   "seo_pages": {
+    "offmarket_market": {
+      "title": "Off-Market-Immobilien in Luxemburg und Europa",
+      "description": "Manche Immobilien werden verkauft, ohne je veröffentlicht zu werden. Was Off-Market ist, für wen und wie MAPA Property Ihnen Zugang gibt."
+    },
     "contact": {
       "title": "Kontakt zur Immobilienagentur, MAPA Property",
       "description": "Verkaufsmandat, Suche, Off-Market-Zugang oder Vermögensberatung in Luxemburg: persönliche Antwort innerhalb von 24 Stunden (48 Stunden am Wochenende)."
@@ -4744,6 +4751,7 @@
     "waitlist": "Warteliste",
     "acquisition_notice": "Hinweise zum Erwerbskostenrechner",
     "offmarket": "Off-Market",
+    "offmarket_market": "Der Off-Market-Markt",
     "arcova": "ARCOVA",
     "about": "Über uns",
     "services": "Leistungen",
@@ -4902,7 +4910,7 @@
       "service_name": "Immobilien-Suchauftrag",
       "answer": "Mit einem Suchauftrag beauftragen Sie MAPA Property, die gesuchte Immobilie zu finden und ihren Kauf zu steuern, in Luxemburg oder im Ausland. Die Agentur vertritt ausschließlich Ihre Interessen als Käufer. In Luxemburg ist die Suche mit einem Exklusivmandat kostenlos, und die Provision ist bei der notariellen Urkunde fällig, wenn Sie kaufen. Einzelheiten stehen auf der Seite Honorare.",
       "faq_q1": "Was kostet ein Suchauftrag?",
-      "faq_a1": "In Luxemburg ist die Suche mit einem exklusiven Suchmandat kostenlos: Unsere Provision ist nur fällig, wenn Sie kaufen, bei der Unterzeichnung der Urkunde. In Europa, einschließlich Frankreich, hängt die Provision von Komplexität und Land ab, mit einem Vorschuss, der von der Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas auf Angebot.",
+      "faq_a1": "In Luxemburg ist die Suche mit einem exklusiven Suchmandat kostenlos: Unsere Provision ist nur fällig, wenn Sie kaufen, bei der Unterzeichnung der Urkunde. In Europa, einschließlich Frankreich, wird zu Beginn ein Vorschuss verlangt, der vollständig von unserer Provision abgezogen wird. In Frankreich werden die Honorare auf den Gesamtpreis berechnet, gehen normalerweise zu Lasten des Verkäufers und sind verhandelbar. Außerhalb Europas auf Angebot. Die Einzelheiten stehen auf der Seite Honorare.",
       "faq_q2": "Wozu dient der Kostenvorschuss?",
       "faq_a2": "In Luxemburg wird kein Vorschuss verlangt: Die Suche ist mit einem exklusiven Suchmandat kostenlos. In Europa ermöglicht der Vorschuss den Beginn des Auftrags. Er wird immer von der Provision abgezogen, die bei der notariellen Urkunde bezahlt wird. Außerhalb Europas wird er auf Angebot festgelegt. Die Beträge stehen auf der Seite Honorare und in den Allgemeinen Verkaufsbedingungen.",
       "faq_q3": "Umfasst die Suche auch Off-Market-Immobilien?",
@@ -6587,7 +6595,7 @@
       {
         "h2": "Bewertung auf Grundlage öffentlicher Daten",
         "p": [
-          "Die online angefragte unverbindliche Werteinschätzung ist kostenlos: Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde und dann unsere Einschätzung innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}.",
+          "Die online angefragte unverbindliche Werteinschätzung ist kostenlos: Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde und dann unsere Einschätzung innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Für eine Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen), handelt es sich um einen besonderen Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
           "Unsere Werteinschätzungen nutzen die Daten, die das Observatoire de l'Habitat (Wohnungsbauministerium) auf data.public.lu unter der Lizenz Creative Commons Zero veröffentlicht. Liegt für eine Gemeinde der tatsächliche Verkaufspreis aus notariellen Urkunden vor, wird er vorrangig verwendet. Andernfalls geht die Agentur vom Angebotspreis aus und zieht 7 % ab, den von ihr angesetzten Abstand zwischen Angebots- und Verkaufspreis. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen.",
           "Digitale Werkzeuge, künstliche Intelligenz eingeschlossen, helfen, Marktdaten abzugleichen und eine Analyse schneller aufzubauen. Das Urteil über ein Objekt, eine Besichtigung oder eine Verhandlung bleibt bei der Agentur."
         ]
@@ -11074,7 +11082,7 @@
     "q_visit_title": "Wünschen Sie auch eine Besichtigung für die Schätzung?",
     "q_visit_sub": "Sie ist kostenlos und unverbindlich. Die Online-Werteinschätzung erhalten Sie in jedem Fall.",
     "q_visit_title_paid": "Wünschen Sie auch eine Besichtigung und einen schriftlichen Bericht?",
-    "q_visit_sub_paid": "Die Online-Werteinschätzung ist kostenlos, Sie erhalten sie in jedem Fall. Ohne Verkaufsabsicht sind die Besichtigung und der schriftliche Bericht kostenpflichtig.",
+    "q_visit_sub_paid": "Die Online-Werteinschätzung ist kostenlos, Sie erhalten sie in jedem Fall. Für eine Bewertung für einen bestimmten Zweck sind die Besichtigung und der ausführliche schriftliche Bericht kostenpflichtig, und dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "visit_free_yes": "Ja, ich wünsche die kostenlose Besichtigung",
     "visit_paid_yes": "Ja, ich beantrage die Besichtigung und den schriftlichen Bericht",
     "visit_no": "Nein, im Moment nicht",
@@ -12893,7 +12901,7 @@
     "partie_criteres": "Kriterien",
     "partie_visite": "Besichtigungspreise",
     "visite_titre": "Besichtigungspreise ändern",
-    "visite_aide": "Diese Preise gelten für eine Anfrage ohne Verkaufsabsicht. Eine Besichtigung für einen Verkauf bleibt kostenlos. Geben Sie die Beträge ohne MwSt. ein, die Website schreibt den MwSt.-Satz dazu. Die Website zeigt den neuen Preis sofort nach dem Speichern, und eine bereits erhaltene Anfrage behält den akzeptierten Preis.",
+    "visite_aide": "Diese Preise gelten für eine Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht. Eine Besichtigung für einen Verkauf bleibt kostenlos. Geben Sie die Beträge ohne MwSt. ein, die Website schreibt den MwSt.-Satz dazu. Die Website zeigt den neuen Preis sofort nach dem Speichern, und eine bereits erhaltene Anfrage behält den akzeptierten Preis.",
     "visite_montres": "Auf der Website gezeigte Preise",
     "visite_autres": "Mietshaus, Grundstück, Laden oder Büro",
     "visite_devis": "Auf Angebot",

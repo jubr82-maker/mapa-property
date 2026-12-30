@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import type { PropertyOffmarket } from "@/lib/types";
 import { otherOffmarket } from "@/lib/offmarket-links";
 import { SignatureLine } from "@/components/ui/SignatureLine";
+import { LienMarcheOffmarket } from "@/components/offmarket/LienMarcheOffmarket";
 import { OffMarketTeaser } from "@/components/offmarket/OffMarketTeaser";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -52,6 +53,9 @@ export async function OtherOffmarket({
             </Link>
           </li>
         )}
+        <li>
+          <LienMarcheOffmarket locale={locale} />
+        </li>
       </ul>
     </section>
   );

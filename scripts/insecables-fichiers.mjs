@@ -30,4 +30,5 @@ export const FICHIERS_TEXTES = [
   // rien ne lisait plus, a ete retire le 28 dec. 2026).
   "lib/chatbot/locked-topics.ts",
   "lib/legal/broker-position.ts",
+  "lib/offmarket/marche.ts",
 ];

@@ -25,6 +25,7 @@ import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { DEVICE_COOKIE } from "@/lib/admin/device";
 import { sessionCookieOptions } from "@/lib/admin/session-cookie";
 import { reglagesSupabase } from "@/lib/supabase-reglages";
+import { CHEMINS_MARCHE, cheminMarche } from "@/lib/offmarket/marche";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -274,7 +275,15 @@ export default async function middleware(request: NextRequest) {
     }
   }
   const offMatch = pathname.match(/^\/(fr|en|de)\/off-market\/([^/]+)\/?$/);
-  if (offMatch && offMatch[2] !== "arcova") {
+  // « Le marché off-market » : une adresse par langue ; celle d'une autre langue
+  // (changement de langue dans le menu) mene en 301 a la bonne.
+  const marche = offMatch && Object.values(CHEMINS_MARCHE).includes(`/off-market/${offMatch[2]}`) ? cheminMarche(offMatch[1]) : null;
+  if (offMatch && marche && marche !== `/off-market/${offMatch[2]}`) {
+    const to = new URL(`/${offMatch[1]}${marche}`, request.url);
+    to.search = request.nextUrl.search;
+    return NextResponse.redirect(to, 301);
+  }
+  if (offMatch && !marche && offMatch[2] !== "arcova") {
     const published = UUID_RE.test(offMatch[2]) ? await isPublishedOffmarketId(offMatch[2].toLowerCase()) : false;
     if (published === false) return notFoundRewrite(request, offMatch[1]);
   }
@@ -297,7 +306,7 @@ export const config = {
     // les liens hreflang sont dans la page et le sitemap). Tout le reste passe
     // ici : accueil, adresses sans langue, anciennes, inconnues, fiches, admin.
     // Liste verifiee adresse par adresse : scripts/test-etape1-cache.mts.
-    "/((?!api|_next|_vercel|.*\\..*|(?:fr|en|de)/(?:off-market|off-market/arcova|agence-immobiliere-luxembourg|services|services/acheter|services/broker-international|services/vendre|services/louer|services/estimer|services/estimer/immeuble-de-rapport|services/simulateurs|services/capacite-emprunt|services/rendement-locatif|services/marches-actifs|qui-sommes-nous|auteur/julien-brebion|recherches|blog|faq|contact|mentions-acquisition|legal/mentions-legales|legal/cgu|legal/cgv|legal/rgpd|legal/honoraires|legal/intelligence-artificielle)$).*)",
+    "/((?!api|_next|_vercel|.*\\..*|(?:fr|en|de)/(?:off-market|off-market/arcova|agence-immobiliere-luxembourg|services|services/acheter|services/broker-international|services/vendre|services/louer|services/estimer|services/estimer/immeuble-de-rapport|services/simulateurs|services/capacite-emprunt|services/rendement-locatif|services/marches-actifs|qui-sommes-nous|auteur/julien-brebion|recherches|blog|faq|contact|mentions-acquisition|legal/mentions-legales|legal/cgu|legal/cgv|legal/rgpd|legal/honoraires|legal/intelligence-artificielle)$|fr/off-market/marche-off-market$|en/off-market/off-market-property$|de/off-market/off-market-immobilien$).*)",
     // Anciennes fiches dont l'adresse contient un point (exclues ci-dessus).
     "/:locale(fr|en|de)/:seg(propriete|proprietes|property|properties|immobilie|immobilien|objekt|eigenschaft|bien)/:rest*",
     // Hote www. : toutes les adresses (fichiers, sitemaps, API compris)

@@ -673,6 +673,7 @@
   },
   "offmarket": {
     "eyebrow": "Off-Market",
+    "market_link": "Understanding the off-market",
     "hero_eyebrow": "Off-Market: confidential access",
     "hero_title": "Exclusive Off-Market",
     "hero_subtitle": "Under mandate. Under NDA. Off the portals.",
@@ -767,12 +768,14 @@
     "pack_title": "Optional Video Pack",
     "pack_line_1_label": "Flat up to 150\u00a0m²",
     "pack_line_1_price": "€750\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%",
-    "pack_line_2_label": "House up to 350\u00a0m²",
-    "pack_line_2_price": "€1,250\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%",
-    "pack_line_3_label": "House over 350\u00a0m²",
-    "pack_line_3_price": "By quotation",
+    "pack_line_2_label": "Flat over 150\u00a0m²",
+    "pack_line_2_price": "By quotation",
+    "pack_line_3_label": "House up to 350\u00a0m²",
+    "pack_line_3_price": "€1,250\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%",
+    "pack_line_4_label": "House over 350\u00a0m²",
+    "pack_line_4_price": "By quotation",
     "pack_conditions": "Payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through.",
-    "pack_autonome": "Same price as for the other mandates, without publication on MAPA Property's social media and without paid advertising.",
+    "pack_autonome": "Same price as for the other mandates, without publication on MAPA Property's social media and without paid advertising. The Video Pack is not deducted from the fees.",
     "reco_label": "Our recommendation",
     "reco_text": "The exclusive mandate remains our recommendation. The Luxembourg market is small; listing the same property with several agencies exposes it on the same platforms and signals a rushed sale, often unfavourable in negotiation."
   },
@@ -984,15 +987,15 @@
     "bref_1": "Straight away: the official prices for your municipality.",
     "bref_2": "Within 24 hours (48 hours at weekends): the valuation by Julien Brebion.",
     "bref_3": "If you are selling: free visit, without obligation.",
-    "bref_4": "With no plan to sell: visit and written report, from {tarif}.",
+    "bref_4": "Valuation for a specific purpose, with no plan to sell: detailed written report, from {tarif}, deducted from our fees if you then sell.",
     "step_1_label": "Straight away",
     "step_1": "The official prices for your municipality by e-mail (source: Observatoire de l'Habitat). These are benchmarks, not yet the value of your property.",
     "step_2_label": "Within 24 hours (48 hours at weekends)",
     "step_2": "The personalised indicative valuation by Julien Brebion, Real Estate Director at MAPA Property.",
     "step_3_label": "If you are selling",
     "step_3": "A valuation visit, free and without obligation.",
-    "step_4_label": "With no plan to sell",
-    "step_4": "A visit and a written report, from {tarif}. The exact price is shown before any request for a visit.",
+    "step_4_label": "Valuation for a specific purpose",
+    "step_4": "Inheritance, separation, bank file, with no plan to sell: a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
     "how_end": "The prices for your municipality and the online valuation are free for everyone.",
     "disclaimer_title": "A professional reviews your property. A visit makes the valuation precise.",
     "disclaimer_p1": "Our valuation relies on public data from the Observatoire de l'Habitat (Luxembourg Ministry of Housing) and on our agency's knowledge of the market.",
@@ -1698,6 +1701,10 @@
     "note_journal": "Writing assisted by artificial intelligence, content reviewed and validated by MAPA Property."
   },
   "seo_pages": {
+    "offmarket_market": {
+      "title": "Off-market property in Luxembourg and Europe",
+      "description": "Some properties are sold without ever being published. What the off-market is, who it is for and how MAPA Property gives you access to it."
+    },
     "contact": {
       "title": "Contact our real estate agency, MAPA Property",
       "description": "Sales mandate, property search, off-market access or wealth advice in Luxembourg: write to us, personal reply within 24 hours (48 hours at weekends)."
@@ -4744,6 +4751,7 @@
     "waitlist": "Waiting list",
     "acquisition_notice": "Acquisition simulator notice",
     "offmarket": "Off-Market",
+    "offmarket_market": "The off-market",
     "arcova": "ARCOVA",
     "about": "About us",
     "services": "Services",
@@ -4902,7 +4910,7 @@
       "service_name": "Property search mandate",
       "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, the search is free with an exclusive mandate, and the commission is due at the notarial deed, if you buy. Details are on the Fees page.",
       "faq_q1": "How much does a search mandate cost?",
-      "faq_a1": "In Luxembourg, the search is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. In Europe, including France, the commission depends on complexity and country, with an advance deducted from the commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation.",
+      "faq_a1": "In Luxembourg, the search is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. In Europe, including France, an advance is requested at the start, then fully deducted from our commission. In France, the fees are calculated on the total price, normally payable by the seller, and negotiable. Outside Europe, by quotation. The details are on the Fees page.",
       "faq_q2": "What is the fee advance for?",
       "faq_a2": "In Luxembourg, no advance is requested: the search is free with an exclusive search mandate. In Europe, the advance lets us start the assignment. It is always deducted from the commission, paid at the notarial deed. Outside Europe, it is set by quotation. The amounts are on the Fees page and in the terms and conditions of sale.",
       "faq_q3": "Does the search include off-market properties?",
@@ -6589,7 +6597,7 @@
       {
         "h2": "Valuations based on public data",
         "p": [
-          "The indicative valuation requested online is free: you receive the official prices for your municipality straight away, then our valuation within 24 hours (48 hours at weekends). If you are selling, the valuation visit is free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif}.",
+          "The indicative valuation requested online is free: you receive the official prices for your municipality straight away, then our valuation within 24 hours (48 hours at weekends). If you are selling, the valuation visit is free and without obligation. For a valuation for a specific purpose, with no plan to sell (inheritance, separation, bank file), this is a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
           "Our valuations use data published by the Housing Observatory (Ministry of Housing) on data.public.lu under a Creative Commons Zero licence. When the actual sale price from notarial deeds is available for a municipality, it is used first. Otherwise, the agency starts from the asking price and applies a 7% discount, the gap it uses between asking price and sale price. The agency does not collect any data from commercial property portals.",
           "Digital tools, including artificial intelligence, help cross-check market data and structure an analysis faster. Judgement on a property, a viewing or a negotiation remains the agency's own."
         ]
@@ -11076,7 +11084,7 @@
     "q_visit_title": "Would you also like a valuation visit?",
     "q_visit_sub": "It is free and without obligation. You receive the online valuation in any case.",
     "q_visit_title_paid": "Would you also like a visit and a written report?",
-    "q_visit_sub_paid": "The online valuation is free and you receive it in any case. With no plan to sell, there is a charge for the visit and the written report.",
+    "q_visit_sub_paid": "The online valuation is free and you receive it in any case. For a valuation for a specific purpose, there is a charge for the visit and the detailed written report, and this amount is fully deducted from our fees if you then sell with MAPA Property.",
     "visit_free_yes": "Yes, I would like the free visit",
     "visit_paid_yes": "Yes, I request the visit and the written report",
     "visit_no": "No, not for now",
@@ -12895,7 +12903,7 @@
     "partie_criteres": "Criteria",
     "partie_visite": "Visit prices",
     "visite_titre": "Change the visit prices",
-    "visite_aide": "These prices apply to a request with no plan to sell. A visit to sell stays free. Enter the amounts excl. VAT, the site adds the VAT rate next to them. The site shows the new price as soon as you save, and a request already received keeps the accepted price.",
+    "visite_aide": "These prices apply to a valuation for a specific purpose, with no plan to sell. A visit to sell stays free. Enter the amounts excl. VAT, the site adds the VAT rate next to them. The site shows the new price as soon as you save, and a request already received keeps the accepted price.",
     "visite_montres": "Prices shown on the site",
     "visite_autres": "Rental building, land, shop or office",
     "visite_devis": "On quotation",

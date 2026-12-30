@@ -56,8 +56,8 @@ await test("a) Estimation : les quatre phrases demandees, puis le bloc des tarif
     "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
     "Avis de valeur personnalisé : gratuit, sous 24 heures (48 heures le week-end).",
     "Si vous vendez : visite d'estimation gratuite et sans engagement.",
-    "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture.",
-    "Avis de valeur sans projet de vente", "350 € HT + TVA 17 %", "Modalités de facturation",
+    "Évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire) : mission spécifique avec un rapport écrit détaillé, selon les tarifs ci-dessous, sur facture.",
+    "L'estimation en ligne est gratuite pour tous.", "350 € HT + TVA 17 %", "Modalités de facturation",
   ];
   // Derniere place : depuis le 27 dec. 2026, le sommaire cite aussi les titres, en haut de page.
   const places = attendu.map((x) => t.lastIndexOf(x));
@@ -75,9 +75,9 @@ await test("a, b) plus de simulateur, de mandat de vente potentiel, ni de PDF qu
 await test("b) la meme regle dans l'intro et dans le Disclaimer, en trois langues", () => {
   const regle = {
     // 30 dec. 2026 : il n'y a plus de PDF, la regle ne parle plus que du mandat ou du devis signe.
-    fr: "Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
-    en: "The fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
-    de: "Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
+    fr: "Les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'évaluation à un motif précis, sans projet de vente, les tarifs de cette page s'appliquent.",
+    en: "The fees stated in the signed mandate or quotation apply. For a valuation for a specific purpose, with no plan to sell, the prices on this page apply.",
+    de: "Es gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht, gelten die Preise dieser Seite.",
   };
   for (const l of LANGUES) assert.ok(!/PDF/.test(vue(l)), `${l} : PDF`);
   for (const l of LANGUES) assert.ok(honoraires[l].intro![0].endsWith(regle[l]) && honoraires[l].sections.at(-1)!.paragraphs[0].endsWith(regle[l]), l);
@@ -118,7 +118,7 @@ await test("commissions de vente et de recherche, location : memes taux ; regles
 // Audit I59 : reponses vraiment lues par Elena (l'ancienne base de connaissance, jamais utilisee, est retiree).
 await test("Elena : nouvelles phrases et tarifs lus ; les frais annexes restent hors de son texte", () => {
   const entrees = avecTarifs(FILE_ENTRIES, D);
-  for (const [l, phrase, titres] of [["fr", "Si vous vendez : une visite d'estimation gratuite et sans engagement", /Frais à la charge/], ["en", "If you are selling: a valuation visit, free and without obligation", /Costs payable/], ["de", "Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung", /Kosten zu Lasten/]] as const) {
+  for (const [l, phrase, titres] of [["fr", "La visite d'estimation chez vous est elle aussi gratuite et sans engagement", /Frais à la charge/], ["en", "The valuation visit to your home is also free and without obligation", /Costs payable/], ["de", "Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich", /Kosten zu Lasten/]] as const) {
     const k = plat(entrees.map((e) => e.answer[l]).join("\n"));
     assert.ok(k.includes(phrase) && k.includes("350") && !titres.test(k) && !k.includes("{tarif"), l);
   }

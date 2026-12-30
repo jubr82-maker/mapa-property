@@ -168,6 +168,14 @@ export function pageAlternates(locale: string, path: string) {
   };
 }
 
+/** Meme chose pour une page dont l'adresse change selon la langue (chemins sans prefixe de langue). */
+export function localizedAlternates(locale: string, chemins: Record<(typeof LOCALES)[number], string>) {
+  const languages: Record<string, string> = {};
+  for (const l of LOCALES) languages[HREFLANG_BY_LOCALE[l]] = `/${l}${chemins[l]}`;
+  languages["x-default"] = `/fr${chemins.fr}`;
+  return { canonical: `/${locale}${chemins[locale as (typeof LOCALES)[number]] ?? chemins.fr}`, languages };
+}
+
 export const website = (locale: string) => ({
   "@context": "https://schema.org",
   "@type": "WebSite",

@@ -19,6 +19,7 @@ import { indexableCities } from "@/lib/city-indexing";
 import { LISTING_TRANSACTION_PATHS } from "@/lib/search/url";
 import { canonicalPropertyPaths, type PathSource } from "@/lib/listing/property-paths-core";
 import type { ListingLang } from "@/lib/listing/listing-data";
+import { CHEMINS_MARCHE } from "@/lib/offmarket/marche";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
 const LOCALES = ["fr", "en", "de"] as const;
@@ -71,6 +72,9 @@ export const STATIC_PATHS = [
   "/legal/intelligence-artificielle",
 ];
 
+/** Pages fixes dont l'adresse change selon la langue. */
+export const LOCALIZED_PATHS: Record<(typeof LOCALES)[number], string>[] = [CHEMINS_MARCHE];
+
 export interface SitemapEntry {
   url: string;
   lastModified?: Date;
@@ -102,6 +106,14 @@ export async function sitemapEntries(type: SitemapType): Promise<SitemapEntry[]>
             changeFrequency: "weekly" as const,
             priority: path === "" ? 1.0 : 0.7,
             languages: buildAlternates(path),
+          })),
+        ),
+        ...LOCALES.flatMap((locale) =>
+          LOCALIZED_PATHS.map((chemins) => ({
+            url: `${SITE_URL}/${locale}${chemins[locale]}`,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            languages: { ...Object.fromEntries(LOCALES.map((l) => [l, `${SITE_URL}/${l}${chemins[l]}`])), "x-default": `${SITE_URL}/fr${chemins.fr}` },
           })),
         ),
         // Pages "biens a vendre" et "biens a louer" : les seules adresses avec

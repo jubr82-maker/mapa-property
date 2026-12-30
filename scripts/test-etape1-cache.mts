@@ -82,7 +82,7 @@ await test("proxy : article inconnu refuse apres les redirections, avant la page
 (globalThis as unknown as Record<string, unknown>).AsyncLocalStorage ??= (await import("node:async_hooks")).AsyncLocalStorage;
 const { config, default: proxy } = await import("../proxy");
 const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
-const { STATIC_PATHS } = await import("../lib/sitemaps");
+const { LOCALIZED_PATHS, STATIC_PATHS } = await import("../lib/sitemaps");
 const legacyLists = await import("../lib/legacy-redirects");
 const runs = (path: string, headers?: Record<string, string>) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path, headers });
 const LANGS = ["fr", "en", "de"];
@@ -125,6 +125,24 @@ await test("proxy : sur les pages retirees, il ne faisait que laisser passer (au
       assert.equal(res.headers.get("location"), null);
     }
   }
+});
+
+await test("proxy : page a une adresse par langue, la bonne passe, celle d'une autre langue mene en 301 a la bonne, une inconnue reste refusee", async () => {
+  const { NextRequest } = await import("next/server");
+  const appel = (p: string) => proxy(new NextRequest(`https://exemple.test${p}`, { headers: { host: "exemple.test" } }));
+  for (const c of LOCALIZED_PATHS) {
+    for (const l of ["fr", "en", "de"] as const) {
+      for (const x of ["fr", "en", "de"] as const) {
+        const bonne = x === l;
+        assert.equal(runs(`/${l}${c[x]}`), !bonne, `/${l}${c[x]}`);
+        const res = await appel(`/${l}${c[x]}?a=1`);
+        assert.equal(res.status, bonne ? 200 : 301, `/${l}${c[x]}`);
+        assert.equal(res.headers.get("location"), bonne ? null : `https://exemple.test/${l}${c[l]}?a=1`);
+        assert.equal(res.headers.get("x-middleware-rewrite"), null);
+      }
+    }
+  }
+  assert.match((await appel("/fr/off-market/marche-inconnu")).headers.get("x-middleware-rewrite") ?? "", /adresse-introuvable$/);
 });
 
 assert.deepEqual(db.blocked, [], "aucun appel reseau");

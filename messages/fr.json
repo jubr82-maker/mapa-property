@@ -673,6 +673,7 @@
   },
   "offmarket": {
     "eyebrow": "Off-Market",
+    "market_link": "Comprendre le marché off-market",
     "hero_eyebrow": "Off-Market : accès confidentiel",
     "hero_title": "Off-Market exclusif",
     "hero_subtitle": "Sous mandat. Sous NDA. Hors portails.",
@@ -767,12 +768,14 @@
     "pack_title": "Pack Vidéo en option",
     "pack_line_1_label": "Appartement jusqu'à 150\u00a0m²",
     "pack_line_1_price": "750\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%",
-    "pack_line_2_label": "Maison jusqu'à 350\u00a0m²",
-    "pack_line_2_price": "1\u00a0250\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%",
-    "pack_line_3_label": "Maison de plus de 350\u00a0m²",
-    "pack_line_3_price": "Sur devis",
+    "pack_line_2_label": "Appartement de plus de 150\u00a0m²",
+    "pack_line_2_price": "Sur devis",
+    "pack_line_3_label": "Maison jusqu'à 350\u00a0m²",
+    "pack_line_3_price": "1\u00a0250\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%",
+    "pack_line_4_label": "Maison de plus de 350\u00a0m²",
+    "pack_line_4_price": "Sur devis",
     "pack_conditions": "Payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait.",
-    "pack_autonome": "Même tarif que pour les autres mandats, sans publication sur les réseaux de MAPA Property et sans publicité payante.",
+    "pack_autonome": "Même tarif que pour les autres mandats, sans publication sur les réseaux de MAPA Property et sans publicité payante. Le Pack Vidéo n'est pas déduit des honoraires.",
     "reco_label": "Notre recommandation",
     "reco_text": "Le mandat exclusif reste notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation."
   },
@@ -984,15 +987,15 @@
     "bref_1": "Tout de suite : les prix officiels de votre commune.",
     "bref_2": "Sous 24 heures (48 heures le week-end) : l'avis de valeur de Julien Brebion.",
     "bref_3": "Si vous vendez : visite gratuite, sans engagement.",
-    "bref_4": "Sans projet de vente : visite et rapport écrit, à partir de {tarif}.",
+    "bref_4": "Évaluation à un motif précis, sans projet de vente : rapport écrit détaillé, à partir de {tarif}, déduit de nos honoraires si vous vendez ensuite.",
     "step_1_label": "Tout de suite",
     "step_1": "Les prix officiels de votre commune par e-mail (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.",
     "step_2_label": "Sous 24 heures (48 heures le week-end)",
     "step_2": "L'avis de valeur indicatif personnalisé de Julien Brebion, directeur immobilier chez MAPA Property.",
     "step_3_label": "Si vous vendez",
     "step_3": "Une visite d'estimation gratuite et sans engagement.",
-    "step_4_label": "Sans projet de vente",
-    "step_4": "Une visite et un rapport écrit, à partir de {tarif}. Le tarif exact est affiché avant toute demande de visite.",
+    "step_4_label": "Évaluation à un motif précis",
+    "step_4": "Succession, séparation, dossier bancaire, sans projet de vente\u00a0: une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "how_end": "Les prix de votre commune et l'avis de valeur en ligne sont gratuits pour tous.",
     "disclaimer_title": "Un professionnel étudie votre bien. La visite précise l'estimation.",
     "disclaimer_p1": "Notre avis de valeur s'appuie sur les données publiques de l'Observatoire de l'Habitat (Ministère du Logement luxembourgeois) et sur la connaissance du marché de notre agence.",
@@ -1698,6 +1701,10 @@
     "note_journal": "Rédaction assistée par intelligence artificielle, contenu vérifié et validé par MAPA Property."
   },
   "seo_pages": {
+    "offmarket_market": {
+      "title": "Marché off-market au Luxembourg et en Europe",
+      "description": "Des biens se vendent sans jamais être publiés. Ce qu'est l'off-market, à qui il s'adresse et comment MAPA Property vous y donne accès."
+    },
     "contact": {
       "title": "Contacter l'agence immobilière, MAPA Property",
       "description": "Mandat de vente, recherche, accès off-market ou conseil patrimonial au Luxembourg : réponse personnalisée sous 24 heures (48 heures le week-end)."
@@ -4744,6 +4751,7 @@
     "waitlist": "Liste d'attente",
     "acquisition_notice": "Mentions du simulateur d'acquisition",
     "offmarket": "Off-Market",
+    "offmarket_market": "Le marché off-market",
     "arcova": "ARCOVA",
     "about": "Qui sommes-nous",
     "services": "Services",
@@ -4902,7 +4910,7 @@
       "service_name": "Mandat de recherche immobilière",
       "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, la recherche est gratuite avec un mandat exclusif, et la commission est due à l'acte, si vous achetez. Le détail figure sur la page Honoraires.",
       "faq_q1": "Combien coûte un mandat de recherche ?",
-      "faq_a1": "Au Luxembourg, la recherche est gratuite avec un mandat de recherche exclusif : notre commission n'est due que si vous achetez, à la signature de l'acte. En Europe, France comprise, la commission dépend de la complexité et du pays, avec une avance déduite de la commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis.",
+      "faq_a1": "Au Luxembourg, la recherche est gratuite avec un mandat de recherche exclusif : notre commission n'est due que si vous achetez, à la signature de l'acte. En Europe, France comprise, une avance est demandée au départ, puis entièrement déduite de notre commission. En France, les honoraires sont calculés sur le prix total, normalement à la charge du vendeur, et négociables. Hors d'Europe, sur devis. Le détail figure sur la page Honoraires.",
       "faq_q2": "À quoi sert l'avance sur frais ?",
       "faq_a2": "Au Luxembourg, aucune avance n'est demandée : la recherche est gratuite avec un mandat de recherche exclusif. En Europe, l'avance permet de commencer la mission. Elle est toujours déduite de la commission, payée à l'acte. Hors d'Europe, elle est fixée sur devis. Les montants figurent sur la page Honoraires et dans les conditions générales de vente.",
       "faq_q3": "La recherche inclut-elle les biens hors marché ?",
@@ -6582,7 +6590,7 @@
       {
         "h2": "Estimer à partir de données publiques",
         "p": [
-          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 heures (48 heures le week-end). Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}.",
+          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 heures (48 heures le week-end). Si vous vendez, la visite d'estimation est gratuite et sans engagement. Pour une évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire), il s'agit d'une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
           "Nos avis de valeur s'appuient sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
           "Les outils numériques, intelligence artificielle comprise, servent à croiser des données de marché et à structurer une analyse plus vite. Le jugement sur un bien, une visite ou une négociation reste celui de l'agence."
         ]
@@ -11066,7 +11074,7 @@
     "q_visit_title": "Souhaitez-vous aussi une visite d'estimation ?",
     "q_visit_sub": "Elle est gratuite et sans engagement. Vous recevez l'avis de valeur en ligne dans tous les cas.",
     "q_visit_title_paid": "Souhaitez-vous aussi une visite et un rapport écrit ?",
-    "q_visit_sub_paid": "L'avis de valeur en ligne est gratuit, vous le recevez dans tous les cas. Sans projet de vente, la visite et le rapport écrit sont payants.",
+    "q_visit_sub_paid": "L'avis de valeur en ligne est gratuit, vous le recevez dans tous les cas. Pour une évaluation à un motif précis, la visite et le rapport écrit détaillé sont payants, et ce montant est entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "visit_free_yes": "Oui, je souhaite la visite gratuite",
     "visit_paid_yes": "Oui, je demande la visite et le rapport écrit",
     "visit_no": "Non, pas pour le moment",
@@ -12888,7 +12896,7 @@
     "partie_criteres": "Critères",
     "partie_visite": "Tarifs de visite",
     "visite_titre": "Changer les tarifs de visite",
-    "visite_aide": "Ces tarifs valent pour une demande sans projet de vente. Une visite pour vendre reste gratuite. Saisissez les montants HT, le site écrit « HT + TVA » à côté. Le site montre le nouveau tarif dès l'enregistrement, et une demande déjà reçue garde le tarif accepté.",
+    "visite_aide": "Ces tarifs valent pour une évaluation à un motif précis, sans projet de vente. Une visite pour vendre reste gratuite. Saisissez les montants HT, le site écrit « HT + TVA » à côté. Le site montre le nouveau tarif dès l'enregistrement, et une demande déjà reçue garde le tarif accepté.",
     "visite_montres": "Tarifs montrés sur le site",
     "visite_autres": "Immeuble de rapport, terrain, commerce ou bureau",
     "visite_devis": "Sur devis",

@@ -97,7 +97,8 @@ await test("route du chatbot : ni nom, ni numero, ni adresse dans chatbot_logs e
     const { statut, ecrit } = await poser(q);
     assert.equal(statut, 200, q);
     assert.ok(/"question"/.test(ecrit), `rien au journal : ${q}`);
-    if (ecrit.toLowerCase().includes(secret)) fuites.push(`« ${q} » -> ${ecrit}`);
+    // Sans la date d'enregistrement : ses millisecondes (« .456Z ») peuvent valoir la fin du numero.
+    if (ecrit.replace(/"created_at":"[^"]*"/g, "").toLowerCase().includes(secret)) fuites.push(`« ${q} » -> ${ecrit}`);
   }
   assert.equal(fuites.length, 0, `${fuites.length} fuites :\n       ${fuites.join("\n       ")}`);
 });

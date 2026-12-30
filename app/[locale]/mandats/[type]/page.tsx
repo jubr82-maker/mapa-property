@@ -9,6 +9,7 @@ import { LU_PLACES } from "@/lib/geo/lu-localities";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { BackButton } from "@/components/ui/BackButton";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { LienMarcheOffmarket } from "@/components/offmarket/LienMarcheOffmarket";
 import { OpenSearches } from "@/components/searches/OpenSearches";
 import { pageAlternates } from "@/lib/seo";
 import { withSocial } from "@/lib/seo-page-meta";
@@ -122,6 +123,11 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
                 </Link>
               </p>
             )}
+            {recherche && (
+              <p className="mt-1">
+                <LienMarcheOffmarket locale={locale} />
+              </p>
+            )}
           </div>
 
           {/* Honoraires : aucun cadre, aucun filet. */}
@@ -201,13 +207,13 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
           )}
         </section>
 
-        {/* Pack Video, mandats de vente seulement. La deduction n'est pas annoncee
-            pour le mandat autonome (question posee a Julien, bilan du 30 dec. 2026). */}
+        {/* Pack Video, mandats de vente seulement. Decision de Julien du 30 dec.
+            2026 : deduit des honoraires, sauf avec un mandat autonome. */}
         {!recherche && (
           <section className={SECTION} data-mandat-pack-video>
             <h2 id="pack-video" className="t-h2 scroll-mt-32">{tCommon("pack_title")}</h2>
             <dl className="mt-6 max-w-2xl space-y-4 text-base leading-relaxed sm:text-lg">
-              {([1, 2, 3] as const).map((n) => (
+              {([1, 2, 3, 4] as const).map((n) => (
                 <div key={n} className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
                   <dt className="text-ink">{tCommon(`pack_line_${n}_label`)}</dt>
                   <dd className="font-semibold text-ink">{tCommon(`pack_line_${n}_price`)}</dd>

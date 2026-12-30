@@ -377,9 +377,9 @@ await test("4. tarif change dans Pilotage : Elena, FAQ, pages et e-mails lisent 
 
 /** Contenu d'un composant serveur, sans le mettre en page. */
 const rendu = async (e: ReactNode) => plat(renderToStaticMarkup(e as ReactElement));
-await test("5. bloc « Avis de valeur sans projet de vente » : HT + TVA, jamais de TTC, sur devis, 4 langues", async () => {
+await test("5. bloc « Évaluation à un motif précis » (30 dec. 2026) : HT + TVA, jamais de TTC, sur devis, 4 langues", async () => {
   const { TarifsVisite } = await import("../components/legal/TarifsVisite");
-  const ATTENDU = { fr: "Avis de valeur sans projet de vente", en: "Valuation with no plan to sell", de: "Werteinschätzung ohne Verkaufsabsicht", lb: "Wäertaschätzung ouni Verkafsprojet" } as const;
+  const ATTENDU = { fr: "Évaluation à un motif précis", en: "Valuation for a specific purpose", de: "Bewertung für einen bestimmten Zweck", lb: "Wäertaschätzung fir e bestëmmten Zweck" } as const;
   for (const l of ["fr", "en", "de", "lb"] as const) {
     const h = await rendu(createElement(TarifsVisite, { langue: l, tarifs: { ...TARIFS, appartement: 200 } }));
     assert.ok(h.includes(ATTENDU[l]), l);

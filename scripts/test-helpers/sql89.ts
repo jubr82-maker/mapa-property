@@ -1,4 +1,4 @@
-// SQL 89 (30/12/2026, non execute) : lu tel quel, puis applique en memoire.
+// SQL 89 (30/12/2026 ; le SQL 91 remplace ensuite la reponse sur le Pack Video) : lu tel quel, puis applique en memoire.
 // Partage par scripts/test-elena.mts et scripts/test-pack-video.mts.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

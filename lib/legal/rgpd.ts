@@ -32,7 +32,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "1. Responsable de traitement",
         paragraphs: [
           "MAPA Synergy Sàrl, RCS Luxembourg B241974, 26, rue du Commerce, L-3450 Dudelange.",
-          "Référent données : Frédéric Mannis. Contact : voir « Nous contacter » en bas de page. MAPA Property n'est pas tenue de désigner un Délégué à la Protection des Données (DPO) au sens de l'article 37 RGPD ; toutefois, Frédéric Mannis assume cette fonction de référence.",
+          "Référent données : Frédéric Mannis. Contact : admin@mapagroup.org ou par le formulaire de contact. MAPA Property n'est pas tenue de désigner un Délégué à la Protection des Données (DPO) au sens de l'article 37 RGPD ; toutefois, Frédéric Mannis assume cette fonction de référence.",
         ],
       },
       {
@@ -101,7 +101,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "8. Comment exercer vos droits",
         paragraphs: [
-          "Toute demande s'exerce par email via le bouton « Nous contacter » en bas de page (référent RGPD : Frédéric Mannis) ou par courrier à l'adresse du siège, accompagnée d'une copie d'une pièce d'identité justifiant l'identité du demandeur.",
+          "Toute demande s'exerce par email : admin@mapagroup.org ou par le formulaire de contact (référent RGPD : Frédéric Mannis), ou par courrier à l'adresse du siège, accompagnée d'une copie d'une pièce d'identité justifiant l'identité du demandeur.",
           "MAPA s'engage à répondre dans un délai de 30 jours, prorogeable de deux mois en cas de complexité, conformément aux articles 6, 13, 15, 16, 17 et 21 du RGPD.",
         ],
       },
@@ -145,7 +145,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "1. Data controller",
         paragraphs: [
-          "MAPA Synergy Sàrl, RCS Luxembourg B241974, 26, rue du Commerce, L-3450 Dudelange. Data referent: Frédéric Mannis (contact details via the \"Contact us\" button at the bottom of the page). No DPO designation required, but Frédéric Mannis fulfils this role.",
+          "MAPA Synergy Sàrl, RCS Luxembourg B241974, 26, rue du Commerce, L-3450 Dudelange. Data referent: Frédéric Mannis. Contact: admin@mapagroup.org or via the contact form. No DPO designation required, but Frédéric Mannis fulfils this role.",
         ],
       },
       {
@@ -194,7 +194,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "8. Exercise of rights",
         paragraphs: [
-          "Email via the « Contact us » button at the bottom of the page (GDPR contact: Frédéric Mannis) with proof of identity. Response within 30 days (extendable by two months for complex requests), per articles 6, 13, 15, 16, 17 and 21 GDPR.",
+          "By email: admin@mapagroup.org or via the contact form (GDPR contact: Frédéric Mannis), with proof of identity. Response within 30 days (extendable by two months for complex requests), per articles 6, 13, 15, 16, 17 and 21 GDPR.",
         ],
       },
       {
@@ -237,7 +237,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "1. Verantwortlicher",
         paragraphs: [
-          "MAPA Synergy Sàrl, RCS Luxemburg B241974, 26, rue du Commerce, L-3450 Dudelange. Datenschutzreferent: Frédéric Mannis (Kontaktdaten über die Schaltfläche „Kontakt\" am Seitenende).",
+          "MAPA Synergy Sàrl, RCS Luxemburg B241974, 26, rue du Commerce, L-3450 Dudelange. Datenschutzreferent: Frédéric Mannis. Kontakt: admin@mapagroup.org oder über das Kontaktformular.",
         ],
       },
       {
@@ -286,7 +286,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "8. Rechtsausübung",
         paragraphs: [
-          "E-Mail über die Schaltfläche « Kontakt » am Seitenende (DSGVO-Referent: Frédéric Mannis) mit Identitätsnachweis. Antwort innerhalb von 30 Tagen (verlängerbar um zwei Monate bei komplexen Anfragen), gemäß Artikel 6, 13, 15, 16, 17 und 21 DSGVO.",
+          "Per E-Mail: admin@mapagroup.org oder über das Kontaktformular (DSGVO-Referent: Frédéric Mannis), mit Identitätsnachweis. Antwort innerhalb von 30 Tagen (verlängerbar um zwei Monate bei komplexen Anfragen), gemäß Artikel 6, 13, 15, 16, 17 und 21 DSGVO.",
         ],
       },
       {

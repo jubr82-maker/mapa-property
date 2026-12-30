@@ -90,6 +90,40 @@ await test("phase 4 : adresse e-mail des mentions legales, deux fois par langue 
   }
 });
 
+await test("soir, phase 3 : etape 4 d'Estimer mot pour mot ; l'estimation est gratuite, seule l'evaluation a un motif precis est payante, et deduite", () => {
+  const etape4: Record<L, [string, string]> = {
+    fr: ["Évaluation à un motif précis", "Succession, séparation, dossier bancaire, sans projet de vente : une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property."],
+    en: ["Valuation for a specific purpose", "Inheritance, separation, bank file, with no plan to sell: a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property."],
+    de: ["Bewertung für einen bestimmten Zweck", "Erbschaft, Trennung, Bankunterlagen, ohne Verkaufsabsicht: ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen."],
+  };
+  const aide = fichiers("lib/admin/aide", /\.ts$/).map((f): [string, string] => [f, plat(lire(f))]);
+  const lb = aPlat(JSON.parse(lire("messages/estimation/lb.json")));
+  const curiosite = /simple curiosit|ou (une )?curiosité|einfache Neugier|einfach Virwëtz/i;
+  const payante = /\{tarif\}|payant|there is a charge|charged|kostenpflichtig|kascht eppes|kaschten/i;
+  const emails = aPlat(JSON.parse(lire("lib/email/modeles-emails.json")));
+  const sansVente = /succession|inheritance|Erbschaft|Ierfschaft|sans projet de vente|motif précis|no plan to sell|specific purpose|ohne Verkaufsabsicht|bestimmten Zweck|bestëmmten Zweck/i;
+  for (const l of LANGUES) {
+    const e = JSON.parse(lire(`messages/${l}.json`)).estimate_page;
+    assert.deepEqual([plat(e.step_4_label), plat(e.step_4)], etape4[l], l);
+    assert.deepEqual(fautes([...tout(l), ...aide, ...lb], curiosite), [], `${l} : curiosite`);
+    // Chaque texte public qui annonce un prix sans projet de vente dit aussi qu'il est deduit.
+    const annonces = [...messages(l).filter(([k]) => !k.startsWith("admin")), ...elena(l), ...LLMS, ...lb, ...emails].filter(([, v]) => sansVente.test(v) && payante.test(v));
+    assert.ok(annonces.length >= 8, `${l} : ${annonces.length}`);
+    assert.deepEqual(annonces.filter(([, v]) => !/dédui|deduct|abgezogen|ofgezunn/i.test(v)).map(([k, v]) => `${k} : ${v}`), [], l);
+  }
+});
+
+await test("soir, phase 4 : adresse e-mail ou formulaire dans les pages RGPD (deux fois) et CGV (une fois), plus aucun renvoi au seul bouton", () => {
+  const suite: Record<L, string> = { fr: "admin@mapagroup.org ou par le formulaire de contact", en: "admin@mapagroup.org or via the contact form", de: "admin@mapagroup.org oder über das Kontaktformular" };
+  const fois = (doc: unknown, x: string) => aPlat(doc).reduce((n, [, v]) => n + v.split(x).length - 1, 0);
+  for (const l of LANGUES) {
+    assert.deepEqual([fois(rgpd[l], suite[l]), fois(cgv[l], suite[l])], [2, 1], l);
+    // Chaque adresse ecrite est suivie du formulaire : aucune adresse seule.
+    assert.deepEqual([fois(rgpd[l], "@"), fois(cgv[l], "@")], [2, 1], l);
+    assert.deepEqual(fautes([...aPlat(rgpd[l]), ...aPlat(cgv[l])], /Nous contacter|Contact us|Kontaktieren Sie uns|Kontakt aufnehmen/i), [], l);
+  }
+});
+
 await test("phase 4 : dates en toutes lettres, date de git si elle existe, sinon date fixe", () => {
   assert.deepEqual(LANGUES.map((l) => dateEnLettres("2026-12-30", l)), ["30 décembre 2026", "30 December 2026", "30. Dezember 2026"]);
   assert.equal(dateEnLettres("2027-01-01", "fr"), "1er janvier 2027");
@@ -164,8 +198,8 @@ await test("phase 5 : gestion a 5 % dans le simulateur, 250 km inclus, aucun pou
   for (const l of LANGUES) assert.ok(legal(l).some(([k, v]) => k.startsWith("honoraires") && inclus[l].test(v)) && elena(l).some(([, v]) => inclus[l].test(v)), l);
 });
 
-await test("SQL 90 : sept lignes, une transaction, sauvegarde avant, rejouable, un seul tableau de controles, sans point d'exclamation", () => {
-  assert.equal(textes90.length, 7);
+await test("SQL 90 execute : cinq lignes, une transaction, sauvegarde avant, rejouable, un seul tableau de controles, sans point d'exclamation", () => {
+  assert.equal(textes90.length, 5);
   assert.ok(!sql90Entier.includes("!") && !/[\u2013\u2014]/.test(sql90Entier));
   assert.equal((sql90.match(/^BEGIN;/gm) ?? []).length, 1);
   assert.equal((sql90.match(/^COMMIT;/gm) ?? []).length, 1);

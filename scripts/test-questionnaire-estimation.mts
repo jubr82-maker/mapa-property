@@ -156,7 +156,7 @@ test("aucun prix du bien affiche ; dernier ecran : confirmation avec le delai", 
   for (const l of LANGUES) for (const k of ["done_1", "done_2", ...["free", "paid", "quote"].flatMap((x) => [`done_${x}_yes`, `done_${x}_no`])]) assert.ok(!/€|\{(?:low|high|price)\}/.test(msgs[l].estimate_questionnaire[k]), `${l} ${k}`);
 });
 
-test("transparence apres le choix du bien : les quatre points, textes courts demandes le 27 dec. 2026", () => {
+test("transparence apres le choix du bien : les quatre points, textes courts demandes le 27 dec. 2026, etape 4 du 30 dec. 2026", () => {
   const p = lire("app/[locale]/services/estimer/page.tsx");
   // Aucun texte d'etapes avant les cartes : la page ne les affiche plus, le questionnaire les place apres « Continuer ».
   assert.ok(!p.includes("data-estimation-transparence"));
@@ -165,7 +165,7 @@ test("transparence apres le choix du bien : les quatre points, textes courts dem
   assert.match(p, /\["step_1", "step_2", "step_3", "step_4"\]/);
   const plat = (x: string) => x.replace(/\s+/g, " ").replace(/’/g, "'");
   const e = Object.values(msgs.fr.estimate_page as Record<string, unknown>).filter((v): v is string => typeof v === "string").map(plat).join(" | ");
-  for (const x of ["Choisissez votre bien : environ 3 minutes, une question à la fois.", "Les prix officiels de votre commune par e-mail (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "L'avis de valeur indicatif personnalisé de Julien Brebion, directeur immobilier chez MAPA Property.", "Une visite d'estimation gratuite et sans engagement.", "Une visite et un rapport écrit, à partir de {tarif}. Le tarif exact est affiché avant toute demande de visite.", "sont gratuits pour tous."]) assert.ok(e.includes(x), x);
+  for (const x of ["Choisissez votre bien : environ 3 minutes, une question à la fois.", "Les prix officiels de votre commune par e-mail (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "L'avis de valeur indicatif personnalisé de Julien Brebion, directeur immobilier chez MAPA Property.", "Une visite d'estimation gratuite et sans engagement.", "Évaluation à un motif précis", "Succession, séparation, dossier bancaire, sans projet de vente : une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.","sont gratuits pour tous."]) assert.ok(e.includes(x), x);
 });
 
 test("textes : memes cles en fr, en, de ; chaque cle utilisee existe", () => {

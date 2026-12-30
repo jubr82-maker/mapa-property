@@ -25,7 +25,8 @@ import { pathToFileURL } from "node:url";
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
 
-const { STATIC_PATHS } = await import("../../lib/sitemaps");
+const { LOCALIZED_PATHS, STATIC_PATHS } = await import("../../lib/sitemaps");
+const { cheminMarche } = await import("../../lib/offmarket/marche");
 const { LISTING_TRANSACTION_PATHS } = await import("../../lib/search/url");
 const { ALL_MANDATE_SLUGS } = await import("../../lib/mandates");
 const { INTENT_PAGES } = await import("../../lib/intent-pages");
@@ -96,7 +97,7 @@ export function closure(file: string, seen = new Set<string>()): Set<string> {
   }
   return seen;
 }
-export function hrefsIn(src: string): string[] {
+export function hrefsIn(src: string, locale = "fr"): string[] {
   const out: string[] = [];
   for (const m of src.matchAll(/\bhref(?:=\{?|:\s*)["`](\/[^"`]*)["`]/g)) {
     const h = m[1].replace(/#.*$/, "");
@@ -104,6 +105,7 @@ export function hrefsIn(src: string): string[] {
     else if (!h.includes("${")) out.push(h);
   }
   if (/href=\{JULIEN_AUTHOR_PATH\}/.test(src)) out.push(JULIEN_AUTHOR_PATH);
+  if (/href=\{cheminMarche\(locale\)\}/.test(src)) out.push(cheminMarche(locale));
   // Une adresse avec parametre compte pour elle-meme seulement si c'est une
   // page a part entiere (biens a vendre, a louer).
   return out.map((h) => (h.includes("?") && !(LISTING_TRANSACTION_PATHS as readonly string[]).includes(h) ? h.split("?")[0] : h)).map((h) => (h === "/" ? "" : h.replace(/\/$/, "")));
@@ -132,9 +134,11 @@ export function buildGraph(locale: string, data = DEMO): { pages: string[]; link
   const open = data.searches.filter((s) => s.status === "published");
 
   // Pages fixes, mandats, pages vente et location.
-  for (const path of [...STATIC_PATHS, ...ALL_MANDATE_SLUGS.map((s) => `/mandats/${s}`), ...LISTING_TRANSACTION_PATHS]) {
+  for (const path of [...STATIC_PATHS, ...LOCALIZED_PATHS.map((c) => c[locale as (typeof LOCALES)[number]]), ...ALL_MANDATE_SLUGS.map((s) => `/mandats/${s}`), ...LISTING_TRANSACTION_PATHS]) {
     const files = [...closure(pageFile(path))];
-    add(path, files.filter((f) => !COMPUTED.some((c) => f.startsWith(c))).flatMap((f) => hrefsIn(read(f))));
+    // Le lien vers le marche off-market n'est affiche que sur le mandat de recherche, pas sur les mandats de vente.
+    const lus = files.filter((f) => !COMPUTED.some((c) => f.startsWith(c)) && !(f.endsWith("/LienMarcheOffmarket.tsx") && path.startsWith("/mandats/") && path !== "/mandats/recherche"));
+    add(path, lus.flatMap((f) => hrefsIn(read(f), locale)));
     const intent = Object.values(INTENT_PAGES).find((i) => i.path === path);
     if (intent) add(path, intent.links.map((l) => (l.href.includes("?") && !(LISTING_TRANSACTION_PATHS as readonly string[]).includes(l.href) ? l.href.split("?")[0] : l.href)));
     // Bloc des recherches en cours (mandats : seulement le mandat de recherche).
@@ -148,7 +152,7 @@ export function buildGraph(locale: string, data = DEMO): { pages: string[]; link
   add("/services/marches-actifs", [...indexableCities(data.properties).map((c) => ville(c.slug)), ...luxembourgCommunes.map((c) => cityForPlace(c)?.slug).filter(Boolean).map((s) => ville(s!))]);
   add("/off-market", data.offmarket.map((o) => `/off-market/${o.id}`));
   add("/off-market/arcova", otherOffmarket(data.offmarket, null).map((o) => `/off-market/${o.id}`));
-  for (const o of data.offmarket) add(`/off-market/${o.id}`, ["/off-market", "/off-market/arcova", ...otherOffmarket(data.offmarket, o.id).map((x) => `/off-market/${x.id}`)]);
+  for (const o of data.offmarket) add(`/off-market/${o.id}`, ["/off-market", "/off-market/arcova", cheminMarche(locale), ...otherOffmarket(data.offmarket, o.id).map((x) => `/off-market/${x.id}`)]);
   add("/recherches", data.searches.map(recherche));
   for (const s of open) add(recherche(s), ["/recherches", ...otherSearches(data.searches, s.reference).map(recherche), ...s.communes.map((c) => cityForPlace(c)?.slug).filter(Boolean).map((x) => ville(x!))]);
 
@@ -212,7 +216,7 @@ export function groupOf(path: string): string {
   if (path.startsWith("/biens/")) return "Biens";
   if (path.startsWith("/villes/")) return "Villes et quartiers";
   if (path.startsWith("/blog/")) return "Articles";
-  if (path.startsWith("/off-market/") && path !== "/off-market/arcova") return "Off-market";
+  if (path.startsWith("/off-market/") && path !== "/off-market/arcova" && !LOCALIZED_PATHS.some((c) => Object.values(c).includes(path))) return "Off-market";
   if (path.startsWith("/services") || path.startsWith("/mandats/")) return "Services et mandats";
   return "Autres pages fixes";
 }

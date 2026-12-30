@@ -790,13 +790,14 @@ export function forbiddenHits(text: string): string[] {
 }
 /**
  * Coordonnees refusees sur une page. 30 dec. 2026 : une seule exception, l'adresse
- * admin@mapagroup.org sur la page des mentions legales (loi luxembourgeoise du
- * 14 aout 2000). Un lien mailto, un numero ou une autre adresse y sont refuses.
+ * admin@mapagroup.org sur trois pages, les mentions legales (loi luxembourgeoise du
+ * 14 aout 2000), la politique RGPD et les CGV (decision de Julien). Un lien mailto,
+ * un numero ou une autre adresse y sont refuses.
  * `page` : adresse de la page ou chemin de son fichier dans le build.
  */
 export function coordonneesRefusees(page: string, text: string): string[] {
-  const mentions = /[\\/]legal[\\/]mentions-legales(?:[.\\/?#]|$)/.test(page);
-  return forbiddenHits(mentions ? text.replaceAll("admin@mapagroup.org", "") : text);
+  const permise = /[\\/]legal[\\/](?:mentions-legales|rgpd|cgv)(?:[.\\/?#]|$)/.test(page);
+  return forbiddenHits(permise ? text.replaceAll("admin@mapagroup.org", "") : text);
 }
 partie("M. Fiche de bien et coordonnees", () => {
   // Photos : decision A (photos de l'admin, ordre de l'admin, Apimo masque).
@@ -861,8 +862,10 @@ partie("M. Fiche de bien et coordonnees", () => {
   const publicSources = [...walk("app/[locale]", (x) => /\.(ts|tsx)$/.test(x)), ...walk("components", (x) => /\.(ts|tsx)$/.test(x) && !x.startsWith("components/admin/")), "lib/seo.ts", ...walk("lib/legal", (x) => x.endsWith(".ts")), "messages/fr.json", "messages/en.json", "messages/de.json", "public/llms.txt", "lib/contact/reveal-lines.ts"];
   // 30 dec. 2026 : une seule exception, admin@mapagroup.org dans les mentions
   // legales (loi luxembourgeoise du 14 aout 2000 : une adresse de courrier
-  // electronique est obligatoire). Tout le reste y est toujours refuse.
-  const sansAdresseLegale = (f: string) => (f === "lib/legal/mentions.ts" ? read(f).replaceAll("admin@mapagroup.org", "") : read(f));
+  // electronique est obligatoire), la politique RGPD et les CGV. Tout le reste y
+  // est toujours refuse.
+  const AVEC_ADRESSE = ["lib/legal/mentions.ts", "lib/legal/rgpd.ts", "lib/legal/cgv.ts"];
+  const sansAdresseLegale = (f: string) => (AVEC_ADRESSE.includes(f) ?read(f).replaceAll("admin@mapagroup.org", "") : read(f));
   const leaks = publicSources.filter((f) => /admin@mapagroup\.org|j\.brebion@mapagroup\.org|site@mapagroup\.org|691[\s.]?620[\s.]?127|691[\s.]?113[\s.]?018|href=["'](tel|mailto):/i.test(sansAdresseLegale(f)));
   check("coordonnees : aucune en clair dans les sources publiques", leaks.length === 0, leaks.join(", "));
   const reveal = read("components/contact-reveal.tsx");
@@ -885,9 +888,9 @@ partie("M. Fiche de bien et coordonnees", () => {
   check("version imprimee : numeros RCS, TVA, AE retires", !/RCS Luxembourg|TVA : LU|AE N/.test(fiche));
   // HTML prerendu par le build : test-security.ts. Le controle lui-meme detecte bien chaque cas.
   check("controle HTML : detecte admin@, mailto:, tel:, numero", forbiddenHits('<a href="mailto:x">admin@mapagroup.org</a><a href="tel:+352691620127">+352 691 620 127</a>').length === 4 && forbiddenHits('<input type="tel" autocomplete="tel-national"> Stadtviertel: x').length === 0);
-  check("controle HTML : admin@ permis sur les mentions legales seulement, rien d'autre n'y est permis",
-    ["/fr/legal/mentions-legales", ".next/server/app/de/legal/mentions-legales.html", ".next/server/app/en/legal/mentions-legales.segments/x.rsc"].every((p) => coordonneesRefusees(p, "admin@mapagroup.org").length === 0 && coordonneesRefusees(p, '<a href="mailto:admin@mapagroup.org">+352 691 620 127 site@mapagroup.org').length === 3)
-    && ["/fr", "/fr/legal/cgu", ".next/server/app/fr/legal/rgpd.html", "/fr/mentions-legales-x"].every((p) => coordonneesRefusees(p, "admin@mapagroup.org").length === 1));
+  check("controle HTML : admin@ permis sur les mentions legales, la politique RGPD et les CGV seulement, rien d'autre n'y est permis",
+    ["/fr/legal/mentions-legales", ".next/server/app/de/legal/mentions-legales.html", ".next/server/app/en/legal/mentions-legales.segments/x.rsc", "/en/legal/rgpd", ".next/server/app/fr/legal/rgpd.html", "/de/legal/cgv", ".next/server/app/fr/legal/cgv.segments/x.rsc"].every((p) => coordonneesRefusees(p, "admin@mapagroup.org").length === 0 && coordonneesRefusees(p, '<a href="mailto:admin@mapagroup.org">+352 691 620 127 site@mapagroup.org').length === 3)
+    && ["/fr", "/fr/legal/cgu", "/fr/legal/honoraires", "/fr/legal/intelligence-artificielle", ".next/server/app/fr/legal/cgu.html", "/fr/legal/rgpd-x", "/fr/cgv", "/fr/mentions-legales-x"].every((p) => coordonneesRefusees(p, "admin@mapagroup.org").length === 1));
   check("controle HTML : detecte le second numero et site@", forbiddenHits("+352 691 113 018").length === 1 && forbiddenHits("site@mapagroup.org").length === 1 && forbiddenHits("691.113.018 site@MAPAGROUP.org").length === 2);
 });
 

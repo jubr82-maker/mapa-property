@@ -3,6 +3,7 @@ import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { fetchOffmarketListOrdonnee } from "@/lib/data";
+import { LienMarcheOffmarket } from "@/components/offmarket/LienMarcheOffmarket";
 import { OffMarketTeaser } from "@/components/offmarket/OffMarketTeaser";
 
 import { FaqSection } from "@/components/faq/FaqSection";
@@ -113,6 +114,10 @@ export default async function OffMarketListPage({
             />
           </ul>
         </section>
+
+        <p className="mb-14">
+          <LienMarcheOffmarket locale={locale} />
+        </p>
 
         {/* CTA ARCOVA — sous-section texte ARCOVA (mission lisibilite).
             Sprint I18N : strings migrees vers next-intl (namespace

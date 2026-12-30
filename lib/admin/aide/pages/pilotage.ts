@@ -194,7 +194,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       { question: "Un changement modifie-t-il les avis déjà envoyés ?", reponse: "Non. Il sert seulement pour les avis préparés ensuite.", lexique: "avis-de-valeur" },
       { question: "Que se passe-t-il quand je change un tarif de visite ?", reponse: "Le site montre le nouveau tarif dès l'enregistrement. Une demande déjà reçue garde le tarif accepté par le client.", lexique: "convenance" },
       { question: "Faut-il écrire les tarifs avec la TVA ?", reponse: "Non, écris les montants HT. Le site ajoute « + TVA » à côté.", lexique: "ht" },
-      { question: "Une visite pour vendre est-elle payante ?", reponse: "Non. Si le client vend, la visite est gratuite et sans engagement. Ces tarifs servent seulement sans projet de vente." },
+      { question: "Une visite pour vendre est-elle payante ?", reponse: "Non. Si le client vend, la visite est gratuite et sans engagement. Ces tarifs servent seulement pour une évaluation à un motif précis (succession, séparation, dossier bancaire)." },
       { question: "Je me suis trompé, comment revenir en arrière ?", reponse: "Ouvre la partie Historique : tu y lis l'ancienne valeur. Remets-la, puis enregistre." },
     ],
   },

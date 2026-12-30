@@ -1,4 +1,4 @@
-// SQL 90 (30/12/2026, non execute) : lu tel quel, puis applique en memoire.
+// SQL 90 (30/12/2026, corrige puis execute en production) : lu tel quel, puis applique en memoire.
 // Partage par test-elena, test-faq et test-corrections-1230.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

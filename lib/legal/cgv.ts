@@ -172,7 +172,7 @@ const sectionsFr: LegalSection[] = [
     heading: "17. Droit de rétractation",
     paragraphs: [
       "Pour les contrats conclus à distance ou hors lieux commerciaux avec un consommateur, le Mandant dispose d'un délai de quatorze (14) jours calendaires pour se rétracter, sans avoir à justifier de motif.",
-      "La rétractation s'exerce par notification écrite à l'adresse du siège, ou par le formulaire de contact du site, ou par l'adresse e-mail affichée au clic sur le bouton « Nous contacter ».",
+      "La rétractation s'exerce par notification écrite à l'adresse du siège, ou par e-mail : admin@mapagroup.org ou par le formulaire de contact.",
       "Si le Mandant a expressément demandé l'exécution immédiate de la prestation et que celle-ci a été entièrement réalisée avant la fin du délai, le droit de rétractation s'éteint.",
       "Si le Mandant a demandé que la mission commence avant la fin du délai puis se rétracte, il doit un montant proportionnel au service déjà rendu. La pénalité de 1\u00a0500\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0% prévue à l'article 10 ne s'applique pas pendant ces quatorze (14) jours.",
     ],
@@ -372,7 +372,7 @@ const sectionsEn: LegalSection[] = [
     heading: "17. Right of withdrawal",
     paragraphs: [
       "For contracts concluded at a distance or off business premises with a consumer, the Client has a period of fourteen (14) calendar days to withdraw, without having to state a reason.",
-      "Withdrawal is exercised by written notice to the registered office address, through the contact form on this site, or by the email address shown when clicking the “Contact us” button.",
+      "Withdrawal is exercised by written notice to the registered office address, or by email: admin@mapagroup.org or via the contact form.",
       "If the Client has expressly requested immediate performance of the service and it has been fully carried out before the end of the period, the right of withdrawal lapses.",
       "If the Client asked for the engagement to start before the end of the period and then withdraws, the Client owes an amount proportional to the service already provided. The penalty of €1,500\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017% set out in article 10 does not apply during these fourteen (14) days.",
     ],
@@ -572,7 +572,7 @@ const sectionsDe: LegalSection[] = [
     heading: "17. Widerrufsrecht",
     paragraphs: [
       "Bei Fernabsatzverträgen oder außerhalb von Geschäftsräumen geschlossenen Verträgen mit einem Verbraucher hat der Mandant ein Widerrufsrecht von vierzehn (14) Kalendertagen, ohne einen Grund angeben zu müssen.",
-      "Der Widerruf erfolgt durch schriftliche Mitteilung an die Anschrift des Sitzes, über das Kontaktformular der Website oder an die E-Mail-Adresse, die nach Klick auf die Schaltfläche „Kontakt“ angezeigt wird.",
+      "Der Widerruf erfolgt durch schriftliche Mitteilung an die Anschrift des Sitzes oder per E-Mail: admin@mapagroup.org oder über das Kontaktformular.",
       "Hat der Mandant ausdrücklich die sofortige Ausführung der Leistung verlangt und wurde diese vor Ablauf der Frist vollständig erbracht, erlischt das Widerrufsrecht.",
       "Hat der Mandant verlangt, dass der Auftrag vor Ablauf der Frist beginnt, und widerruft er danach, schuldet er einen Betrag im Verhältnis zur bereits erbrachten Leistung. Die in Artikel 10 vorgesehene Vertragsstrafe von 1\u00a0500\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0% gilt während dieser vierzehn (14) Tage nicht.",
     ],

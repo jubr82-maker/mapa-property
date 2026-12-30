@@ -13,6 +13,10 @@ export const BREADCRUMB_KEYS: Record<string, string> = {
   "/mentions-acquisition": "acquisition_notice",
   "/off-market": "offmarket",
   "/off-market/arcova": "arcova",
+  // Une adresse par langue (lib/offmarket/marche.ts).
+  "/off-market/marche-off-market": "offmarket_market",
+  "/off-market/off-market-property": "offmarket_market",
+  "/off-market/off-market-immobilien": "offmarket_market",
   "/qui-sommes-nous": "about",
   "/auteur/julien-brebion": "author_julien",
   "/recherches": "searches",

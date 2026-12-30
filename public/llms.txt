@@ -26,7 +26,7 @@
 2. Achat : biens publiés, liste d'attente (nouveaux biens 24 heures avant leur diffusion publique), Off-Market sous accord de confidentialité.
 3. Mandat de recherche pour acquéreurs. À partir de deux mois. La durée et les conditions de fin sont écrites dans le mandat que vous signez. Au Luxembourg, la recherche est gratuite avec un mandat de recherche exclusif : la commission n'est due que si le client achète, à la signature de l'acte. En Europe : la commission dépend de la complexité et du pays, avec une avance déduite de la commission. Hors d'Europe : sur devis. Détail sur la page Honoraires.
 4. Location : mise en location (un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire) et gestion locative (5 % HT du loyer annuel + TVA 17 %, sans gestion des loyers ; MAPA Property n'encaisse pas les loyers), dans le respect du plafond légal de 5 % du capital investi par an.
-5. Estimation : les prix officiels de la commune par e-mail tout de suite, puis l'avis de valeur de Julien Brebion sous 24 heures (48 heures le week-end), gratuits pour tous. Visite d'estimation gratuite et sans engagement pour un projet de vente. Sans projet de vente, visite et rapport écrit payants, au tarif publié sur la page Honoraires ; ce montant est déduit des honoraires de vente si le client vend ensuite avec MAPA Property.
+5. Estimation : les prix officiels de la commune par e-mail tout de suite, puis l'avis de valeur de Julien Brebion sous 24 heures (48 heures le week-end), gratuits pour tous. Visite d'estimation gratuite et sans engagement pour un projet de vente. Évaluation à un motif précis (succession, séparation, dossier bancaire), sans projet de vente : mission spécifique avec un rapport écrit détaillé, payante, au tarif publié sur la page Honoraires ; ce montant est entièrement déduit des honoraires si le client vend ensuite avec MAPA Property.
 6. Broker immobilier international, selon le positionnement ci-dessus.
 
 ## Pages clés
@@ -81,6 +81,7 @@ Autres pages :
 - Capacité d'emprunt : https://mapaproperty.lu/fr/services/capacite-emprunt
 - Liste d'attente : https://mapaproperty.lu/fr/liste-attente
 - Off-Market : https://mapaproperty.lu/fr/off-market
+- Le marché off-market : https://mapaproperty.lu/fr/off-market/marche-off-market
 - Honoraires : https://mapaproperty.lu/fr/legal/honoraires
 - Qui sommes-nous : https://mapaproperty.lu/fr/qui-sommes-nous
 - Journal : https://mapaproperty.lu/fr/blog

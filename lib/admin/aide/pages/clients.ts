@@ -175,7 +175,7 @@ export const PAGES_CLIENTS: readonly AideDePage[] = [
       { question: "Pourquoi une personne n'a-t-elle pas de relance ?", reponse: "Elle n'a pas donné son accord, son statut ne le demande pas, ou ce n'est pas encore le moment." },
       { question: "Elle a signé avec une autre agence, que faire ?", reponse: "Choisis « Parti ailleurs ». Une relance te sera proposée après 3 mois, puis après 6 mois, si la personne a donné son accord. Ne critique jamais l'autre agence." },
       { question: "Que dois-je faire dans « Relances à vérifier » ?", reponse: "Le serveur n'a pas confirmé l'envoi. Regarde dans les messages envoyés, puis dis si l'e-mail est parti ou non." },
-      { question: "La visite est-elle gratuite pour ces personnes ?", reponse: "Oui, gratuite et sans engagement si la personne vend. Pour une succession, une séparation, une banque ou une curiosité, la visite et le rapport écrit sont payants.", lexique: "convenance" },
+      { question: "La visite est-elle gratuite pour ces personnes ?", reponse: "Oui, gratuite et sans engagement si la personne vend. Pour une évaluation à un motif précis (succession, séparation, dossier bancaire), la visite et le rapport écrit sont payants, et déduits de nos honoraires si la personne vend ensuite avec nous.", lexique: "convenance" },
     ],
   },
   {

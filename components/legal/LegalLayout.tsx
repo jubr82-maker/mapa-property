@@ -13,12 +13,15 @@ export interface LegalSection {
   tableau?: readonly number[];
   /** Bloc affiche juste apres la section (tarifs de la page Honoraires). */
   suite?: ReactNode;
+  /** Petit texte sous la section (sources des chiffres). */
+  note?: string;
 }
 
 interface Props {
   eyebrow: string;
   title: string;
-  updatedAt: string;
+  /** Absente de la page « Le marché off-market », qui n'est pas juridique. */
+  updatedAt?: string;
   /** Titre du sommaire, dans la langue de la page (messages, gabarit.sommaire). */
   sommaire: string;
   /** Libelle du bouton d'impression (messages, gabarit.imprimer). */
@@ -29,6 +32,8 @@ interface Props {
   intro?: string[];
   sections: LegalSection[];
   copyright?: string;
+  /** Fin de page, dans la colonne du texte (appel a l'action). */
+  children?: ReactNode;
 }
 
 /** Tarifs : libelle a gauche, montant a droite, un filet entre les lignes, aucun cadre. */
@@ -59,7 +64,7 @@ function blocs(section: LegalSection): (string | LigneTarif[])[] {
   return suite;
 }
 
-export function LegalLayout({ eyebrow, title, updatedAt, sommaire, imprimer, disclaimerTitle, disclaimer, intro, sections, copyright }: Props) {
+export function LegalLayout({ eyebrow, title, updatedAt, sommaire, imprimer, disclaimerTitle, disclaimer, intro, sections, copyright, children }: Props) {
   const avecAncre = sections.map((s, i) => ({ ...s, id: ancre(s.heading ?? "", i) }));
   const rubriques = avecAncre.flatMap((s) => (s.heading ? [{ id: s.id, label: typographie(s.heading) }] : []));
   return (
@@ -68,7 +73,7 @@ export function LegalLayout({ eyebrow, title, updatedAt, sommaire, imprimer, dis
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-text">{eyebrow}</p>
         <h1 className="mt-2 t-h1">{typographie(title)}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <p className="text-[15px] text-ink-soft">{typographie(updatedAt)}</p>
+          {updatedAt ? <p className="text-[15px] text-ink-soft">{typographie(updatedAt)}</p> : null}
           <BoutonImprimer libelle={imprimer} />
         </div>
       </header>
@@ -109,12 +114,15 @@ export function LegalLayout({ eyebrow, title, updatedAt, sommaire, imprimer, dis
                       ))}
                     </ul>
                   )}
+                  {section.note ? <p className="lecture text-[15px] text-ink-soft">{typographie(section.note)}</p> : null}
                 </div>
               </section>
               {section.suite}
             </div>
           ))}
         </div>
+
+        {children}
 
         {copyright && <p className="lecture mt-14 text-[15px] leading-relaxed text-ink-soft">{typographie(copyright)}</p>}
       </GrilleTexte>
