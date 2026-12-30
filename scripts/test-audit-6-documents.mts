@@ -1,12 +1,11 @@
 // Audit du 28 decembre 2026, lot 6 : documents de securite (D3, D4, D18, D25,
 // D26, D29). Prouve la logique de scripts/test-etape1-documents.mts, qui
-// reste lance par Julien. Aucun fichier de cles ouvert, aucun reseau, valeurs
-// tirees au hasard a chaque passage.
-// Lancement :
-//   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-documents.mts
+// reste lance par Julien. Aucun fichier de cles ouvert, aucun reseau, fausses
+// cles calculees a partir de noms fixes : meme resultat a chaque passage.
+// Lancement : pnpm test:documents
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { clesDansDocument, tiretsLongs, variablesAbsentes, variablesLues } from "./securite/controle-documents.mjs";
@@ -27,6 +26,13 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 };
 const suivis = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter((f) => f && existsSync(join(root, f)));
 const doc = read("docs/securite/rotation-des-cles.md");
+/** Echec court : combien de fausses cles non vues, et les premiers numeros. */
+const aucune = (manquees: string[]) => assert.equal(manquees.length, 0, `${manquees.length} non vue(s), exemples ${manquees.slice(0, 5).join(", ")}`);
+/** 32 octets toujours identiques pour un meme nom : le test donne le meme resultat a chaque passage. */
+const octets = (nom: string) => createHash("sha256").update(`essai-mapa-${nom}`).digest();
+const LETTRES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+/** Fausse cle de 43 caracteres (taille de 32 octets en base64), tiree d'un alphabet donne. */
+const cleFixe = (nom: string, alphabet: string) => [...octets(nom), ...octets(`${nom}-suite`)].slice(0, 43).map((o) => alphabet[o % alphabet.length]).join("");
 
 await test("D29 : variables reconnues sous toutes leurs formes, plateforme ignoree", () => {
   assert.deepEqual(variablesLues('process.env.AAA_KEY; env.BBB_KEY; process.env["CCC_KEY"]; process.env?.X; const { DDD_KEY, EEE_KEY: e } = process.env; process.env.NODE_ENV'), ["AAA_KEY", "BBB_KEY", "CCC_KEY", "DDD_KEY", "EEE_KEY"]);
@@ -49,12 +55,48 @@ await test("D3 : les six variables ont un role ecrit, sans valeur", () => {
 await test("D29 : une cle inventee ajoutee au document est vue, avec ou sans nom, jamais affichee", () => {
   assert.deepEqual(clesDansDocument(doc), [], "document propre");
   for (let i = 0; i < 40; i++) {
-    for (const v of [randomBytes(32).toString("base64"), randomBytes(32).toString("hex"), randomBytes(32).toString("base64url"), `SMTP_PASSWORD=${randomBytes(9).toString("hex")}`]) {
+    const o = octets(`serie-${i}`);
+    for (const v of [o.toString("base64"), o.toString("hex"), o.toString("base64url"), `SMTP_PASSWORD=${o.subarray(0, 9).toString("hex")}`]) {
       const types = clesDansDocument(`${doc}\nvaleur : ${v}\n`);
-      assert.ok(types.length > 0, `non vue, longueur ${v.length}`);
+      assert.ok(types.length > 0, `non vue, exemple ${i}, longueur ${v.length}`);
       assert.ok(!JSON.stringify(types).includes(v));
     }
   }
+});
+// Trou du 30 dec. 2026 : une cle de 32 octets en base64 (43 caracteres) sans
+// aucun chiffre, ou coupee en petits morceaux par / _ ou -, passait parfois.
+await test("D29 : une cle base64 sans aucun chiffre est toujours vue", () => {
+  const manquees = [];
+  for (let i = 0; i < 200000; i++) {
+    const v = cleFixe(`sans-chiffre-${i}`, LETTRES);
+    assert.ok(v.length === 43 && !/\d/.test(v));
+    if (!clesDansDocument(`valeur : ${v}=\n`).length || !clesDansDocument(`valeur : ${v}\n`).length) manquees.push(`${i}`);
+  }
+  aucune(manquees);
+});
+await test("D29 : une cle base64 coupee par / _ ou -, avec un ou zero chiffre, est toujours vue", () => {
+  const manquees = [];
+  for (let i = 0; i < 5000; i++) {
+    for (const s of ["/", "_", "-"]) {
+      const c = [...cleFixe(`coupee-${i}`, LETTRES)];
+      for (const p of [9, 19, 30]) c[p] = s;
+      if (i % 2) c[i % 9] = String(i % 10);
+      if (!clesDansDocument(`valeur : ${c.join("")}\n`).length) manquees.push(`${i} ${s}`);
+    }
+  }
+  aucune(manquees);
+});
+await test("D29 : grande serie fixe de cles base64 et base64url, toutes vues", () => {
+  const manquees = [];
+  for (let i = 0; i < 20000; i++) for (const f of ["base64", "base64url"] as const) if (!clesDansDocument(`valeur : ${octets(`grande-${i}`).toString(f)}\n`).length) manquees.push(`${i} ${f}`);
+  aucune(manquees);
+});
+await test("D29 : aucun faux positif sur les textes du site ni sur les noms longs du code", () => {
+  const textes = suivis.filter((f) => /^messages\/.*\.json$|^(app|components|lib)\/.*\.tsx?$|^docs\/securite\/.*\.md$/.test(f));
+  assert.ok(textes.length > 500, String(textes.length));
+  const vus = textes.filter((f) => clesDansDocument(read(f)).includes("suite_au_hasard"));
+  assert.deepEqual(vus, []);
+  for (const n of ["verifierLaCapaciteFinanciereDeLAcquereur", "components/mandats/MandatRechercheFormulaire", "docs/nuit-2026-12-27/BilanDeLaNuitPourJulien", "ORGANIZATION_ADDRESS_LUXEMBOURG_Dudelange", "https://mapaproperty.lu/fr/off-market/marche-off-market"]) assert.deepEqual(clesDansDocument(n), [], n);
 });
 await test("D29 : test-etape1-documents n'ouvre plus aucun fichier de cles et garde toutes ses regles", () => {
   const src = read("scripts/test-etape1-documents.mts");
