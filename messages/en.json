@@ -11084,7 +11084,7 @@
     "purchase_error": "Enter a year up to {max}, or leave it empty.",
     "q_sale_title": "Why would you like a valuation?",
     "q_visit_title": "Would you also like a valuation visit?",
-    "q_visit_sub": "It is free and without obligation. You receive the online valuation in any case.",
+    "q_visit_sub": "It is free and without obligation if you are considering selling. You receive the online valuation in any case.",
     "q_visit_title_paid": "Would you also like a visit and a written report?",
     "q_visit_sub_paid": "The online valuation is free and you receive it in any case. For a valuation for a specific purpose, there is a charge for the visit and the detailed written report, and this amount is fully deducted from our fees if you then sell with MAPA Property.",
     "visit_free_yes": "Yes, I would like the free visit",
@@ -11759,7 +11759,7 @@
   "vendeur_relances": {
     "commune_defaut": "your area",
     "projet_objet": "Your property plans: where do things stand?",
-    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf you are considering selling now, the valuation visit is free and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
+    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf you are considering selling, the valuation visit is free and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
     "parti_objet": "Checking in on your sale",
     "parti_corps": "You had told us about the sale of your property in {commune}. We hope your plans are going well.\n\nIf your situation has changed, or if a second opinion would help once your current mandate has ended, we remain at your disposal. Simply reply to this email."
   },

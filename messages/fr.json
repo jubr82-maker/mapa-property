@@ -11074,7 +11074,7 @@
     "f_purchase_year": "Année d'achat",
     "purchase_error": "Indiquez une année jusqu'à {max}, ou laissez vide.",
     "q_visit_title": "Souhaitez-vous aussi une visite d'estimation ?",
-    "q_visit_sub": "Elle est gratuite et sans engagement. Vous recevez l'avis de valeur en ligne dans tous les cas.",
+    "q_visit_sub": "Elle est gratuite et sans engagement si vous envisagez de vendre. Vous recevez l'avis de valeur en ligne dans tous les cas.",
     "q_visit_title_paid": "Souhaitez-vous aussi une visite et un rapport écrit ?",
     "q_visit_sub_paid": "L'avis de valeur en ligne est gratuit, vous le recevez dans tous les cas. Pour une évaluation à un motif précis, la visite et le rapport écrit détaillé sont payants, et ce montant est entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "visit_free_yes": "Oui, je souhaite la visite gratuite",
@@ -11752,7 +11752,7 @@
   "vendeur_relances": {
     "commune_defaut": "aucune",
     "projet_objet": "Votre projet immobilier : où en êtes-vous ?",
-    "projet_corps": "Il y a quelque temps, vous avez demandé une estimation pour votre bien{commune, select, aucune {} other { à {commune}}} sur le site de MAPA Property.\n\nSi vous envisagez de vendre maintenant, la visite d'estimation est gratuite et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
+    "projet_corps": "Il y a quelque temps, vous avez demandé une estimation pour votre bien{commune, select, aucune {} other { à {commune}}} sur le site de MAPA Property.\n\nSi vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
     "parti_objet": "Des nouvelles de votre projet de vente",
     "parti_corps": "Vous nous aviez parlé de la vente de votre bien{commune, select, aucune {} other { à {commune}}}. Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail."
   },

@@ -103,7 +103,11 @@ UNION ALL
 SELECT '4. pages qui disent encore la visite gratuite sans la condition',
        coalesce(string_agg(DISTINCT f.page_key, ', '), '0'), '0'
 FROM public.faqs f
-CROSS JOIN LATERAL (SELECT translate(f.answer_fr, chr(160) || chr(8239), '  ') AS texte) x
-WHERE x.texte ~* '(visite[^.]{0,140}gratuit|gratuit[^.]{0,140}visite)'
-  AND x.texte NOT ILIKE '%si vous envisagez de vendre%'
+CROSS JOIN LATERAL (SELECT translate(f.answer_fr, chr(160) || chr(8239), '  ') AS fr, translate(f.answer_en, chr(160) || chr(8239), '  ') AS en, translate(f.answer_de, chr(160) || chr(8239), '  ') AS de) x
+WHERE (x.fr ~* '(visite[^.]{0,140}gratuit|gratuit[^.]{0,140}visite)'
+       AND x.fr NOT ILIKE '%si vous envisagez de vendre%')
+   OR (x.en ~* '(visit[^.]{0,140} is free|free[^.]{0,40} visit|no-obligation[^.]{0,40} visit)'
+       AND x.en NOT ILIKE '%if you are considering selling%')
+   OR (x.de ~* '((besuch|besichtigung|ortstermin)[^.]{0,140}kostenlos|kostenlos[^.]{0,140}(besuch|besichtigung|ortstermin))'
+       AND x.de NOT ILIKE '%wenn Sie einen Verkauf in Betracht ziehen%')
 ORDER BY 1;

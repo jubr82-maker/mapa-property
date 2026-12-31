@@ -405,11 +405,12 @@ await test("6. plus aucun « Gutachten », 48 h le week-end dans le carrousel, s
 });
 // Succession, separation, banque : regle changee par Julien (corrections n° 3, point 4), controlee dans test-corrections-3.
 await test("6. relance vendeurs : visite gratuite toujours liee a la vente", async () => {
-  const COND = { fr: /Si vous souhaitez maintenant vendre,[^.]*gratuite/, en: /If you would now like to sell,[^.]*free/, de: /Wenn Sie jetzt verkaufen möchten,[^.]*kostenlos/ };
+  // Formule du 31 dec. 2026 : « si vous envisagez de vendre », dans la meme phrase que « gratuite ».
+  const COND = { fr: /si vous envisagez de vendre,[^.]*gratuite|gratuite[^.]*si vous envisagez de vendre/i, en: /if you are considering selling,[^.]*free|free[^.]*if you are considering selling/i, de: /wenn Sie einen Verkauf in Betracht ziehen,[^.]*kostenlos|kostenlos[^.]*wenn Sie einen Verkauf in Betracht ziehen/i };
   for (const l of ["fr", "en", "de"] as const) {
     const m = JSON.parse(lire(`messages/${l}.json`)).vendeur_relances as Record<string, string>;
-    assert.match(plat(m.projet_corps), COND[l], l);
-    assert.ok(!/gratuit|free of charge|kostenlos/i.test(m.parti_corps), l);
+    assert.match(plat(m.projet_corps), COND[l], `${l} : ${plat(m.projet_corps)}`);
+    assert.ok(!/gratuit|free of charge|kostenlos/i.test(m.parti_corps), `${l} : ${m.parti_corps}`);
   }
 });
 

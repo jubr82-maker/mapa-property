@@ -382,7 +382,7 @@ await test("4b. l'accord est une case a part, jamais cochee d'avance, datee par 
   const b: Record<string, unknown> = { delaiVente: "valeur_seule", relanceAccord: true, relanceAccordLe: "2001-01-01" };
   nettoyerProjetVente(b, NOW);
   assert.equal(b.relanceAccordLe, NOW.toISOString());
-  assert.ok(plat(messages.vendeur_relances.projet_corps).includes("Si vous souhaitez maintenant vendre, la visite d'estimation est gratuite et sans engagement."));
+  assert.ok(plat(messages.vendeur_relances.projet_corps).includes("Si vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement."), messages.vendeur_relances.projet_corps); // formule du 31 dec. 2026
 });
 for (const [nom, envoyer, table] of [
   ["estimateur", () => C.envoyerRelance(sb, { id: ID, palier: "valeur_6m", ...TEXTE, qui: "admin" }, NOW, undefined, empreinte), "vendeurs_relances"],

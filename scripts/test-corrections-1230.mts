@@ -189,6 +189,8 @@ await test("31 dec., phase 2 : le choix « évaluation à un motif précis », m
     const q = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire;
     assert.deepEqual([plat(q.sale_valeur_seule), plat(q.sale_valeur_seule_sub)], choix[l], l);
     assert.equal(plat(JSON.parse(lire(`messages/estimation/${l}.json`)).fiche.p_valeur_seule), choix[l][0], l);
+    // L'ecran de la visite gratuite porte la condition que ses reponses courtes ne repetent pas.
+    assert.match(plat(q.q_visit_sub), CONDITION_VENTE[l], l);
   }
   assert.equal(parcoursDe("valeur_seule"), "convenance");
   const ancien = /Connaître la valeur, sans projet|Know(ing)? the value, with no plan|Den Wert kennen, ohne|De Wäert kennen, ouni/i;
@@ -315,8 +317,11 @@ await test("phase 5 : aucun « 24 h » ni « 48 h » dans les e-mails clients ni
   assert.deepEqual(code.flatMap((f) => plat(sansCommentaires(lire(f))).split("\n").filter((x) => abrege.test(x)).map((x) => `${f} : ${x.trim().slice(0, 120)}`)), []);
 });
 
-await test("ponctuation : ni double point, ni virgule ou point-virgule colle au mot suivant, dans tous les textes", () => {
-  for (const l of LANGUES) assert.deepEqual(fautes([...tout(l), ...aPlat(JSON.parse(lire("lib/email/modeles-emails.json")))], /(?<!\.)\.\.(?!\.)|\p{L}[,;]\p{L}{2}/u), [], l);
+await test("ponctuation : ni double point, ni virgule, point-virgule ou fin de phrase colles au mot suivant, dans tous les textes", () => {
+  const colle = /(?<!\.)\.\.(?!\.)|\p{L}[,;]\p{L}{2}|\p{Ll}{2}[.?!:]\p{Lu}\p{Ll}/u;
+  assert.match("si vous envisagez de vendre.Vous recevez", colle);
+  for (const l of LANGUES) assert.deepEqual(fautes([...tout(l), ...aPlat(JSON.parse(lire("lib/email/modeles-emails.json"))), ...aPlat(JSON.parse(lire(`messages/estimation/${l}.json`)))], colle), [], l);
+  assert.deepEqual(fautes(aPlat(JSON.parse(lire("messages/estimation/lb.json"))), colle), []);
 });
 
 const POURCENTS = /\b3 ?%? (à|to|bis|et|and|und) [58] ?%/i;
@@ -370,6 +375,8 @@ await test("SQL 92, pas encore execute : cinq textes identiques au site et a Ele
   const controles = sql92.slice(sql92.indexOf("COMMIT;"));
   assert.deepEqual([...controles.matchAll(/^SELECT '(\d)\./gm)].map((m) => m[1]), ["1", "2", "3", "4"]);
   assert.equal((controles.match(/^UNION ALL$/gm) ?? []).length, 3);
+  // Le controle 4 regarde les trois langues.
+  for (const x of ["si vous envisagez de vendre", "if you are considering selling", "wenn Sie einen Verkauf in Betracht ziehen"]) assert.ok(controles.includes(`NOT ILIKE '%${x}%'`), x);
 });
 
 await test("phase 6 : chaque montant de l'admin sur trois lignes, le mot TTC a disparu", () => {

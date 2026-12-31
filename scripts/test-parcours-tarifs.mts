@@ -64,7 +64,7 @@ await test("huit raisons : quatre VENTE, quatre CONVENANCE, dans l'ordre ; tout 
     ["succession", "convenance"], ["separation", "convenance"], ["banque", "convenance"], ["valeur_seule", "convenance"],
   ]);
   for (const x of ["", null, undefined, "vente", "autre", 3, {}]) assert.equal(T.parcoursDe(x), null);
-  const libelles = ["Vendre tout de suite", "Vendre dans les 6 mois", "Vendre dans l'année", "Acheter un autre bien et vendre celui-ci", "Succession", "Séparation", "Banque ou refinancement", "Connaître la valeur, sans projet de vente"];
+  const libelles = ["Vendre tout de suite", "Vendre dans les 6 mois", "Vendre dans l'année", "Acheter un autre bien et vendre celui-ci", "Succession", "Séparation", "Banque ou refinancement", "Évaluation à un motif précis (succession, séparation, dossier bancaire)"];
   const q = JSON.parse(lire("messages/fr.json")).estimate_questionnaire as Record<string, string>;
   assert.equal(plat(q.q_sale_title), "Pourquoi souhaitez-vous une estimation ?");
   assert.deepEqual(T.RAISONS.map((r) => plat(q[`sale_${r}`])), libelles);
