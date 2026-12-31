@@ -4,13 +4,14 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale } from "next-intl/server";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { fetchOffmarketListStrict } from "@/lib/data";
 import { OtherOffmarket } from "@/components/offmarket/OtherOffmarket";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { cheminMarche } from "@/lib/offmarket/marche";
 
 // Nov. 2026 : la page montre les opportunites off-market publiees ;
 // revalidation a la demande (app/admin/offmarket/actions.ts), minuterie de
@@ -71,6 +72,13 @@ function ArcovaContent() {
       {/* Section : Le problème du off-market non régulé */}
       <section>
         <h2 className="t-h3"><TexteEntier texte={t("problem_title")} /></h2>
+        {/* 31 dec. 2026 : chiffre source, avec le lien vers la page qui cite les sources. */}
+        <p className="mt-4 text-base leading-relaxed text-ink-mid">
+          <TexteEntier texte={t("problem_figure")} />{" "}
+          <Link href={cheminMarche(useLocale())} className="text-ink underline decoration-line underline-offset-4 transition-colors hover:text-gold-deep">
+            {t("problem_figure_link")}
+          </Link>
+        </p>
         <p className="mt-4 text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("problem_text")} /></p>
       </section>
 

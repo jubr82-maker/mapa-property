@@ -13,17 +13,17 @@
   "email_immeuble": {
     "subject": "Är Demande fir d'Estimatioun vun engem Renditehaus",
     "body": "Merci fir Är Demande. De Julien Brebion, Immobiliedirekter bei MAPA Property, kontaktéiert Iech bannent 24\u00a0Stonnen (48\u00a0Stonnen um Weekend), fir mat Iech ze kucken, wéi Dir Är Dokumenter schécke kënnt. D'Wäertaschätzung vun Ärem Renditehaus kënnt duerno, an engem Delai, dee mat Iech ofgemaach gëtt.",
-    "vente": "D'Wäertaschätzung an de Besuch si gratis an ouni Engagement.",
+    "vente": "Wann Dir e Verkaf an Betruecht zitt, sinn d'Wäertaschätzung an de Besuch gratis an ouni Engagement.",
     "convenance": "Fir eng Wäertaschätzung fir e bestëmmten Zweck ginn de Besuch an den detailléierte schrëftleche Rapport op Devis gemaach. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft."
   },
   "avis_email": {
     "subject": "Är indikativ Wäertaschätzung vu MAPA Property",
     "salutation": "Moien,",
     "body": "Am Unhang fannt Dir déi indikativ Wäertaschätzung vun Ärer Immobilie. D'Berechnung ass Zeil fir Zeil erkläert, vum Referenzpräis vun Ärer Gemeng aus a mat den Informatiounen, déi Dir mir geschéckt hutt.\n\nDës Aschätzung ass gratis a gëtt ouni Besuch gemaach. {visite}\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
-    "visite_vente": "Wann Dir wëllt, kommen ech Är Immobilie kucken. De Besuch fir d'Estimatioun ass gratis an ouni Engagement.",
+    "visite_vente": "Wann Dir wëllt, kommen ech Är Immobilie kucken. Wann Dir e Verkaf an Betruecht zitt, ass de Besuch fir d'Estimatioun gratis an ouni Engagement.",
     "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech en detailléierte schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: {tarif} fir Är Immobilie. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
     "visite_devis": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech en detailléierte schrëftleche Rapport. Dës Wäertaschätzung fir e bestëmmten Zweck kascht eppes: ech schécken Iech als éischt en Devis. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
-    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Fir eng Wäertaschätzung fir e bestëmmten Zweck (Ierfschaft, Trennung, Bankdossier), ouni Verkafsprojet, kaschten de Besuch an den detailléierte schrëftleche Rapport eppes, ab {tarif}. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
+    "visite_general": "Wann Dir e Verkaf an Betruecht zitt, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Fir eng Wäertaschätzung fir e bestëmmten Zweck (Ierfschaft, Trennung, Bankdossier), ouni Verkafsprojet, kaschten de Besuch an den detailléierte schrëftleche Rapport eppes, ab {tarif}. Dëse Betrag gëtt komplett vun eisen Honorairen ofgezunn, wann Dir duerno mat MAPA Property verkaaft.",
     "fichier": "waertaschaetzung"
   },
   "tarifs_visite": {
@@ -239,7 +239,7 @@
     "p_6_mois": "Bannent 6 Méint verkafen",
     "p_annee": "An 1 Joer verkafen",
     "p_plus_tard": "Méi spéit verkafen",
-    "p_valeur_seule": "De Wäert kennen, ouni Verkafsprojet",
+    "p_valeur_seule": "Wäertaschätzung fir e bestëmmten Zweck (Ierfschaft, Trennung, Bankdossier)",
     "poste_toiture": "Daach",
     "poste_facade_isolation": "Fassad an Isolatioun",
     "poste_menuiseries": "Fënsteren",

@@ -296,7 +296,7 @@
     "title": "Six disciplines, one method",
     "subtitle": "Advice under mandate, rigorous execution, contractual discretion.",
     "valuation_title": "Property valuation",
-    "valuation_text": "Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. If you are selling: a valuation visit, free and without obligation.",
+    "valuation_text": "Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. If you are considering selling: a free, no-obligation valuation visit.",
     "search_title": "Search mandate",
     "search_text": "The European answer to the buyer's agent, defending the buyer's sole interest in Luxembourg and abroad.",
     "negotiation_title": "Negotiation and defence",
@@ -311,7 +311,7 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "The properties that aren't seen.",
-    "description": "A significant share of prestige transactions are concluded outside the open market. Under NDA and mandate, MAPA Property gives you access to a confidential selection that never appears on listing portals.",
+    "description": "Some prestige transactions are concluded outside the open market. Under NDA and mandate, MAPA Property gives you access to a confidential selection that never appears on listing portals.",
     "benefit_1": "Contractual NDA",
     "benefit_2": "Off the portals",
     "benefit_3": "Verified financial capacity",
@@ -326,7 +326,7 @@
     "vendre_subtitle": "Selling with MAPA Property means choosing the level of engagement that matches your project.",
     "acheter_eyebrow": "Search Mandate",
     "acheter_title": "Buy with MAPA Property",
-    "acheter_subtitle": "Buying with MAPA Property means entrusting your property search to an agency that does this for a living: activating discreet networks, identifying off-market opportunities, negotiating on your behalf. Exceptional properties are rarely traded through public listings: you still need access.",
+    "acheter_subtitle": "Buying with MAPA Property means entrusting your property search to an agency that does this for a living: activating discreet networks, identifying off-market opportunities, negotiating on your behalf. Some exceptional properties change hands without a public listing: you still need access.",
     "signature_vendeur_label": "Our signature format for sellers",
     "signature_acheteur_label": "Our signature format for buyers",
     "view_detail": "View details",
@@ -679,7 +679,7 @@
     "hero_subtitle": "Under mandate. Under NDA. Off the portals.",
     "back": "Back",
     "title": "The properties that aren't seen.",
-    "description": "A significant share of prestige transactions are concluded outside the open market. Under mandate and NDA, MAPA Property gives access to a confidential selection that never appears on listing portals.",
+    "description": "Some prestige transactions are concluded outside the open market. Under mandate and NDA, MAPA Property gives access to a confidential selection that never appears on listing portals.",
     "access_eyebrow": "Access conditions",
     "access_title": "Three steps to discover our off-market properties",
     "step_1_title": "Qualified request",
@@ -775,7 +775,7 @@
     "pack_line_4_label": "House over 350\u00a0m²",
     "pack_line_4_price": "By quotation",
     "pack_conditions": "Payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through.",
-    "pack_autonome": "Same price as for the other mandates, without publication on MAPA Property's social media and without paid advertising. The Video Pack is not deducted from the fees.",
+    "pack_autonome": "With an autonomous mandate, the Video Pack is an option: same price, payable when the mandate is signed, and it is not deducted from the fees. It is delivered without publication on MAPA Property's social media and without paid advertising.",
     "reco_label": "Our recommendation",
     "reco_text": "The exclusive mandate remains our recommendation. The Luxembourg market is small; listing the same property with several agencies exposes it on the same platforms and signals a rushed sale, often unfavourable in negotiation."
   },
@@ -904,7 +904,7 @@
     "see_mandate": "See mandate",
     "estimate_eyebrow": "First step",
     "estimate_title": "Start with a valuation",
-    "estimate_text": "The official prices for your municipality straight away, then the valuation by Julien Brebion. Answer the questions in 3 minutes. If you are selling: a valuation visit, free and without obligation.",
+    "estimate_text": "The official prices for your municipality straight away, then the valuation by Julien Brebion. Answer the questions in 3 minutes. If you are considering selling: a free, no-obligation valuation visit.",
     "estimate_cta": "Estimate my property"
   },
   "page_rent": {
@@ -986,14 +986,14 @@
     "how_question": "How does it work?",
     "bref_1": "Straight away: the official prices for your municipality.",
     "bref_2": "Within 24 hours (48 hours at weekends): the valuation by Julien Brebion.",
-    "bref_3": "If you are selling: free visit, without obligation.",
+    "bref_3": "If you are considering selling: free, no-obligation visit.",
     "bref_4": "Valuation for a specific purpose, with no plan to sell: detailed written report, from {tarif}, deducted from our fees if you then sell.",
     "step_1_label": "Straight away",
     "step_1": "The official prices for your municipality by e-mail (source: Observatoire de l'Habitat). These are benchmarks, not yet the value of your property.",
     "step_2_label": "Within 24 hours (48 hours at weekends)",
     "step_2": "The personalised indicative valuation by Julien Brebion, Real Estate Director at MAPA Property.",
-    "step_3_label": "If you are selling",
-    "step_3": "A valuation visit, free and without obligation.",
+    "step_3_label": "If you are considering selling",
+    "step_3": "A free, no-obligation valuation visit.",
     "step_4_label": "Valuation for a specific purpose",
     "step_4": "Inheritance, separation, bank file, with no plan to sell: a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
     "how_end": "The prices for your municipality and the online valuation are free for everyone.",
@@ -1021,7 +1021,7 @@
     "doc_8_sub": "If there are any",
     "form_title": "Your request",
     "after": "After our first conversation, we send you a secure link to provide your documents.",
-    "offer_vente": "Valuation and visit free and without obligation.",
+    "offer_vente": "Free valuation. If you are considering selling, the valuation visit is free and without obligation.",
     "offer_convenance": "Valuation for a specific purpose: visit and detailed written report by quotation. This amount is fully deducted from our fees if you then sell with MAPA Property.",
     "f_lots": "Number of units",
     "lots_help": "Including homes, shops and offices.",
@@ -1298,7 +1298,7 @@
     "para_1": "MAPA Property was created in January 2023. Julien Brebion, Real Estate Director and co-founder, has worked in real estate since April 2018, after a career in the financial sector. The discipline of the verified detail and a sense of discretion shape the way we work.",
     "para_2": "We work under mandate, for a single interest at a time. This is the Anglo-Saxon buyer's agent model: when we represent a buyer, we defend that buyer alone, from the search through to signing. When we represent a seller, we defend their price and their terms. Our clients sense this clarity from the very first conversation.",
     "para_3": "Artificial intelligence is part of our everyday toolkit. It helps us cross-reference market data, spot properties before they come to market, and structure an analysis in a few hours where it once took days. But no algorithm walks through a door in our place, reads a room, or senses what is really at stake in a negotiation. Technology saves time. Judgement remains ours.",
-    "para_4": "A significant part of our activity never appears anywhere. Confidential sales, off-market properties, bespoke searches: we operate away from the shop window, because that is exactly what our clients come to us for. Everything runs through a written framework: signed mandate, defined brief, contractual confidentiality. This discipline lets us move quickly and with peace of mind.",
+    "para_4": "Part of our activity never appears anywhere. Confidential sales, off-market properties, bespoke searches: we operate away from the shop window, because that is exactly what our clients come to us for. Everything runs through a written framework: signed mandate, defined brief, contractual confidentiality. This discipline lets us move quickly and with peace of mind.",
     "para_5": "Over nearly ten years in the profession, we have advised several hundred clients: international families, executives, investors, family offices. Many would tell you they have never come across us in an advertisement. That is by design.",
     "bio_julien": "I am the co-founder of MAPA Property and my role is Real Estate Director and also Exclusive Sourcing Specialist.",
     "director_label": "Co-founder · Real Estate Director · Exclusive Sourcing Specialist",
@@ -1342,7 +1342,9 @@
     "title": "ARCOVA · the MAPA Property private access",
     "intro": "ARCOVA is the confidential space reserved for qualified clients under MAPA Property mandate: complete off-market files, confidential proposals and secure exchanges, by invitation only.",
     "problem_title": "The problem of unregulated off-market",
-    "problem_text": "In premium real estate, the bulk of high-value transactions are negotiated privately, outside the public market: close to two-thirds of high-end operations go through private and advised channels rather than open listings. But without a common framework, this so-called \"confidential\" market is rarely confidential in practice: a single property circulates from network to network, by email and messaging, through multiple intermediaries within weeks. The owner loses control of distribution, the price drifts with each intermediary, the property's characteristics end up diverging from one version to another. There is neither traceability, nor protection, nor recourse in case of a leak.",
+    "problem_figure": "In the high-end segment, around one sale in three takes place without a public listing, according to the recent figures available in Europe.",
+    "problem_figure_link": "See the figures and their sources",
+    "problem_text": "But without a common framework, this so-called \"confidential\" market is rarely confidential in practice: a single property circulates from network to network, by email and messaging, through multiple intermediaries within weeks. The owner loses control of distribution, the price drifts with each intermediary, the property's characteristics end up diverging from one version to another. There is neither traceability, nor protection, nor recourse in case of a leak.",
     "consequences_title": "The consequences are systematic",
     "consequences_item_1": "Price inflation: each intermediary adds their margin, and the displayed price drifts away from the real one.",
     "consequences_item_2": "Information drift: surface, rooms, land, sale terms diverge from one version to another.",
@@ -1550,7 +1552,7 @@
     "fallback_offmarket": "Off-market access requires a contractual NDA and verified financial capacity. I'd be glad to put you in touch with Julien, please use the contact buttons on the site.",
     "fallback_fees": "Sale mandates: Exclusive 3%, Semi-Exclusive 4%, Simple 5%, Autonomous 1% (excl. VAT). Search mandate: free search in Luxembourg with an exclusive mandate, commission due only if you buy. Full details on the Fees page.",
     "fallback_mandate": "We offer 4 sale mandates (Exclusive, Semi, Simple, Autonomous) and a Search mandate. Each defines the engagement and fees.",
-    "fallback_estimate": "You receive the official prices for your municipality straight away, then a valuation by a professional. The request takes 3 minutes: /services/estimer. If you are selling, the valuation visit is free and without obligation.",
+    "fallback_estimate": "You receive the official prices for your municipality straight away, then a valuation by a professional. The request takes 3 minutes: /services/estimer. The valuation visit is free and without obligation if you are considering selling. For a valuation for a specific purpose (inheritance, separation, bank file) with no plan to sell, we offer a specific assignment from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
     "rate_limit_reached": "You have reached today's message limit. Please contact the agency directly, an advisor will be glad to help.",
     "consent_prompt": "Would you like me to pass your details on to MAPA Property so an advisor can contact you? In line with our privacy policy, they will only be used for that purpose.",
     "consent_accept": "Yes, share my details",
@@ -4856,7 +4858,7 @@
       "faq_q3": "Can the agency act without a mandate?",
       "faq_a3": "No. MAPA Property only acts under a signed mandate and defends a single interest at a time: that of the seller or of the buyer who appointed it.",
       "faq_q4": "Can I have my property valued?",
-      "faq_a4": "**Yes, and it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation. The valuation visit to your home is also free and without obligation.\n\n**One special case:** if you need a valuation for a specific reason, with no plan to sell (inheritance, separation, bank file…), this is a specific assignment with a detailed written report. This work is charged from {tarif}.\n\n**And if you then sell with MAPA Property, this amount is fully deducted from our sale fees.**",
+      "faq_a4": "**Yes, and it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation.\n\n**The valuation visit is free and without obligation if you are considering selling.** For a valuation for a specific purpose (inheritance, separation, bank file) with no plan to sell, we offer a specific assignment from {tarif}, **fully deducted from our fees if you then sell with MAPA Property.**",
       "faq_q5": "In which languages is the website available?",
       "faq_a5": "In French, English and German."
     },
@@ -4888,7 +4890,7 @@
       "faq_q3": "When are the fees due?",
       "faq_a3": "On signature of the notarial deed, unless otherwise agreed in writing. Rates are excl. VAT (+ 17% VAT), on the net seller price.",
       "faq_q4": "Is the valuation charged?",
-      "faq_a4": "**No, it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation. The valuation visit to your home is also free and without obligation.\n\n**One special case:** if you need a valuation for a specific reason, with no plan to sell (inheritance, separation, bank file…), this is a specific assignment with a detailed written report. This work is charged from {tarif}.\n\n**And if you then sell with MAPA Property, this amount is fully deducted from our sale fees.**"
+      "faq_a4": "**No, it is free.** As soon as you send your request online, you receive the official sale prices for your municipality by e-mail. Within 24 hours (48 hours at weekends), Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation.\n\n**The valuation visit is free and without obligation if you are considering selling.** For a valuation for a specific purpose (inheritance, separation, bank file) with no plan to sell, we offer a specific assignment from {tarif}, **fully deducted from our fees if you then sell with MAPA Property.**"
     },
     "rent": {
       "meta_title": "Renting property in Luxembourg",
@@ -6597,7 +6599,7 @@
       {
         "h2": "Valuations based on public data",
         "p": [
-          "The indicative valuation requested online is free: you receive the official prices for your municipality straight away, then our valuation within 24 hours (48 hours at weekends). If you are selling, the valuation visit is free and without obligation. For a valuation for a specific purpose, with no plan to sell (inheritance, separation, bank file), this is a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
+          "The indicative valuation requested online is free: you receive the official prices for your municipality straight away, then our valuation within 24 hours (48 hours at weekends). If you are considering selling, the valuation visit is free and without obligation. For a valuation for a specific purpose, with no plan to sell (inheritance, separation, bank file), this is a specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
           "Our valuations use data published by the Housing Observatory (Ministry of Housing) on data.public.lu under a Creative Commons Zero licence. When the actual sale price from notarial deeds is available for a municipality, it is used first. Otherwise, the agency starts from the asking price and applies a 7% discount, the gap it uses between asking price and sale price. The agency does not collect any data from commercial property portals.",
           "Digital tools, including artificial intelligence, help cross-check market data and structure an analysis faster. Judgement on a property, a viewing or a negotiation remains the agency's own."
         ]
@@ -6655,7 +6657,7 @@
       {
         "h2": "How MAPA Property works in Luxembourg City",
         "p": [
-          "For sellers, the agency works under an exclusive mandate at 3% excl. VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
+          "For sellers, the agency works under an exclusive mandate at 3% excl. VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where some properties change hands without a listing, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
           "For buyers, the search in Luxembourg is free with an exclusive search mandate: our commission is only due if you buy, when the deed is signed. The waiting list also lets buyers receive new properties 24 hours before they are published.",
           "For lettings, the letting fee is one month's rent excl. VAT, split equally between landlord and tenant, and property management costs 5% excl. VAT of the annual rent + VAT 17%, without rent collection. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
         ]
@@ -10900,8 +10902,8 @@
     "done_title": "We have received your request",
     "done_1": "Straight away: the official prices for your municipality arrive by e-mail. These are benchmarks, not yet the value of your property.",
     "done_2": "Within {heures} hours: Julien Brebion, Real Estate Director at MAPA Property, reviews your property and sends you a personalised indicative valuation.",
-    "done_free_yes": "Next: Julien Brebion contacts you to arrange the valuation visit, free and without obligation.",
-    "done_free_no": "If you wish: a valuation visit, free and without obligation. Simply reply to the e-mail.",
+    "done_free_yes": "Next: Julien Brebion contacts you to arrange the valuation visit, free and without obligation as you are considering selling.",
+    "done_free_no": "If you are considering selling: a free, no-obligation valuation visit. Simply reply to the e-mail.",
     "done_paid_yes": "Next: Julien Brebion contacts you to arrange the visit. You have accepted the price of {tarif} for the visit and the written report.",
     "done_paid_no": "If you wish later: a visit and a written report, at {tarif} for your property.",
     "done_check_yes": "Next: Julien Brebion contacts you to confirm the price and arrange the visit. Your agreement for {tarif} has been recorded.",
@@ -11109,7 +11111,8 @@
     "sale_succession": "Inheritance",
     "sale_separation": "Separation",
     "sale_banque": "Bank or refinancing",
-    "sale_valeur_seule": "Know the value, with no plan to sell",
+    "sale_valeur_seule": "Valuation for a specific purpose (inheritance, separation, bank file)",
+    "sale_valeur_seule_sub": "A specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
     "sale_plus_tard": "Later",
     "f_address": "Property address",
     "ph_address": "Street and number",
@@ -11756,7 +11759,7 @@
   "vendeur_relances": {
     "commune_defaut": "your area",
     "projet_objet": "Your property plans: where do things stand?",
-    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf you would now like to sell, the valuation visit is free and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
+    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf you are considering selling now, the valuation visit is free and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
     "parti_objet": "Checking in on your sale",
     "parti_corps": "You had told us about the sale of your property in {commune}. We hope your plans are going well.\n\nIf your situation has changed, or if a second opinion would help once your current mandate has ended, we remain at your disposal. Simply reply to this email."
   },

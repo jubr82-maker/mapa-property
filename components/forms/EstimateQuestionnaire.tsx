@@ -39,7 +39,7 @@ import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { ArrowIcon, CheckLine, ChoiceList, LineInput, SuggestionEmail, Volet, chosen, flechesRadio } from "@/components/forms/estimation-champs";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { baremeDe, parcoursDe, prixHt, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { baremeDe, parcoursDe, prixHt, remplirTarifs, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
   ATYPICALS,
   BASEMENTS,
@@ -859,7 +859,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {stepId === "vente" && (
-          <ChoiceList label={t("q_sale_title")} options={DELAIS_PROPOSES.map((d) => ({ key: d, label: t(`sale_${d}`), sub: "" }))} value={s.delaiVente} onPick={(k) => set("delaiVente", k as QState["delaiVente"])} />
+          <ChoiceList label={t("q_sale_title")} options={DELAIS_PROPOSES.map((d) => ({ key: d, label: t(`sale_${d}`), sub: d === "valeur_seule" ? remplirTarifs(t("sale_valeur_seule_sub", { tarif: "{tarif}" }), tarifs, locale) : "" }))} value={s.delaiVente} onPick={(k) => set("delaiVente", k as QState["delaiVente"])} />
         )}
 
         {stepId === "visite" && (
@@ -1214,10 +1214,10 @@ function ChoiceTile({ active, onClick, label, icon }: { active: boolean; onClick
   );
 }
 
-/** Immeuble de rapport : une ligne a part, jamais une cinquieme carte. */
+/** Immeuble de rapport : une rangee a part, sans filet, sur le meme fond que les quatre cartes (31 dec. 2026). */
 function LigneImmeuble({ t }: { t: T }) {
   return (
-    <Link href={PAGE_IMMEUBLE} data-ligne-immeuble className="group flex w-full min-w-0 items-center gap-4 border-y border-line px-1 py-5 text-left text-ink transition-colors hover:bg-ink/[0.04] sm:gap-6 sm:px-4">
+    <Link href={PAGE_IMMEUBLE} data-ligne-immeuble className="group flex w-full min-w-0 items-center gap-4 rounded-[18px] bg-ink/[0.06] px-4 py-5 text-left text-ink transition-colors hover:bg-ink/10 sm:gap-6 sm:px-6">
       <TypeIcon type="immeuble" taille={40} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-display text-[22px] font-semibold leading-tight">{t("type_immeuble")}</span>

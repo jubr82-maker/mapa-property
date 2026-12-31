@@ -24,6 +24,7 @@ import { applique88 } from "./test-helpers/sql88";
 import { applique89 } from "./test-helpers/sql89";
 import { applique90, textes90 } from "./test-helpers/sql90";
 import { applique91 } from "./test-helpers/sql91";
+import { applique92 } from "./test-helpers/sql92";
 
 const root = join(import.meta.dirname, "..");
 const { test, fin } = compteur();
@@ -229,7 +230,7 @@ await test("SQL 77 applique aux SQL 24, 36 et 37 : textes attendus, aucun effet 
   }
 });
 
-await test("SQL 37, 77, 88, 89, 90 puis 91 : colonnes, 106 entrees sans doublon, controle final, reponses mot pour mot", () => {
+await test("SQL 37, 77, 88, 89, 90, 91 puis 92 : colonnes, 106 entrees sans doublon, controle final, reponses mot pour mot", () => {
   const sql = readFileSync(join(root, "supabase/sql/37_elena_reponses.sql"), "utf8");
   for (const c of ["variants_fr text[]", "button_path text", "button_label_fr text", "button_label_en text", "button_label_de text", "source text", "is_template boolean NOT NULL DEFAULT false"]) assert.ok(sql.includes(c), c);
   assert.equal((sql.match(/^INSERT INTO public\.faqs/gm) ?? []).length, 106);
@@ -251,7 +252,9 @@ await test("SQL 37, 77, 88, 89, 90 puis 91 : colonnes, 106 entrees sans doublon,
   assert.deepEqual(textes90.map((t) => t.question).filter((q) => !FILE_ENTRIES.some((e) => visee(e.question.fr) === q)), [], "chaque question du SQL 90 existe chez Elena");
   assert.ok(FILE_ENTRIES.some((e) => e.id === "E047" && e.question.fr in VISEE_90), "ecart de E047 toujours reel");
   const base90 = (l: Parameters<typeof applique90>[0]) => ({ ...applique90({ ...l, question: visee(l.question) }), question: l.question });
-  const enBase = new Map(lignesInserees(sql).map((l) => [l.question, applique91(base90(applique89(applique88(applique77(l).ligne, anglaise.get(l.question)?.en, anglaise.get(l.question)?.de))))]));
+  // 31/12/2026 : le SQL 92 (pas encore execute) corrige E022, E042, E043 et E047 ; meme question visee que le SQL 90 pour E047.
+  const base92 = (l: Parameters<typeof applique92>[0]) => ({ ...applique92({ ...l, question: visee(l.question) }, anglaise.get(l.question)?.en, anglaise.get(l.question)?.de), question: l.question });
+  const enBase = new Map(lignesInserees(sql).map((l) => [l.question, base92(applique91(base90(applique89(applique88(applique77(l).ligne, anglaise.get(l.question)?.en, anglaise.get(l.question)?.de)))))]));
   assert.equal(enBase.size, 106);
   for (const e of FILE_ENTRIES) for (const l of ["fr", "en", "de"] as const) assert.equal(enBase.get(e.question.fr)?.answer[l], e.answer[l], `${e.id} ${l}`);
 });

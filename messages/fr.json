@@ -296,7 +296,7 @@
     "title": "Six métiers, une méthode",
     "subtitle": "Conseil sous mandat, exécution rigoureuse, discrétion contractuelle.",
     "valuation_title": "Estimation et avis de valeur",
-    "valuation_text": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 heures (48 heures le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement.",
+    "valuation_text": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 heures (48 heures le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous envisagez de vendre : une visite d'estimation gratuite et sans engagement.",
     "search_title": "Mandat de recherche",
     "search_text": "Le buyer's agent défendant l'intérêt exclusif de l'acquéreur, à Luxembourg comme à l'international.",
     "negotiation_title": "Négociation et défense",
@@ -311,7 +311,7 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "Les biens qui ne se voient pas.",
-    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous NDA et mandat, MAPA Property vous donne accès à une sélection confidentielle, jamais publiée sur les portails.",
+    "description": "Des transactions de prestige se nouent en dehors du marché ouvert. Sous NDA et mandat, MAPA Property vous donne accès à une sélection confidentielle, jamais publiée sur les portails.",
     "benefit_1": "NDA contractuel",
     "benefit_2": "Hors portails",
     "benefit_3": "Capacité financière vérifiée",
@@ -326,7 +326,7 @@
     "vendre_subtitle": "Vendre avec MAPA Property, c'est choisir le niveau d'engagement qui correspond à votre projet.",
     "acheter_eyebrow": "Mandat de recherche",
     "acheter_title": "Acheter avec MAPA Property",
-    "acheter_subtitle": "Acheter avec MAPA Property, c'est confier la recherche de votre bien à une agence dont c'est le métier : activer des réseaux discrets, identifier les opportunités hors-marché, négocier en votre nom. Les biens d'exception se transmettent rarement par annonces : encore faut-il y avoir accès.",
+    "acheter_subtitle": "Acheter avec MAPA Property, c'est confier la recherche de votre bien à une agence dont c'est le métier : activer des réseaux discrets, identifier les opportunités hors-marché, négocier en votre nom. Des biens d'exception se transmettent sans annonce : encore faut-il y avoir accès.",
     "signature_vendeur_label": "Notre formule signature vendeur",
     "signature_acheteur_label": "Notre formule signature acheteur",
     "view_detail": "Voir le détail",
@@ -679,7 +679,7 @@
     "hero_subtitle": "Sous mandat. Sous NDA. Hors portails.",
     "back": "Retour",
     "title": "Les propriétés qui ne se voient pas.",
-    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous mandat et NDA, MAPA Property donne accès à une sélection confidentielle, jamais publiée sur les portails.",
+    "description": "Des transactions de prestige se nouent en dehors du marché ouvert. Sous mandat et NDA, MAPA Property donne accès à une sélection confidentielle, jamais publiée sur les portails.",
     "access_eyebrow": "Conditions d'accès",
     "access_title": "Trois étapes pour découvrir nos biens off-market",
     "step_1_title": "Demande motivée",
@@ -775,7 +775,7 @@
     "pack_line_4_label": "Maison de plus de 350\u00a0m²",
     "pack_line_4_price": "Sur devis",
     "pack_conditions": "Payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait.",
-    "pack_autonome": "Même tarif que pour les autres mandats, sans publication sur les réseaux de MAPA Property et sans publicité payante. Le Pack Vidéo n'est pas déduit des honoraires.",
+    "pack_autonome": "En mandat autonome, le Pack Vidéo est une option : même tarif, payable à la signature du mandat, et il n'est pas déduit des honoraires. Il est livré sans publication sur les réseaux de MAPA Property et sans publicité payante.",
     "reco_label": "Notre recommandation",
     "reco_text": "Le mandat exclusif reste notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation."
   },
@@ -904,7 +904,7 @@
     "see_mandate": "Voir le mandat",
     "estimate_eyebrow": "Première étape",
     "estimate_title": "Commencez par une estimation",
-    "estimate_text": "Les prix officiels de votre commune tout de suite, puis l'avis de valeur de Julien Brebion. Répondez aux questions en 3 minutes. Si vous vendez : une visite d'estimation gratuite et sans engagement.",
+    "estimate_text": "Les prix officiels de votre commune tout de suite, puis l'avis de valeur de Julien Brebion. Répondez aux questions en 3 minutes. Si vous envisagez de vendre : une visite d'estimation gratuite et sans engagement.",
     "estimate_cta": "Estimer mon bien"
   },
   "page_rent": {
@@ -986,13 +986,13 @@
     "how_question": "Comment ça se passe ?",
     "bref_1": "Tout de suite : les prix officiels de votre commune.",
     "bref_2": "Sous 24 heures (48 heures le week-end) : l'avis de valeur de Julien Brebion.",
-    "bref_3": "Si vous vendez : visite gratuite, sans engagement.",
+    "bref_3": "Si vous envisagez de vendre : visite gratuite, sans engagement.",
     "bref_4": "Évaluation à un motif précis, sans projet de vente : rapport écrit détaillé, à partir de {tarif}, déduit de nos honoraires si vous vendez ensuite.",
     "step_1_label": "Tout de suite",
     "step_1": "Les prix officiels de votre commune par e-mail (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.",
     "step_2_label": "Sous 24 heures (48 heures le week-end)",
     "step_2": "L'avis de valeur indicatif personnalisé de Julien Brebion, directeur immobilier chez MAPA Property.",
-    "step_3_label": "Si vous vendez",
+    "step_3_label": "Si vous envisagez de vendre",
     "step_3": "Une visite d'estimation gratuite et sans engagement.",
     "step_4_label": "Évaluation à un motif précis",
     "step_4": "Succession, séparation, dossier bancaire, sans projet de vente\u00a0: une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
@@ -1021,7 +1021,7 @@
     "doc_8_sub": "S'il existe",
     "form_title": "Votre demande",
     "after": "Après notre premier échange, nous vous adressons un lien sécurisé pour transmettre vos documents.",
-    "offer_vente": "Avis de valeur et visite gratuits et sans engagement.",
+    "offer_vente": "Avis de valeur gratuit. Si vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement.",
     "offer_convenance": "Évaluation à un motif précis : visite et rapport écrit détaillé sur devis, montant entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "f_lots": "Nombre de lots",
     "lots_help": "Appartements, commerces et bureaux compris.",
@@ -1298,7 +1298,7 @@
     "para_1": "MAPA Property a été créée en janvier 2023. Julien Brebion, directeur immobilier et co-fondateur, exerce l'immobilier depuis avril 2018, après un parcours dans le secteur financier. La rigueur du détail vérifié et le sens de la discrétion fondent notre façon de travailler.",
     "para_2": "Nous travaillons sous mandat, pour un seul intérêt à la fois. C'est le modèle du buyer's agent anglo-saxon : lorsque nous représentons un acquéreur, nous ne défendons que lui, de la recherche jusqu'à la signature. Lorsque nous représentons un vendeur, nous défendons son prix et ses conditions. Cette clarté, nos clients la perçoivent dès la première conversation.",
     "para_3": "L'intelligence artificielle fait partie de nos outils quotidiens. Elle nous sert à croiser des données de marché, repérer des biens avant leur mise en vente, structurer une analyse en quelques heures là où il fallait des jours. Mais aucun algorithme ne franchit une porte à notre place, ne lit une pièce, ne perçoit ce qui se joue dans une négociation. La technologie fait gagner du temps. Le jugement reste le nôtre.",
-    "para_4": "Une bonne partie de notre activité ne s'affiche nulle part. Cessions confidentielles, biens off-market, recherches sur mesure : nous opérons loin des vitrines, parce que c'est précisément ce que nos clients recherchent. Tout passe par un cadre écrit : mandat signé, mission définie, confidentialité contractuelle. Cette rigueur nous permet d'avancer vite et sereinement.",
+    "para_4": "Une partie de notre activité ne s'affiche nulle part. Cessions confidentielles, biens off-market, recherches sur mesure : nous opérons loin des vitrines, parce que c'est précisément ce que nos clients recherchent. Tout passe par un cadre écrit : mandat signé, mission définie, confidentialité contractuelle. Cette rigueur nous permet d'avancer vite et sereinement.",
     "para_5": "En bientôt dix ans de métier, nous avons accompagné plusieurs centaines de clients : familles internationales, dirigeants, investisseurs, family offices. Beaucoup vous diraient ne jamais nous avoir croisés dans une publicité. C'est voulu.",
     "bio_julien": "Je suis le co-fondateur de MAPA Property et mon rôle est Directeur Immobilier mais aussi Exclusive Sourcing Specialist.",
     "director_label": "Co-fondateur · Directeur Immobilier · Exclusive Sourcing Specialist",
@@ -1342,7 +1342,9 @@
     "title": "ARCOVA · l'accès privé MAPA Property",
     "intro": "ARCOVA est l'espace confidentiel réservé aux clients qualifiés sous mandat MAPA Property : dossiers off-market complets, propositions confidentielles et échanges sécurisés, sur invitation uniquement.",
     "problem_title": "Le problème du off-market non régulé",
-    "problem_text": "En immobilier premium, l'essentiel des transactions à fort montant se traite de gré à gré, hors marché public : près des deux tiers des opérations haut de gamme passent par des canaux privés et conseillés plutôt que par l'annonce ouverte. Mais sans cadre commun, ce marché « confidentiel » l'est rarement en pratique : un même bien circule de réseau en réseau, par email et messagerie, entre de multiples intermédiaires en quelques semaines. Le propriétaire perd le contrôle de la diffusion, le prix se déforme à chaque intermédiaire, les caractéristiques du bien finissent par diverger d'une version à l'autre. Il n'existe ni traçabilité, ni protection, ni recours en cas de fuite.",
+    "problem_figure": "Dans le haut de gamme, environ une vente sur trois se fait sans annonce publique, selon les chiffres récents disponibles en Europe.",
+    "problem_figure_link": "Voir les chiffres et leurs sources",
+    "problem_text": "Mais sans cadre commun, ce marché « confidentiel » l'est rarement en pratique : un même bien circule de réseau en réseau, par email et messagerie, entre de multiples intermédiaires en quelques semaines. Le propriétaire perd le contrôle de la diffusion, le prix se déforme à chaque intermédiaire, les caractéristiques du bien finissent par diverger d'une version à l'autre. Il n'existe ni traçabilité, ni protection, ni recours en cas de fuite.",
     "consequences_title": "Les conséquences sont systématiques",
     "consequences_item_1": "Inflation du prix : chaque intermédiaire ajoute sa marge, et le prix affiché s'éloigne du prix réel.",
     "consequences_item_2": "Altération des informations : surface, pièces, terrain, conditions de vente divergent d'une version à l'autre.",
@@ -1550,7 +1552,7 @@
     "fallback_offmarket": "L'accès off-market nécessite un NDA contractuel et une capacité financière vérifiée. Je vous mets volontiers en relation avec Julien, utilisez les boutons de contact disponibles sur le site.",
     "fallback_fees": "Mandats de vente : Exclusif 3 %, Semi-Exclusif 4 %, Simple 5 %, Autonome 1 % (HT). Mandat de recherche : recherche gratuite au Luxembourg avec un mandat exclusif, et commission due seulement si vous achetez. Détails sur la page Honoraires.",
     "fallback_mandate": "Nous proposons 4 mandats de vente (Exclusif, Semi, Simple, Autonome) et un mandat de recherche. Chacun définit l'engagement et les honoraires.",
-    "fallback_estimate": "Vous recevez tout de suite les prix officiels de votre commune, puis un avis de valeur fait par un professionnel. La demande prend 3 minutes : /services/estimer. Si vous vendez, la visite d'estimation est gratuite et sans engagement.",
+    "fallback_estimate": "Vous recevez tout de suite les prix officiels de votre commune, puis un avis de valeur fait par un professionnel. La demande prend 3 minutes : /services/estimer. La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre. Pour une évaluation à un motif précis (succession, séparation, dossier bancaire) sans projet de vente, nous proposons une mission spécifique à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "rate_limit_reached": "Vous avez atteint la limite de messages pour aujourd'hui. Contactez directement l'agence, un conseiller vous répondra avec plaisir.",
     "consent_prompt": "Souhaitez-vous que je transmette vos coordonnées à MAPA Property afin qu'un conseiller vous recontacte ? Conformément à notre politique de confidentialité, elles ne seront utilisées qu'à cette fin.",
     "consent_accept": "Oui, transmettre mes coordonnées",
@@ -4856,7 +4858,7 @@
       "faq_q3": "L'agence peut-elle intervenir sans mandat ?",
       "faq_a3": "Non. MAPA Property n'agit que sous mandat signé et ne défend qu'un seul intérêt à la fois : celui du vendeur ou celui de l'acquéreur qui l'a mandatée.",
       "faq_q4": "Peut-on faire estimer son bien ?",
-      "faq_a4": "**Oui, et c'est gratuit.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**",
+      "faq_a4": "**Oui, et c'est gratuit.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé.\n\n**La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre.** Pour une évaluation à un motif précis (succession, séparation, dossier bancaire) sans projet de vente, nous proposons une mission spécifique à partir de {tarif}, **entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.**",
       "faq_q5": "Dans quelles langues le site est-il disponible ?",
       "faq_a5": "En français, en anglais et en allemand."
     },
@@ -4888,7 +4890,7 @@
       "faq_q3": "Quand les honoraires sont-ils dus ?",
       "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent HT (+ TVA 17 %), sur le prix net vendeur.",
       "faq_q4": "L'estimation est-elle payante ?",
-      "faq_a4": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.\n\n**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de {tarif}.\n\n**Et si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.**"
+      "faq_a4": "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé.\n\n**La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre.** Pour une évaluation à un motif précis (succession, séparation, dossier bancaire) sans projet de vente, nous proposons une mission spécifique à partir de {tarif}, **entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.**"
     },
     "rent": {
       "meta_title": "Louer un bien immobilier au Luxembourg",
@@ -6590,7 +6592,7 @@
       {
         "h2": "Estimer à partir de données publiques",
         "p": [
-          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 heures (48 heures le week-end). Si vous vendez, la visite d'estimation est gratuite et sans engagement. Pour une évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire), il s'agit d'une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
+          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 heures (48 heures le week-end). Si vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement. Pour une évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire), il s'agit d'une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
           "Nos avis de valeur s'appuient sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
           "Les outils numériques, intelligence artificielle comprise, servent à croiser des données de marché et à structurer une analyse plus vite. Le jugement sur un bien, une visite ou une négociation reste celui de l'agence."
         ]
@@ -6648,7 +6650,7 @@
       {
         "h2": "Comment MAPA Property travaille à Luxembourg-Ville",
         "p": [
-          "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % HT du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
+          "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % HT du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où des biens se transmettent sans annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
           "Côté acquéreur, la recherche au Luxembourg est gratuite avec un mandat de recherche exclusif : notre commission est écrite dans le mandat et due à l'acte, si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
           "En location, les honoraires de mise en location sont d'un mois de loyer HT, partagés par moitié entre bailleur et locataire, et la gestion locative coûte 5\u00a0% HT du loyer annuel + TVA 17\u00a0%, pour les entrées et les sorties des locataires, sans gestion des loyers. Pour situer un bien précis, l'avis de valeur demandé en ligne est gratuit et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
         ]
@@ -11012,7 +11014,7 @@
     "ph_email": "Votre adresse e-mail",
     "ph_message": "Votre projet, votre calendrier",
     "done_2": "Sous {heures} heures : Julien Brebion, directeur immobilier chez MAPA Property, étudie votre bien et vous envoie son avis de valeur indicatif personnalisé.",
-    "done_free_yes": "Ensuite : Julien Brebion vous contacte pour fixer la visite d'estimation, gratuite et sans engagement.",
+    "done_free_yes": "Ensuite : Julien Brebion vous contacte pour fixer la visite d'estimation, gratuite et sans engagement puisque vous envisagez de vendre.",
     "done_paid_yes": "Ensuite : Julien Brebion vous contacte pour fixer la visite. Vous avez accepté le tarif de {tarif} pour la visite et le rapport écrit.",
     "done_paid_no": "Si vous le souhaitez plus tard : une visite et un rapport écrit, au tarif de {tarif} pour votre bien.",
     "done_check_yes": "Ensuite : Julien Brebion vous contacte pour confirmer le tarif et fixer la visite. Votre accord pour {tarif} est enregistré.",
@@ -11020,7 +11022,7 @@
     "done_confirm_yes": "Ensuite : Julien Brebion vous contacte pour vous communiquer le tarif et fixer la visite. Rien n'est à payer avant votre accord.",
     "done_confirm_no": "Si vous le souhaitez plus tard : une visite et un rapport écrit, tarif communiqué sur demande.",
     "done_quote_no": "Si vous le souhaitez plus tard : une visite et un rapport écrit, sur devis pour ce type de bien.",
-    "done_free_no": "Si vous le souhaitez : une visite d'estimation gratuite et sans engagement. Il suffit de répondre à l'e-mail.",
+    "done_free_no": "Si vous envisagez de vendre : une visite d'estimation gratuite et sans engagement. Il suffit de répondre à l'e-mail.",
     "q_plot_title": "Que peut-on faire sur ce terrain ?",
     "q_building_title": "Comment est composé l'immeuble ?",
     "back_to_question": "Revenir à la question concernée",
@@ -11100,7 +11102,8 @@
     "sale_succession": "Succession",
     "sale_separation": "Séparation",
     "sale_banque": "Banque ou refinancement",
-    "sale_valeur_seule": "Connaître la valeur, sans projet de vente",
+    "sale_valeur_seule": "Évaluation à un motif précis (succession, séparation, dossier bancaire)",
+    "sale_valeur_seule_sub": "Une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "sale_plus_tard": "Plus tard",
     "f_address": "Adresse du bien",
     "ph_address": "Numéro et rue",
@@ -11749,7 +11752,7 @@
   "vendeur_relances": {
     "commune_defaut": "aucune",
     "projet_objet": "Votre projet immobilier : où en êtes-vous ?",
-    "projet_corps": "Il y a quelque temps, vous avez demandé une estimation pour votre bien{commune, select, aucune {} other { à {commune}}} sur le site de MAPA Property.\n\nSi vous souhaitez maintenant vendre, la visite d'estimation est gratuite et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
+    "projet_corps": "Il y a quelque temps, vous avez demandé une estimation pour votre bien{commune, select, aucune {} other { à {commune}}} sur le site de MAPA Property.\n\nSi vous envisagez de vendre maintenant, la visite d'estimation est gratuite et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
     "parti_objet": "Des nouvelles de votre projet de vente",
     "parti_corps": "Vous nous aviez parlé de la vente de votre bien{commune, select, aucune {} other { à {commune}}}. Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail."
   },

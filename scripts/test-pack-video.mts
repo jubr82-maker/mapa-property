@@ -31,7 +31,15 @@ const PAYABLE: Record<L, RegExp> = { fr: /payable à la signature du mandat/i, e
 const DEDUIT: Record<L, RegExp> = { fr: /entièrement déduit de nos honoraires à l'acte si la vente se fait/, en: /fully deducted from our fees at the notarial deed if the sale goes through/, de: /vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt/ };
 const AUTONOME: Record<L, RegExp> = { fr: /même tarif( que pour les autres mandats)?, sans publication sur les réseaux de MAPA Property et sans publicité payante/i, en: /same price( as for the other mandates)?, without publication on MAPA Property's social media and without paid advertising/i, de: /gleicher Preis( wie bei den anderen Mandaten)?, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung/i };
 const NON_DEDUIT: Record<L, RegExp> = { fr: /le Pack Vidéo n'est pas déduit des honoraires/i, en: /the Video Pack is not deducted from the fees/i, de: /das Videopaket wird nicht vom Honorar abgezogen/i };
-const DEDUCTION = /dédui|deduct|abgezogen|angerechnet/gi;
+/** Decision de Julien (31 dec. 2026), mot pour mot : page du mandat autonome et page Honoraires. */
+const PHRASE_AUTONOME: Record<L, string> = {
+  fr: "En mandat autonome, le Pack Vidéo est une option : même tarif, payable à la signature du mandat, et il n'est pas déduit des honoraires.",
+  en: "With an autonomous mandate, the Video Pack is an option: same price, payable when the mandate is signed, and it is not deducted from the fees.",
+  de: "Bei einem autonomen Mandat ist das Videopaket eine Option: gleicher Preis, zahlbar bei Unterzeichnung des Mandats, und es wird nicht vom Honorar abgezogen.",
+};
+/** Ce que le mandat autonome ne comprend pas, garde a la suite de la phrase. */
+const SANS_PUBLICITE: Record<L, RegExp> = { fr: /sans publication sur les réseaux de MAPA Property et sans publicité payante/, en: /without publication on MAPA Property's social media and without paid advertising/, de: /ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung/ };
+const DEDUCTION =/dédui|deduct|abgezogen|angerechnet/gi;
 const messages = (l: L) => JSON.parse(lire(`messages/${l}.json`)).mandate_common as Record<string, string>;
 const e034 = (l: L) => plat(FILE_ENTRIES.find((e) => e.id === "E034")!.answer[l]);
 const section = (l: L) => honoraires[l].sections.find((s) => /^(Pack Vidéo|Video Pack|Videopaket)$/.test(s.heading ?? ""))!.paragraphs.map(plat);
@@ -61,7 +69,14 @@ await test("page Honoraires : meme grille, montants presentes en tableau", () =>
       assert.equal(lignesTarif(ligne!).length, 1, `${l} ${bien}`);
     }
     assert.ok(p.some((x) => PAYABLE[l].test(x) && DEDUIT[l].test(x)), `${l} : conditions`);
-    assert.ok(p.some((x) => AUTONOME[l].test(x)), `${l} : autonome`);
+  }
+});
+
+await test("31 dec. : mandat autonome, la phrase exacte de Julien sur la page du mandat et sur la page Honoraires, en trois langues", () => {
+  for (const l of LANGUES) {
+    const autonome = [plat(messages(l).pack_autonome), ...section(l).filter((x) => x.startsWith(PHRASE_AUTONOME[l].slice(0, 20)))];
+    assert.equal(autonome.length, 2, l);
+    for (const t of autonome) assert.ok(t.startsWith(PHRASE_AUTONOME[l]) && SANS_PUBLICITE[l].test(t), `${l} : ${t}`);
   }
 });
 
@@ -76,8 +91,9 @@ await test("Elena : la question sur le prix du pack video donne les quatre ligne
 await test("mandat autonome : meme tarif et non deduit des honoraires, ecrit partout, aucune autre deduction", () => {
   for (const l of LANGUES) {
     const elena = e034(l).slice(e034(l).search(/mandat autonome|autonomous mandate|autonomen Mandat/));
-    const page = section(l).find((x) => /^(Mandat autonome|Autonomous mandate|Autonomes Mandat)/.test(x))!;
-    for (const t of [plat(messages(l).pack_autonome), page, elena]) assert.ok(t && AUTONOME[l].test(t) && NON_DEDUIT[l].test(t) && t.match(DEDUCTION)?.length === 1, `${l} : ${t}`);
+    const page = section(l).find((x) => x.startsWith(PHRASE_AUTONOME[l]))!;
+    assert.ok(AUTONOME[l].test(elena) && NON_DEDUIT[l].test(elena), `${l} : ${elena}`);
+    for (const t of [plat(messages(l).pack_autonome), page, elena]) assert.ok(t && t.match(DEDUCTION)?.length === 1, `${l} : ${t}`);
   }
 });
 

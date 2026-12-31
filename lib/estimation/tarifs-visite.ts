@@ -3,8 +3,8 @@
 //  - CONVENANCE, evaluation a un motif precis (succession, separation, dossier
 //    bancaire) : la visite et le rapport ecrit sont payants, et deduits de nos
 //    honoraires si le client vend ensuite avec nous. L'avis de valeur en ligne
-//    reste gratuit pour tous. « valeur_seule » est encore dans cette liste, et
-//    dans la base (SQL 74) : question posee a Julien le 30 dec. 2026.
+//    reste gratuit pour tous. « valeur_seule » (cle technique gardee, aussi dans
+//    la base, SQL 74) : c'est ce choix, depuis la decision du 31 dec. 2026.
 // Module pur, partage par le formulaire, la route, l'admin et les textes. Un
 // tarif s'ecrit partout « 350 € HT + TVA 17 % » (prixHt), a partir du HT et du
 // taux de TVA regles dans Pilotage > Reglages des prix. Aucun montant TTC n'est
@@ -104,6 +104,8 @@ function sansTarif(texte: string, langue: string): string {
   return texte
     .replace(/\{tarif_appartement\}[^]*?\{tarif_grand\}[^;]*/g, m.tout)
     .replace(m.promesse, "")
+    // Allemand, verbe a particule : « bieten wir ... ab {tarif} an, ».
+    .replace(/\s+ab \{tarif\} an,/g, ` an, ${m.demande},`)
     .replace(m.des, `, ${m.demande}`)
     .replace(/\{tarif\w*\}/g, m.demande);
 }

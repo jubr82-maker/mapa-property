@@ -296,7 +296,7 @@
     "title": "Sechs Disziplinen, eine Methode",
     "subtitle": "Beratung unter Mandat, präzise Ausführung, vertragliche Diskretion.",
     "valuation_title": "Schätzung und Werteinschätzung",
-    "valuation_text": "Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung.",
+    "valuation_text": "Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Wenn Sie einen Verkauf in Betracht ziehen: ein kostenloser und unverbindlicher Bewertungsbesuch.",
     "search_title": "Suchmandat",
     "search_text": "Die europäische Antwort auf den Buyer's Agent, die das ausschließliche Interesse des Käufers in Luxemburg und im Ausland verteidigt.",
     "negotiation_title": "Verhandlung und Verteidigung",
@@ -311,7 +311,7 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "Die Objekte, die nicht sichtbar sind.",
-    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter NDA und Mandat gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
+    "description": "Manche hochwertigen Transaktionen werden außerhalb des offenen Marktes abgeschlossen. Unter NDA und Mandat gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
     "benefit_1": "Vertragliche NDA",
     "benefit_2": "Abseits der Portale",
     "benefit_3": "Geprüfte Finanzkraft",
@@ -326,7 +326,7 @@
     "vendre_subtitle": "Mit MAPA Property verkaufen heißt: das Mandat wählen, das zu Ihrem Projekt passt.",
     "acheter_eyebrow": "Suchmandat",
     "acheter_title": "Kaufen mit MAPA Property",
-    "acheter_subtitle": "Mit MAPA Property kaufen heißt: die Suche Ihrer Immobilie einer Agentur anvertrauen, deren Beruf das ist: diskrete Netzwerke aktivieren, Off-Market-Gelegenheiten identifizieren, in Ihrem Namen verhandeln. Außergewöhnliche Objekte werden selten öffentlich gehandelt: der Zugang muss erst geöffnet werden.",
+    "acheter_subtitle": "Mit MAPA Property kaufen heißt: die Suche Ihrer Immobilie einer Agentur anvertrauen, deren Beruf das ist: diskrete Netzwerke aktivieren, Off-Market-Gelegenheiten identifizieren, in Ihrem Namen verhandeln. Manche außergewöhnlichen Objekte werden ohne öffentliche Anzeige verkauft: der Zugang muss erst geöffnet werden.",
     "signature_vendeur_label": "Unsere Signatur-Formel für Verkäufer",
     "signature_acheteur_label": "Unsere Signatur-Formel für Käufer",
     "view_detail": "Details ansehen",
@@ -679,7 +679,7 @@
     "hero_subtitle": "Mit Mandat. Unter NDA. Abseits der Portale.",
     "back": "Zurück",
     "title": "Die Objekte, die nicht sichtbar sind.",
-    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter Mandat und NDA gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
+    "description": "Manche hochwertigen Transaktionen werden außerhalb des offenen Marktes abgeschlossen. Unter Mandat und NDA gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
     "access_eyebrow": "Zugangsbedingungen",
     "access_title": "Drei Schritte zu unseren Off-Market-Objekten",
     "step_1_title": "Qualifizierte Anfrage",
@@ -775,7 +775,7 @@
     "pack_line_4_label": "Haus über 350\u00a0m²",
     "pack_line_4_price": "Auf Angebot",
     "pack_conditions": "Zahlbar bei Unterzeichnung des Mandats, danach vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt.",
-    "pack_autonome": "Gleicher Preis wie bei den anderen Mandaten, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung. Das Videopaket wird nicht vom Honorar abgezogen.",
+    "pack_autonome": "Bei einem autonomen Mandat ist das Videopaket eine Option: gleicher Preis, zahlbar bei Unterzeichnung des Mandats, und es wird nicht vom Honorar abgezogen. Es wird ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung geliefert.",
     "reco_label": "Unsere Empfehlung",
     "reco_text": "Das Exklusivmandat bleibt unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Objekt bei mehreren Agenturen zu listen, zeigt es auf denselben Plattformen und signalisiert einen eiligen Verkauf, oft nachteilig in der Verhandlung."
   },
@@ -904,7 +904,7 @@
     "see_mandate": "Mandat ansehen",
     "estimate_eyebrow": "Erster Schritt",
     "estimate_title": "Beginnen Sie mit einer Bewertung",
-    "estimate_text": "Zuerst die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung von Julien Brebion: Beantworten Sie die Fragen in 3 Minuten. Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung.",
+    "estimate_text": "Zuerst die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung von Julien Brebion: Beantworten Sie die Fragen in 3 Minuten. Wenn Sie einen Verkauf in Betracht ziehen: ein kostenloser und unverbindlicher Bewertungsbesuch.",
     "estimate_cta": "Mein Objekt bewerten"
   },
   "page_rent": {
@@ -986,14 +986,14 @@
     "how_question": "Wie läuft es ab?",
     "bref_1": "Sofort: die amtlichen Preise Ihrer Gemeinde.",
     "bref_2": "Innerhalb von 24 Stunden (48 Stunden am Wochenende): die Werteinschätzung von Julien Brebion.",
-    "bref_3": "Wenn Sie verkaufen: kostenlose Besichtigung, unverbindlich.",
+    "bref_3": "Wenn Sie einen Verkauf in Betracht ziehen: kostenloser Bewertungsbesuch, unverbindlich.",
     "bref_4": "Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht: ausführlicher schriftlicher Bericht, ab {tarif}, von unserem Honorar abgezogen, wenn Sie danach verkaufen.",
     "step_1_label": "Sofort",
     "step_1": "Die amtlichen Preise Ihrer Gemeinde per E-Mail (Quelle: Observatoire de l'Habitat). Das sind Anhaltspunkte, noch nicht der Wert Ihrer Immobilie.",
     "step_2_label": "Innerhalb von 24 Stunden (48 Stunden am Wochenende)",
     "step_2": "Die persönliche, unverbindliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property.",
-    "step_3_label": "Wenn Sie verkaufen",
-    "step_3": "Eine kostenlose und unverbindliche Besichtigung für die Schätzung.",
+    "step_3_label": "Wenn Sie einen Verkauf in Betracht ziehen",
+    "step_3": "Ein kostenloser und unverbindlicher Bewertungsbesuch.",
     "step_4_label": "Bewertung für einen bestimmten Zweck",
     "step_4": "Erbschaft, Trennung, Bankunterlagen, ohne Verkaufsabsicht: ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "how_end": "Die Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos.",
@@ -1021,7 +1021,7 @@
     "doc_8_sub": "Falls vorhanden",
     "form_title": "Ihre Anfrage",
     "after": "Nach unserem ersten Gespräch senden wir Ihnen einen sicheren Link, um Ihre Dokumente zu übermitteln.",
-    "offer_vente": "Werteinschätzung und Besichtigung kostenlos und unverbindlich.",
+    "offer_vente": "Kostenlose Werteinschätzung. Wenn Sie einen Verkauf in Betracht ziehen, ist der Bewertungsbesuch kostenlos und unverbindlich.",
     "offer_convenance": "Bewertung für einen bestimmten Zweck: Besichtigung und ausführlicher schriftlicher Bericht auf Angebot. Dieser Betrag wird vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "f_lots": "Anzahl der Einheiten",
     "lots_help": "Wohnungen, Läden und Büros zusammen.",
@@ -1298,7 +1298,7 @@
     "para_1": "MAPA Property wurde im Januar 2023 gegründet. Julien Brebion, Immobiliendirektor und Mitgründer, ist seit April 2018 in der Immobilienbranche tätig, nach einer Laufbahn im Finanzsektor. Die Sorgfalt des geprüften Details und der Sinn für Diskretion prägen unsere Arbeitsweise.",
     "para_2": "Wir arbeiten unter Mandat, für ein einziges Interesse zur Zeit. Das ist das Modell des angelsächsischen Buyer's Agent: Wenn wir einen Käufer vertreten, verteidigen wir ausschließlich ihn, von der Suche bis zur Unterschrift. Wenn wir einen Verkäufer vertreten, verteidigen wir seinen Preis und seine Bedingungen. Diese Klarheit spüren unsere Kunden vom ersten Gespräch an.",
     "para_3": "Künstliche Intelligenz gehört zu unseren täglichen Werkzeugen. Sie hilft uns, Marktdaten abzugleichen, Objekte vor ihrer Vermarktung zu erkennen und eine Analyse in wenigen Stunden zu erstellen, wofür früher Tage nötig waren. Doch kein Algorithmus tritt an unserer Stelle durch eine Tür, liest einen Raum oder erfasst, was sich in einer Verhandlung wirklich abspielt. Die Technologie spart Zeit. Das Urteilsvermögen bleibt unseres.",
-    "para_4": "Ein guter Teil unserer Tätigkeit erscheint nirgendwo. Vertrauliche Veräußerungen, Off-Market-Objekte, maßgeschneiderte Suchaufträge: Wir agieren fernab der Schaufenster, denn genau das suchen unsere Kunden bei uns. Alles geschieht in einem schriftlichen Rahmen: unterzeichnetes Mandat, definierter Auftrag, vertragliche Vertraulichkeit. Diese Disziplin erlaubt uns, rasch und gelassen voranzugehen.",
+    "para_4": "Ein Teil unserer Tätigkeit erscheint nirgendwo. Vertrauliche Veräußerungen, Off-Market-Objekte, maßgeschneiderte Suchaufträge: Wir agieren fernab der Schaufenster, denn genau das suchen unsere Kunden bei uns. Alles geschieht in einem schriftlichen Rahmen: unterzeichnetes Mandat, definierter Auftrag, vertragliche Vertraulichkeit. Diese Disziplin erlaubt uns, rasch und gelassen voranzugehen.",
     "para_5": "In fast zehn Jahren im Beruf haben wir mehrere hundert Kunden begleitet: internationale Familien, Führungskräfte, Investoren, Family Offices. Viele würden Ihnen sagen, uns nie in einer Werbeanzeige begegnet zu sein. Das ist gewollt.",
     "bio_julien": "Ich bin Mitgründer von MAPA Property; meine Rolle ist Real Estate Director sowie Exclusive Sourcing Specialist.",
     "director_label": "Mitgründer · Real Estate Director · Exclusive Sourcing Specialist",
@@ -1342,7 +1342,9 @@
     "title": "ARCOVA · der private MAPA Property-Zugang",
     "intro": "ARCOVA ist der vertrauliche Bereich, der qualifizierten Kunden unter MAPA Property-Mandat vorbehalten ist: vollständige Off-Market-Dossiers, vertrauliche Angebote und gesicherter Austausch, ausschließlich auf Einladung.",
     "problem_title": "Das Problem des unregulierten Off-Market",
-    "problem_text": "Im Premium-Immobilienbereich werden die meisten hochpreisigen Transaktionen freihändig, abseits des öffentlichen Marktes, abgewickelt: nahezu zwei Drittel der Top-Geschäfte laufen über private und beratene Kanäle statt über offene Inserate. Ohne gemeinsamen Rahmen ist dieser sogenannte „vertrauliche\" Markt in der Praxis jedoch selten vertraulich: Ein und dasselbe Objekt zirkuliert in wenigen Wochen von Netzwerk zu Netzwerk, per E-Mail und Messaging, über zahlreiche Vermittler. Der Eigentümer verliert die Kontrolle über die Verbreitung, der Preis verzerrt sich an jedem Vermittler, die Merkmale des Objekts weichen von Version zu Version voneinander ab. Es gibt weder Rückverfolgbarkeit noch Schutz noch Rechtsmittel im Fall eines Lecks.",
+    "problem_figure": "Im gehobenen Segment wird etwa jeder dritte Verkauf ohne öffentliche Anzeige abgewickelt, nach den neuesten verfügbaren Zahlen in Europa.",
+    "problem_figure_link": "Zahlen und Quellen ansehen",
+    "problem_text": "Ohne gemeinsamen Rahmen ist dieser sogenannte „vertrauliche\" Markt in der Praxis jedoch selten vertraulich: Ein und dasselbe Objekt zirkuliert in wenigen Wochen von Netzwerk zu Netzwerk, per E-Mail und Messaging, über zahlreiche Vermittler. Der Eigentümer verliert die Kontrolle über die Verbreitung, der Preis verzerrt sich an jedem Vermittler, die Merkmale des Objekts weichen von Version zu Version voneinander ab. Es gibt weder Rückverfolgbarkeit noch Schutz noch Rechtsmittel im Fall eines Lecks.",
     "consequences_title": "Die Folgen sind systematisch",
     "consequences_item_1": "Preisinflation: jeder Vermittler legt seine Marge drauf, und der angezeigte Preis entfernt sich vom realen Preis.",
     "consequences_item_2": "Verzerrung der Informationen: Fläche, Zimmer, Grundstück, Verkaufsbedingungen weichen von Version zu Version ab.",
@@ -1550,7 +1552,7 @@
     "fallback_offmarket": "Der Off-Market-Zugang erfordert eine vertragliche NDA und geprüfte Finanzkraft. Ich kann Sie gerne mit Julien verbinden, nutzen Sie bitte die Kontakt-Buttons auf der Website.",
     "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat: kostenlose Suche in Luxemburg mit einem Exklusivmandat und Provision nur, wenn Sie kaufen. Details auf der Honorare-Seite.",
     "fallback_mandate": "Wir bieten 4 Verkaufsmandate (Exklusiv, Halb-Exklusiv, Einfach, Autonom) und ein Suchmandat. Jedes definiert das Engagement und die Honorare.",
-    "fallback_estimate": "Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung eines Fachmanns. Die Anfrage dauert 3 Minuten: /services/estimer. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich.",
+    "fallback_estimate": "Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung eines Fachmanns. Die Anfrage dauert 3 Minuten: /services/estimer. Der Bewertungsbesuch ist kostenlos und unverbindlich, wenn Sie einen Verkauf in Betracht ziehen. Für eine Bewertung zu einem bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen) ohne Verkaufsabsicht bieten wir einen besonderen Auftrag ab {tarif}\u00a0an, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "rate_limit_reached": "Sie haben das heutige Nachrichtenlimit erreicht. Kontaktieren Sie die Agentur direkt, ein Berater hilft Ihnen gerne weiter.",
     "consent_prompt": "Möchten Sie, dass ich Ihre Kontaktdaten an MAPA Property weitergebe, damit sich ein Berater bei Ihnen meldet? Gemäß unserer Datenschutzrichtlinie werden sie nur zu diesem Zweck verwendet.",
     "consent_accept": "Ja, meine Daten weitergeben",
@@ -4856,7 +4858,7 @@
       "faq_q3": "Kann die Agentur ohne Mandat tätig werden?",
       "faq_a3": "Nein. MAPA Property handelt nur mit unterzeichnetem Mandat und vertritt jeweils nur ein Interesse: das des Verkäufers oder das des Käufers, der sie beauftragt hat.",
       "faq_q4": "Kann ich meine Immobilie bewerten lassen?",
-      "faq_a4": "**Ja, und es ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung. Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich.\n\n**Ein Sonderfall:** Wenn Sie eine Bewertung aus einem bestimmten Grund benötigen, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen…), handelt es sich um einen besonderen Auftrag mit einem ausführlichen schriftlichen Bericht. Diese Arbeit ist kostenpflichtig, ab {tarif}.\n\n**Und wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.**",
+      "faq_a4": "**Ja, und es ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung.\n\n**Der Bewertungsbesuch ist kostenlos und unverbindlich, wenn Sie einen Verkauf in Betracht ziehen.** Für eine Bewertung zu einem bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen) ohne Verkaufsabsicht bieten wir einen besonderen Auftrag ab {tarif} an, **vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.**",
       "faq_q5": "In welchen Sprachen ist die Website verfügbar?",
       "faq_a5": "Auf Französisch, Englisch und Deutsch."
     },
@@ -4888,7 +4890,7 @@
       "faq_q3": "Wann sind die Honorare fällig?",
       "faq_a3": "Bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Die Sätze verstehen sich zzgl. MwSt. (17 %) auf den Nettoverkaufspreis.",
       "faq_q4": "Ist die Bewertung kostenpflichtig?",
-      "faq_a4": "**Nein, sie ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung. Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich.\n\n**Ein Sonderfall:** Wenn Sie eine Bewertung aus einem bestimmten Grund benötigen, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen…), handelt es sich um einen besonderen Auftrag mit einem ausführlichen schriftlichen Bericht. Diese Arbeit ist kostenpflichtig, ab {tarif}.\n\n**Und wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.**"
+      "faq_a4": "**Nein, sie ist kostenlos.** Sobald Sie Ihre Anfrage online senden, erhalten Sie per E-Mail die amtlichen Verkaufspreise Ihrer Gemeinde. Innerhalb von 24 Stunden (48 Stunden am Wochenende) sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, eine persönliche Werteinschätzung.\n\n**Der Bewertungsbesuch ist kostenlos und unverbindlich, wenn Sie einen Verkauf in Betracht ziehen.** Für eine Bewertung zu einem bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen) ohne Verkaufsabsicht bieten wir einen besonderen Auftrag ab {tarif} an, **vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.**"
     },
     "rent": {
       "meta_title": "Immobilie in Luxemburg mieten oder vermieten",
@@ -6595,7 +6597,7 @@
       {
         "h2": "Bewertung auf Grundlage öffentlicher Daten",
         "p": [
-          "Die online angefragte unverbindliche Werteinschätzung ist kostenlos: Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde und dann unsere Einschätzung innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Bei einer Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen), handelt es sich um einen besonderen Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
+          "Die online angefragte unverbindliche Werteinschätzung ist kostenlos: Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde und dann unsere Einschätzung innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie einen Verkauf in Betracht ziehen, ist der Bewertungsbesuch kostenlos und unverbindlich. Bei einer Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen), handelt es sich um einen besonderen Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
           "Unsere Werteinschätzungen nutzen die Daten, die das Observatoire de l'Habitat (Wohnungsbauministerium) auf data.public.lu unter der Lizenz Creative Commons Zero veröffentlicht. Liegt für eine Gemeinde der tatsächliche Verkaufspreis aus notariellen Urkunden vor, wird er vorrangig verwendet. Andernfalls geht die Agentur vom Angebotspreis aus und zieht 7 % ab, den von ihr angesetzten Abstand zwischen Angebots- und Verkaufspreis. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen.",
           "Digitale Werkzeuge, künstliche Intelligenz eingeschlossen, helfen, Marktdaten abzugleichen und eine Analyse schneller aufzubauen. Das Urteil über ein Objekt, eine Besichtigung oder eine Verhandlung bleibt bei der Agentur."
         ]
@@ -6653,7 +6655,7 @@
       {
         "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
         "p": [
-          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % zzgl. MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
+          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % zzgl. MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte auch ohne Anzeige den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
           "Für Käufer ist die Suche in Luxemburg mit einem exklusiven Suchmandat kostenlos. Unsere Provision steht im Mandat und ist bei der notariellen Urkunde fällig, wenn der Kauf zustande kommt. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
           "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 5\u00a0% netto der Jahresmiete + MwSt. 17\u00a0%, für Einzüge und Auszüge der Mieter, ohne Mietinkasso. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
         ]
@@ -10898,8 +10900,8 @@
     "done_title": "Ihre Anfrage ist eingegangen",
     "done_1": "Sofort: Die amtlichen Preise Ihrer Gemeinde kommen per E-Mail. Das sind Anhaltspunkte, noch nicht der Wert Ihrer Immobilie.",
     "done_2": "Innerhalb von {heures} Stunden: Julien Brebion, Immobiliendirektor bei MAPA Property, prüft Ihre Immobilie und sendet Ihnen seine persönliche, unverbindliche Werteinschätzung.",
-    "done_free_yes": "Danach: Julien Brebion meldet sich bei Ihnen, um die kostenlose und unverbindliche Besichtigung zu vereinbaren.",
-    "done_free_no": "Wenn Sie es wünschen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Antworten Sie einfach auf die E-Mail.",
+    "done_free_yes": "Danach: Julien Brebion meldet sich bei Ihnen, um den Bewertungsbesuch zu vereinbaren: kostenlos und unverbindlich, da Sie einen Verkauf in Betracht ziehen.",
+    "done_free_no": "Wenn Sie einen Verkauf in Betracht ziehen: ein kostenloser und unverbindlicher Bewertungsbesuch. Antworten Sie einfach auf die E-Mail.",
     "done_paid_yes": "Danach: Julien Brebion meldet sich bei Ihnen, um die Besichtigung zu vereinbaren. Sie haben den Preis von {tarif} für die Besichtigung und den schriftlichen Bericht akzeptiert.",
     "done_paid_no": "Wenn Sie es später wünschen: eine Besichtigung und ein schriftlicher Bericht, für Ihre Immobilie zum Preis von {tarif}.",
     "done_check_yes": "Danach: Julien Brebion kontaktiert Sie, um den Preis zu bestätigen und die Besichtigung zu vereinbaren. Ihre Zustimmung zu {tarif} ist gespeichert.",
@@ -11107,7 +11109,8 @@
     "sale_succession": "Erbschaft",
     "sale_separation": "Trennung",
     "sale_banque": "Bank oder Umschuldung",
-    "sale_valeur_seule": "Den Wert kennen, ohne Verkaufsabsicht",
+    "sale_valeur_seule": "Bewertung für einen bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen)",
+    "sale_valeur_seule_sub": "Ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
     "sale_plus_tard": "Später",
     "f_address": "Adresse der Immobilie",
     "ph_address": "Straße und Hausnummer",
@@ -11754,7 +11757,7 @@
   "vendeur_relances": {
     "commune_defaut": "Ihrer Gemeinde",
     "projet_objet": "Ihr Immobilienprojekt: Wie ist der Stand?",
-    "projet_corps": "vor einiger Zeit haben Sie auf der Website von MAPA Property eine Schätzung für Ihre Immobilie in {commune} angefragt.\n\nWenn Sie jetzt verkaufen möchten, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.",
+    "projet_corps": "vor einiger Zeit haben Sie auf der Website von MAPA Property eine Schätzung für Ihre Immobilie in {commune} angefragt.\n\nWenn Sie einen Verkauf in Betracht ziehen, ist der Bewertungsbesuch kostenlos und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.",
     "parti_objet": "Neuigkeiten zu Ihrem Verkaufsprojekt",
     "parti_corps": "Sie hatten uns vom Verkauf Ihrer Immobilie in {commune} erzählt. Wir hoffen, dass Ihr Projekt gut vorankommt.\n\nFalls sich Ihre Situation geändert hat oder Ihnen nach Ablauf Ihres aktuellen Auftrags eine zweite Meinung nützt, sind wir gern für Sie da. Antworten Sie einfach auf diese E-Mail."
   },

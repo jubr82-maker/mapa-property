@@ -3,7 +3,7 @@ import { anneeCopyright } from "./annee-copyright";
 import { miseAJour } from "./date-mise-a-jour";
 
 /** Date affichee si git n'est pas disponible au build : a changer avec le texte. */
-const MODIFIE_LE = "2026-12-30";
+const MODIFIE_LE = "2026-12-31";
 
 const COPYRIGHT_FR =
   `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Honoraires HT, TVA luxembourgeoise applicable.`;
@@ -83,7 +83,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
           "Maison jusqu'à 350\u00a0m² : 1\u00a0250\u00a0€\u00a0HT +\u00a0TVA\u00a017\u00a0%.",
           "Maison de plus de 350\u00a0m² : sur devis.",
           "Mandats exclusif, semi-exclusif et simple : payable à la signature du mandat, puis entièrement déduit de nos honoraires à l'acte si la vente se fait.",
-          "Mandat autonome : même tarif, sans publication sur les réseaux de MAPA Property et sans publicité payante. Le Pack Vidéo n'est pas déduit des honoraires.",
+          "En mandat autonome, le Pack Vidéo est une option : même tarif, payable à la signature du mandat, et il n'est pas déduit des honoraires. Il est livré sans publication sur les réseaux de MAPA Property et sans publicité payante.",
         ],
       },
       {
@@ -91,7 +91,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
           "Avis de valeur personnalisé : gratuit, sous 24\u00a0heures (48\u00a0heures le week-end).",
-          "Si vous vendez : visite d'estimation gratuite et sans engagement.",
+          "Si vous envisagez de vendre : une visite d'estimation gratuite et sans engagement.",
           "Évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire) : mission spécifique avec un rapport écrit détaillé, selon les tarifs ci-dessous, sur facture. Si vous vendez ensuite avec MAPA Property, ce montant est entièrement déduit de nos honoraires de vente.",
           // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "Évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire), visite et rapport écrit détaillé : {tarif_appartement} pour un appartement jusqu'à 150\u00a0m²\u00a0; {tarif_maison} pour une maison jusqu'à 350\u00a0m²\u00a0; {tarif_grand} pour un bien plus grand ; sur devis pour un immeuble de rapport, un terrain, un commerce ou un bureau.",
@@ -194,7 +194,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
           "House up to 350\u00a0m²: €1,250\u00a0excl.\u00a0VAT +\u00a0VAT\u00a017%.",
           "House over 350\u00a0m²: by quotation.",
           "Exclusive, semi-exclusive and simple mandates: payable when the mandate is signed, then fully deducted from our fees at the notarial deed if the sale goes through.",
-          "Autonomous mandate: same price, without publication on MAPA Property's social media and without paid advertising. The Video Pack is not deducted from the fees.",
+          "With an autonomous mandate, the Video Pack is an option: same price, payable when the mandate is signed, and it is not deducted from the fees. It is delivered without publication on MAPA Property's social media and without paid advertising.",
         ],
       },
       {
@@ -202,7 +202,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Official prices for your municipality: sent free of charge by email, straight away.",
           "Personal valuation: free, within 24\u00a0hours (48\u00a0hours at weekends).",
-          "If you are selling: valuation visit free and without obligation.",
+          "If you are considering selling: a free, no-obligation valuation visit.",
           "Valuation for a specific purpose, with no plan to sell (inheritance, separation, bank file): a specific assignment with a detailed written report, at the prices below, on invoice. If you then sell with MAPA Property, this amount is fully deducted from our sale fees.",
           // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "Valuation for a specific purpose, with no plan to sell (inheritance, separation, bank file), visit and detailed written report: {tarif_appartement} for a flat up to 150\u00a0m²; {tarif_maison} for a house up to 350\u00a0m²; {tarif_grand} for a larger property; on quotation for a rental building, land, a shop or an office.",
@@ -306,7 +306,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
           "Haus bis 350\u00a0m²: 1\u00a0250\u00a0€\u00a0netto +\u00a0MwSt.\u00a017\u00a0%.",
           "Haus über 350\u00a0m²: auf Angebot.",
           "Exklusives, halb-exklusives und einfaches Mandat: zahlbar bei Unterzeichnung des Mandats, danach vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt.",
-          "Autonomes Mandat: gleicher Preis, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung. Das Videopaket wird nicht vom Honorar abgezogen.",
+          "Bei einem autonomen Mandat ist das Videopaket eine Option: gleicher Preis, zahlbar bei Unterzeichnung des Mandats, und es wird nicht vom Honorar abgezogen. Es wird ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung geliefert.",
         ],
       },
       {
@@ -314,7 +314,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Amtliche Preise Ihrer Gemeinde: kostenlos und sofort per E-Mail.",
           "Persönliche Werteinschätzung: kostenlos, innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende).",
-          "Wenn Sie verkaufen: Besichtigung für die Schätzung kostenlos und unverbindlich.",
+          "Wenn Sie einen Verkauf in Betracht ziehen: ein kostenloser und unverbindlicher Bewertungsbesuch.",
           "Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen): besonderer Auftrag mit ausführlichem schriftlichem Bericht, zu den unten stehenden Preisen, auf Rechnung. Wenn Sie danach mit MAPA Property verkaufen, wird dieser Betrag vollständig von unserem Verkaufshonorar abgezogen.",
           // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "Bewertung für einen bestimmten Zweck, ohne Verkaufsabsicht (Erbschaft, Trennung, Bankunterlagen), Besichtigung und ausführlicher schriftlicher Bericht: {tarif_appartement} für eine Wohnung bis 150\u00a0m²; {tarif_maison} für ein Haus bis 350\u00a0m²; {tarif_grand} für eine größere Immobilie; auf Angebot für ein Mietshaus, ein Grundstück, einen Laden oder ein Büro.",

@@ -58,7 +58,7 @@ test("aucun tiret long ni demi-cadratin dans les textes legaux, Elena et le SQL 
   assert.ok(!/[\u2013\u2014]/.test(sql88));
 });
 
-test("estimation : texte exact demande par Julien, en base (SQL 88) et chez Elena", () => {
+test("estimation : texte du 29 dec. en base (SQL 88, historique), regle du 31 dec. chez Elena et sur la page Vendre", () => {
   const attendu = [
     "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé. La visite d'estimation chez vous est elle aussi gratuite et sans engagement.",
     "**Un cas particulier :** si vous avez besoin d'une évaluation pour un motif précis, sans projet de vente (succession, séparation, dossier bancaire…), il s'agit d'une mission spécifique avec un rapport écrit détaillé. Ce travail est facturé à partir de 350 € HT + TVA 17 %.",
@@ -66,9 +66,14 @@ test("estimation : texte exact demande par Julien, en base (SQL 88) et chez Elen
   ].join("\n\n");
   const rempli = (s: string) => plat(remplirTarifs(s, { appartement: 350, maison: 500, grand: 650, tva: 17 }, "fr"));
   assert.equal(rempli(textes88.find((t) => t.page === "*")!.answer.fr), attendu);
-  assert.equal(rempli(FILE_ENTRIES.find((e) => e.id === "E043")!.answer.fr), attendu);
+  // 31 dec. 2026 : visite gratuite « si vous envisagez de vendre » (le SQL 92 apportera ce texte en base).
+  const nouveau = [
+    "**Non, elle est gratuite.** Dès votre demande en ligne, vous recevez par e-mail les prix de vente officiels de votre commune. Sous 24 heures (48 heures le week-end), Julien Brebion, directeur immobilier chez MAPA Property, vous envoie un avis de valeur personnalisé.",
+    "**La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre.** Pour une évaluation à un motif précis (succession, séparation, dossier bancaire) sans projet de vente, nous proposons une mission spécifique à partir de 350 € HT + TVA 17 %, **entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.**",
+  ].join("\n\n");
+  assert.equal(rempli(FILE_ENTRIES.find((e) => e.id === "E043")!.answer.fr), nouveau);
   const site = publics("fr").find(([k]) => k === "intent_pages.sell.faq_a4")![1];
-  assert.equal(rempli(site), attendu);
+  assert.equal(rempli(site), nouveau);
 });
 
 test("pages de presentation du mandat de recherche : aucun montant en euros", () => {

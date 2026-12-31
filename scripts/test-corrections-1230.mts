@@ -15,12 +15,18 @@ import { cgu } from "../lib/legal/cgu";
 import { cgv } from "../lib/legal/cgv";
 import { dateEnLettres, miseAJour, type PageJuridique } from "../lib/legal/date-mise-a-jour";
 import { datesLegales, SOURCES } from "../lib/legal/dates-git";
+import { parcoursDe, remplirTarifs } from "../lib/estimation/tarifs-visite";
 import { honoraires } from "../lib/legal/honoraires";
 import { intelligenceArtificielle } from "../lib/legal/intelligence-artificielle";
 import { mentions } from "../lib/legal/mentions";
 import { rgpd } from "../lib/legal/rgpd";
+import { cheminMarche } from "../lib/offmarket/marche";
 import { compteur } from "./test-helpers/compteur";
+import { textes88 } from "./test-helpers/sql88";
+import { textes89 } from "./test-helpers/sql89";
 import { sql90, sql90Entier, textes90 } from "./test-helpers/sql90";
+import { textes91 } from "./test-helpers/sql91";
+import { applique92, sql92, sql92Entier, textes92 } from "./test-helpers/sql92";
 
 // Meme exemplaire de next-intl que celui des composants (charges par require).
 const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
@@ -121,6 +127,127 @@ await test("soir, phase 3 : etape 4 d'Estimer mot pour mot ; l'estimation est gr
   }
 });
 
+// 31 dec. 2026 : la visite d'estimation est gratuite pour qui envisage de vendre, et seulement pour lui.
+// Un titre (« xxx_label ») et son texte (« xxx ») se lisent ensemble a l'ecran : ils sont controles ensemble.
+type L4 = L | "lb";
+const VISITE_GRATUITE: Record<L4, RegExp> = {
+  fr: /visite[^.!?]{0,140}gratuit|gratuit[^.!?]{0,140}visite/i,
+  en: /\bvisit\b[^.!?]{0,140}(\bfree\b|no obligation|without obligation|no-obligation)|(\bfree\b|no-obligation)[^.!?]{0,140}\bvisit\b/i,
+  de: /(besichtigung|besuch|ortstermin)[^.!?]{0,140}(kostenlos|gratis|unverbindlich)|(kostenlos|gratis|unverbindlich)[^.!?]{0,140}(besichtigung|besuch|ortstermin)/i,
+  lb: /(visitt|besichtegung|besuch)[^.!?]{0,140}(gratis|onverbindlech)|(gratis|onverbindlech)[^.!?]{0,140}(visitt|besichtegung|besuch)/i,
+};
+const CONDITION_VENTE: Record<L4, RegExp> = { fr: /(si|quand|puisque) vous envisagez de vendre/i, en: /(if|as|when) you are considering selling/i, de: /(wenn|da) Sie einen Verkauf in Betracht ziehen/i, lb: /(wann|well) Dir e Verkaf an Betruecht zitt/i };
+const avecTitre = (textes: [string, string][]): [string, string][] => {
+  const parCle = new Map(textes);
+  return textes.map(([k, v]) => [k, `${parCle.get(`${k}_label`) ?? ""} ${v}`]);
+};
+/** Deux reponses courtes du questionnaire, sur un ecran dont le texte porte deja la condition. */
+const REPONSES_COURTES = /^estimate_questionnaire\.(visit_free_yes|v_visit_free)$/;
+const sansCondition = (l: L4, textes: [string, string][]) =>
+  avecTitre(textes)
+    // « Cet avis est gratuit et se fait sans visite » parle de l'avis en ligne, pas de la visite.
+    .map(([k, v]): [string, string] => [k, v.replace(/sans visite|without a visit|ohne Besichtigung|ouni Besuch/gi, "")])
+    .filter(([k, v]) => !/^admin/.test(k) && !REPONSES_COURTES.test(k) && VISITE_GRATUITE[l].test(v) && !CONDITION_VENTE[l].test(v))
+    .map(([k, v]) => `${k} : ${v.length > 260 ? `...${v.slice(Math.max(0, v.search(VISITE_GRATUITE[l]) - 60), v.search(VISITE_GRATUITE[l]) + 200)}` : v}`);
+const parLigne = (textes: [string, string][]): [string, string][] => textes.flatMap(([k, v]) => (k === "llms.txt" ? v.split("\n").map((x, i): [string, string] => [`${k}:${i + 1}`, x]) : [[k, v] as [string, string]]));
+const lignesDuCode = (): [string, string][] =>
+  ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/)).flatMap((f) => plat(lire(f).replace(/(^|\s|\{)\/\*[\s\S]*?\*\//g, "$1").replace(/(^|\s)\/\/.*$/gm, "")).split("\n").map((x, i): [string, string] => [`${f}:${i + 1}`, x.trim()]));
+const MODELES = () => aPlat(JSON.parse(lire("lib/email/modeles-emails.json")));
+
+await test("31 dec., phase 3 : tout texte qui dit la visite gratuite dit aussi « si vous envisagez de vendre » (site, Elena, e-mails, llms.txt, code)", () => {
+  assert.equal(sansCondition("fr", [["x", "Une visite d'estimation gratuite et sans engagement."]]).length, 1);
+  assert.equal(sansCondition("fr", [["x_label", "Si vous envisagez de vendre"], ["x", "Une visite d'estimation gratuite et sans engagement."]]).length, 0);
+  // Hors du site public : l'admin, le pilotage, et la fiche interne envoyee a Julien (« Visite : demandée, gratuite »).
+  const code = lignesDuCode().filter(([k, v]) => !/^(app|components|lib)\/(admin|api\/admin|pilotage)/.test(k) && !(k.startsWith("lib/email/estimation-emails.ts") && v.includes("lignes.push(")));
+  assert.ok(code.length > 5000, String(code.length));
+  const lb = aPlat(JSON.parse(lire("messages/estimation/lb.json")));
+  // Modele d'e-mail « avis de valeur » : il ne dit pas la visite gratuite, il dit l'evaluation a un motif precis, payante et deduite (phase 4).
+  const motif = /(motif précis|specific purpose|bestimmten Zweck|bestëmmten Zweck)[^]*(Honoraires|Fees|Honorare|Honorairë)[^]*(dédui|deducted|abgezogen|ofgezunn)/;
+  const modeles = MODELES();
+  assert.equal(modeles.filter(([, v]) => motif.test(v)).length, 4, "modele avis de valeur, quatre langues");
+  const fautifs = [...LANGUES, "lb"].flatMap((x) => {
+    const l = x as L4;
+    const textes = [...(l === "lb" ? lb : parLigne(tout(l))), ...modeles.filter(([k, v]) => k.includes(`.${l}`) && !(motif.test(v) && !/gratuit|\bfree\b|kostenlos|gratis/i.test(v))), ...code];
+    return sansCondition(l, textes).map((v) => `${l} ${v}`);
+  });
+  assert.equal(fautifs.length, 0, `${fautifs.length} textes\n${fautifs.join("\n")}`);
+});
+
+await test("31 dec., phases 2 et 3 : un texte qui contient {tarif} est toujours rempli par le reglage de l'admin, jamais affiche tel quel", () => {
+  const usages = ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/)).filter((f) => /fallback_estimate|fallback_\$\{|sale_valeur_seule_sub/.test(lire(f)));
+  assert.ok(usages.includes("components/forms/EstimateQuestionnaire.tsx"));
+  assert.deepEqual(usages.filter((f) => !lire(f).includes("remplirTarifs(")), []);
+});
+
+await test("31 dec., phase 2 : le choix « évaluation à un motif précis », mot pour mot, la cle technique ne change pas, l'ancien libelle a disparu", () => {
+  const choix: Record<L, [string, string]> = {
+    fr: ["Évaluation à un motif précis (succession, séparation, dossier bancaire)", "Une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property."],
+    en: ["Valuation for a specific purpose (inheritance, separation, bank file)", "A specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property."],
+    de: ["Bewertung für einen bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen)", "Ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen."],
+  };
+  for (const l of LANGUES) {
+    const q = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire;
+    assert.deepEqual([plat(q.sale_valeur_seule), plat(q.sale_valeur_seule_sub)], choix[l], l);
+    assert.equal(plat(JSON.parse(lire(`messages/estimation/${l}.json`)).fiche.p_valeur_seule), choix[l][0], l);
+  }
+  assert.equal(parcoursDe("valeur_seule"), "convenance");
+  const ancien = /Connaître la valeur, sans projet|Know(ing)? the value, with no plan|Den Wert kennen, ohne|De Wäert kennen, ouni/i;
+  const textes = ["app", "components", "lib", "messages", "public"].flatMap((d) => fichiers(d, /\.(tsx?|mts|mjs|json|txt)$/));
+  assert.deepEqual(textes.filter((f) => ancien.test(plat(lire(f)))), []);
+});
+
+await test("31 dec., phase 3 : etape 3 d'Estimer et regle d'Elena, mot pour mot ; un tarif illisible ne casse aucune phrase", () => {
+  const etape3: Record<L, [string, string]> = {
+    fr: ["Si vous envisagez de vendre", "Une visite d'estimation gratuite et sans engagement."],
+    en: ["If you are considering selling", "A free, no-obligation valuation visit."],
+    de: ["Wenn Sie einen Verkauf in Betracht ziehen", "Ein kostenloser und unverbindlicher Bewertungsbesuch."],
+  };
+  const regle: Record<L, string> = {
+    fr: "La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre. Pour une évaluation à un motif précis (succession, séparation, dossier bancaire) sans projet de vente, nous proposons une mission spécifique à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property.",
+    en: "The valuation visit is free and without obligation if you are considering selling. For a valuation for a specific purpose (inheritance, separation, bank file) with no plan to sell, we offer a specific assignment from {tarif}, fully deducted from our fees if you then sell with MAPA Property.",
+    de: "Der Bewertungsbesuch ist kostenlos und unverbindlich, wenn Sie einen Verkauf in Betracht ziehen. Für eine Bewertung zu einem bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen) ohne Verkaufsabsicht bieten wir einen besonderen Auftrag ab {tarif} an, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen.",
+  };
+  const sansEtoiles = (s: string) => plat(s).replaceAll("**", "");
+  for (const l of LANGUES) {
+    const m = JSON.parse(lire(`messages/${l}.json`));
+    assert.deepEqual([plat(m.estimate_page.step_3_label), plat(m.estimate_page.step_3)], etape3[l], l);
+    for (const id of ["E022", "E042", "E043", "E047"]) assert.ok(sansEtoiles(FILE_ENTRIES.find((e) => e.id === id)!.answer[l]).includes(regle[l]), `${id} ${l}`);
+    for (const [k, v] of [["agency", m.intent_pages.agency.faq_a4], ["sell", m.intent_pages.sell.faq_a4], ["secours", m.chatbot.fallback_estimate]]) assert.ok(sansEtoiles(v).includes(regle[l]), `${k} ${l}`);
+    const rempli = remplirTarifs(regle[l], { appartement: 350, maison: 500, grand: 650, tva: 17 }, l);
+    assert.ok(rempli.includes("350") && !rempli.includes("{"), l);
+    const illisible = plat(remplirTarifs(regle[l], null, l));
+    assert.ok(!/\{|\d|,,| ,|Anfrage an,/.test(illisible), illisible);
+  }
+});
+
+await test("31 dec., phase 5 : aucune proportion de ventes off-market hors de la page du marche ; phrase exacte et lien sur la page ARCOVA", () => {
+  const proportion = /deux[ -]tiers|two[ -]thirds|zwei Drittel|\b[67][05] ?%|\b[67][05] (pour cent|per ?cent|Prozent)|majorit[ée]|\bmajority\b|Mehrheit|Großteil|la plupart des (ventes|transactions|biens)|most (sales|transactions|properties|homes)|die meisten (Verkäufe|Immobilien|Transaktionen)|(une vente|un bien) sur (deux|trois|quatre)|one (sale|property) in (two|three|four)|jeder (zweite|dritte|vierte) Verkauf|part (importante|significative) des (ventes|transactions|biens)|l'essentiel des (ventes|transactions)|rarement par (des )?annonces?|(grande|bonne|large|importante) partie de (notre|nos|ces|cette|l')|part \S+ de notre activité|(großer|erheblicher|bedeutender|wesentlicher|beträchtlicher|guter|wichtiger) Teil unser|(large|significant|substantial|considerable|major) (share|part|proportion|portion) of|bulk of|rarely (change hands|sold|through|via|appear)|(großer|erheblicher|bedeutender|wesentlicher) (Teil|Anteil) der|selten (über|per|durch) Anzeigen/i;
+  const sujet = /off[ -]?market|discr[eè]t|diskret|haut de gamme|high[ -]end|gehobenen|sans annonce|public listing|öffentliche Anzeige|confiden|vertraulich|ARCOVA/i;
+  const phrase: Record<L, [string, string]> = {
+    fr: ["Dans le haut de gamme, environ une vente sur trois se fait sans annonce publique, selon les chiffres récents disponibles en Europe.", "Voir les chiffres et leurs sources"],
+    en: ["In the high-end segment, around one sale in three takes place without a public listing, according to the recent figures available in Europe.", "See the figures and their sources"],
+    de: ["Im gehobenen Segment wird etwa jeder dritte Verkauf ohne öffentliche Anzeige abgewickelt, nach den neuesten verfügbaren Zahlen in Europa.", "Zahlen und Quellen ansehen"],
+  };
+  assert.deepEqual(LANGUES.flatMap((l) => fautes([...tout(l), ...MODELES()].filter(([k, v]) => !v.includes(phrase[l][0]) && (sujet.test(v) || /off_?market|arcova/i.test(k))), proportion)), []);
+  for (const l of LANGUES) {
+    assert.ok(messages(l).some(([k, v]) => /arcova/i.test(k) && v.includes(phrase[l][0])), `${l} : phrase`);
+    assert.ok(messages(l).some(([, v]) => v === phrase[l][1]), `${l} : lien`);
+  }
+  // La phrase, puis le lien vers la page du marche, dans la langue du visiteur.
+  assert.match(lire("app/[locale]/off-market/arcova/page.tsx"), /t\("problem_figure"\)[\s\S]{0,60}<Link href=\{cheminMarche\(useLocale\(\)\)\}[\s\S]{0,200}t\("problem_figure_link"\)/);
+  assert.deepEqual(LANGUES.map(cheminMarche), ["/off-market/marche-off-market", "/off-market/off-market-property", "/off-market/off-market-immobilien"]);
+  assert.deepEqual(fautes(lignesDuCode().filter(([k, v]) => k !== "lib/offmarket/marche.ts" && !k.startsWith("lib/offmarket/marche.ts:") && sujet.test(v)), proportion), [], "code");
+});
+
+await test("31 dec., phase 8 : les cinq PDF retires du stockage ne sont plus cites, ni dans le code, ni dans les messages, ni dans llms.txt", () => {
+  const pdf = /CGU_MAPA_PROPERTY|MAPA_Honoraires|MAPA_Mandat_Recherche|MAPA_Mentions_Legales|MAPA_OffMarket/i;
+  const code = ["app", "components", "lib", "messages", "public"].flatMap((d) => fichiers(d, /\.(tsx?|mts|mjs|json|txt|css|html|xml)$/));
+  assert.deepEqual(code.filter((f) => pdf.test(lire(f))), []);
+  // SQL du depot qui les citent : liste, pour le bilan (un SQL deja execute n'est pas modifie).
+  const SQL_CONNUS: string[] = [];
+  assert.deepEqual(fichiers("supabase", /\.sql$/).filter((f) => pdf.test(lire(f))), SQL_CONNUS);
+});
+
 await test("soir, phase 4 : adresse e-mail ou formulaire dans les pages RGPD (deux fois) et CGV (une fois), plus aucun renvoi au seul bouton", () => {
   const suite: Record<L, string> = { fr: "admin@mapagroup.org ou par le formulaire de contact", en: "admin@mapagroup.org or via the contact form", de: "admin@mapagroup.org oder über das Kontaktformular" };
   const fois = (doc: unknown, x: string) => aPlat(doc).reduce((n, [, v]) => n + v.split(x).length - 1, 0);
@@ -216,6 +343,33 @@ await test("SQL 90 execute : cinq lignes, une transaction, sauvegarde avant, rej
   assert.ok(!/\b(DELETE|TRUNCATE|ALTER|GRANT|REVOKE|POLICY)\b|DROP TABLE (?!IF EXISTS pg_temp\.(textes|nouveaux)_90;)/.test(sql90));
   const controles = sql90.slice(sql90.indexOf("COMMIT;"));
   assert.equal((controles.match(/^SELECT /gm) ?? []).length, (controles.match(/^UNION ALL$/gm) ?? []).length + 1);
+});
+
+await test("SQL 92, pas encore execute : cinq textes identiques au site et a Elena, questions des SQL 88 et 90, une transaction, sauvegarde avant, rejouable, quatre controles", () => {
+  assert.deepEqual(textes92.map((t) => [t.page, t.question]), [["*", "L'estimation est-elle payante ?"], ["agence", "Peut-on faire estimer son bien ?"], ["elena", "Je veux vendre mon bien"], ["elena", "Combien vaut mon bien ?"], ["elena", "J'ai fait une demande d'estimation, et maintenant ?"]]);
+  for (const t of textes92) assert.ok([...textes88, ...textes90].some((x) => x.page === t.page && x.question === t.question), t.question);
+  const e = (id: string) => FILE_ENTRIES.find((x) => x.id === id)!;
+  for (const l of LANGUES) {
+    const pages = JSON.parse(lire(`messages/${l}.json`)).intent_pages;
+    assert.deepEqual(textes92.slice(2).map((t) => plat(t.answer[l])), ["E022", "E042", "E047"].map((id) => plat(e(id).answer[l])), l);
+    const payante = applique92({ page: "elena", question: "L'estimation est-elle payante ?", answer: { fr: "", en: "", de: "" } }, e("E043").question.en, e("E043").question.de);
+    assert.equal(plat(payante.answer[l]), plat(e("E043").answer[l]), l);
+    assert.equal(plat(textes92[1].answer[l]), plat(pages.agency.faq_a4), l);
+  }
+  // Aucun texte des SQL 88 a 91 ne dit encore la visite gratuite sans condition, une fois le SQL 92 passe.
+  const restants = [...textes88, ...textes89, ...textes90, ...textes91].map((t) => applique92(t));
+  for (const l of LANGUES) assert.deepEqual(sansCondition(l, restants.map((t): [string, string] => [`${t.page} ${t.question}`, plat(t.answer[l])])), [], l);
+  assert.ok(sql92Entier.split("\n").slice(0, 3).some((x) => x === "-- À exécuter par Julien après test local par Claude."));
+  assert.ok(!sql92Entier.includes("!") && !/[\u2013\u2014]/.test(sql92Entier) && !/\d ?€|€ ?\d|TTC/.test(sql92Entier));
+  assert.equal((sql92.match(/^BEGIN;/gm) ?? []).length, 1);
+  assert.equal((sql92.match(/^COMMIT;/gm) ?? []).length, 1);
+  assert.equal((sql92.match(/INSERT INTO public\.sauvegarde_textes_20261227/g) ?? []).length, 3);
+  assert.ok(sql92.lastIndexOf("INSERT INTO public.sauvegarde_textes_20261227") < sql92.indexOf("UPDATE public.faqs"));
+  for (const x of ["textes", "nouveaux"]) assert.ok(sql92.indexOf(`DROP TABLE IF EXISTS pg_temp.${x}_92;`) < sql92.indexOf(`CREATE TEMP TABLE ${x}_92`) && sql92.includes(`DROP TABLE IF EXISTS pg_temp.${x}_92;`), x);
+  assert.ok(!/\b(DELETE|TRUNCATE|ALTER|GRANT|REVOKE|POLICY)\b|DROP TABLE (?!IF EXISTS pg_temp\.(textes|nouveaux)_92;)/.test(sql92));
+  const controles = sql92.slice(sql92.indexOf("COMMIT;"));
+  assert.deepEqual([...controles.matchAll(/^SELECT '(\d)\./gm)].map((m) => m[1]), ["1", "2", "3", "4"]);
+  assert.equal((controles.match(/^UNION ALL$/gm) ?? []).length, 3);
 });
 
 await test("phase 6 : chaque montant de l'admin sur trois lignes, le mot TTC a disparu", () => {

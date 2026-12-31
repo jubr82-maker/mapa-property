@@ -13,17 +13,17 @@
   "email_immeuble": {
     "subject": "Votre demande d'estimation pour un immeuble de rapport",
     "body": "Merci pour votre demande. Julien Brebion, directeur immobilier chez MAPA Property, vous contacte sous 24\u00a0heures (48\u00a0heures le week-end) pour convenir de la transmission de vos documents. L'avis de valeur de votre immeuble suit, dans un délai convenu avec vous.",
-    "vente": "L'avis de valeur et la visite sont gratuits et sans engagement.",
+    "vente": "Si vous envisagez de vendre, l'avis de valeur et la visite sont gratuits et sans engagement.",
     "convenance": "Pour une évaluation à un motif précis, la visite et le rapport écrit détaillé sont sur devis. Ce montant est entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property."
   },
   "avis_email": {
     "subject": "Votre avis de valeur indicatif MAPA Property",
     "salutation": "Bonjour,",
     "body": "Vous trouverez en pièce jointe l'avis de valeur indicatif de votre bien. J'y détaille le calcul ligne par ligne, à partir du prix de référence de votre commune et des informations que vous m'avez transmises.\n\nCet avis est gratuit et se fait sans visite. {visite}\n\nPour toute question, il vous suffit de répondre à cet e-mail.",
-    "visite_vente": "Si vous le souhaitez, je viens voir votre bien. La visite d'estimation est gratuite et sans engagement.",
+    "visite_vente": "Si vous le souhaitez, je viens voir votre bien. Si vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement.",
     "visite_convenance": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit détaillé. Cette évaluation à un motif précis est payante\u00a0: {tarif} pour votre bien. Ce montant est entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "visite_devis": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit détaillé. Cette évaluation à un motif précis est payante\u00a0: je vous envoie d'abord un devis. Ce montant est entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
-    "visite_general": "Si vous vendez, la visite d'estimation est gratuite et sans engagement. Pour une évaluation à un motif précis (succession, séparation, dossier bancaire), sans projet de vente, la visite et le rapport écrit détaillé sont payants, à partir de {tarif}, montant entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
+    "visite_general": "Si vous envisagez de vendre, la visite d'estimation est gratuite et sans engagement. Pour une évaluation à un motif précis (succession, séparation, dossier bancaire), sans projet de vente, la visite et le rapport écrit détaillé sont payants, à partir de {tarif}, montant entièrement déduit de nos honoraires si vous vendez ensuite avec MAPA Property.",
     "fichier": "avis-de-valeur"
   },
   "tarifs_visite": {
@@ -239,7 +239,7 @@
     "p_6_mois": "Vendre dans les 6 mois",
     "p_annee": "Vendre dans l'année",
     "p_plus_tard": "Vendre plus tard",
-    "p_valeur_seule": "Connaître la valeur, sans projet de vente",
+    "p_valeur_seule": "Évaluation à un motif précis (succession, séparation, dossier bancaire)",
     "poste_toiture": "Toiture",
     "poste_facade_isolation": "Façade et isolation",
     "poste_menuiseries": "Fenêtres",

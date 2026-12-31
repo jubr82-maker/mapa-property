@@ -55,7 +55,7 @@ await test("a) Estimation : les quatre phrases demandees, puis le bloc des tarif
   const attendu = [
     "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
     "Avis de valeur personnalisé : gratuit, sous 24 heures (48 heures le week-end).",
-    "Si vous vendez : visite d'estimation gratuite et sans engagement.",
+    "Si vous envisagez de vendre : une visite d'estimation gratuite et sans engagement.",
     "Évaluation à un motif précis, sans projet de vente (succession, séparation, dossier bancaire) : mission spécifique avec un rapport écrit détaillé, selon les tarifs ci-dessous, sur facture.",
     "L'estimation en ligne est gratuite pour tous.", "350 € HT + TVA 17 %", "Modalités de facturation",
   ];
@@ -118,7 +118,7 @@ await test("commissions de vente et de recherche, location : memes taux ; regles
 // Audit I59 : reponses vraiment lues par Elena (l'ancienne base de connaissance, jamais utilisee, est retiree).
 await test("Elena : nouvelles phrases et tarifs lus ; les frais annexes restent hors de son texte", () => {
   const entrees = avecTarifs(FILE_ENTRIES, D);
-  for (const [l, phrase, titres] of [["fr", "La visite d'estimation chez vous est elle aussi gratuite et sans engagement", /Frais à la charge/], ["en", "The valuation visit to your home is also free and without obligation", /Costs payable/], ["de", "Auch die Besichtigung bei Ihnen für die Schätzung ist kostenlos und unverbindlich", /Kosten zu Lasten/]] as const) {
+  for (const [l, phrase, titres] of [["fr", "La visite d'estimation est gratuite et sans engagement si vous envisagez de vendre", /Frais à la charge/], ["en", "The valuation visit is free and without obligation if you are considering selling", /Costs payable/], ["de", "Der Bewertungsbesuch ist kostenlos und unverbindlich, wenn Sie einen Verkauf in Betracht ziehen", /Kosten zu Lasten/]] as const) {
     const k = plat(entrees.map((e) => e.answer[l]).join("\n"));
     assert.ok(k.includes(phrase) && k.includes("350") && !titres.test(k) && !k.includes("{tarif"), l);
   }

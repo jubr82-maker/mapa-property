@@ -78,6 +78,23 @@ test("taux moyens : libelle a gauche, taux a droite, aucune bordure, taux jamais
   assert.ok(!/truncate|line-clamp|overflow-hidden/.test(s));
 });
 
+// 31 dec. 2026 : deux defauts vus en ligne par Julien, page Estimer.
+test("recherches en cours et rangee « Immeuble de rapport » : aucune bordure, le fond des quatre cartes de choix", () => {
+  const questionnaire = sansCommentaires(lire("components/forms/EstimateQuestionnaire.tsx"));
+  const fonction = (nom: string) => {
+    const debut = questionnaire.indexOf(`function ${nom}(`);
+    assert.ok(debut > 0, nom);
+    return questionnaire.slice(debut, questionnaire.indexOf("\n}\n", debut));
+  };
+  const bordure = /(?:^|[\s"'`:])(?:border|divide|outline|ring)(?:-|(?=[\s"'`]))/;
+  assert.ok(bordure.test('"rounded-md border border-line"') && bordure.test('"border-y border-line"') && bordure.test('"hover:border-gold"') && !bordure.test('"rounded-[18px] bg-ink/10"'));
+  const cartes = fonction("ChoiceTile");
+  for (const [nom, source] of [["OpenSearches", sansCommentaires(lire("components/searches/OpenSearches.tsx"))], ["LigneImmeuble", fonction("LigneImmeuble")]]) {
+    assert.ok(!bordure.test(source), nom);
+    for (const classe of ["rounded-[18px]", "bg-ink/[0.06]", "hover:bg-ink/10"]) assert.ok(source.includes(classe) && cartes.includes(classe), `${nom} ${classe}`);
+  }
+});
+
 test("pied de page : la marge du bas depasse la bulle d'Elena", () => {
   const bulle = lire("components/chatbot/ChatbotBubble.tsx");
   // Tailwind : une unite vaut 4 px. Ecart du bas + plus grande taille de la bulle.

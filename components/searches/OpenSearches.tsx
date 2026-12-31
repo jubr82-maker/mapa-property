@@ -31,7 +31,7 @@ export async function OpenSearches({
           <li key={s.id}>
             <Link
               href={`/recherches/${s.reference}`}
-              className={`block h-full text-left transition-colors hover:text-gold-text ${sansCadre ? "py-4" : "rounded-md border border-line bg-bg p-4 hover:border-gold"}`}
+              className={`block h-full text-left transition-colors hover:text-gold-text ${sansCadre ? "py-4" : "rounded-[18px] bg-ink/[0.06] p-4 hover:bg-ink/10"}`}
             >
               <span className="block font-display text-lg font-bold leading-snug text-ink"><TexteEntier texte={localizedText(s, "title", locale) || s.reference} /></span>
               <span className="mt-1 block text-sm text-ink-mid">{s.communes.join(", ")}</span>
