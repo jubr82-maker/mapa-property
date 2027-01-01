@@ -31,7 +31,9 @@ export function SimulatorTabs({ rates: row }: Props) {
 
   return (
     <div>
-      <div role="group" className="mb-8 flex gap-2 overflow-x-auto rounded-full border border-line bg-bg-soft p-1">
+      {/* 2 janv. 2027 : aucune bordure ni ligne sur cette page ; les zones se
+          separent par l'espace et un fond leger. */}
+      <div role="group" className="mb-8 flex gap-2 overflow-x-auto rounded-full bg-ink/[0.05] p-1">
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -94,8 +96,8 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
   const interest = total - capital;
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+    <section>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />
           <Slider
@@ -141,14 +143,14 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           </div>
         </div>
 
-        <div className="rounded-xl bg-bg-soft p-6">
+        <div className="rounded-2xl bg-ink/[0.05] p-6 sm:p-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
             {t("monthly_label")}
           </p>
           <p className="mt-2 font-display text-5xl font-black gold-text">
             {formatPrice(Math.round(monthly), locale)}
           </p>
-          <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5">
+          <dl className="mt-8 grid grid-cols-1 gap-3">
             <Stat label={t("total_paid")} value={formatPrice(Math.round(total), locale)} />
             <Stat
               label={t("total_interest")}
@@ -185,8 +187,8 @@ function YieldSim() {
   const overCap = grossYield > 5;
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+    <section>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
         <div className="space-y-5">
           <Slider
             label={t("purchase_price")}
@@ -227,7 +229,7 @@ function YieldSim() {
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl bg-bg-soft p-6">
+          <div className="rounded-2xl bg-ink/[0.05] p-6 sm:p-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
               {t("gross_yield")}
             </p>
@@ -241,13 +243,13 @@ function YieldSim() {
           />
 
           {overCap && (
-            <p className="rounded-md border border-accent-warm/40 bg-accent-warm/10 p-4 text-sm text-accent-warm">
+            <p className="rounded-xl bg-accent-warm/10 p-4 text-sm text-accent-warm">
               <IconeAlerte className="mr-1.5 inline-block size-4 align-[-0.15em]" />
               {t("alert_5pct")}
             </p>
           )}
 
-          <p className="rounded-md border border-line bg-bg-soft/60 p-4 text-xs leading-relaxed text-ink-soft">
+          <p className="text-xs leading-relaxed text-ink-soft">
             {t("tax_disclaimer")}
           </p>
         </div>
@@ -296,8 +298,8 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
   const indicativeAcquisition = totalBudget / (1 + FRAIS_ACQUISITION_CAPACITE);
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+    <section>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />
           <Slider
@@ -361,14 +363,14 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           </div>
         </div>
 
-        <div className="rounded-xl bg-bg-soft p-6">
+        <div className="rounded-2xl bg-ink/[0.05] p-6 sm:p-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
             {t("max_acquisition")}
           </p>
           <p className="mt-2 font-display text-4xl font-black gold-text">
             {formatPrice(Math.round(indicativeAcquisition), locale)}
           </p>
-          <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4">
+          <dl className="mt-8 grid grid-cols-1 gap-3">
             <Stat label={t("monthly_max")} value={formatPrice(Math.round(dispo), locale)} />
             <Stat label={t("max_borrow")} value={formatPrice(Math.round(maxBorrow), locale)} />
             <Stat
@@ -451,7 +453,7 @@ function RateTypeRadio({
     <div
       role="group"
       aria-label={t("rate_type_label")}
-      className="flex gap-2 rounded-full border border-line bg-bg-soft p-1"
+      className="flex gap-2 rounded-full bg-ink/[0.05] p-1"
     >
       {opts.map((opt) => {
         const active = value === opt.value;

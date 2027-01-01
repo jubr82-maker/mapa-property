@@ -57,9 +57,11 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
   const lang = locale === "en" || locale === "de" ? locale : "fr";
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    // 2 janv. 2027 : aucune bordure ni ligne ; les zones se separent par
+    // l'espace et un fond leger. Seuls les champs a remplir gardent leur contour.
+    <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* Form */}
-      <section className="rounded-2xl border border-line bg-bg-soft p-6 sm:p-8">
+      <section className="min-w-0 lg:pt-8">
         <h2 className="font-display text-xl font-bold text-ink">{t("params_title")}</h2>
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("field_country")}>
@@ -132,7 +134,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
       </section>
 
       {/* Results */}
-      <section className="rounded-2xl border border-gold/40 bg-bg p-6 sm:p-8">
+      <section className="min-w-0 rounded-2xl bg-ink/[0.05] p-6 sm:p-8">
         <h2 className="font-display text-xl font-bold text-ink">{t("results_title")}</h2>
 
         <dl className="mt-5 space-y-4">
@@ -149,8 +151,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
             value={formatPercent(debtRatio, locale, { decimals: 1 })}
             warn={debtRatio > ENDETTEMENT_USUEL * 100}
           />
-          <hr className="border-line/60" />
-          <Row label={t("registration")} value={eur(acquisition.registration)} />
+          <Row label={t("registration")} value={eur(acquisition.registration)} groupe />
           <Row label={t("notary")} value={eur(acquisition.notary)} />
           <Row label={t("mortgage_fees")} value={eur(acquisition.mortgage)} />
           <Row label={t("total_cost")} value={eur(totalCash)} bold />
@@ -164,14 +165,14 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
         </dl>
 
         {fees.notes && (
-          <p className="mt-5 rounded-md border border-line-strong bg-bg-soft px-3 py-2 text-xs text-ink-mid">
+          <p className="mt-6 text-xs leading-relaxed text-ink-mid">
             {fees.notes}
           </p>
         )}
       </section>
 
       {/* Aides */}
-      <section className="lg:col-span-2 rounded-2xl border border-line bg-bg p-6 sm:p-8">
+      <section className="min-w-0 lg:col-span-2">
         <h2 className="font-display text-xl font-bold text-ink">
           {t("aids_title", { country: fees.name })}
         </h2>
@@ -179,7 +180,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
           {fees.aids.map((aid) => (
             <li
               key={aid.name}
-              className="rounded-xl border border-line bg-bg-soft p-4"
+              className="rounded-xl bg-ink/[0.05] p-5"
             >
               <p className="font-display text-base font-bold text-ink">{aid.name_i18n?.[lang] ?? aid.name}</p>
               {(aid.amount_per_person || aid.amount || aid.max_amount) && (
@@ -218,14 +219,14 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
 
       {/* Amortissement */}
       {mortgage.schedule.length > 0 && (
-        <section className="lg:col-span-2 rounded-2xl border border-line bg-bg p-6 sm:p-8">
+        <section className="min-w-0 lg:col-span-2">
           <h2 className="font-display text-xl font-bold text-ink">
             {t("schedule_title")}
           </h2>
           {/* Tableau public : fiches sous 760 px, defilement dans le cadre au-dessus (app/globals.css). */}
           <div className="tableau-cadre mt-5">
             <table data-fiches className="w-full text-sm">
-              <thead className="whitespace-nowrap bg-bg-soft text-left font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mid">
+              <thead className="whitespace-nowrap text-left font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mid">
                 <tr>
                   <th className="px-3 py-2">{t("col_month")}</th>
                   <th className="px-3 py-2 text-right">{t("col_principal")}</th>
@@ -233,9 +234,9 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
                   <th className="px-3 py-2 text-right">{t("col_remaining")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/40">
+              <tbody>
                 {mortgage.schedule.map((line) => (
-                  <tr key={line.month}>
+                  <tr key={line.month} className="odd:bg-ink/[0.05]">
                     <td data-label={t("col_month")} className="px-3 py-2 font-mono">{line.month}</td>
                     <td data-label={t("col_principal")} className="px-3 py-2 text-right font-mono">{eur(line.principal)}</td>
                     <td data-label={t("col_interest")} className="px-3 py-2 text-right font-mono text-ink-soft">
@@ -277,15 +278,18 @@ function Row({
   bold,
   warn,
   accent,
+  groupe,
 }: {
   label: string;
   value: string;
   bold?: boolean;
   warn?: boolean;
   accent?: boolean;
+  /** Premiere ligne d'un nouveau groupe : un espace au-dessus, jamais un trait. */
+  groupe?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className={`flex items-baseline justify-between gap-3 ${groupe ? "pt-6" : ""}`}>
       <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
         {label}
       </dt>

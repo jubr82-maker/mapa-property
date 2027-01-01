@@ -184,7 +184,7 @@ await test("les 8 valeurs officielles affichees sans modification", () => {
   assert.deepEqual(en, ["3.13", "3.85", "3.97", "4.03", "4.00", "3.55", "3.56", "3.44"]);
   assert.equal(rates.formatOfficialRate(3.125, "fr"), "3,125");
   const table = read("components/simulators/RatesTable.tsx");
-  assert.ok(table.includes("OFFICIAL_RATE_KEYS.map") && table.includes("formatOfficialRate(v, locale)"));
+  assert.ok(table.includes("OFFICIAL_RATE_KEYS.flatMap") && table.includes("formatOfficialRate(taux, locale)"));
 });
 
 await test("base sans ligne BCE (ancienne ligne mai 2026) : valeurs de secours de septembre 2026", () => {

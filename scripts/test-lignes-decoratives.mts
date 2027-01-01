@@ -71,10 +71,11 @@ test("fond du site : plus aucune courbe, ni dans le code ni dans la feuille de s
   assert.ok(!/bg-|h-px|h-0\.5/.test(sansCommentaires(lire("components/ui/SignatureLine.tsx"))));
 });
 
+// 2 janv. 2027 : vrai tableau a fond alterne (detail : scripts/test-simulateurs-2027.mts).
 test("taux moyens : libelle a gauche, taux a droite, aucune bordure, taux jamais coupe", () => {
   const s = sansCommentaires(lire("components/simulators/RatesTable.tsx"));
-  assert.ok(!/border|divide-|<table/.test(s));
-  assert.ok(/justify-between/.test(s) && /<dt className="min-w-0/.test(s) && /<dd className="shrink-0 text-right/.test(s) && /<Valeur /.test(s));
+  assert.ok(!/border(?!-separate|-spacing-0)|divide-/.test(s));
+  assert.ok(/<table data-fiches="deux-lignes"/.test(s) && /<th role="rowheader" scope="row"/.test(s) && /<td role="cell"[^>]*text-right/.test(s) && /<Valeur /.test(s));
   assert.ok(!/truncate|line-clamp|overflow-hidden/.test(s));
 });
 

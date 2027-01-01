@@ -770,8 +770,8 @@ table[data-fiches] :is(th, td) {
   table[data-fiches] > tbody > tr {
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
     border-radius: 0.5rem;
+    background-color: color-mix(in srgb, var(--ink) 5%, transparent);
   }
   table[data-fiches] > tbody > tr > :is(th, td) {
     padding: 0.25rem 0;
@@ -787,6 +787,22 @@ table[data-fiches] :is(th, td) {
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--ink-soft);
+  }
+  /* Deux lignes (taux moyens, 2 janv. 2027) : l'intitule de la rangee, puis sa
+     valeur, sans rappel du nom des colonnes ; un fond leger sur deux. */
+  table[data-fiches="deux-lignes"] > tbody > tr {
+    margin-bottom: 0.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+  }
+  table[data-fiches="deux-lignes"] > tbody > tr:nth-child(even) {
+    background-color: transparent;
+  }
+  table[data-fiches="deux-lignes"] > tbody > tr > :is(th, td) {
+    background-color: transparent;
+  }
+  table[data-fiches="deux-lignes"] > tbody > tr > [data-label]::before {
+    content: none;
   }
 }
 

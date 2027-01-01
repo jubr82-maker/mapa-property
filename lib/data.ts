@@ -1017,6 +1017,21 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
 // Postgres placait les mois NULL en tete. Sans ligne BCE, les appelants
 // passent par effectiveRates (lib/rates.ts) : valeurs de secours datees.
 export async function fetchLatestInterestRates(): Promise<InterestRates | null> {
+  try {
+    return await fetchLatestInterestRatesStrict();
+  } catch {
+    return null; // deja journalise : valeurs de secours datees
+  }
+}
+
+/**
+ * Meme lecture pour les pages en cache (simulateurs, capacite d'emprunt,
+ * rendement locatif). 2 janv. 2027 : une panne de la base pendant la
+ * regeneration remettait les valeurs de secours de septembre 2026 dans la page,
+ * pour un jour (30 jours pour la capacite d'emprunt), alors qu'un mois plus
+ * recent etait enregistre. Panne : exception, la page en cache est gardee.
+ */
+export async function fetchLatestInterestRatesStrict(): Promise<InterestRates | null> {
   const sb = supabaseServer();
   const { data, error } = await sb
     .from("interest_rates")
@@ -1028,7 +1043,7 @@ export async function fetchLatestInterestRates(): Promise<InterestRates | null> 
     .maybeSingle();
   if (error) {
     console.error("[data] fetchLatestInterestRates", safeError(error));
-    return null;
+    return videOuPanne(error, null);
   }
   return (data as InterestRates | null) ?? null;
 }

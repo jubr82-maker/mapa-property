@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { fetchLatestInterestRates } from "@/lib/data";
+import { fetchLatestInterestRatesStrict } from "@/lib/data";
 import { SimulatorTabs } from "@/components/simulators/SimulatorTabs";
 import { RatesTable } from "@/components/simulators/RatesTable";
 import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
@@ -30,7 +30,7 @@ async function SimulatorsPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const rates = await fetchLatestInterestRates();
+  const rates = await fetchLatestInterestRatesStrict();
   const t = await getTranslations({ locale, namespace: "simulators_page" });
 
   return (
@@ -38,14 +38,14 @@ async function SimulatorsPage({
       <PageBreadcrumb locale={locale} path="/services/simulateurs" />
     <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
       <div className="page-large">
-        <header className="mb-10 max-w-3xl">
+        <header className="mb-10">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-5 text-base leading-relaxed text-ink-mid">
+          <p className="lecture mt-5 text-base leading-relaxed text-ink-mid">
             {t("intro")}
           </p>
         </header>

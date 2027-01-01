@@ -110,7 +110,9 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
       className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
     >
       {/* INPUTS */}
-      <section className="min-w-0 rounded-2xl border border-line bg-bg-soft p-6 sm:p-8">
+      {/* 2 janv. 2027 : aucune bordure ni ligne, zones separees par l'espace et un
+          fond leger. Seuls les champs a remplir gardent leur contour. */}
+      <section className="min-w-0 lg:pr-4 lg:pt-8">
         <h2 className="font-display text-xl font-bold text-ink">
           {t("inputs_title")}
         </h2>
@@ -189,7 +191,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
       </section>
 
       {/* OUTPUTS */}
-      <section className="min-w-0 rounded-2xl border border-gold/30 bg-bg p-6 sm:p-8">
+      <section className="min-w-0 rounded-2xl bg-ink/[0.05] p-6 sm:p-8">
         <h2 className="font-display text-xl font-bold text-ink">
           {t("results_title")}
         </h2>
@@ -210,7 +212,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
               <Stat label={t("max_monthly")} value={fmtEur(computed.maxMonthly, locale)} />
               <Stat label={t("interests_total")} value={fmtEur(computed.interests, locale)} />
               <Stat label={t("total_paid")} value={fmtEur(computed.totalPaid, locale)} />
@@ -221,7 +223,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
               />
             </div>
 
-            <div className="border-t border-line pt-4">
+            <div className="pt-4">
               <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
                 {t("debt_ratio")}
               </p>
@@ -239,7 +241,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
           </div>
         )}
 
-        <p className="mt-6 rounded-lg border border-gold/40 bg-gold/5 p-4 text-xs leading-relaxed text-ink-mid">
+        <p className="mt-8 text-xs leading-relaxed text-ink-mid">
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-deep">
             {t("disclaimer_eyebrow")}
           </span>
@@ -282,7 +284,7 @@ function Field({
           className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none"
         />
         {unit && (
-          <span className="shrink-0 whitespace-nowrap border-l border-line bg-bg-soft px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-mid">
+          <span className="shrink-0 whitespace-nowrap bg-bg-soft px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-mid">
             {unit}
           </span>
         )}

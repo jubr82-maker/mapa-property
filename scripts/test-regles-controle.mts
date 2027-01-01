@@ -184,7 +184,7 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
   assert.match(lire("components/forms/ContactForm.tsx"), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/);
   const b = lire("components/simulators/BorrowingCapacitySimulator.tsx");
   assert.match(b, /grid grid-cols-1 gap-8 lg:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/);
-  assert.match(b, /grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2/);
+  assert.match(b, /grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2/); // 2 janv. 2027 : sans trait
   assert.ok(!b.includes('"€ / mois"'), "unite traduite");
   // 27 dec. 2026 : quatre cartes en deux colonnes sur telephone, quatre sur
   // ordinateur ; question et reperes cote a cote a partir de 1024 px. Toute

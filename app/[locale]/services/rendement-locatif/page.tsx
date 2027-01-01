@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { fetchLatestInterestRates } from "@/lib/data";
+import { fetchLatestInterestRatesStrict } from "@/lib/data";
 import { effectiveRates, formatRateMonth } from "@/lib/rates";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -30,7 +30,7 @@ export default async function RendementLocatifPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "rendement_locatif" });
-  const { month: rateMonth } = effectiveRates(await fetchLatestInterestRates());
+  const { month: rateMonth } = effectiveRates(await fetchLatestInterestRatesStrict());
 
   return (
     <>
@@ -76,7 +76,7 @@ export default async function RendementLocatifPage({
           </ul>
           <Link
             href="/contact"
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold/60 px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-gold-text hover:border-gold hover:text-gold-text"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-colors hover:bg-gold-deep"
           >
             {t("cta")} →
           </Link>
