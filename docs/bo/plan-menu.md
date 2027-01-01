@@ -1,6 +1,6 @@
 # Plan du menu du back-office
 
-28 décembre 2026. 116 pages, 10 rubriques (deux pages ajoutées en janvier 2027). Aucune adresse existante n'a changé.
+28 décembre 2026. 117 pages, 10 rubriques (trois pages ajoutées en janvier 2027). Aucune adresse existante n'a changé.
 
 Le contrôle `scripts/test-aide-bo.mts` vérifie que chaque page de `app/admin` est dans ce tableau, dans la même rubrique que dans le code (`lib/admin/aide/pages/`).
 
@@ -27,6 +27,7 @@ Le contrôle `scripts/test-aide-bo.mts` vérifie que chaque page de `app/admin` 
 | Biens | `/admin/properties` | Biens | |
 | Nouveau bien | `/admin/properties/new` | Biens | Fiche |
 | Fiche d'un bien | `/admin/properties/[id]` | Biens | Fiche |
+| Suivi d'un bien | `/admin/properties/[id]/suivi` | Biens | Fiche (janvier 2027) |
 | Espace vendeur | `/admin/properties/[id]/espace-vendeur` | Biens | Fiche |
 | Ordre d'affichage | `/admin/properties/ordre` | Biens | |
 | Biens confidentiels (off-market) | `/admin/offmarket` | Biens | |

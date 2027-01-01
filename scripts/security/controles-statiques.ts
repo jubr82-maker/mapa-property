@@ -132,7 +132,7 @@ check("compte sans e-mail : not_admin", evaluateAdminAccess({ email: null }, "aa
 check("admin sans second facteur (aal1) : mfa_required", evaluateAdminAccess({ email: "admin@mapagroup.org" }, "aal1") === "mfa_required");
 check("admin, casse et espaces ignores, aal2 : admin", evaluateAdminAccess({ email: "  Admin@MapaGroup.org " }, "aal2") === "admin");
 check("adresse voisine refusee", evaluateAdminAccess({ email: "admin@mapagroup.org.evil.com" }, "aal2") === "not_admin");
-for (const p of ["/admin", "/admin/leads", "/admin/securite", "/admin/apercu-2027", "/admin/agenda"]) {
+for (const p of ["/admin", "/admin/leads", "/admin/securite", "/admin/apercu-2027", "/admin/agenda", "/admin/properties/00000000-0000-4000-8000-000000000001/suivi"]) {
   check(`anonyme sur ${p} : renvoye a la connexion`, adminPageRedirect(p, "anonymous")?.path === "/admin/login");
   check(`hors liste sur ${p} : renvoye a la connexion`, adminPageRedirect(p, "not_admin")?.path === "/admin/login");
   check(`aal1 sur ${p} : renvoye au second facteur`, adminPageRedirect(p, "mfa_required")?.path === "/admin/mfa");

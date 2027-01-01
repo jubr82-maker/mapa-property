@@ -30,6 +30,7 @@ import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { safeError } from "@/lib/security/safe-log";
 import { Retour } from "@/app/admin/_k/Retour";
 import { Epingler } from "@/components/admin/a27/Epingler";
+import { OuvrirChamp } from "@/components/admin/a27/OuvrirChamp";
 import { CompatiblesBien } from "./_compatibles/CompatiblesBien";
 import "./_compatibles/compatibles.css";
 
@@ -53,6 +54,7 @@ export default async function AdminPropertyEditPage({
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const tl = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
+  const ta27 = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_2027" });
 
   // Select elargi a toutes les colonnes de contenu de `properties` :
   // PropertyEditForm doit pouvoir modifier chaque champ de la fiche.
@@ -207,6 +209,8 @@ export default async function AdminPropertyEditPage({
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
 
+      {/* Rendu seulement dans le nouvel admin, comme les rendez-vous. */}
+      {rendezVous ? <p><Link href={`/admin/properties/${data.id}/suivi`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{ta27("bien_suivi")}</Link></p> : null}
       {rendezVous}
 
       {/* Croisements (16 dec. 2026) : contacts dont la recherche correspond. */}
@@ -303,7 +307,7 @@ export default async function AdminPropertyEditPage({
         />
       </section>
 
-      <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
+      <section id="champ-video" className="scroll-mt-24 rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <header className="mb-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
             {t("video_kicker")}
@@ -323,7 +327,7 @@ export default async function AdminPropertyEditPage({
 
       {/* Photos via PhotoManager generique (glisser-deposer, photo
           principale, suppression). */}
-      <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
+      <section id="champ-photos" className="scroll-mt-24 rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <header className="mb-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
             {t("photos_kicker")}
@@ -404,6 +408,7 @@ export default async function AdminPropertyEditPage({
           </div>
         )}
       </section>
+      <OuvrirChamp />
     </div>
     </>
   );

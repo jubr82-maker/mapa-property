@@ -92,7 +92,12 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
   const IMPORT_SEO = "import { META_MAX, ownTextWords, propertyPath, seoMetaDescription, seoTitle, type ListingSeoVocab } from ";
   assert.equal(form.split(IMPORT_SEO).length, 2, "I2 N2 : import de META_MAX");
   const sansN2 = (src: string) => src.replace(IMPORT_SEO, IMPORT_SEO.replace("META_MAX, ", ""));
-  assert.equal(sansN2(sansI17(saveSansSerie4(logicOf(formulaireSansIA67(form))))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
+  // Biens 2027 (2 janv. 2027) : identifiant pose sur l'etiquette d'un champ,
+  // pour y arriver depuis le suivi du bien. Affichage seul, texte exact, une fois.
+  const ETIQUETTE = "<label id={mark || field ? `champ-${mark ?? field}` : undefined} className={`block scroll-mt-24 ${full";
+  assert.equal(form.split(ETIQUETTE).length, 2, "biens 2027 : identifiant du champ");
+  const sansAncre = (src: string) => src.replace(ETIQUETTE, "<label className={`block ${full");
+  assert.equal(sansAncre(sansN2(sansI17(saveSansSerie4(logicOf(formulaireSansIA67(form)))))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("modele d'annonce et choix de la page de ville inchanges", () => {
   for (const p of ["lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) assert.equal(read(p), before(p), p);

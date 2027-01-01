@@ -17,17 +17,33 @@ import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/propert
 import { getTypeGroup, matchesTypeQuery } from "@/lib/property-types";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { safeError } from "@/lib/security/safe-log";
+import { Biens } from "@/components/admin/a27/Biens";
+import { etatA27 } from "@/lib/admin2027/activation";
+import { ADRESSE_GESTION_BIENS } from "@/lib/admin2027/menu";
+import { chargerBiensSuivis } from "@/lib/biens/donnees";
+import { lireFiltresBiens, trierEtFiltrer } from "@/lib/biens/liste";
+import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string; todo?: string; type?: string }>;
+  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string; todo?: string; type?: string; vue?: string; etat?: string; ligne?: string; tri?: string }>;
 }) {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const raw = await searchParams;
+  // Nouvel admin (janv. 2027) : la liste avec note, demandes et recherches.
+  // Cette page-ci (publier, archiver, ordre) y reste ouverte avec vue=gestion
+  // ou un de ses propres filtres.
+  const { actif } = await etatA27();
+  if (actif && raw.vue !== "gestion" && !raw.featured && !raw.tab && !raw.todo && !raw.type && !raw.transaction) {
+    const biens = await chargerBiensSuivis(supabaseService());
+    const filtres = lireFiltresBiens(raw);
+    return <Biens biens={biens && trierEtFiltrer(biens, filtres)} total={biens?.length ?? 0} filtres={filtres} aide={<AidePage route="/admin/properties" />} />;
+  }
+  const adresseTous = actif ? ADRESSE_GESTION_BIENS : "/admin/properties";
   // Parametres d'adresse : textes bornes, transaction de la liste fermee.
   const sp = {
     featured: raw.featured,
@@ -150,7 +166,7 @@ export default async function AdminPropertiesPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/admin/properties"
+            href={adresseTous}
             className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] ${
               !sp.featured && !sp.todo
                 ? "bg-[#3D4F63] text-[#F5EFE1]"
@@ -193,7 +209,7 @@ export default async function AdminPropertiesPage({
       )}
       <nav className="flex flex-wrap gap-2" data-admin-chips>
         <Link
-          href="/admin/properties"
+          href={adresseTous}
           className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] ${
             !archivedTab ? "bg-[#3D4F63] text-[#F5EFE1]" : "border border-[#3D4F63]/20 text-[#3D4F63]"
           }`}

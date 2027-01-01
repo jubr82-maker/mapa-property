@@ -27,6 +27,9 @@ export const ADRESSE_AGENDA = "/admin/agenda";
 /** L'accueil d'avant (taches et echeances) : dans « Le reste » et dans la recherche. */
 export const ADRESSE_JOURNEE = "/admin?vue=journee";
 const PAGE_JOURNEE = "auj.journee";
+/** La liste d'avant des biens (publier, archiver, supprimer) : dans « Le reste » et dans la recherche. */
+export const ADRESSE_GESTION_BIENS = "/admin/properties?vue=gestion";
+const NOM_GESTION_BIENS = "Publier ou archiver un bien";
 
 export const ENTREES: readonly EntreeA27[] = [
   e("briefing", "auj.journee"),
@@ -127,7 +130,7 @@ export function pagesDuReste(masquees: readonly string[] = []): GroupeReste[] {
     id: r.id,
     nom: r.nom,
     pages: [...r.pages, ...(r.fixes ?? [])].flatMap((id) => reste.find((p) => p.id === id) ?? []),
-    liens: r.id === "rub.jour" ? [{ href: ADRESSE_JOURNEE, nom: "Ma journée" }, ...LIENS_FIXES.map((l) => ({ ...l }))] : [],
+    liens: r.id === "rub.jour" ? [{ href: ADRESSE_JOURNEE, nom: "Ma journée" }, ...LIENS_FIXES.map((l) => ({ ...l }))] : r.id === "rub.biens" ? [{ href: ADRESSE_GESTION_BIENS, nom: NOM_GESTION_BIENS }] : [],
   })).filter((g) => g.pages.length + g.liens.length > 0);
 }
 

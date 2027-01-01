@@ -98,7 +98,7 @@ await test("couleurs : ecrites seulement dans les themes et le fond de la page",
 
 const fichiers = (dossier: string): string[] =>
   !existsSync(join(root, dossier)) ? [] : readdirSync(join(root, dossier), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? fichiers(`${dossier}/${f.name}`) : /\.tsx?$/.test(f.name) ? [`${dossier}/${f.name}`] : []));
-const composants = [...fichiers("components/admin/a27"), ...fichiers("app/admin/apercu-2027"), ...fichiers("app/admin/agenda")];
+const composants = [...fichiers("components/admin/a27"), ...fichiers("app/admin/apercu-2027"), ...fichiers("app/admin/agenda"), ...fichiers("app/admin/properties/[id]/suivi")];
 
 await test("aucune bordure ni ligne decorative dans le nouvel admin", () => {
   for (const m of css.matchAll(/(?<![\w.-])border(?!-radius|-spacing)[\w-]*\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^(0|none|transparent)$/, `bordure : ${m[0]}`);

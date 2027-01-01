@@ -263,7 +263,7 @@ function Field({
   if (field && !fieldVisible(field, family)) return null;
   const toFill = todo.has(mark ?? field ?? "");
   return (
-    <label className={`block ${full ? "md:col-span-2" : ""} ${toFill ? "-m-2 rounded-lg bg-gold/10 p-2 ring-1 ring-gold" : ""}`} data-import-todo={toFill ? "" : undefined}>
+    <label id={mark || field ? `champ-${mark ?? field}` : undefined} className={`block scroll-mt-24 ${full ? "md:col-span-2" : ""} ${toFill ? "-m-2 rounded-lg bg-gold/10 p-2 ring-1 ring-gold" : ""}`} data-import-todo={toFill ? "" : undefined}>
       <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
         {label}
         {toFill && <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-[9px] tracking-[0.15em] text-ink">{t("import_todo_badge")}</span>}
@@ -1177,7 +1177,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             onTranslated={applyClaude}
           />
         </div>
-        <Field label={t("f_title_en")}>
+        <Field label={t("f_title_en")} mark="title_en">
           <input
             value={form.title_en}
             onChange={(e) => {
@@ -1187,7 +1187,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             className={inputCls}
           />
         </Field>
-        <Field label={t("f_title_de")} full>
+        <Field label={t("f_title_de")} mark="title_de" full>
           <input
             value={form.title_de}
             onChange={(e) => {
@@ -1198,7 +1198,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           />
         </Field>
 
-        <Field label={t("f_description_en")} full>
+        <Field label={t("f_description_en")} mark="description_en" full>
           <RichTextEditor
             value={form.description_en}
             onChange={(v) => {
@@ -1208,7 +1208,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             placeholder={t("ph_description_en")}
           />
         </Field>
-        <Field label={t("f_description_de")} full>
+        <Field label={t("f_description_de")} mark="description_de" full>
           <RichTextEditor
             value={form.description_de}
             onChange={(v) => {

@@ -10,12 +10,13 @@ import { AideBloc } from "./AideBloc";
 
 export type RdvDeFiche = { etat: "ok" | "sql94" | "lecture"; lignes: RendezVous[]; lien: { genre: GenreLien; valeur: string }; maintenant: string };
 
-export function BlocRdvFiche({ etat, lignes, lien, maintenant }: RdvDeFiche) {
+/** `surFeuille` : pose sur la feuille claire d'une ancienne fiche ; sinon, directement sur le fond du theme. */
+export function BlocRdvFiche({ etat, lignes, lien, maintenant, surFeuille = true }: RdvDeFiche & { surFeuille?: boolean }) {
   const t = useTranslations("admin_2027");
   const aVenir = lignes.filter((r) => r.etat === "prevu" && Date.parse(r.fin) >= Date.parse(maintenant));
   const autres = lignes.filter((r) => !aVenir.includes(r)).reverse();
   return (
-    <section className="a27-page a27-sur-feuille" data-rendez-vous-fiche={etat}>
+    <section className={surFeuille ? "a27-page a27-sur-feuille" : "a27-zone"} data-rendez-vous-fiche={etat}>
       <div className="a27-zone-nom"><h2 className="a27-h2">{t("rdv_fiche")}</h2><AideBloc nom={t("rdv_fiche")} texte={t("aide_rdv_fiche")} /></div>
       {etat !== "ok" ? <p className="a27-note" role="status"><TexteEntier texte={etat === "sql94" ? t("agenda_sql") : t("agenda_panne")} /></p> : (
         <>

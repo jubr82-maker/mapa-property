@@ -406,6 +406,22 @@ body[data-admin] .a27-choix .a27-btn { justify-content: flex-start; text-align: 
 body[data-admin] .a27-relies li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
 body[data-admin] :is(.a27-page, .a27-feuille) :is(select, textarea):focus-visible { outline: 3px solid var(--a27-contour); outline-offset: 2px; }
 
+/* Biens : une photo et ses faits, a la suite ; sur telephone, la photo au-dessus. */
+body[data-admin] .a27-biens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 18px; }
+body[data-admin] .a27-bien { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: 20px; min-width: 0; }
+body[data-admin] .a27-bien-tete { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(20px, 2.8vw, 44px); }
+body[data-admin] .a27-bien-photo { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; padding: 12px; border-radius: 18px; background-color: var(--a27-voile); color: var(--a27-texte2); font-size: 15px; text-align: center; overflow: hidden; }
+body[data-admin] .a27-bien-photo img { object-fit: cover; }
+body[data-admin] .a27-bien-corps { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .a27-bien-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 15px; }
+body[data-admin] .a27-bien-titre { font-size: 19px; line-height: 1.3; }
+body[data-admin] .a27-bien-prix { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body[data-admin] .a27-bien-suivi { display: flex; flex-direction: column; align-items: flex-start; }
+body[data-admin] .a27-h1 { color: var(--a27-texte); font-family: var(--font-display), sans-serif; font-size: clamp(32px, 3.8vw, 58px); font-weight: 700; line-height: 1.02; text-wrap: balance; }
+@media (max-width: 640px) {
+  body[data-admin] :is(.a27-bien, .a27-bien-tete) { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Bloc du nouvel admin pose sur la feuille claire d'une fiche : textes de la carte. */
 body[data-admin] .a27-sur-feuille { --a27-texte: var(--a27-carte-texte); --a27-texte2: var(--a27-carte-texte2); --a27-contour: var(--a27-barre-pleine); --a27-voile: color-mix(in srgb, var(--a27-carte-texte) 8%, var(--a27-carte)); gap: 16px; color-scheme: light; }
 

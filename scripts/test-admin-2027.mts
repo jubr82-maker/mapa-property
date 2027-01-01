@@ -94,7 +94,7 @@ await test("menu : chaque entree, page du reste, lien et action mene a une page 
     assert.ok(readdirSync(join(root, dossier)).includes("page.tsx"), a);
   }
   // Nouvelles adresses et page d'accueil : la garde avant toute lecture.
-  for (const p of ["app/admin/page.tsx", "app/admin/apercu-2027/page.tsx", "app/admin/settings/page.tsx", "app/admin/agenda/page.tsx"]) {
+  for (const p of ["app/admin/page.tsx", "app/admin/apercu-2027/page.tsx", "app/admin/settings/page.tsx", "app/admin/agenda/page.tsx", "app/admin/properties/page.tsx", "app/admin/properties/[id]/suivi/page.tsx"]) {
     const corps = lire(p).split("export default async function")[1];
     const garde = corps.indexOf("await requireAdminPage()");
     assert.ok(garde >= 0 && garde < corps.search(/etatA27\(|chargerBriefing\(|supabaseService\(/), p);
