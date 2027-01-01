@@ -2,6 +2,7 @@
 // pur : aucune lecture en base, aucun texte d'ecran, aucune IA. Les donnees
 // viennent de charger-briefing.ts (serveur) ou de l'apercu (donnees inventees).
 import type { RaisonBlocage } from "@/lib/conformite/regles";
+import { joursAvant, prochaineSignature as signaturePrevue } from "@/lib/crm/prochaine-signature";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 
@@ -30,6 +31,11 @@ export type Bien = { type: string | null; commune: string | null };
 export type Brouillon = { destinataire: string; objet: string; texte: string };
 /** Pourquoi l'e-mail ne peut pas partir, avec la meme regle que l'ecran d'envoi. */
 export type Manque = "raison" | "tarifs" | "email" | "accord" | "valeur" | "brouillon" | "non_confirme" | "en_cours" | "indisponible" | "illisible";
+/** E-mail modele rempli pour repondre, en une version, ou deux quand rien ne dit si Julien connait la personne (lib/admin2027/reponses.ts). */
+export type VueReponse = Brouillon & { version: "general" | "personnel"; href: string; hrefModifier: string };
+export type ManqueReponse = "refus" | "accord" | "email" | "illisible";
+/** `pour` : d'ou vient la personne, sans nom ni adresse. */
+export type Reponse = { vues: VueReponse[]; manque: ManqueReponse | null; pour: string };
 export type SignatureCarte = "compromis" | "bail" | "acte";
 /** Raisons ecrites sur la carte ; les suivantes sont comptees et se lisent dans l'affaire. */
 export const POINTS_MAX = 5;
@@ -46,10 +52,11 @@ export type Candidat = {
 type Base = Candidat & { href: string; telephone: string | null };
 export type Carte =
   | (Base & { genre: "avis"; bien: Bien; brouillon: Brouillon | null; manque: Manque | null; hrefModifier: string | null })
-  | (Base & { genre: "relance"; nom: string | null; bien: Bien; jours: number; seuil: number })
-  | (Base & { genre: "offmarket"; nom: string | null; objet: string | null })
-  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: RaisonBlocage[]; filtrageJours: number })
-  | (Base & { genre: "attente"; nom: string | null; bien: Bien | null });
+  | (Base & { genre: "relance"; nom: string | null; bien: Bien; jours: number; seuil: number; reponse: Reponse })
+  | (Base & { genre: "offmarket"; nom: string | null; objet: string | null; reponse: Reponse })
+  // `reponse` nulle : aucun des points ne se regle en demandant un document a une personne.
+  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: RaisonBlocage[]; filtrageJours: number; reponse: Reponse | null })
+  | (Base & { genre: "attente"; nom: string | null; bien: Bien | null; reponse: Reponse });
 
 export type Alerte = { affaire: string; signature: SignatureCarte; href: string; n: number };
 
@@ -147,18 +154,10 @@ export function relanceDue(envoiLe: string, reponses: readonly (string | null)[]
   return j >= seuil && j <= RELANCE_JOURS_MAX && !reponses.some((r) => r !== null && Date.parse(r) >= Date.parse(envoiLe));
 }
 
-/** Jours entre aujourd'hui et une date AAAA-MM-JJ (calendrier de Luxembourg). */
-export const joursAvant = (date: string, maintenant: Date): number => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(luxembourgIsoDate(maintenant))) / JOUR_MS);
+export { joursAvant };
 
 /** Prochaine signature de l'affaire dans la fenetre ; null : aucune. */
-export function prochaineSignature(a: { signature: "compromis" | "bail"; compromisPrevu: string | null; compromisFait: boolean; actePrevu: string | null }, maintenant: Date): { signature: SignatureCarte; date: string; dans: number } | null {
-  const dans = (d: string | null, signature: SignatureCarte) => {
-    if (!d) return [];
-    const n = joursAvant(d, maintenant);
-    return n >= 0 && n <= JOURS_SIGNATURE ? [{ signature, date: d.slice(0, 10), dans: n }] : [];
-  };
-  return [...(a.compromisFait ? [] : dans(a.compromisPrevu, a.signature)), ...dans(a.actePrevu, "acte")].sort((x, y) => x.dans - y.dans)[0] ?? null;
-}
+export const prochaineSignature = (a: Parameters<typeof signaturePrevue>[0], maintenant: Date) => signaturePrevue(a, maintenant, JOURS_SIGNATURE);
 
 // --------------------------------------------------------------- journee
 

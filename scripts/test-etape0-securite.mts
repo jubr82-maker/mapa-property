@@ -214,6 +214,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     // Nouvel admin (janv. 2027) : noms et numeros des seules cartes montrees au briefing, et
     // adresses des demandes de la meme commune, comparees en memoire (relance remplacee), jamais montrees.
     "lib/admin2027/charger-briefing.ts": [0, 5],
+    // Adresse et prenom de la personne a qui repondre, pour la seule carte ou l'ecran ouvert.
+    "lib/admin2027/reponses.ts": [0, 1],
     "lib/conformite/chiffrement.ts": [2, 1],
     "lib/conformite/donnees.ts": [2, 8],
     // 645b667 (A16) : justification du risque et conditions de la decision, dossier et parcours.

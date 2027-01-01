@@ -12,7 +12,10 @@ import { plusTardAction } from "@/app/admin/briefing-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { allerVers, borner, glisser, raccourci, SEUIL_TENIR, type Foyer, type Sens } from "@/lib/admin2027/paquet";
 
-export type VueCarte = { cle: string; titre: string; href: string; ouvrir: string; hrefModifier: string | null; telephone: string | null; contenu: ReactNode };
+/** Une face de la carte ; deux faces : deux versions de l'e-mail, au choix. */
+export type FaceCarte = { nom: string; href: string; ouvrir: string; hrefModifier: string | null; contenu: ReactNode };
+/** `hrefFiche` : la fiche, quand le bouton principal mene a l'e-mail. */
+export type VueCarte = { cle: string; titre: string; faces: [FaceCarte, ...FaceCarte[]]; hrefFiche: string | null; telephone: string | null };
 type Message = { texte: string; annuler: string | null };
 
 /** Ou est le curseur : les raccourcis ne genent ni une saisie, ni une fenetre, ni un autre bouton de la page. */
@@ -32,6 +35,7 @@ export function PaquetCartes({ cartes, essai = false, entete, vide }: { cartes: 
   const [remises, setRemises] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<Message | null>(null);
   const [decalage, setDecalage] = useState<number | null>(null);
+  const [choisies, setChoisies] = useState<Readonly<Record<string, number>>>({});
   const zone = useRef<HTMLDivElement | null>(null);
   const ouvrir = useRef<HTMLAnchorElement | null>(null);
   const modifier = useRef<HTMLAnchorElement | null>(null);
@@ -42,6 +46,8 @@ export function PaquetCartes({ cartes, essai = false, entete, vide }: { cartes: 
   const n = visibles.length;
   const ici = borner(position, n);
   const carte = visibles[ici];
+  const numero = carte ? (choisies[carte.cle] ?? 0) : 0;
+  const face = carte ? (carte.faces[numero] ?? carte.faces[0]) : null;
 
   const changer = (s: Sens) => {
     if (n < 2) return;
@@ -129,7 +135,7 @@ export function PaquetCartes({ cartes, essai = false, entete, vide }: { cartes: 
         ) : null}
       </div>
       <p className="a27-annonce" aria-live="polite">{carte ? t("annonce", { n: ici + 1, total: n, titre: carte.titre }) : ""}</p>
-      {carte ? (
+      {carte && face ? (
         <div className="a27-paquet">
           {n > 1 ? <div className="a27-dessous a27-dessous-1" aria-hidden /> : null}
           {n > 2 ? <div className="a27-dessous a27-dessous-2" aria-hidden /> : null}
@@ -144,10 +150,19 @@ export function PaquetCartes({ cartes, essai = false, entete, vide }: { cartes: 
             onPointerCancel={lacher}
           >
             <div key={carte.cle} className={`a27-carte-corps ${sens > 0 ? "a27-entre-droite" : "a27-entre-gauche"}`}>
-              {carte.contenu}
+              {face.contenu}
+              {carte.faces.length > 1 ? (
+                <div role="group" aria-label={t("versions")} className="a27-versions">
+                  <p className="a27-carte-note"><TexteEntier texte={t("versions_aide")} /></p>
+                  {carte.faces.map((f, i) => (
+                    <button key={f.nom} type="button" className="a27-btn a27-btn-doux" aria-pressed={i === numero} onClick={() => setChoisies((x) => ({ ...x, [carte.cle]: i }))}>{f.nom}</button>
+                  ))}
+                </div>
+              ) : null}
               <div className="a27-actions">
-                <Link ref={ouvrir} href={carte.href} className="a27-btn">{carte.ouvrir} <kbd className="a27-touche">{t("touche_entree")}</kbd></Link>
-                {carte.hrefModifier ? <Link ref={modifier} href={carte.hrefModifier} className="a27-btn a27-btn-doux">{t("modifier")} <kbd className="a27-touche">E</kbd></Link> : null}
+                <Link ref={ouvrir} href={face.href} className="a27-btn">{face.ouvrir} <kbd className="a27-touche">{t("touche_entree")}</kbd></Link>
+                {face.hrefModifier ? <Link ref={modifier} href={face.hrefModifier} className="a27-btn a27-btn-doux">{t("modifier")} <kbd className="a27-touche">E</kbd></Link> : null}
+                {carte.hrefFiche ? <Link href={carte.hrefFiche} className="a27-btn a27-btn-doux">{t("ouvrir_fiche")}</Link> : null}
                 {carte.telephone ? <a href={`tel:${carte.telephone.replace(/[^+\d]/g, "")}`} className="a27-btn a27-btn-doux"><Phone size={18} aria-hidden /> {t("appeler", { numero: carte.telephone })}</a> : null}
                 <button type="button" className="a27-btn a27-btn-doux" onClick={() => void remettre(carte.cle, carte.titre, true)}>{t("plus_tard")} <kbd className="a27-touche">L</kbd></button>
               </div>

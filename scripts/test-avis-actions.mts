@@ -261,7 +261,7 @@ await test("cette voie n'envoie jamais d'e-mail", () => {
 await test("chaque modele, dans chaque langue, devient un e-mail complet avec la signature unique", () => {
   const s = lireSaisie({ email: "exemple1@domaine-test.lu", civilite: "Mme", nom: "Exemple", prenom: "Client", type: "maison", commune: "Steinfort", role: "vendeur" })!;
   for (const id of MODELES_EMAIL) for (const l of LANGUES_EMAIL) {
-    const r = modelePourOutlook(id, l, texteValide(id, l)!, s, [{ titre: "Maison exemple", prix: "1 €", lien: "https://mapaproperty.lu/fr/biens", photo: null }]);
+    const r = modelePourOutlook(id, l, texteValide(id, l)!, s, [{ titre: "Maison exemple", prix: "1 €", lien: "https://mapaproperty.lu/fr/biens", photo: null }], "document exemple");
     assert.ok(r.ok, `${id} ${l}`);
     assert.ok(r.email.html.includes(L.signatureHtml(l)) && r.email.html.includes(L.piedLegalHtml(l)), `${id} ${l} : signature`);
     assert.ok(r.email.html.includes("mailto:j.brebion@mapagroup.org?subject=") && !/garder-contact/.test(r.email.html), `${id} ${l} : pas de lien sans fiche`);

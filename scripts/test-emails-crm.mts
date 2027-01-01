@@ -36,7 +36,7 @@ const DONNEES = (l: (typeof LANGUES)[number]): import("../lib/email/publipostage
   civilite: "madame", nom: "Exemple 1", prenom: "Client", saluerPrenom: false, langue: l,
   recherche: { type: "maison", commune: "Steinfort" }, vend: { type: "appartement", commune: "Mamer" },
   demande: { type: "maison", commune: "Steinfort", reference: "B-2026-0001" },
-  affaire: { type: "vente", role: "vendeur", typeBien: "appartement", commune: "Dudelange" }, communeAdresse: "Strassen",
+  affaire: { type: "vente", role: "vendeur", typeBien: "appartement", commune: "Dudelange" }, communeAdresse: "Strassen", document: "document exemple",
 });
 const LIENS = { oui: "https://mapaproperty.lu/fr/garder-contact/oui/JETON-EXEMPLE-OUI", non: "https://mapaproperty.lu/fr/garder-contact/non/JETON-EXEMPLE-NON" };
 const BIENS = [{ titre: "Maison exemple 1", prix: "900 000 €", lien: "https://mapaproperty.lu/fr/biens/maison-exemple-1", photo: "https://mapaproperty.lu/exemple.jpg" }];
@@ -45,8 +45,9 @@ const BIENS = [{ titre: "Maison exemple 1", prix: "900 000 €", lien: "https://
 // Phase A : modele unique des e-mails clients
 // ---------------------------------------------------------------------------
 
-await test("textes valides : 17 modeles, 4 langues, objet et paragraphes complets, lus tels quels", () => {
-  assert.equal(M.MODELES_EMAIL.length, 17);
+// 21 depuis janv. 2027 : quatre reponses proposees par les cartes du Briefing.
+await test("textes valides : 21 modeles, 4 langues, objet et paragraphes complets, lus tels quels", () => {
+  assert.equal(M.MODELES_EMAIL.length, 21);
   assert.deepEqual([...LANGUES], ["fr", "en", "de", "lb"]);
   assert.deepEqual(M.TEXTES_EMAIL, JSON_VALIDE, "aucun texte reecrit : le JSON valide est la source");
   for (const m of M.TEXTES_EMAIL.modeles) for (const l of LANGUES) {
@@ -80,7 +81,7 @@ await test("salutation : formelle (civilite + nom), par le prenom si la case est
 
 const ORDRE = (l: (typeof LANGUES)[number]) => [JSON_VALIDE.disponibilite[l].slice(0, 30)];
 
-await test("17 modeles x 4 langues : HTML et texte, ordre exact, aucun crochet, aucune adresse vide, images avec dimensions", () => {
+await test("21 modeles x 4 langues : HTML et texte, ordre exact, aucun crochet, aucune adresse vide, images avec dimensions", () => {
   for (const m of M.TEXTES_EMAIL.modeles) for (const l of LANGUES) {
     const ctx = `${m.id} ${l}`;
     const r = P.composerEmail(m.id, l, { objet: m.objet[l], paragraphes: m.paragraphes[l] }, DONNEES(l), LIENS, { biens: BIENS });
@@ -134,6 +135,7 @@ await test("donnees manquantes : contact ecarte avec la raison, jamais de texte 
   assert.equal(t("acquereurs-secteur", { vend: { type: "maison", commune: null } }), "commune_manquante");
   assert.equal(t("avis-google", { affaire: null }), "affaire_manquante");
   assert.equal(t("selection", {}), "biens_manquants");
+  assert.equal(t("piece-manquante", { document: null }), "document_manquant");
   assert.equal(t("recherche-achat", { recherche: { type: null, commune: null } }), "ok", "type et commune absents : « un bien »");
   const m = M.modele("avis-google")!;
   const loc = { ...d, affaire: { type: "location" as const, role: "locataire" as const, typeBien: "appartement", commune: "Mamer" } };

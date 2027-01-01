@@ -126,7 +126,8 @@ export type GenreChamp =
   | "affaire_action" // la vente de votre appartement a Dudelange
   | "lien_avis" // lien vers l'avis Google
   | "secteur" // votre secteur, Strassen
-  | "liste_biens"; // [LISTE_BIENS]
+  | "liste_biens" // [LISTE_BIENS]
+  | "document"; // [document manquant] : nom du papier, dans la langue de l'e-mail
 
 export const GENRES_PAR_MODELE: Readonly<Record<string, readonly GenreChamp[]>> = {
   "suivi-demande": ["demande_ref"],
@@ -139,6 +140,8 @@ export const GENRES_PAR_MODELE: Readonly<Record<string, readonly GenreChamp[]>> 
   "avis-google": ["affaire_action", "lien_avis"],
   rentree: ["secteur"],
   selection: ["location_de", "liste_biens"],
+  "relance-vendeur": ["vend_gen"],
+  "piece-manquante": ["document"],
 };
 
 /** Passages valides (texte exact du JSON) vers leur genre, pour un modele et une langue. */
@@ -175,9 +178,11 @@ export type DonneesContact = PourSalutation & {
   affaire: AffaireConclue | null;
   /** Commune de l'adresse, pour le secteur. */
   communeAdresse: string | null;
+  /** Document a demander (piece-manquante), deja dans la langue de l'e-mail ; absent d'un envoi groupe. */
+  document?: string | null;
 };
 
-export type RaisonEcart = "commune_manquante" | "affaire_manquante" | "demande_manquante" | "location_non_traduite" | "champ_inconnu" | "biens_manquants";
+export type RaisonEcart = "commune_manquante" | "affaire_manquante" | "demande_manquante" | "location_non_traduite" | "champ_inconnu" | "biens_manquants" | "document_manquant";
 
 function remplir(g: GenreChamp, l: LangueEmail, d: DonneesContact): string | { ecarte: RaisonEcart } {
   const ref = (r: string | null) => (r ? `, ${l === "fr" ? "réf." : l === "en" ? "ref." : "Ref."} ${r}` : "");
@@ -231,6 +236,8 @@ function remplir(g: GenreChamp, l: LangueEmail, d: DonneesContact): string | { e
       const nom = communeEn(l, c).nom.replace(/^der Stad$/, "Stad");
       return `${l === "fr" ? "votre secteur" : l === "en" ? "your area" : l === "de" ? "Ihre Gegend" : "Är Regioun"}, ${nom}`;
     }
+    case "document":
+      return d.document ? d.document : { ecarte: "document_manquant" };
     case "lien_avis":
     case "liste_biens":
       return ""; // Blocs construits a part (lien, liste des biens).

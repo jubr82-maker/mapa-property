@@ -1,4 +1,4 @@
-// E-mails clients (16 dec. 2026) : les 17 modeles valides par Julien
+// E-mails clients (16 dec. 2026) : les 21 modeles valides par Julien
 // (lib/email/modeles-emails.json, source unique, jamais reecrite ici).
 // Ce fichier ne fait que lire le JSON et l'exposer avec des types. Les
 // passages entre crochets sont remplis par le code (lib/email/publipostage.ts),
@@ -56,7 +56,7 @@ type Source = {
 
 export const TEXTES_EMAIL = SOURCE as unknown as Source;
 
-/** Identifiants des 17 modeles, dans l'ordre du JSON. */
+/** Identifiants des 21 modeles, dans l'ordre du JSON. */
 export const MODELES_EMAIL = TEXTES_EMAIL.modeles.map((m) => m.id);
 export type IdModele = string;
 export const estModele = (v: unknown): v is IdModele => typeof v === "string" && MODELES_EMAIL.includes(v);
@@ -78,6 +78,8 @@ const SUJETS_MODELES: Readonly<Record<string, EmailTopic | null>> = {
   "recherche-achat": "biens", "recherche-location": "biens", selection: "biens",
   "avis-de-valeur": "marche", "acquereurs-secteur": "marche", bailleur: "marche",
   "suivi-demande": null, anniversaire: null, "avis-google": null,
+  // Briefing (janv. 2027) : suite de l'avis de valeur, demande off-market, puis deux reponses a un dossier ou a une demande en cours.
+  "relance-vendeur": "marche", "demande-offmarket": "offmarket", "piece-manquante": null, "demande-en-attente": null,
 };
 export function sujetDuModele(id: string, origine?: string): EmailTopic | null | undefined {
   if (origine === "avant_premiere") return "offmarket";

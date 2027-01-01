@@ -12,6 +12,7 @@ import { ajouterNoteImport } from "@/lib/crm/contacts";
 import { aRefuse } from "@/lib/crm/vendeurs";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { bienSelection, chargerBiensSelection, texteDuModele } from "@/lib/email/campagnes";
+import { nomDocument } from "@/lib/email/documents-client";
 import { lireSaisie, modelePourOutlook } from "@/lib/email/modele-outlook";
 import { estLangueEmail, estModele, estVersionEmail, modele, sujetDuModele, texteValide } from "@/lib/email/modeles-clients";
 import { deposerBrouillon, outlookActif, type EmailPret } from "@/lib/email/outlook";
@@ -59,7 +60,7 @@ async function preparer(admin: Admin, id: string, langue: string, version: strin
   const details = id === "selection" ? await chargerBiensSelection(sb, s.biens) : new Map();
   if (!details) return { ok: false, erreur: "lecture" };
   const biens = [...details.values()].map((b) => bienSelection(b, langue)).filter((b) => b !== null);
-  const r = modelePourOutlook(id, langue, texte, s, biens);
+  const r = modelePourOutlook(id, langue, texte, s, biens, await nomDocument(s.piece, langue));
   return r.ok ? { ok: true, email: r.email, qui: admin.user.email } : { ok: false, erreur: r.raison };
 }
 

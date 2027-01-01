@@ -217,6 +217,229 @@
       }
     },
     {
+      "id": "demande-en-attente",
+      "groupe": "Reprendre contact",
+      "nom": "Demande en attente",
+      "quand": "Une demande attend une réponse depuis plus de deux heures",
+      "public": "La personne qui vient d'écrire ; en envoi groupé, contacts ayant accepté les envois",
+      "note": "Proposé déjà rempli sur les cartes du Briefing. Ne l'envoie que si tu peux répondre en détail le jour même.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Votre demande est bien reçue",
+        "en": "Your request has been received",
+        "de": "Ihre Anfrage ist gut angekommen",
+        "lb": "Är Ufro ass gutt ukomm"
+      },
+      "paragraphes": {
+        "fr": [
+          "Bonjour [prénom],",
+          "Merci pour votre message. Je l'ai bien reçu et je reviens vers vous aujourd'hui avec une réponse complète.",
+          "Si c'est plus simple pour vous, vous pouvez aussi me joindre par téléphone."
+        ],
+        "en": [
+          "Hello [prénom],",
+          "Thank you for your message. I have received it and will come back to you today with a full answer.",
+          "If it is easier for you, you can also reach me by phone."
+        ],
+        "de": [
+          "Guten Tag [prénom],",
+          "vielen Dank für Ihre Nachricht. Ich habe sie erhalten und melde mich heute mit einer vollständigen Antwort bei Ihnen.",
+          "Wenn es für Sie einfacher ist, erreichen Sie mich auch telefonisch."
+        ],
+        "lb": [
+          "Moien [prénom],",
+          "Merci fir Äre Message. Ech hunn e gutt kritt a mellen mech haut mat enger kompletter Äntwert bei Iech.",
+          "Wann et méi einfach fir Iech ass, kënnt Dir mech och um Telefon erreechen."
+        ]
+      },
+      "personnel": {
+        "objet": {
+          "fr": "Votre demande est bien reçue",
+          "en": "Your request has been received",
+          "de": "Ihre Anfrage ist gut angekommen",
+          "lb": "Är Ufro ass gutt ukomm"
+        },
+        "paragraphes": {
+          "fr": [
+            "Bonjour [prénom],",
+            "Merci pour votre message, je l'ai bien reçu. Je vous réponds en détail dans la journée.",
+            "Si c'est urgent, appelez-moi sans hésiter."
+          ],
+          "en": [
+            "Hello [prénom],",
+            "Thank you for your message, I have received it. I will reply to you in detail during the day.",
+            "If it is urgent, please do not hesitate to call me."
+          ],
+          "de": [
+            "Guten Tag [prénom],",
+            "vielen Dank für Ihre Nachricht, ich habe sie erhalten. Ich antworte Ihnen im Laufe des Tages ausführlich.",
+            "Wenn es dringend ist, rufen Sie mich ohne Zögern an."
+          ],
+          "lb": [
+            "Moien [prénom],",
+            "Merci fir Äre Message, ech hunn e gutt kritt. Ech äntweren Iech am Detail am Laf vum Dag.",
+            "Wann et dréngend ass, da rufft mech ouni ze zécken un."
+          ]
+        }
+      }
+    },
+    {
+      "id": "demande-offmarket",
+      "groupe": "Reprendre contact",
+      "nom": "Demande de biens confidentiels",
+      "quand": "Une demande off-market est à qualifier",
+      "public": "La personne qui vient de demander ; en envoi groupé, contacts ayant accepté les envois",
+      "note": "Proposé déjà rempli sur les cartes du Briefing.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Votre recherche de biens confidentiels",
+        "en": "Your search for confidential properties",
+        "de": "Ihre Suche nach vertraulichen Immobilien",
+        "lb": "Är Sich no vertrauleche Immobilien"
+      },
+      "paragraphes": {
+        "fr": [
+          "Bonjour [prénom],",
+          "Merci pour votre demande concernant nos biens confidentiels. Pour vous présenter ceux qui correspondent vraiment à votre projet, je vous propose un court échange d'une dizaine de minutes : vos critères, votre calendrier et le financement envisagé.",
+          "Comme pour chacun de nos acquéreurs, les dossiers complets sont ensuite communiqués après la signature d'un accord de confidentialité et la vérification de votre capacité financière.",
+          "Quel moment vous conviendrait le mieux ?"
+        ],
+        "en": [
+          "Hello [prénom],",
+          "Thank you for your request about our confidential properties. To show you those that truly match your project, I suggest a short conversation of about ten minutes: your criteria, your timing and the financing you have in mind.",
+          "As for each of our buyers, the complete files are then shared after a confidentiality agreement has been signed and your financial capacity has been verified.",
+          "What time would suit you best?"
+        ],
+        "de": [
+          "Guten Tag [prénom],",
+          "vielen Dank für Ihre Anfrage zu unseren vertraulichen Immobilien. Um Ihnen diejenigen vorzustellen, die wirklich zu Ihrem Projekt passen, schlage ich Ihnen ein kurzes Gespräch von etwa zehn Minuten vor: Ihre Kriterien, Ihr Zeitplan und die geplante Finanzierung.",
+          "Wie bei jedem unserer Käufer werden die vollständigen Unterlagen danach erst nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung Ihrer finanziellen Möglichkeiten übermittelt.",
+          "Welcher Zeitpunkt würde Ihnen am besten passen?"
+        ],
+        "lb": [
+          "Moien [prénom],",
+          "Merci fir Är Ufro zu eise vertrauleche Immobilien. Fir Iech déi ze presentéieren, déi wierklech zu Ärem Projet passen, proposéieren ech Iech e kuerzt Gespréich vun ongeféier zéng Minutten: Är Critèren, Äre Kalenner an d'Finanzéierung, déi Dir plangt.",
+          "Wéi bei jidderengem vun eise Keefer ginn déi komplett Dossieren duerno eréischt no der Ënnerschrëft vun engem Confidentialitéitsaccord an der Verifikatioun vun Äre finanzielle Méiglechkeeten iwwermëttelt.",
+          "Wéi ee Moment géif Iech am beschte passen?"
+        ]
+      },
+      "personnel": {
+        "objet": {
+          "fr": "Votre recherche de biens confidentiels",
+          "en": "Your search for confidential properties",
+          "de": "Ihre Suche nach vertraulichen Immobilien",
+          "lb": "Är Sich no vertrauleche Immobilien"
+        },
+        "paragraphes": {
+          "fr": [
+            "Bonjour [prénom],",
+            "Merci pour votre confiance. J'ai bien noté votre intérêt pour nos biens confidentiels. Je vous propose que l'on en parle de vive voix, une dizaine de minutes, pour que je vous présente uniquement ce qui correspond à ce que vous cherchez.",
+            "Les dossiers complets suivent après la signature d'un accord de confidentialité.",
+            "Quand puis-je vous appeler ?"
+          ],
+          "en": [
+            "Hello [prénom],",
+            "Thank you for your trust. I have noted your interest in our confidential properties. I suggest that we talk about it in person, for about ten minutes, so that I can show you only what matches what you are looking for.",
+            "The complete files follow after a confidentiality agreement has been signed.",
+            "When may I call you?"
+          ],
+          "de": [
+            "Guten Tag [prénom],",
+            "vielen Dank für Ihr Vertrauen. Ihr Interesse an unseren vertraulichen Immobilien habe ich gerne notiert. Ich schlage vor, dass wir etwa zehn Minuten persönlich darüber sprechen, damit ich Ihnen nur das vorstelle, was zu Ihrer Suche passt.",
+            "Die vollständigen Unterlagen folgen nach Unterzeichnung einer Vertraulichkeitsvereinbarung.",
+            "Wann darf ich Sie anrufen?"
+          ],
+          "lb": [
+            "Moien [prénom],",
+            "Merci fir Äert Vertrauen. Ech hunn Ären Interessi un eise vertrauleche Immobilie gutt notéiert. Ech proposéieren Iech, datt mir ongeféier zéng Minutte perséinlech doriwwer schwätzen, fir datt ech Iech nëmmen dat presentéieren, wat zu Ärer Sich passt.",
+            "Déi komplett Dossieren kommen no der Ënnerschrëft vun engem Confidentialitéitsaccord.",
+            "Wéini däerf ech Iech uruffen?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relance-vendeur",
+      "groupe": "Propriétaires",
+      "nom": "Relance après l'avis de valeur",
+      "quand": "L'avis de valeur est parti, sans réponse notée",
+      "public": "La personne qui a reçu son avis de valeur ; en envoi groupé, contacts ayant accepté les envois",
+      "note": "Proposé déjà rempli sur les cartes du Briefing. En envoi groupé, ne choisis que des personnes qui ont vraiment reçu un avis de valeur.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Votre avis de valeur, [commune du bien]",
+        "en": "Your valuation, [commune du bien]",
+        "de": "Ihre Werteinschätzung, [commune du bien]",
+        "lb": "Är Wäertaschätzung, [commune du bien]"
+      },
+      "paragraphes": {
+        "fr": [
+          "Bonjour [prénom],",
+          "Je reviens vers vous au sujet de l'avis de valeur de [votre maison à Mamer] que je vous ai envoyé. Avez-vous pu le parcourir ?",
+          "Si des questions se posent, sur le prix, sur le bon moment pour vendre ou sur la façon de présenter votre bien, je vous réponds volontiers, par téléphone, en visioconférence ou chez vous.",
+          "Dites-moi simplement le moment qui vous convient."
+        ],
+        "en": [
+          "Hello [prénom],",
+          "I am coming back to you about the valuation of [your house in Mamer] that I sent you. Have you been able to look through it?",
+          "If you have any questions, about the price, the right time to sell or the way to present your property, I will gladly answer them, by phone, by video call or at your home.",
+          "Simply tell me the time that suits you."
+        ],
+        "de": [
+          "Guten Tag [prénom],",
+          "ich komme auf die Werteinschätzung [Ihres Hauses in Mamer] zurück, die ich Ihnen geschickt habe. Konnten Sie sie schon durchsehen?",
+          "Wenn sich Fragen ergeben, zum Preis, zum richtigen Zeitpunkt für den Verkauf oder zur Präsentation Ihrer Immobilie, antworte ich Ihnen gerne, telefonisch, per Videokonferenz oder bei Ihnen zu Hause.",
+          "Sagen Sie mir einfach, welcher Zeitpunkt Ihnen passt."
+        ],
+        "lb": [
+          "Moien [prénom],",
+          "Ech komme wéinst der Wäertaschätzung vun [Ärem Haus zu Mamer], déi ech Iech geschéckt hunn, op Iech zréck. Hutt Dir se scho kënnen duerchkucken?",
+          "Wann Dir Froen hutt, zum Präis, zum richtege Moment fir ze verkafen oder zur Aart a Weis, wéi Är Immobilie presentéiert gëtt, äntweren ech Iech gär, um Telefon, per Videokonferenz oder bei Iech doheem.",
+          "Sot mir einfach, wéi ee Moment Iech passt."
+        ]
+      },
+      "personnel": {
+        "objet": {
+          "fr": "Votre avis de valeur, [commune du bien]",
+          "en": "Your valuation, [commune du bien]",
+          "de": "Ihre Werteinschätzung, [commune du bien]",
+          "lb": "Är Wäertaschätzung, [commune du bien]"
+        },
+        "paragraphes": {
+          "fr": [
+            "Bonjour [prénom],",
+            "J'espère que vous allez bien. Je me permets de revenir vers vous au sujet de l'avis de valeur de [votre maison à Mamer].",
+            "Je serais heureux d'en parler avec vous, même quelques minutes, pour répondre à vos questions et voir ensemble ce qui est le mieux pour vous.",
+            "Rien ne presse : dites-moi simplement quand cela vous arrange."
+          ],
+          "en": [
+            "Hello [prénom],",
+            "I hope you are well. I am taking the liberty of coming back to you about the valuation of [your house in Mamer].",
+            "I would be happy to talk about it with you, even for a few minutes, to answer your questions and see together what is best for you.",
+            "There is no rush: simply tell me when it suits you."
+          ],
+          "de": [
+            "Guten Tag [prénom],",
+            "ich hoffe, es geht Ihnen gut. Ich erlaube mir, auf die Werteinschätzung [Ihres Hauses in Mamer] zurückzukommen.",
+            "Ich würde mich freuen, mit Ihnen darüber zu sprechen, auch nur für ein paar Minuten, um Ihre Fragen zu beantworten und gemeinsam zu sehen, was für Sie das Beste ist.",
+            "Es eilt nicht: Sagen Sie mir einfach, wann es Ihnen passt."
+          ],
+          "lb": [
+            "Moien [prénom],",
+            "Ech hoffen, et geet Iech gutt. Ech erlabe mir, wéinst der Wäertaschätzung vun [Ärem Haus zu Mamer] op Iech zréckzekommen.",
+            "Et géif mech freeën, mat Iech doriwwer ze schwätzen, och nëmmen e puer Minutten, fir Är Froen ze beäntweren an zesummen ze kucken, wat fir Iech dat Bescht ass.",
+            "Et presséiert net: sot mir einfach, wéini et Iech passt."
+          ]
+        }
+      }
+    },
+    {
       "id": "avis-de-valeur",
       "groupe": "Propriétaires",
       "nom": "Combien vaut votre bien ?",
@@ -409,6 +632,83 @@
           "Wann Dir zwou Minutten hutt, géif eng kleng Bewäertung op Google eis immens freeën: duerch Iech kënnen aner Famillen eis fannen. [Link op d'Google-Säit vu MAPA Property]",
           "An natierlech sinn ech weiderhin fir Iech do, haut wéi muer."
         ]
+      }
+    },
+    {
+      "id": "piece-manquante",
+      "groupe": "Clients",
+      "nom": "Un document manque avant la signature",
+      "quand": "Une pièce bloque une signature proche",
+      "public": "La personne dont le dossier est incomplet, une par une",
+      "note": "Proposé déjà rempli sur les cartes du Briefing. Aucune pièce d'identité n'est demandée par simple e-mail. Un envoi groupé écarte chaque contact, car le document change d'un dossier à l'autre.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Un document pour votre signature",
+        "en": "A document for your signing",
+        "de": "Ein Dokument für Ihre Unterzeichnung",
+        "lb": "En Dokument fir Är Ënnerschrëft"
+      },
+      "paragraphes": {
+        "fr": [
+          "Bonjour [prénom],",
+          "Pour préparer votre signature, il me manque un document : [document manquant].",
+          "Nos obligations légales de vérification, dans le cadre de la lutte contre le blanchiment, nous imposent de le contrôler avant toute signature.",
+          "Je vous indique par retour le moyen sécurisé pour me le transmettre : merci de ne pas envoyer de pièce d'identité par simple e-mail."
+        ],
+        "en": [
+          "Hello [prénom],",
+          "To prepare your signing, I am missing one document: [document manquant].",
+          "Our legal verification obligations, as part of the fight against money laundering, require us to check it before any signing.",
+          "I will tell you by return the secure way to send it to me: please do not send any identity document by ordinary e-mail."
+        ],
+        "de": [
+          "Guten Tag [prénom],",
+          "zur Vorbereitung Ihrer Unterzeichnung fehlt mir ein Dokument: [document manquant].",
+          "Unsere gesetzlichen Prüfpflichten im Rahmen der Bekämpfung der Geldwäsche verpflichten uns, es vor jeder Unterzeichnung zu kontrollieren.",
+          "Ich teile Ihnen umgehend den sicheren Weg mit, um es mir zu übermitteln: Bitte senden Sie kein Ausweisdokument per einfacher E-Mail."
+        ],
+        "lb": [
+          "Moien [prénom],",
+          "Fir Är Ënnerschrëft virzebereeden, feelt mir en Dokument: [document manquant].",
+          "Eis gesetzlech Verifikatiounsflichten am Kader vum Kampf géint d'Geldwäsch verflichten eis, et virun all Ënnerschrëft ze kontrolléieren.",
+          "Ech soen Iech ëmgoend, wéi Dir et mir op engem séchere Wee iwwermëttele kënnt: schéckt w.e.g. kee Pabeier mat Ärer Identitéit per einfacher E-Mail."
+        ]
+      },
+      "personnel": {
+        "objet": {
+          "fr": "Un document pour votre signature",
+          "en": "A document for your signing",
+          "de": "Ein Dokument für Ihre Unterzeichnung",
+          "lb": "En Dokument fir Är Ënnerschrëft"
+        },
+        "paragraphes": {
+          "fr": [
+            "Bonjour [prénom],",
+            "Tout avance bien pour votre signature. Il me manque seulement un document : [document manquant].",
+            "C'est une vérification que la loi nous impose avant chaque signature.",
+            "Je vous envoie le moyen sécurisé pour me le transmettre : merci de ne pas l'envoyer par simple e-mail."
+          ],
+          "en": [
+            "Hello [prénom],",
+            "Everything is moving along well for your signing. I am only missing one document: [document manquant].",
+            "This is a check that the law requires of us before each signing.",
+            "I will send you the secure way to get it to me: please do not send it by ordinary e-mail."
+          ],
+          "de": [
+            "Guten Tag [prénom],",
+            "für Ihre Unterzeichnung läuft alles gut. Mir fehlt nur noch ein Dokument: [document manquant].",
+            "Diese Prüfung schreibt uns das Gesetz vor jeder Unterzeichnung vor.",
+            "Ich sende Ihnen den sicheren Weg, um es mir zu übermitteln: Bitte senden Sie es nicht per einfacher E-Mail."
+          ],
+          "lb": [
+            "Moien [prénom],",
+            "Fir Är Ënnerschrëft geet alles gutt virun. Mir feelt nëmmen nach een Dokument: [document manquant].",
+            "Dat ass eng Verifikatioun, déi d'Gesetz eis virun all Ënnerschrëft virschreift.",
+            "Ech schécken Iech de séchere Wee, fir et mir z'iwwermëttelen: schéckt et w.e.g. net per einfacher E-Mail."
+          ]
+        }
       }
     },
     {

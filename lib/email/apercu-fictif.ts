@@ -17,6 +17,7 @@ export function donneesFictives(l: LangueEmail): DonneesContact {
     demande: { type: "maison", commune: "Steinfort", reference: "B-2026-001" },
     affaire: { type: "vente", role: "acquereur", typeBien: "maison", commune: "Steinfort" },
     communeAdresse: "Steinfort",
+    document: { fr: "justificatif de domicile", en: "proof of address", de: "Wohnsitznachweis", lb: "Beweis vun der Adress" }[l],
   };
 }
 

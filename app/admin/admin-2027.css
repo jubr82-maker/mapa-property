@@ -335,6 +335,10 @@ body[data-admin] .a27-pret { display: flex; flex-direction: column; gap: 8px; wi
 body[data-admin] .a27-pret-nom { font-size: 16px; font-weight: 700; }
 body[data-admin] .a27-brouillon { max-width: 78ch; white-space: pre-line; overflow-wrap: anywhere; }
 body[data-admin] .a27-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+body[data-admin] .a27-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+body[data-admin] .a27-versions > p { flex: 1 1 100%; max-width: 70ch; }
+body[data-admin] .a27-carte-note { color: var(--a27-carte-texte2); font-size: 15px; }
+body[data-admin] .a27-carte .a27-versions [aria-pressed="true"] { background-color: var(--a27-barre-pleine); color: var(--a27-barre-texte); }
 body[data-admin] .a27-navigation { display: flex; align-items: center; gap: 4px; }
 body[data-admin] .a27-fleche { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 999px; background-color: var(--a27-voile); color: var(--a27-texte); cursor: pointer; }
 body[data-admin] .a27-position { min-width: 76px; padding-inline: 6px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }

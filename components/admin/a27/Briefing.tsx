@@ -12,10 +12,10 @@ import { formatDateOnly, formatDateTime, formatTime, formatWeekday } from "@/lib
 import { formatDecimal } from "@/lib/format/numbers";
 import {
   anciennete, ATTENTE_HEURES, HREF_LISTE, JOURS_SIGNATURE, MINUTES, minutesDe, momentDe, POINTS_MAX, prochainPuisSuite, RELANCE_JOURS_MAX,
-  type Bien, type Carte, type DonneesBriefing, type Manque, type Rendez, type TACHES_AUTO,
+  type Bien, type Brouillon, type Carte, type DonneesBriefing, type Manque, type Rendez, type TACHES_AUTO,
 } from "@/lib/admin2027/briefing";
 import { AideBloc } from "./AideBloc";
-import { PaquetCartes } from "./PaquetCartes";
+import { PaquetCartes, type FaceCarte, type VueCarte } from "./PaquetCartes";
 
 type T = ReturnType<typeof useTranslations>;
 type Outils = { t: T; te: T; tl: T; tr: T; langue: string; maintenant: Date };
@@ -112,8 +112,22 @@ function textesDe(o: Outils, c: Carte): Textes {
   };
 }
 
-function ContenuCarte({ t, c, x }: { t: T; c: Carte; x: Textes }) {
-  const brouillon = c.genre === "avis" ? c.brouillon : null;
+/** E-mails prets de la carte ; aucun : le bouton principal ouvre la fiche. */
+function facesDe(t: T, c: Carte, x: Textes): { faces: VueCarte["faces"]; hrefFiche: string | null } {
+  const face = (nom: string, b: Brouillon | null, href: string, hrefModifier: string | null): FaceCarte => ({ nom, href, ouvrir: b ? t("ouvrir_envoyer") : t("ouvrir_fiche"), hrefModifier, contenu: <ContenuCarte t={t} c={c} x={x} brouillon={b} /> });
+  if (c.genre === "avis") return { faces: [face("avis", c.brouillon, c.href, c.brouillon ? c.hrefModifier : null)], hrefFiche: null };
+  const [premiere, ...autres] = (c.reponse?.vues ?? []).map((v) => face(v.version === "personnel" ? t("version_personnelle") : t("version_generique"), v, v.href, v.hrefModifier));
+  return premiere ? { faces: [premiere, ...autres], hrefFiche: c.href } : { faces: [face("fiche", null, c.href, null)], hrefFiche: null };
+}
+
+/** Pourquoi aucun e-mail n'est pret pour cette personne. */
+function manqueDe(t: T, c: Carte): string | null {
+  const manque = c.genre === "avis" ? null : (c.reponse?.manque ?? null);
+  return manque && { refus: t("reponse_refus"), accord: t("reponse_accord"), email: t("reponse_email"), illisible: t("reponse_illisible") }[manque];
+}
+
+function ContenuCarte({ t, c, x, brouillon }: { t: T; c: Carte; x: Textes; brouillon: Brouillon | null }) {
+  const manque = manqueDe(t, c);
   return (
     <>
       <p className="a27-carte-tete"><span className="a27-etiquette">{x.etiquette}</span> <span>{t("duree", { n: MINUTES[c.genre] })}</span></p>
@@ -125,6 +139,7 @@ function ContenuCarte({ t, c, x }: { t: T; c: Carte; x: Textes }) {
           <p><TexteEntier texte={x.detail} /></p>
         </details>
       </div>
+      {brouillon && c.genre === "piece" ? <div className="a27-pret"><p className="a27-pret-nom">{t("a_faire")}</p>{x.faire}</div> : null}
       <div className="a27-pret">
         {brouillon ? (
           <>
@@ -135,12 +150,13 @@ function ContenuCarte({ t, c, x }: { t: T; c: Carte; x: Textes }) {
               <summary className="a27-lien">{t("pret_message")}</summary>
               <p className="a27-brouillon">{brouillon.texte}</p>
             </details>
-            <p><TexteEntier texte={t("pret_note")} /></p>
+            <p><TexteEntier texte={c.genre === "avis" ? t("pret_note") : t("pret_note_reponse")} /></p>
           </>
         ) : (
           <>
             <p className="a27-pret-nom">{t("a_faire")}</p>
             {x.faire}
+            {manque ? <p><TexteEntier texte={manque} /></p> : null}
           </>
         )}
       </div>
@@ -213,8 +229,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
               entete={tete(t("decisions"), t("aide_decisions"))}
               cartes={d.cartes.map((c) => {
                 const x = textesDe(o, c);
-                const pret = c.genre === "avis" && c.brouillon !== null;
-                return { cle: c.cle, titre: x.titre, href: c.href, ouvrir: pret ? t("ouvrir_envoyer") : t("ouvrir_fiche"), hrefModifier: pret ? c.hrefModifier : null, telephone: c.telephone, contenu: <ContenuCarte t={t} c={c} x={x} /> };
+                return { cle: c.cle, titre: x.titre, telephone: c.telephone, ...facesDe(t, c, x) };
               })}
             />
             {d.reste ? <p className="a27-note">{t("reste", { n: d.reste })}</p> : null}

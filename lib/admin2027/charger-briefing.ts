@@ -20,6 +20,7 @@ import { toutesPages } from "@/lib/crm/pages";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { brouillonAvis, chargerDossier, manqueAvis } from "@/lib/estimation/avis-serveur";
+import { estDocumentClient } from "@/lib/email/documents-client";
 import { envoiDeAvis, lireEnvoi, refusEnvoi } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { loadCronRuns } from "@/lib/pilotage/health";
@@ -33,6 +34,7 @@ import {
   attendDepuis2h, choisirCartes, CLE_RELANCE, clesRemises, debutSignal, HREF_LISTE, joursDepuis, prochaineSignature, RELANCE_JOURS_MAX, relanceDue, resumeTaches,
   seuilRelance, signalDuJour, type Alerte, type Attente, type Bien, type Candidat, type Carte, type Commissions, type DonneesBriefing, type LigneAttente, type Liste, type Manque, type Rendez,
 } from "./briefing";
+import { reponsePour } from "./reponses";
 
 type Brut = Record<string, unknown>;
 type Erreur = { code?: string } | null;
@@ -142,7 +144,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       const href = `/admin/offmarket/requests/${r.id}`;
       const bien = (Array.isArray(r.properties_offmarket) ? r.properties_offmarket[0] : r.properties_offmarket) as Brut | null | undefined;
       const base = { cle: `offmarket-${r.id}`, genre: "offmarket" as const, echeance: null, depuis: String(r.created_at) };
-      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: telephone(ligne().telephone), nom: nom(), objet: texte(bien?.reference) ?? texte(r.ville_quartier) }) });
+      possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: telephone(ligne().telephone), nom: nom(), objet: texte(bien?.reference) ?? texte(r.ville_quartier), reponse: await reponsePour(sb, "demande-offmarket", { source: "offmarket", id: String(r.id) }) }) });
       attendre("offmarket", r.id, r.created_at, href, nom);
     }
   }
@@ -160,13 +162,15 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       const fiche = `/admin/affaires/${reference}`;
       if (s.dans === 0) signatures.push({ cle: `signature-${reference}`, genre: s.signature === "acte" ? "acte" : "signature", le: null, titre: reference, nom: null, signature: s.signature, href: fiche });
       const parties = partiesEtat(a);
-      // Toutes les raisons, a la date de la signature. Pour un acte, les filtrages a refaire s'ajoutent a celles du bandeau de la
-      // fiche : la carte le dit. Une alerte interne n'est jamais lue ici (`alerteOuverte`).
+      // Toutes les raisons, a la date de la signature, comme dans le dossier et la fiche (signatureAVenir). Une alerte interne n'est
+      // jamais lue ici (`alerteOuverte`).
       const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: s.signature, maintenant, dateSignature: new Date(`${s.date}T12:00:00Z`) });
       if (!points.length) continue;
       const href = lienPoints(points, parties, fiche);
       const base = { cle: `piece-${reference}`, genre: "piece" as const, echeance: luxembourgInstant(s.date, "23:59").toISOString(), depuis: String(brute.cree_le ?? maintenant.toISOString()) };
-      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points, filtrageJours: DELAI_REFILTRAGE_JOURS }) });
+      // Le premier document a demander, a la personne qui doit le donner ; les autres points restent ecrits sur la carte.
+      const papier = points.flatMap((p) => (p.cle === "piece_identite_expiree" ? [{ contact: p.contact, piece: "piece_identite" }] : p.cle === "piece_manquante" && estDocumentClient(p.piece) ? [{ contact: p.contact, piece: p.piece }] : []))[0];
+      possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points, filtrageJours: DELAI_REFILTRAGE_JOURS, reponse: papier ? await reponsePour(sb, "piece-manquante", { source: "contact", id: papier.contact }, papier.piece) : null }) });
       if (s.dans === 0) alertes.push({ affaire: reference, signature: s.signature, href, n: points.length });
     }
   }
@@ -181,7 +185,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       attendre("leads", l.id, l.created_at, href, nom);
       if (!attendDepuis2h(String(l.created_at), maintenant)) continue;
       const base = { cle: `attente-${l.id}`, genre: "attente" as const, echeance: null, depuis: String(l.created_at) };
-      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: telephone(ligne().phone), nom: nom(), bien: null }) });
+      possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: telephone(ligne().phone), nom: nom(), bien: null, reponse: await reponsePour(sb, "demande-en-attente", { source: "lead", id: String(l.id) }) }) });
     }
   }
   if (!panne("estimation_requests", nouvelles.error)) {
@@ -194,7 +198,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       // Son avis est deja une decision : pas deux cartes pour la meme demande.
       if (avisDe.has(String(d.id)) || !attendDepuis2h(String(d.created_at), maintenant)) continue;
       const base = { cle: `attente-${d.id}`, genre: "attente" as const, echeance: null, depuis: String(d.created_at) };
-      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: telephone(ligne().contact_phone), nom: nom(), bien: bienDe(d.inputs) }) });
+      possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: telephone(ligne().contact_phone), nom: nom(), bien: bienDe(d.inputs), reponse: await reponsePour(sb, "demande-en-attente", { source: "estimation", id: String(d.id) }) }) });
     }
   }
 
@@ -314,7 +318,7 @@ async function relances(o: { sb: SupabaseClient; partis: ReadonlyMap<string, str
     const le = envois.get(id)!;
     const d = ouvrirFormulaire("estimation_requests", brute);
     const base = { cle: `relance-${id}`, genre: "relance" as const, echeance: null, depuis: le };
-    return [{ ...base, remplir: () => ({ ...base, href: `/admin/vendeurs#vendeur-${id}`, telephone: telephone(d.contact_phone), nom: lisible(d.contact_name), bien: bienDe(d.inputs), jours: joursDepuis(le, maintenant), seuil }) }];
+    return [{ ...base, remplir: async () => ({ ...base, href: `/admin/vendeurs#vendeur-${id}`, telephone: telephone(d.contact_phone), nom: lisible(d.contact_name), bien: bienDe(d.inputs), jours: joursDepuis(le, maintenant), seuil, reponse: await reponsePour(sb, "relance-vendeur", { source: "estimation", id }) }) }];
   });
 }
 
@@ -388,6 +392,7 @@ async function noterLecture(acteur: string | null | undefined, cartes: readonly 
     if (c.genre === "offmarket") vus.offmarket_requests.add(id(c.cle));
     else if (c.genre === "attente") vus[c.href.startsWith("/admin/leads/") ? "leads" : "estimation_requests"].add(id(c.cle));
     else if (c.genre !== "piece") vus.estimation_requests.add(id(c.cle));
+    else if (c.reponse?.vues.length) vus.crm_contacts.add(c.reponse.pour);
   }
   for (const l of lignes) vus[l.liste === "leads" ? "leads" : l.liste === "offmarket" ? "offmarket_requests" : "estimation_requests"].add(id(l.cle));
   for (const r of journee) if (r.genre === "action") vus.crm_contacts.add(id(r.cle));

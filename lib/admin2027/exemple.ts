@@ -7,12 +7,21 @@ import { commissionTotals } from "@/lib/admin/sales-summary";
 import { DELAI_REFILTRAGE_JOURS } from "@/lib/conformite/regles";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
-import { choisirCartes, RELANCE_DEFAUT, signalDuJour, type Carte, type DonneesBriefing, type LigneAttente } from "./briefing";
+import { choisirCartes, RELANCE_DEFAUT, signalDuJour, type Carte, type DonneesBriefing, type LigneAttente, type Reponse, type VueReponse } from "./briefing";
 
 const HEURE = 3_600_000;
 const JOUR = 24 * HEURE;
 const nom = (n: number) => `Client Exemple ${n}`;
 const telephone = (n: number) => `+352 000 000 ${String(n).padStart(3, "0")}`;
+
+/** E-mail d'exemple ; `choix` : les deux versions, comme pour une personne sans fiche. */
+function reponseExemple(n: number, objet: string, choix: boolean): Reponse {
+  const vue = (version: "general" | "personnel"): VueReponse => ({
+    version, destinataire: `exemple${n}@domaine-test.lu`, objet, href: "/admin/emails", hrefModifier: "/admin/emails",
+    texte: `Bonjour ${nom(n)},\n\nCeci est un exemple de message, en version ${version === "general" ? "générique" : "personnelle"}. Dans le vrai briefing, cette zone montre l'e-mail modèle rempli avec la fiche.\n\nMAPA Property`,
+  });
+  return { vues: choix ? [vue("general"), vue("personnel")] : [vue("personnel")], manque: null, pour: `exemple:${n}` };
+}
 
 export function donneesExemple(maintenant: Date): DonneesBriefing {
   const ilYa = (ms: number) => new Date(maintenant.getTime() - ms).toISOString();
@@ -23,10 +32,10 @@ export function donneesExemple(maintenant: Date): DonneesBriefing {
       cle: "avis-exemple-1", genre: "avis", echeance: luxembourgInstant(jour, "23:00").toISOString(), depuis: ilYa(20 * HEURE), href: "/admin/estimations", hrefModifier: "/admin/estimations", telephone: null, bien: { type: "maison", commune: "Mamer" }, manque: null,
       brouillon: { destinataire: "exemple1@domaine-test.lu", objet: "Exemple d'objet : votre avis de valeur", texte: `Bonjour ${nom(1)},\n\nCeci est un exemple de message. Dans le vrai briefing, cette zone montre l'e-mail modèle de l'avis de valeur, rempli avec la fiche.\n\nMAPA Property` },
     },
-    { cle: "piece-AFF-EXEMPLE-1", genre: "piece", echeance: ceSoir, depuis: ilYa(12 * JOUR), href: "/admin/affaires", telephone: null, affaire: "AFF-EXEMPLE-1", signature: "compromis", date: jour, dans: 0, points: [{ cle: "piece_identite_expiree", contact: "CT-EXEMPLE-2", role: "vendeur" }], filtrageJours: DELAI_REFILTRAGE_JOURS },
-    { cle: "relance-exemple-3", genre: "relance", echeance: null, depuis: ilYa(8 * JOUR + HEURE), href: "/admin/vendeurs", telephone: telephone(3), nom: nom(3), bien: { type: "appartement", commune: "Steinfort" }, jours: 8, seuil: RELANCE_DEFAUT },
-    { cle: "offmarket-exemple-4", genre: "offmarket", echeance: null, depuis: ilYa(26 * HEURE), href: "/admin/offmarket/requests", telephone: telephone(4), nom: nom(4), objet: "OFF-EXEMPLE-1" },
-    { cle: "attente-exemple-5", genre: "attente", echeance: null, depuis: ilYa(3 * HEURE), href: "/admin/leads", telephone: telephone(5), nom: nom(5), bien: null },
+    { cle: "piece-AFF-EXEMPLE-1", genre: "piece", echeance: ceSoir, depuis: ilYa(12 * JOUR), href: "/admin/affaires", telephone: null, affaire: "AFF-EXEMPLE-1", signature: "compromis", date: jour, dans: 0, points: [{ cle: "piece_identite_expiree", contact: "CT-EXEMPLE-2", role: "vendeur" }], filtrageJours: DELAI_REFILTRAGE_JOURS, reponse: reponseExemple(2, "Un document pour votre signature", false) },
+    { cle: "relance-exemple-3", genre: "relance", echeance: null, depuis: ilYa(8 * JOUR + HEURE), href: "/admin/vendeurs", telephone: telephone(3), nom: nom(3), bien: { type: "appartement", commune: "Steinfort" }, jours: 8, seuil: RELANCE_DEFAUT, reponse: reponseExemple(3, "Votre avis de valeur, Steinfort", true) },
+    { cle: "offmarket-exemple-4", genre: "offmarket", echeance: null, depuis: ilYa(26 * HEURE), href: "/admin/offmarket/requests", telephone: telephone(4), nom: nom(4), objet: "OFF-EXEMPLE-1", reponse: reponseExemple(4, "Votre recherche de biens confidentiels", true) },
+    { cle: "attente-exemple-5", genre: "attente", echeance: null, depuis: ilYa(3 * HEURE), href: "/admin/leads", telephone: telephone(5), nom: nom(5), bien: null, reponse: reponseExemple(5, "Votre demande est bien reçue", true) },
   ];
   const choix = choisirCartes(cartes, new Set(), maintenant);
   const lignes: LigneAttente[] = [
