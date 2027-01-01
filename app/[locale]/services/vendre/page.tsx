@@ -33,7 +33,7 @@ export default async function SellPage({
       <PageBreadcrumb locale={locale} path="/services/vendre" />
     <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
       <div className="page-large">
-        <header className="mb-14 max-w-4xl">
+        <header className="mb-14">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>

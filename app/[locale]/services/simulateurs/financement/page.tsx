@@ -43,14 +43,14 @@ async function FinancingPage({
       <PageBreadcrumb locale={locale} path="/services/simulateurs/financement" />
     <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
       <div className="page-large">
-        <header className="mb-12 max-w-3xl">
+        <header className="mb-12">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-ink-mid">
+          <p className="lecture mt-4 text-base leading-relaxed text-ink-mid">
             {t("intro")}
           </p>
         </header>
