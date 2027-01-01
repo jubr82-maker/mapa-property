@@ -8,7 +8,7 @@
 // Le dernier ecran confirme la demande ; Julien etudie le bien et repond sous
 // 24 h (48 h le week-end). Coordonnees obligatoires, telephone facultatif.
 import { luxembourgIsoDate } from "@/lib/datetime";
-import { memeTarif, parcoursDe, RAISONS, tarifVisite, type Accord, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { memeTarif, parcoursDe, RAISONS, tarifVisite, visiteProposee, type Accord, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
@@ -244,9 +244,9 @@ export const INITIAL_STATE: QState = {
 export const isFlat = (t: QState["type"]) => t === "appartement";
 export const isHouse = (t: QState["type"]) => t === "maison";
 
-/** Ecrans du parcours, dans l'ordre, selon le type de bien. */
-export function stepsFor(type: QState["type"]): StepId[] {
-  const fin: StepId[] = ["achat", "vente", "visite", "coordonnees", "resultat"];
+/** Ecrans du parcours, dans l'ordre, selon le type de bien. « Connaitre la valeur » : aucun ecran de visite. */
+export function stepsFor(type: QState["type"], raison: QState["delaiVente"] = ""): StepId[] {
+  const fin: StepId[] = visiteProposee(raison, type) ? ["achat", "vente", "visite", "coordonnees", "resultat"] : ["achat", "vente", "coordonnees", "resultat"];
   if (type === "terrain") return ["type", "lieu", "terrain", "parcelle", ...fin];
   if (type === "immeuble") return ["type", "lieu", "immeuble", "loyers", "annee", ...fin];
   if (type === "commerce") return ["type", "lieu", "surface", "annee", "etat", "energie", ...fin];
@@ -410,6 +410,7 @@ export function stepReady(id: StepId, s: QState, currentYear: number, tarifs: Ta
     case "vente":
       return Boolean(s.delaiVente);
     case "visite": {
+      if (!visiteProposee(s.delaiVente, s.type)) return true;
       if (!s.visite) return false;
       if (s.visite === "non" || parcoursDe(s.delaiVente) !== "convenance") return true;
       // Visite payante : le montant accepte est celui affiche maintenant.
@@ -564,8 +565,8 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
   const last = s.lastName.trim();
   Object.assign(body, {
     delaiVente: s.delaiVente || undefined,
-    visiteDemandee: s.visite === "oui",
-    tarifAccepte: s.visite === "oui" && parcoursDe(s.delaiVente) === "convenance" ? (s.tarifAccepte ?? undefined) : undefined,
+    visiteDemandee: s.visite === "oui" && visiteProposee(s.delaiVente, s.type),
+    tarifAccepte: s.visite === "oui" && visiteProposee(s.delaiVente, s.type) && parcoursDe(s.delaiVente) === "convenance" ? (s.tarifAccepte ?? undefined) : undefined,
     prixAchat: optNum(s.prixAchat),
     anneeAchat: optNum(s.anneeAchat),
     adresseBien: s.adresse.trim() || undefined,

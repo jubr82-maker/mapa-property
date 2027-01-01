@@ -3,8 +3,9 @@
 //  - CONVENANCE, evaluation a un motif precis (succession, separation, dossier
 //    bancaire) : la visite et le rapport ecrit sont payants, et deduits de nos
 //    honoraires si le client vend ensuite avec nous. L'avis de valeur en ligne
-//    reste gratuit pour tous. « valeur_seule » (cle technique gardee, aussi dans
-//    la base, SQL 74) : c'est ce choix, depuis la decision du 31 dec. 2026.
+//    reste gratuit pour tous. « valeur_seule » (cle gardee, aussi dans la base,
+//    SQL 74) : connaitre la valeur, sans projet de vente. Sans vente, donc range
+//    ici, mais aucune visite ne lui est proposee (visiteProposee).
 // Module pur, partage par le formulaire, la route, l'admin et les textes. Un
 // tarif s'ecrit partout « 350 € HT + TVA 17 % » (prixHt), a partir du HT et du
 // taux de TVA regles dans Pilotage > Reglages des prix. Aucun montant TTC n'est
@@ -23,6 +24,13 @@ export function parcoursDe(raison: unknown): Parcours | null {
   if (raison === "plus_tard" || (RAISONS_VENTE as readonly unknown[]).includes(raison)) return "vente";
   return (RAISONS_CONVENANCE as readonly unknown[]).includes(raison) ? "convenance" : null;
 }
+
+/**
+ * La visite est-elle proposee ? Non pour « Connaitre la valeur, sans projet de
+ * vente » (1er janv. 2027) : prix officiels et avis en ligne, gratuits, sans
+ * visite. Un immeuble de rapport reste etudie sur dossier, sur devis.
+ */
+export const visiteProposee = (raison: unknown, type?: unknown): boolean => raison !== "valeur_seule" || type === "immeuble";
 
 /** Reglages des montants HT (genre « montant » de reglages_prix). Aucune valeur ici : la base est la seule source. */
 export const CLES_TARIFS_HT: readonly string[] = ["visite_appartement_ht", "visite_maison_ht", "visite_grand_ht"];
@@ -203,7 +211,7 @@ export function lireVisite(inputs: Record<string, unknown> | null | undefined): 
  * « tarif » : aucun accord valable alors qu'un tarif existe, la case est a cocher.
  */
 export function poserVisite(b: Record<string, unknown>, tarifs: TarifsVisite | null, maintenant: Date): "ok" | "raison" | "tarif" {
-  const demandee = b.visiteDemandee === true;
+  const demandee = b.visiteDemandee === true && visiteProposee(b.delaiVente, b.type);
   const accord = lireAccord(b.tarifAccepte);
   for (const k of [...CHAMPS_VISITE, "tarifAccepte"]) delete b[k];
   const parcours = parcoursDe(b.delaiVente);

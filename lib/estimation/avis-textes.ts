@@ -10,7 +10,7 @@ import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import type { Avis, LigneAvis, MontantAvis } from "@/lib/estimation/avis";
 import type { NaturePrix } from "@/lib/estimation/prix-reference";
 import { LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";
-import { aPartirDe, baremeDe, lireVisite, parcoursDe, prixHt, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { aPartirDe, baremeDe, lireVisite, parcoursDe, prixHt, tarifVisite, visiteProposee, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 const TEXTES: Record<ReplyLang, typeof FR> = { fr: FR, en: EN, de: DE, lb: { ...LB, value_opinion: {} } };
 /** Textes juridiques du PDF en luxembourgeois (fr, en, de : messages/<langue>.json). */
@@ -30,6 +30,8 @@ export function phraseVisite(l: ReplyLang, inputs: Record<string, unknown>, tari
   const m = TEXTES[l].avis_email;
   const v = lireVisite(inputs);
   if (v.parcours === "vente") return m.visite_vente;
+  // « Connaitre la valeur » : aucune visite payante proposee (sauf une ancienne demande qui en avait une).
+  if (!visiteProposee(inputs.delaiVente, inputs.type) && !v.demandee) return m.visite_valeur;
   if (v.parcours && !v.tarif && (v.surDevis || !baremeDe(inputs.type, inputs.livingSurface))) return m.visite_devis;
   if (!tarifs) return null;
   if (!v.parcours) return m.visite_general.replace("{tarif}", aPartirDe(tarifs, l));

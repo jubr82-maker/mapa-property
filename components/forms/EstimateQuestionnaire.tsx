@@ -39,7 +39,7 @@ import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { ArrowIcon, CheckLine, ChoiceList, LineInput, SuggestionEmail, Volet, chosen, flechesRadio } from "@/components/forms/estimation-champs";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { baremeDe, parcoursDe, prixHt, remplirTarifs, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { baremeDe, parcoursDe, prixHt, remplirTarifs, visiteProposee, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
   ATYPICALS,
   BASEMENTS,
@@ -136,7 +136,7 @@ function writeUrl(id: StepId, mode: "push" | "replace") {
 /** Ecran autorise : dans le parcours, sans sauter une question sans reponse ; confirmation seulement apres l'envoi. */
 function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: TarifsVisite | null): StepId {
   if (sent) return "resultat";
-  const path = stepsFor(s.type);
+  const path = stepsFor(s.type, s.delaiVente);
   const firstMissing = path.findIndex((id) => id !== "resultat" && !stepReady(id, s, CURRENT_YEAR, tarifs));
   const last = path.length - 2;
   const limit = firstMissing === -1 ? last : Math.min(firstMissing, last);
@@ -184,7 +184,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const captchaReady = !turnstileEnabled || Boolean(captchaToken) || captchaFailed;
 
-  const path = useMemo(() => stepsFor(s.type), [s.type]);
+  const path = useMemo(() => stepsFor(s.type, s.delaiVente), [s.type, s.delaiVente]);
   const idx = Math.max(0, path.indexOf(stepId));
   const total = path.length - 1;
   /** Sur la question du type, le choix peut encore changer : aucun total. */
@@ -288,7 +288,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   }, [s, maxIdx, hydrated, sent]);
 
   const go = useCallback((id: StepId) => {
-    const p = stepsFor(stateRef.current.type);
+    const p = stepsFor(stateRef.current.type, stateRef.current.delaiVente);
     setStepId(id);
     setShowErrors(false);
     setMaxIdx((m) => Math.max(m, p.indexOf(id)));
@@ -428,7 +428,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   const surDevis = !baremeDe(s.type, num(s.livingSurface));
   /** Derniere ligne de la confirmation : ce qui se passe vraiment pour cette demande. */
   const cas = !convenance ? "free" : surDevis ? "quote" : !montant ? "confirm" : "paid";
-  const suite = t(cas === "paid" && s.visite === "oui" && sent?.tarifAConfirmer ? "done_check_yes" : `done_${cas}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant ?? "" });
+  const suite = !visiteProposee(s.delaiVente, s.type) ? t("done_value") : t(cas === "paid" && s.visite === "oui" && sent?.tarifAConfirmer ? "done_check_yes" : `done_${cas}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant ?? "" });
 
   // ---- Reponses deja donnees ------------------------------------------------
   const sq = (v: string) => formatSurface(num(v) || 0, locale);
@@ -859,7 +859,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {stepId === "vente" && (
-          <ChoiceList label={t("q_sale_title")} options={DELAIS_PROPOSES.map((d) => ({ key: d, label: t(`sale_${d}`), sub: d === "valeur_seule" ? remplirTarifs(t("sale_valeur_seule_sub", { tarif: "{tarif}" }), tarifs, locale) : "" }))} value={s.delaiVente} onPick={(k) => set("delaiVente", k as QState["delaiVente"])} />
+          <ChoiceList label={t("q_sale_title")} options={DELAIS_PROPOSES.map((d) => ({ key: d, label: t(`sale_${d}`), sub: d === "valeur_seule" ? t("sale_valeur_seule_sub") : parcoursDe(d) === "convenance" ? remplirTarifs(t("sale_mission_sub", { tarif: "{tarif}" }), tarifs, locale) : "" }))} value={s.delaiVente} onPick={(k) => set("delaiVente", k as QState["delaiVente"])} />
         )}
 
         {stepId === "visite" && (

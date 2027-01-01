@@ -13,6 +13,7 @@ import { recognizeByRules } from "../lib/elena/recognize";
 import { compteur } from "./test-helpers/compteur";
 import { sql89, sql89Entier, textes89 } from "./test-helpers/sql89";
 import { applique91, sql91, sql91Entier, textes91 } from "./test-helpers/sql91";
+import { applique93 } from "./test-helpers/sql93";
 
 const root = join(import.meta.dirname, "..");
 const lire = (p: string) => readFileSync(join(root, p), "utf8");
@@ -29,7 +30,7 @@ const GRILLE: Record<L, [string, string][]> = {
 };
 const PAYABLE: Record<L, RegExp> = { fr: /payable à la signature du mandat/i, en: /payable when the mandate is signed/i, de: /bei Unterzeichnung des Mandats zahlbar|zahlbar bei Unterzeichnung des Mandats/i };
 const DEDUIT: Record<L, RegExp> = { fr: /entièrement déduit de nos honoraires à l'acte si la vente se fait/, en: /fully deducted from our fees at the notarial deed if the sale goes through/, de: /vollständig von unserem Honorar bei der notariellen Urkunde abgezogen, wenn der Verkauf zustande kommt/ };
-const AUTONOME: Record<L, RegExp> = { fr: /même tarif( que pour les autres mandats)?, sans publication sur les réseaux de MAPA Property et sans publicité payante/i, en: /same price( as for the other mandates)?, without publication on MAPA Property's social media and without paid advertising/i, de: /gleicher Preis( wie bei den anderen Mandaten)?, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung/i };
+const AUTONOME: Record<L, RegExp> = { fr: /même tarif, payable à la signature du mandat, sans publication sur les réseaux de MAPA Property et sans publicité payante/i, en: /same price, payable when the mandate is signed, without publication on MAPA Property's social media and without paid advertising/i, de: /gleicher Preis, zahlbar bei Unterzeichnung des Mandats, ohne Veröffentlichung in den sozialen Netzwerken von MAPA Property und ohne bezahlte Werbung/i };
 const NON_DEDUIT: Record<L, RegExp> = { fr: /le Pack Vidéo n'est pas déduit des honoraires/i, en: /the Video Pack is not deducted from the fees/i, de: /das Videopaket wird nicht vom Honorar abgezogen/i };
 /** Decision de Julien (31 dec. 2026), mot pour mot : page du mandat autonome et page Honoraires. */
 const PHRASE_AUTONOME: Record<L, string> = {
@@ -101,8 +102,8 @@ await test("SQL 89 : memes reponses qu'Elena, une transaction, sauvegarde avant,
   assert.equal(textes89.length, 2);
   for (const t of textes89) {
     const e = FILE_ENTRIES.find((x) => x.question.fr === t.question)!;
-    // La reponse sur le Pack Video est remplacee ensuite par le SQL 91.
-    for (const l of LANGUES) assert.equal(plat(applique91(t).answer[l]), plat(e.answer[l]), `${t.question} ${l}`);
+    // La reponse sur le Pack Video est remplacee ensuite par les SQL 91 et 93.
+    for (const l of LANGUES) assert.equal(plat(applique93(applique91(t)).answer[l]), plat(e.answer[l]), `${t.question} ${l}`);
   }
   assert.ok(!sql89Entier.includes("!") && !/[\u2013\u2014]/.test(sql89Entier));
   assert.equal((sql89.match(/^BEGIN;/gm) ?? []).length, 1);
@@ -115,7 +116,8 @@ await test("SQL 89 : memes reponses qu'Elena, une transaction, sauvegarde avant,
 
 await test("SQL 91 : une seule ligne, identique a Elena, en-tete d'execution, sauvegarde avant, trois controles", () => {
   assert.deepEqual(textes91.map((t) => [t.page, t.question]), [["elena", "Qu'est-ce que le Pack Vidéo ?"]]);
-  for (const l of LANGUES) assert.equal(textes91[0].answer[l], FILE_ENTRIES.find((e) => e.id === "E034")!.answer[l], l);
+  // Identique a Elena une fois le SQL 93 passe (moment du paiement en mandat autonome).
+  for (const l of LANGUES) assert.equal(applique93(textes91[0]).answer[l], FILE_ENTRIES.find((e) => e.id === "E034")!.answer[l], l);
   assert.ok(sql91Entier.includes("Exécuté en production le 30 décembre 2026, contrôles 0, 0, 1"));
   assert.ok(!sql91Entier.includes("!") && !/[\u2013\u2014]/.test(sql91Entier));
   assert.equal((sql91.match(/^BEGIN;/gm) ?? []).length, 1);

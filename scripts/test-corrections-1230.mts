@@ -146,7 +146,7 @@ const REPONSES_COURTES = /^estimate_questionnaire\.(visit_free_yes|v_visit_free)
 const sansCondition = (l: L4, textes: [string, string][]) =>
   avecTitre(textes)
     // « Cet avis est gratuit et se fait sans visite » parle de l'avis en ligne, pas de la visite.
-    .map(([k, v]): [string, string] => [k, v.replace(/sans visite|without a visit|ohne Besichtigung|ouni Besuch/gi, "")])
+    .map(([k, v]): [string, string] => [k, v.replace(/sans visite|without a visit|ohne (Besichtigung|Besuch)|ouni Besuch/gi, "")])
     .filter(([k, v]) => !/^admin/.test(k) && !REPONSES_COURTES.test(k) && VISITE_GRATUITE[l].test(v) && !CONDITION_VENTE[l].test(v))
     .map(([k, v]) => `${k} : ${v.length > 260 ? `...${v.slice(Math.max(0, v.search(VISITE_GRATUITE[l]) - 60), v.search(VISITE_GRATUITE[l]) + 200)}` : v}`);
 const parLigne = (textes: [string, string][]): [string, string][] => textes.flatMap(([k, v]) => (k === "llms.txt" ? v.split("\n").map((x, i): [string, string] => [`${k}:${i + 1}`, x]) : [[k, v] as [string, string]]));
@@ -174,28 +174,19 @@ await test("31 dec., phase 3 : tout texte qui dit la visite gratuite dit aussi �
 });
 
 await test("31 dec., phases 2 et 3 : un texte qui contient {tarif} est toujours rempli par le reglage de l'admin, jamais affiche tel quel", () => {
-  const usages = ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/)).filter((f) => /fallback_estimate|fallback_\$\{|sale_valeur_seule_sub/.test(lire(f)));
+  const usages = ["app", "components", "lib"].flatMap((d) => fichiers(d, /\.tsx?$/)).filter((f) => /fallback_estimate|fallback_\$\{|sale_mission_sub/.test(lire(f)));
   assert.ok(usages.includes("components/forms/EstimateQuestionnaire.tsx"));
   assert.deepEqual(usages.filter((f) => !lire(f).includes("remplirTarifs(")), []);
 });
 
-await test("31 dec., phase 2 : le choix « évaluation à un motif précis », mot pour mot, la cle technique ne change pas, l'ancien libelle a disparu", () => {
-  const choix: Record<L, [string, string]> = {
-    fr: ["Évaluation à un motif précis (succession, séparation, dossier bancaire)", "Une mission spécifique avec un rapport écrit détaillé, à partir de {tarif}, entièrement déduite de nos honoraires si vous vendez ensuite avec MAPA Property."],
-    en: ["Valuation for a specific purpose (inheritance, separation, bank file)", "A specific assignment with a detailed written report, from {tarif}, fully deducted from our fees if you then sell with MAPA Property."],
-    de: ["Bewertung für einen bestimmten Zweck (Erbschaft, Trennung, Bankunterlagen)", "Ein besonderer Auftrag mit ausführlichem schriftlichem Bericht, ab {tarif}, vollständig von unserem Honorar abgezogen, wenn Sie danach mit MAPA Property verkaufen."],
-  };
+// Le texte du choix « Connaitre la valeur » (1er janv. 2027) est controle par test-corrections-0101.
+await test("31 dec., phase 2 : la cle technique valeur_seule ne change pas ; l'ecran de la visite gratuite porte sa condition", () => {
   for (const l of LANGUES) {
     const q = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire;
-    assert.deepEqual([plat(q.sale_valeur_seule), plat(q.sale_valeur_seule_sub)], choix[l], l);
-    assert.equal(plat(JSON.parse(lire(`messages/estimation/${l}.json`)).fiche.p_valeur_seule), choix[l][0], l);
     // L'ecran de la visite gratuite porte la condition que ses reponses courtes ne repetent pas.
     assert.match(plat(q.q_visit_sub), CONDITION_VENTE[l], l);
   }
   assert.equal(parcoursDe("valeur_seule"), "convenance");
-  const ancien = /Connaître la valeur, sans projet|Know(ing)? the value, with no plan|Den Wert kennen, ohne|De Wäert kennen, ouni/i;
-  const textes = ["app", "components", "lib", "messages", "public"].flatMap((d) => fichiers(d, /\.(tsx?|mts|mjs|json|txt)$/));
-  assert.deepEqual(textes.filter((f) => ancien.test(plat(lire(f)))), []);
 });
 
 await test("31 dec., phase 3 : etape 3 d'Estimer et regle d'Elena, mot pour mot ; un tarif illisible ne casse aucune phrase", () => {

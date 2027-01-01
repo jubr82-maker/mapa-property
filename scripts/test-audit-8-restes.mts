@@ -102,9 +102,9 @@ await test("IA9 : retour arriere, la liste des pages visitees revient au meme en
 // ---------------------------------------------------------------- I135
 await test("I135 : remuneration, en 2027 la page dit que les baremes sont ceux de 2026", async () => {
   const page = () => Remuneration({ searchParams: Promise.resolve({}) } as never);
-  assert.doesNotMatch(textes(await page()), /barèmes de 2026/);
   const Vraie = globalThis.Date;
-  const fige = Vraie.parse("2027-01-10T10:00:00Z");
+  // Les deux annees sont figees : le test donne le meme resultat quel que soit le jour.
+  let fige = Vraie.parse("2026-12-10T10:00:00Z");
   globalThis.Date = class extends Vraie {
     constructor(...a: unknown[]) {
       super(...((a.length ? a : [fige]) as [number]));
@@ -112,6 +112,8 @@ await test("I135 : remuneration, en 2027 la page dit que les baremes sont ceux d
     static now() { return fige; }
   } as DateConstructor;
   try {
+    assert.doesNotMatch(textes(await page()), /barèmes de 2026/);
+    fige = Vraie.parse("2027-01-10T10:00:00Z");
     assert.match(textes(await page()), /barèmes de 2026/);
   } finally {
     globalThis.Date = Vraie;
