@@ -31,6 +31,7 @@ export const PAGES_CONNUES: readonly string[] = [
   "/blog",
   "/blog/*",
   "/contact",
+  "/espace-proprietaire/*",
   "/espace-vendeur/*",
   "/espace-vendeur/confirmer/*",
   "/faq",

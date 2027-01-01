@@ -2,6 +2,7 @@
 // chiffres du site, demandes et rendez-vous. Lecture apres la garde.
 import { notFound } from "next/navigation";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { BlocProprietaire } from "@/components/admin/a27/BlocProprietaire";
 import { BlocRdvFiche } from "@/components/admin/a27/BlocRdvFiche";
 import { SuiviBien } from "@/components/admin/a27/SuiviBien";
 import { LectureImpossible } from "@/components/admin/LectureImpossible";
@@ -10,6 +11,7 @@ import { etatA27 } from "@/lib/admin2027/activation";
 import { chargerSuiviDuBien } from "@/lib/biens/donnees";
 import { lireRendezVous } from "@/lib/crm/rendez-vous-donnees";
 import { propertyPathFor } from "@/lib/listing/property-paths";
+import { lireGestionProprietaire } from "@/lib/proprietaire/gestion";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -22,7 +24,8 @@ export default async function SuiviBienPage({ params }: { params: Promise<{ id: 
   const suivi = await chargerSuiviDuBien(svc, id);
   if (suivi === "absent") notFound();
   if (!suivi) return <><AidePage route="/admin/properties/[id]/suivi" /><LectureImpossible parent="/admin/properties" /></>;
-  const rdv = await lireRendezVous(svc, { bien: suivi.bien.id });
+  const [rdv, gestion] = await Promise.all([lireRendezVous(svc, { bien: suivi.bien.id }), lireGestionProprietaire(svc, suivi.bien.id)]);
+  const maintenant = new Date().toISOString();
   const rendezVous = rdv.ok ? rdv.lignes : [];
   // Noms montres : comptes au journal des acces, jamais ecrits.
   const contacts = new Set([...(suivi.recherches ?? []).slice(0, 30).map((c) => c.reference), ...rendezVous.flatMap((r) => r.contact?.reference ?? [])]).size;
@@ -34,7 +37,8 @@ export default async function SuiviBienPage({ params }: { params: Promise<{ id: 
       <SuiviBien
         suivi={suivi}
         lienSite={lienSite}
-        rendezVous={<BlocRdvFiche surFeuille={false} etat={rdv.ok ? "ok" : rdv.erreur} lignes={rendezVous} lien={{ genre: "bien", valeur: suivi.bien.id }} maintenant={new Date().toISOString()} />}
+        rendezVous={<BlocRdvFiche surFeuille={false} etat={rdv.ok ? "ok" : rdv.erreur} lignes={rendezVous} lien={{ genre: "bien", valeur: suivi.bien.id }} maintenant={maintenant} />}
+        proprietaire={<BlocProprietaire bien={suivi.bien.id} gestion={gestion} maintenant={maintenant} />}
         aide={<AidePage route="/admin/properties/[id]/suivi" />}
       />
     </div>

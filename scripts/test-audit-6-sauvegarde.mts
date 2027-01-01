@@ -132,7 +132,7 @@ await test("SQL 78 et suivants : chaque table nouvelle, copies comprises, est cl
     assert.ok(t === "marche_officiel_valeurs" ? Object.hasOwn(TABLES_PUBLIQUES, t) : (TABLES_PRIVEES as string[]).includes(t), `${t} : non classee`);
     assert.ok(lisibleParLeServeur(sql, t), `${t} : la sauvegarde de la nuit ne pourrait pas la lire et s'arreterait`);
   }
-  assert.deepEqual(noms.sort(), ["effacements", "elena_textes_sauvegarde_83", "email_preferences_jetons", "email_preferences_sauvegarde_81", "email_preferences_sauvegarde_81b", "mandats_sauvegarde_78", "marche_officiel_valeurs", "offmarket_prix_sauvegarde_80f", "property_search_private_sauvegarde_78", "rendez_vous"]);
+  assert.deepEqual(noms.sort(), ["avis_prix_proprietaires", "effacements", "elena_textes_sauvegarde_83", "email_preferences_jetons", "email_preferences_sauvegarde_81", "email_preferences_sauvegarde_81b", "liens_proprietaires", "mandats_sauvegarde_78", "marche_officiel_valeurs", "offmarket_prix_sauvegarde_80f", "property_search_private_sauvegarde_78", "rendez_vous"]);
   const b = fausseBase(Object.fromEntries(noms.map((t) => [t, { cle: ["id"], lignes: [{ id: "1" }] }])));
   assert.deepEqual(Object.keys((await exportDatabase(b.sb, loin)).data).sort(), noms);
   // Le controle voit bien un droit oublie ou retire apres coup.

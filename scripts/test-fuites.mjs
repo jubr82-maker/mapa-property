@@ -204,7 +204,7 @@ export function methodesExportees(src) {
 export function adressesAJeton() {
   const faux = "A".repeat(43);
   const malForme = "x%27%22%3Cb%3E";
-  return ["/fr/espace-vendeur/", "/fr/espace-vendeur/confirmer/", "/fr/preferences-email/", "/fr/garder-contact/", "/fr/quiz/", "/l/"].flatMap((p) => [p + faux, p + malForme]);
+  return ["/fr/espace-vendeur/", "/fr/espace-vendeur/confirmer/", "/fr/espace-proprietaire/", "/fr/preferences-email/", "/fr/garder-contact/", "/fr/quiz/", "/l/"].flatMap((p) => [p + faux, p + malForme]);
 }
 
 async function pagesAJeton() {

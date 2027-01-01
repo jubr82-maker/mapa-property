@@ -175,7 +175,7 @@ await test("C19 : methodes reconnues sous toutes leurs formes, pages a jeton et 
   const m = tf!.methodesExportees as unknown as (src: string) => string[];
   assert.deepEqual(m("export async function GET() {}\nexport const POST = f;\nexport { a as PUT, DELETE };\nexport { PATCH } from './x';").sort(), ["DELETE", "GET", "PATCH", "POST", "PUT"]);
   const pages = (tf!.adressesAJeton as unknown as () => string[])();
-  for (const p of ["/fr/espace-vendeur/", "/fr/preferences-email", "/fr/garder-contact", "/l/"]) assert.ok(pages.filter((x) => x.startsWith(p)).length >= 2, `${p} : jeton faux et jeton mal forme`);
+  for (const p of ["/fr/espace-vendeur/", "/fr/espace-proprietaire/", "/fr/preferences-email", "/fr/garder-contact", "/l/"]) assert.ok(pages.filter((x) => x.startsWith(p)).length >= 2, `${p} : jeton faux et jeton mal forme`);
 });
 await test("D9 : noms et valeurs de tous les secrets du projet, meme liste que la recherche de cles", async () => {
   const { NOMS_CLES_SECRETES } = await import("../lib/security/motifs-cles.mjs") as unknown as { NOMS_CLES_SECRETES: string[] };

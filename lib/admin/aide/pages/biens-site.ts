@@ -90,6 +90,8 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
       { question: "Comment la note est-elle calculée ?", reponse: "Elle compte les points remplis de l'annonce, sans intelligence artificielle. Chaque point vaut pareil. Le petit « ? » à côté du titre donne la liste." },
       { question: "Pourquoi mon plan n'est-il pas reconnu ?", reponse: "Le site n'a pas de case « plan ». Il le reconnaît quand le texte de sa photo commence par « Plan », par exemple « Plan du premier étage »." },
       { question: "Pourquoi ne vois-je pas les vues des portails ?", reponse: "Le site n'enregistre que ses propres pages. Les vues Immotop se notent à la main dans l'espace vendeur." },
+      { question: "Comment donner au propriétaire sa page privée ?", reponse: "Choisis la durée et la langue dans « Lien du propriétaire », crée le lien et copie-le tout de suite : il n'est montré qu'une fois. Tu le donnes toi-même, rien ne part tout seul. Un nouveau lien coupe l'ancien." },
+      { question: "Que voit le propriétaire ?", reponse: "Les vues, les demandes, le nombre de visites de ton agenda, ton avis sur le prix et les prix officiels de la commune. Jamais le nom ni les coordonnées d'un acquéreur." },
     ],
   },
   {

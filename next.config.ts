@@ -171,7 +171,7 @@ const nextConfig: NextConfig = {
       // Pages ouvertes par un jeton personnel (25 dec. 2026) : jamais
       // indexees, et leur adresse n'est jamais transmise a un autre site.
       {
-        source: "/:locale(fr|en|de)/:page(espace-vendeur|garder-contact|preferences-email)/:path*",
+        source: "/:locale(fr|en|de)/:page(espace-proprietaire|espace-vendeur|garder-contact|preferences-email)/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
           { key: "Referrer-Policy", value: "no-referrer" },

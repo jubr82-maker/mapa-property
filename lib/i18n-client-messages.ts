@@ -56,6 +56,7 @@ export const SERVER_ONLY_NAMESPACES: ReadonlySet<string> = new Set([
   "mandate_recherche",
   "arcova",
   "explore",
+  "espace_proprietaire",
 ]);
 
 export function clientMessages(all: Record<string, unknown>): Record<string, unknown> {

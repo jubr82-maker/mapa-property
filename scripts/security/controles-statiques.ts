@@ -394,6 +394,18 @@ for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "
 check("HSTS : au moins un an + sous-domaines", /max-age=(3153\d{4}|6307\d{4})[^"]*includeSubDomains/.test(nextConfig));
 });
 
+// Espace proprietaire (janv. 2027) : lien prive, sans session.
+partie("E bis. Espace proprietaire", () => {
+  const page = read("app/[locale]/espace-proprietaire/[jeton]/page.tsx");
+  const espace = read("lib/proprietaire/espace.ts");
+  const gestion = read("lib/proprietaire/gestion.ts");
+  check("page du proprietaire jamais indexee, adresse jamais transmise", page.includes('robots: { index: false, follow: false }, referrer: "no-referrer"') && read("next.config.ts").includes(":page(espace-proprietaire|") && read("lib/robots-rules.ts").includes('"/*/espace-proprietaire/"') && read("lib/consent/pages-a-jeton.ts").includes('"/espace-proprietaire/"'));
+  check("page du proprietaire absente du plan du site", !walk("app", (p) => /sitemap/.test(p)).some((p) => read(p).includes("espace-proprietaire")));
+  check("jeton du proprietaire : empreinte seule en base", gestion.includes("empreinte: n.empreinte") && !/insert\([^)]*n\.jeton/.test(gestion) && espace.includes('.eq("empreinte", empreinteJeton(jeton))'));
+  check("lien expire ou revoque refuse, ouvertures limitees avant toute lecture", espace.includes("!l || l.revoque_le || !(Date.parse(l.expire_le) > now.getTime()) ? null") && espace.indexOf("hitLimit(ip") < espace.indexOf("bienDuLien(svc, jeton, now)"));
+  check("aucune donnee d'acquereur lue pour le proprietaire", [...espace.matchAll(/from\("(leads|rendez_vous|property_views)"\)\.select\("(\w+)", \{ count: "exact", head: true \}\)/g)].length === 3 && !/crm_|first_name|telephone|email"/.test(sansCommentaires(espace)));
+});
+
 // ===========================================================================
 // F. Assainissement et fichiers (regressions des failles corrigees)
 // ===========================================================================
