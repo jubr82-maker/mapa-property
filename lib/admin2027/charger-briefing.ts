@@ -11,7 +11,8 @@ import { SALES_ALLOWED_EMAILS } from "@/lib/admin/sales-auth";
 import { commissionTotals, splitBySaleDate } from "@/lib/admin/sales-summary";
 import { ouvrir } from "@/lib/conformite/chiffrement";
 import { partiesEtat } from "@/lib/conformite/donnees";
-import { PIECES_ORIGINE_FONDS, raisonsBlocageDetail, type PartieEtat, type RaisonBlocage } from "@/lib/conformite/regles";
+import type { TypePiece } from "@/lib/conformite/listes";
+import { DELAI_REFILTRAGE_JOURS, raisonsBlocageDetail, type PartieEtat, type RaisonBlocage } from "@/lib/conformite/regles";
 import { affaireDeLaListe, COLONNES_LISTE, nomContact } from "@/lib/crm/affaires";
 import { signaturePour } from "@/lib/crm/affaires-calculs";
 import { clePersonneLieu, sqlAbsent } from "@/lib/crm/contacts-outils";
@@ -159,12 +160,13 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       const fiche = `/admin/affaires/${reference}`;
       if (s.dans === 0) signatures.push({ cle: `signature-${reference}`, genre: s.signature === "acte" ? "acte" : "signature", le: null, titre: reference, nom: null, signature: s.signature, href: fiche });
       const parties = partiesEtat(a);
-      // Toutes les raisons, comme sur la fiche de l'affaire. Une alerte interne n'est jamais lue ici (`alerteOuverte`).
+      // Toutes les raisons, a la date de la signature. Pour un acte, les filtrages a refaire s'ajoutent a celles du bandeau de la
+      // fiche : la carte le dit. Une alerte interne n'est jamais lue ici (`alerteOuverte`).
       const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: s.signature, maintenant, dateSignature: new Date(`${s.date}T12:00:00Z`) });
       if (!points.length) continue;
       const href = lienPoints(points, parties, fiche);
       const base = { cle: `piece-${reference}`, genre: "piece" as const, echeance: luxembourgInstant(s.date, "23:59").toISOString(), depuis: String(brute.cree_le ?? maintenant.toISOString()) };
-      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points }) });
+      possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points, filtrageJours: DELAI_REFILTRAGE_JOURS }) });
       if (s.dans === 0) alertes.push({ affaire: reference, signature: s.signature, href, n: points.length });
     }
   }
@@ -226,19 +228,31 @@ async function lireAffaires(sb: SupabaseClient): Promise<{ data: Brut[]; error: 
   return r.error?.code === "42703" ? lire(COLONNES_LISTE) : r;
 }
 
-/** Une seule raison : droit a la bonne partie du dossier. Plusieurs : la fiche de l'affaire, qui les montre toutes. */
-function lienPoints(points: readonly RaisonBlocage[], parties: readonly PartieEtat[], fiche: string): string {
-  const [p] = points;
-  if (points.length > 1 || !("contact" in p)) return fiche;
-  const dossier = parties.find((x) => x.contact_reference === p.contact)?.dossier?.reference;
-  if (!dossier) return fiche;
-  const partie =
-    p.cle === "piece_manquante" ? (PIECES_ORIGINE_FONDS.includes(p.piece) ? "E" : "B")
+/** Pieces qui ont leur ligne dans l'ecran du dossier (DossierView), par partie. Les autres se lisent dans la fiche de l'affaire. */
+const PIECES_DU_DOSSIER: Readonly<Record<string, readonly TypePiece[]>> = {
+  B: ["piece_identite", "justificatif_domicile", "titre_sejour", "procuration_mandataire", "extrait_rcs", "statuts_coordonnes", "pouvoir_signataire"],
+  E: ["questionnaire_client", "preuve_fonds_propres", "accord_pret", "justificatifs_revenus"],
+};
+
+/** Partie du dossier ou une raison se regle ; null : seulement dans la fiche de l'affaire. */
+function partieDuDossier(p: RaisonBlocage, parties: readonly PartieEtat[]): string | null {
+  if (!("contact" in p)) return null;
+  const dossier = parties.find((x) => x.contact_reference === p.contact)?.dossier;
+  if (!dossier) return null;
+  const lettre =
+    p.cle === "piece_manquante" ? Object.keys(PIECES_DU_DOSSIER).find((l) => PIECES_DU_DOSSIER[l].includes(p.piece))
     : p.cle === "piece_identite_expiree" ? "B"
     : p.cle.startsWith("dossier_") ? "H"
-    : p.cle.startsWith("accord_gerant_") ? "G"
+    // La partie G n'est ouverte a coup sur que pour un risque eleve.
+    : p.cle.startsWith("accord_gerant_") ? (dossier.niveau_risque === "eleve" ? "G" : undefined)
     : "D";
-  return `/admin/conformite/dossiers/${dossier}#kyc-${partie}`;
+  return lettre ? `/admin/conformite/dossiers/${dossier.reference}#kyc-${lettre}` : null;
+}
+
+/** Tout se regle dans la meme partie du meme dossier : droit a elle. Sinon la fiche de l'affaire. */
+function lienPoints(points: readonly RaisonBlocage[], parties: readonly PartieEtat[], fiche: string): string {
+  const [premier, ...autres] = points.map((p) => partieDuDossier(p, parties));
+  return premier && autres.every((l) => l === premier) ? premier : fiche;
 }
 
 const MANQUES: Readonly<Record<NonNullable<ReturnType<typeof manqueAvis>>, Manque>> = { sql70: "indisponible", raison: "raison", sans_email: "email", sans_accord: "accord", sans_valeur: "valeur", tarifs: "tarifs" };

@@ -93,7 +93,7 @@ function textesDe(o: Outils, c: Carte): Textes {
       etiquette: t("carte_piece"),
       titre: t("titre_piece", { signature: c.signature, affaire: c.affaire }),
       pourquoi: t("pourquoi_piece", { signature: c.signature, dans: c.dans, date, n: c.points.length }),
-      detail: t("detail_piece", { affaire: c.affaire, date, jours: JOURS_SIGNATURE }),
+      detail: t("detail_piece", { signature: c.signature, affaire: c.affaire, date, jours: JOURS_SIGNATURE, filtrage: c.filtrageJours }),
       faire: (
         <ul>
           {c.points.slice(0, POINTS_MAX).map((p, i) => <li key={i}><TexteEntier texte={texteRaisonTraduit(tr, tl, p, langue)} /></li>)}
@@ -185,7 +185,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
       {mention ? <div className="a27-entete" role="note"><p className="a27-mention">{mention}</p><p className="a27-note">{explication}</p></div> : null}
       <header className="a27-entete">
         <p className="a27-date">{d.prenom ? t("bonjour", { date, prenom: d.prenom }) : t("bonjour_seul", { date })}</p>
-        <h1 className="a27-titre">{n ? t("titre", { n, moment, minutes: minutesDe(d.cartes) }) : d.incomplet ? t("titre_incomplet") : enSuspens ? t("titre_reste", { moment }) : t("titre_regle", { moment })}</h1>
+        <h1 className="a27-titre">{n ? t("titre", { n, moment, minutes: minutesDe(d.cartes) }) : d.incomplet ? t("titre_incomplet") : enSuspens || d.nuit.echecs.length ? t("titre_reste", { moment }) : t("titre_regle", { moment })}</h1>
         <p className="a27-resume" data-nuit>
           {!d.nuit.lisible ? t("nuit_illisible") : d.nuit.reussies.length ? <TexteEntier texte={t("nuit_reussies", { liste: liste(d.nuit.reussies) })} /> : d.nuit.echecs.length ? null : t("nuit_rien")}
           {d.nuit.echecs.length ? <> <strong><TexteEntier texte={t("nuit_echecs", { liste: liste(d.nuit.echecs) })} /></strong> <Link href="/admin/sante" className="a27-lien">{t("nuit_voir")}</Link></> : null}

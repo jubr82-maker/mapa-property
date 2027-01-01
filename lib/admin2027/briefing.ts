@@ -48,7 +48,7 @@ export type Carte =
   | (Base & { genre: "avis"; bien: Bien; brouillon: Brouillon | null; manque: Manque | null; hrefModifier: string | null })
   | (Base & { genre: "relance"; nom: string | null; bien: Bien; jours: number; seuil: number })
   | (Base & { genre: "offmarket"; nom: string | null; objet: string | null })
-  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: RaisonBlocage[] })
+  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: RaisonBlocage[]; filtrageJours: number })
   | (Base & { genre: "attente"; nom: string | null; bien: Bien | null });
 
 export type Alerte = { affaire: string; signature: SignatureCarte; href: string; n: number };

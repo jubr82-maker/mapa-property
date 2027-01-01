@@ -227,7 +227,20 @@ await test("signature proche : toutes les raisons de la fiche de l'affaire sont 
   }
   const fonds = await charge([partie("vendeur"), partie("acquereur", { kyc_pieces: [{ type_piece: "preuve_fonds_propres", statut: "manque", bloquante: true }] })]);
   assert.equal(fonds.c.href, "/admin/conformite/dossiers/KYC-TEST-acquereur#kyc-E");
+  // Une piece sans ligne dans le dossier : la fiche de l'affaire, qui la montre. Deux raisons de la meme partie : droit a elle.
+  const manque = (...types: string[]) => ({ kyc_pieces: types.map((type_piece) => ({ type_piece, statut: "manque", bloquante: true })) });
+  for (const piece of ["extrait_rbe", "organigramme", "titre_propriete"]) assert.equal((await charge([partie("vendeur", manque(piece)), partie("acquereur")])).c.href, "/admin/affaires/AFF-TEST-1", piece);
+  for (const piece of ["origine_apport", "identite_payeur_tiers"]) assert.equal((await charge([partie("vendeur"), partie("acquereur", manque(piece))])).c.href, "/admin/affaires/AFF-TEST-1", piece);
+  assert.equal((await charge([partie("vendeur", manque("piece_identite", "justificatif_domicile")), partie("acquereur")])).c.href, "/admin/conformite/dossiers/KYC-TEST-vendeur#kyc-B");
+  assert.equal((await charge([partie("vendeur", manque("piece_identite")), partie("acquereur", manque("piece_identite"))])).c.href, "/admin/affaires/AFF-TEST-1");
+  // Acte : filtrages trop vieux, pas comptes par le bandeau de la fiche. Lien vers la partie D, et la carte le dit.
+  const vieux = { kyc_filtrages: ["sanctions_ue", "sanctions_onu"].map((source) => ({ source, fait_le: ilYa(40 * J), resultat: "aucune_correspondance" })) };
+  const acte = await charge([partie("vendeur", vieux), partie("acquereur")], { statut: "compromis_signe", date_acte_prevue: "2027-01-05" });
+  assert.deepEqual([acte.c.points.map((p) => p.cle), acte.c.href], [["filtrage_a_refaire", "filtrage_a_refaire"], "/admin/conformite/dossiers/KYC-TEST-vendeur#kyc-D"]);
+  const ajout = { fr: /Pour l'acte s'ajoute .* plus de 30 jours/, en: /For the deed, .* more than 30 days/, de: /Für die Urkunde .* mehr als 30 Tage/ };
+  for (const l of LANGUES) assert.match(texteDe(rendre(l, createElement(Briefing, { donnees: acte.d }))), ajout[l]);
   const seul = await charge([partie("vendeur")]);
+  assert.doesNotMatch(texteDe(rendre("fr", createElement(Briefing, { donnees: seul.d }))), /Pour l'acte s'ajoute/);
   assert.deepEqual([seul.c.points.map((p) => p.cle), seul.c.href], [["role_absent"], "/admin/affaires/AFF-TEST-1"]);
   const rien = { decision: null, ppe_controle_fait: false, kyc_filtrages: [] };
   const { d, c } = await charge([partie("vendeur", rien), partie("acquereur", rien)]);
@@ -249,6 +262,7 @@ await test("« Tout est réglé » seulement si rien n'attend ailleurs : remise,
     for (const l of LANGUES) assert.ok(!titre(x, l).includes(texteDe(messages[l].admin_2027.decisions_vide)), l);
     assert.doesNotMatch(titre(x), /Tout est réglé/);
   }
+  assert.doesNotMatch(titre({ nuit: { lisible: true, reussies: [], echecs: ["backup"] } }), /Tout est réglé/);
   assert.match(titre({ incomplet: true, remises: 1 }), /Briefing incomplet\./);
 });
 await test("relance : une demande plus recente de la meme personne pour la meme commune la remplace", async () => {

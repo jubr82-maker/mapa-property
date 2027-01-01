@@ -4,6 +4,7 @@
 // vrai briefing choisissent et rangent les cartes ; les liens menent aux
 // listes, car ces fiches n'existent pas.
 import { commissionTotals } from "@/lib/admin/sales-summary";
+import { DELAI_REFILTRAGE_JOURS } from "@/lib/conformite/regles";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { choisirCartes, RELANCE_DEFAUT, signalDuJour, type Carte, type DonneesBriefing, type LigneAttente } from "./briefing";
@@ -22,7 +23,7 @@ export function donneesExemple(maintenant: Date): DonneesBriefing {
       cle: "avis-exemple-1", genre: "avis", echeance: luxembourgInstant(jour, "23:00").toISOString(), depuis: ilYa(20 * HEURE), href: "/admin/estimations", hrefModifier: "/admin/estimations", telephone: null, bien: { type: "maison", commune: "Mamer" }, manque: null,
       brouillon: { destinataire: "exemple1@domaine-test.lu", objet: "Exemple d'objet : votre avis de valeur", texte: `Bonjour ${nom(1)},\n\nCeci est un exemple de message. Dans le vrai briefing, cette zone montre l'e-mail modèle de l'avis de valeur, rempli avec la fiche.\n\nMAPA Property` },
     },
-    { cle: "piece-AFF-EXEMPLE-1", genre: "piece", echeance: ceSoir, depuis: ilYa(12 * JOUR), href: "/admin/affaires", telephone: null, affaire: "AFF-EXEMPLE-1", signature: "compromis", date: jour, dans: 0, points: [{ cle: "piece_identite_expiree", contact: "CT-EXEMPLE-2", role: "vendeur" }] },
+    { cle: "piece-AFF-EXEMPLE-1", genre: "piece", echeance: ceSoir, depuis: ilYa(12 * JOUR), href: "/admin/affaires", telephone: null, affaire: "AFF-EXEMPLE-1", signature: "compromis", date: jour, dans: 0, points: [{ cle: "piece_identite_expiree", contact: "CT-EXEMPLE-2", role: "vendeur" }], filtrageJours: DELAI_REFILTRAGE_JOURS },
     { cle: "relance-exemple-3", genre: "relance", echeance: null, depuis: ilYa(8 * JOUR + HEURE), href: "/admin/vendeurs", telephone: telephone(3), nom: nom(3), bien: { type: "appartement", commune: "Steinfort" }, jours: 8, seuil: RELANCE_DEFAUT },
     { cle: "offmarket-exemple-4", genre: "offmarket", echeance: null, depuis: ilYa(26 * HEURE), href: "/admin/offmarket/requests", telephone: telephone(4), nom: nom(4), objet: "OFF-EXEMPLE-1" },
     { cle: "attente-exemple-5", genre: "attente", echeance: null, depuis: ilYa(3 * HEURE), href: "/admin/leads", telephone: telephone(5), nom: nom(5), bien: null },

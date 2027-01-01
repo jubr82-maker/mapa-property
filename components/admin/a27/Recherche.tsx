@@ -17,7 +17,7 @@ import { chercherPages, type EntreeRecherche } from "@/lib/admin/menu-dispositio
 import { ACTIONS, ENTREES } from "@/lib/admin2027/menu";
 import { Fenetre27, type FermerFenetre } from "./Fenetre27";
 
-type Resultat = { cle: string; href: string; nom: string; detail?: string };
+type Resultat = { cle: string; href: string; nom: string; detail?: string; fiche?: true };
 type Reponse = { q: string; lignes: FicheTrouvee[]; panne: boolean };
 
 export function Recherche({ surFermeture }: { surFermeture: () => void }) {
@@ -57,12 +57,15 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
 
   const v = q.trim();
   const sections: { nom: string; lignes: Resultat[] }[] = [
-    { nom: t("chercher_fiches"), lignes: v.length >= 2 && fiches.q === v ? fiches.lignes.map((f) => ({ cle: f.href, href: f.href, nom: f.nom || f.reference, detail: t(f.genre === "contact" ? "epingle_contact" : "epingle_bien", { reference: f.reference }) })) : [] },
+    { nom: t("chercher_fiches"), lignes: v.length >= 2 && fiches.q === v ? fiches.lignes.map((f) => ({ fiche: true, cle: f.href, href: f.href, nom: f.nom || f.reference, detail: t(f.genre === "contact" ? "epingle_contact" : "epingle_bien", { reference: f.reference }) })) : [] },
     { nom: t("chercher_actions"), lignes: (v ? chercherPages(actions, v).slice(0, 5) : actions).map((a) => ({ cle: `action:${a.id}`, href: a.href, nom: a.noms[0] })) },
     { nom: t("chercher_pages"), lignes: chercherPages(entrees, v).slice(0, 9).map((p) => ({ cle: p.id, href: p.href, nom: p.noms[0], detail: p.sorte })) },
   ].filter((s) => s.lignes.length);
   const plat = sections.flatMap((s) => s.lignes);
-  const actuel = Math.max(0, plat.findIndex((r) => r.cle === choisi));
+  // Sans choix : la premiere action ou page. Des fiches qui arrivent au-dessus ne changent pas ce qu'Entree ouvre ; seules, la premiere fiche.
+  const premier = Math.max(0, plat.findIndex((r) => !r.fiche));
+  const trouve = plat.findIndex((r) => r.cle === choisi);
+  const actuel = trouve < 0 ? premier : trouve;
   const enAttente = v.length >= 2 && fiches.q !== v;
   const quitter = () => fenetre.current?.fermer();
 
