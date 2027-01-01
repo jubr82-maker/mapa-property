@@ -83,11 +83,11 @@ await test("filtres : valeurs fermees ; anciens filtres vers l'ancienne liste ; 
 });
 await test("tri et nombres : l'inconnu a la fin, retards d'abord, nombres par projet sous les autres filtres", () => {
   const l = [
-    ligne({ reference: "a", nom: "Zoe", projet: "vente", demande: { le: jour(-9), origine: null, bien: null }, prochaine_action: "x", prochaine_action_le: jour(3) }),
-    ligne({ reference: "b", nom: "Émile", projet: "achat", demande: { le: jour(-1), origine: null, bien: null }, prochaine_action: "x" }),
+    ligne({ reference: "a", nom: "Demo 3", projet: "vente", demande: { le: jour(-9), origine: null, bien: null }, prochaine_action: "x", prochaine_action_le: jour(3) }),
+    ligne({ reference: "b", nom: "Démo 2", projet: "achat", demande: { le: jour(-1), origine: null, bien: null }, prochaine_action: "x" }),
     ligne({ reference: "c", projet: null, roles: [] }),
-    ligne({ reference: "d", nom: "Alpha", projet: "location", prochaine_action: "x", prochaine_action_le: jour(-2), vend: { types: [], commune: "Mamer", prix: null } }),
-    ligne({ reference: "e", nom: "Cache", projet: "achat", anonymise: true }),
+    ligne({ reference: "d", nom: "Client 1", projet: "location", prochaine_action: "x", prochaine_action_le: jour(-2), vend: { types: [], commune: "Mamer", prix: null } }),
+    ligne({ reference: "e", nom: "Ancien", projet: "achat", anonymise: true }),
   ];
   const ids = (sp: Record<string, string>) => L.filtrerContacts(l, L.lireFiltresContacts(sp)).lignes.map((x) => x.reference).join("");
   assert.deepEqual([ids({}), ids({ tri: "nom" }), ids({ tri: "projet" }), ids({ tri: "action" }), ids({ projet: "achat" }), ids({ commune: "Mamer" })], ["bacd", "dbac", "bdac", "dabc", "b", "d"]);

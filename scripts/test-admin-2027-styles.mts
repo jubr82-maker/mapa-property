@@ -101,7 +101,7 @@ const fichiers = (dossier: string): string[] =>
 const composants = [...fichiers("components/admin/a27"), ...fichiers("app/admin/apercu-2027"), ...fichiers("app/admin/agenda"), ...fichiers("app/admin/properties/[id]/suivi")];
 
 await test("aucune bordure ni ligne decorative dans le nouvel admin", () => {
-  for (const m of css.matchAll(/(?<![\w.-])border(?!-radius|-spacing)[\w-]*\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^(0|none|transparent)$/, `bordure : ${m[0]}`);
+  for (const m of css.matchAll(/(?<![\w.-])border(?!-radius|-spacing)[\w-]*\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^(0|none|transparent)( !important)?$/, `bordure : ${m[0]}`);
   for (const m of css.matchAll(/([^{}]+)\{([^}]*outline\s*:[^}]*)\}/g)) assert.match(m[1], /:focus-visible/, "contour hors du focus du clavier");
   // Texte lu par les lecteurs d'ecran seulement (clip-path) : rien a l'ecran.
   for (const m of css.replace(/\{[^{}]*clip-path: inset[^{}]*\}/g, "{}").matchAll(/(?<![\w-])(height|width)\s*:\s*([1-4])px/g)) assert.equal(m[0], "width: 3px", "trait fin autre que le repere de l'entree active");

@@ -177,7 +177,8 @@ await test("ecran de preparation : refuse sans session ; rempli avec la personne
   const Page = (await import("../app/admin/emails/modeles/[id]/[langue]/page")).default;
   const ouvrir = (q: Record<string, string>) => Page({ params: Promise.resolve({ id: "demande-en-attente", langue: "fr" }), searchParams: Promise.resolve(q) });
   const rendu = async (q: Record<string, string>) => {
-    const page = (await ouvrir(q)) as { type: (p: unknown) => Promise<never>; props: object };
+    // La page rend son aide puis l'ecran prepare : seul l'ecran est controle ici.
+    const page = ((await ouvrir(q)) as { props: { children: { type: (p: unknown) => Promise<never>; props: object }[] } }).props.children.at(-1)!;
     return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "fr", messages, timeZone: "Europe/Luxembourg", children: await page.type(page.props) } as never));
   };
   const q = { pour: `lead:${ID(5)}`, version: "personnel" };

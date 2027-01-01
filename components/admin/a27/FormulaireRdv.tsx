@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { chercherLiensAction, enregistrerRendezVousAction, type RetourRdv } from "@/app/admin/agenda/actions";
+import { DateField } from "@/components/ui/DateField";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { useRechercheDifferee } from "@/components/admin/useRechercheDifferee";
 import { DUREES_RDV, ETATS_RDV, estSignatureRdv, LIEU_MAX, NOTE_MAX, TYPES_RDV, type EtatRdv, type GenreLien, type LienChoisi, type TypeRdv } from "@/lib/crm/rendez-vous";
@@ -88,7 +89,7 @@ export function FormulaireRdv({ depart, vue }: { depart: DepartRdv; vue: "jour" 
             {TYPES_RDV.map((x) => <option key={x} value={x}>{nomsTypes(t)[x]}</option>)}
           </select>
         </label>
-        <label htmlFor={`${id}-jour`}>{t("rdv_jour")}<input id={`${id}-jour`} name="jour" type="date" className="a27-saisie" required defaultValue={depart.jour} /></label>
+        <div className="a27-champ-date"><label htmlFor={`${id}-jour`}>{t("rdv_jour")}</label><DateField id={`${id}-jour`} name="jour" required inputClassName="a27-saisie" ariaLabel={t("rdv_jour")} defaultValue={depart.jour} /></div>
         <label htmlFor={`${id}-heure`}>{t("rdv_heure")}<input id={`${id}-heure`} name="heure" type="time" className="a27-saisie" required defaultValue={depart.heure} /></label>
         <label htmlFor={`${id}-duree`}>{t("rdv_duree")}
           <select id={`${id}-duree`} name="duree" className="a27-saisie" defaultValue={depart.duree}>

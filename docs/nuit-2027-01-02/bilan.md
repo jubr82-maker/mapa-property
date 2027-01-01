@@ -11,10 +11,12 @@ Rien n'a été envoyé, publié ni mis en ligne. Aucun SQL n'a été exécuté. 
 | 2. Finitions du nouvel admin | fait et vérifié par les tests |
 | 3. Page Simulateurs | fait et vérifié par les tests |
 | 4. Largeurs Simulateurs et Vendre | fait et vérifié par les tests |
-| 5. Agenda de rendez-vous | pas commencé |
-| 6. Module Biens | pas commencé |
-| 7. Espace propriétaire | pas commencé |
-| 8. Liste des contacts | pas commencé |
+| 5. Agenda de rendez-vous | fait et vérifié par les tests, avec une fausse base. Ne marche qu'après le SQL 94 |
+| 6. Module Biens | fait et vérifié par les tests |
+| 7. Espace propriétaire | fait et vérifié par les tests, avec une fausse base. Ne marche qu'après le SQL 95 |
+| 8. Liste des contacts | fait et vérifié par les tests |
+| 9. Tests | voir la partie 8 |
+| 10. Enregistrement dans git | un enregistrement par phase, aucun push |
 
 ## 2. Ce qui a été choisi, et pourquoi
 
@@ -58,14 +60,53 @@ Rien n'a été envoyé, publié ni mis en ligne. Aucun SQL n'a été exécuté. 
 
 Le cadre extérieur faisait déjà 1360 px, comme Estimer et Mentions légales.
 
+### Phase 5, agenda
+- Le lieu et la note d'un rendez-vous sont chiffrés en base.
+- La conformité est vérifiée seulement si le rendez-vous est relié à une affaire. Sinon, l'écran propose de la relier.
+- Si une signature est notée dans l'agenda, sa date passe avant la date prévue de l'affaire. Les documents et les e-mails aux clients utilisent toujours la date notée sur l'affaire.
+- Signature de mandat : mêmes points à vérifier, pour le vendeur ou le bailleur seulement, et un simple avertissement.
+- Un rendez-vous reporté quitte la journée et va dans « À replacer ». Un rendez-vous annulé n'est jamais supprimé.
+- Effacer une personne efface aussi ses rendez-vous.
+- L'ancienne page « Ma journée » reste dans « Le reste ».
+- Rien n'est envoyé, et l'agenda n'est pas relié au calendrier du téléphone.
+
+### Phase 6, biens
+- Note de qualité : chaque point compte pareil. Seuils choisis par moi, à valider : 10 photos (3 pour un terrain ou un parking) et 150 mots de description.
+- Un plan est reconnu au texte de la photo, s'il commence par « Plan ».
+- Le prix du bien s'affiche comme sur le site : ce n'est pas un honoraire, donc pas de TVA.
+- « Demandes » compte les demandes envoyées depuis le site. Aucune donnée : une phrase, jamais un faux zéro.
+- La surface n'entre pas dans le croisement avec les recherches, parce que la fiche du contact ne la note pas.
+- Les biens archivés restent dans la liste de gestion.
+
+### Phase 7, espace propriétaire
+- Un seul lien ouvert par bien. Un nouveau lien coupe l'ancien.
+- Le lien s'affiche une seule fois, à sa création : la base n'en garde qu'une empreinte.
+- Limites : 10 ouvertures par minute et par visiteur, 20 par lien.
+- Le nombre de visites vient de l'agenda.
+- Comparaison avec la commune : prix des actes pour les appartements ; prix annoncés pour les maisons, faute d'actes publiés, et c'est écrit. Pas de comparaison pour une location ou un bien hors du Luxembourg.
+- L'avis sur le prix est visible dès son enregistrement. Sans texte dans la langue du propriétaire, c'est le français. Il refuse un e-mail, un lien ou un long numéro.
+- L'espace vendeur existant n'a pas changé.
+
+### Phase 8, contacts
+- Quatrième étiquette ajoutée, « Met en location », pour un bailleur. Un contact peut avoir plusieurs étiquettes.
+- L'ancienne liste complète (vues, accords, export, e-mail à une liste, vendeurs à rappeler) reste ouverte par un bouton et dans « Le reste ».
+- Dernière action : historique du contact et rendez-vous faits.
+- Les contacts rendus anonymes sont seulement dans la liste complète.
+- L'aperçu s'ouvre au survol ou au clavier sur grand écran, au toucher sur téléphone.
+
 ## 3. SQL à faire tester par Claude, dans l'ordre
 
-(à remplir)
+Aucun des deux n'a été exécuté, ni même essayé sur une base de test. Avant eux, chaque écran concerné dit en une phrase ce qui manque.
+
+1. `supabase/manual/94_rendez_vous.sql` : l'agenda.
+2. `supabase/manual/95_liens_proprietaires.sql` : les liens privés des propriétaires et l'avis sur le prix.
 
 ## 4. Refus et écarts
 
-- Aucune action refusée par la sécurité à ce jour.
-- Deux ou trois recherches ont échoué sur une faute de frappe (un motif sans guillemets). Ce n'était pas un refus ; elles ont été réécrites.
+- **Un refus de sécurité, phase 6** : la « Barrière IA » a bloqué une recherche de texte jugée trop large (le mot `admin/properties` dans trois endroits de l'admin). Elle n'a pas été relancée.
+- Une quinzaine de recherches ont échoué sur une faute de frappe ou un dossier qui n'existe pas. Ce n'étaient pas des refus ; elles ont été réécrites.
+- Écart à la règle 3 : une recherche dans `node_modules/@supabase/postgrest-js`, hors des dossiers autorisés, pour savoir ce que répond une table absente. Lecture seule.
+- Écart à la règle 3 : des recherches limitées aux fichiers `package.json` et `next.config.ts`, à la racine, au texte de la mission et aux résultats de mes tests. Un `git diff` d'un seul fichier, qui n'est pas dans la liste. Lecture seule.
 - Écart à la règle 3 : l'agent des phases 3 et 4 a cherché deux fois dans `package.json`, qui est à la racine. Lecture seule, aucun secret.
 - Écart à la règle 3 : une recherche a porté sur les fichiers de résultats de mes propres tests, hors des dossiers listés. Lecture seule.
 
@@ -76,6 +117,8 @@ Le cadre extérieur faisait déjà 1360 px, comme Estimer et Mentions légales.
 3. Les fiches de biens du site ont le même défaut en cas de panne de la base. Veux-tu la même protection ?
 4. Les onglets de la page Simulateurs défilent de côté sur téléphone (défaut ancien). À corriger ?
 5. Les cartes encadrées et les traits de la FAQ de la page Vendre : à retirer aussi ?
+6. Note des annonces : 10 photos et 150 mots, est-ce le bon niveau ?
+7. L'ancienne fiche contact et l'ancien croisement demandent la commune du bien dans une colonne qui n'existe pas à cet endroit, puis continuent sans elle (`lib/crm/contacts.ts`, `lib/crm/croisements.ts`). Défaut ancien, non corrigé : veux-tu que je le corrige ?
 
 ## 6. Textes en luxembourgeois à relire
 
@@ -87,3 +130,14 @@ Le cadre extérieur faisait déjà 1360 px, comme Estimer et Mentions légales.
 2. `pnpm test:security`
 3. `pnpm test:seo`
 4. `pnpm test:fuites`
+
+## 8. Tests
+
+Premier passage des six lots : 8 fichiers rouges, dus au travail de cette nuit. Mes contrôles phase par phase ne les avaient pas vus. Les corrections :
+
+- **Un vrai défaut** : dans le suivi d'un bien, les noms des personnes qui ont fait une demande se seraient affichés illisibles, parce qu'ils sont chiffrés en base. Corrigé, et le test part maintenant de noms chiffrés.
+- Agenda : les dates utilisent maintenant le champ de date commun de l'admin (jour, mois, année).
+- Treize textes avec trait d'union (« rendez-vous », « e-mail ») pouvaient se couper en fin de ligne. Corrigé.
+- Noms d'exemple de trois tests rendus visiblement faux.
+- Les autres étaient des contrôles à tenir à jour : deux nouvelles tables à classer, un mot à retirer d'un commentaire, une adresse prise pour un code couleur, un test à adapter à la page avec son aide.
+- Trois contrôles ont été complétés, sans être affaiblis : la liste des tables sans donnée de personne, la liste des fichiers qui déchiffrent, et l'accord d'écrire « aucun trait » en priorité.

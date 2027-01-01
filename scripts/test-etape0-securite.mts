@@ -216,6 +216,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/admin2027/charger-briefing.ts": [0, 5],
     // Adresse et prenom de la personne a qui repondre, pour la seule carte ou l'ecran ouvert.
     "lib/admin2027/reponses.ts": [0, 1],
+    // Suivi d'un bien (janv. 2027) : noms des demandes recues pour ce seul bien, sur une page gardee.
+    "lib/biens/donnees.ts": [0, 1],
     "lib/conformite/chiffrement.ts": [2, 1],
     "lib/conformite/donnees.ts": [2, 8],
     // 645b667 (A16) : justification du risque et conditions de la decision, dossier et parcours.

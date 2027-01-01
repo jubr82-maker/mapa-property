@@ -177,6 +177,9 @@ export function basculerEpingle(l: readonly Epingle[], x: Epingle): Epingle[] {
 
 // ------------------------------------------------------- actions courantes
 
+/** Choix du theme, dans les reglages. */
+export const ADRESSE_THEME = "/admin/settings#a27-reglages";
+
 /** Actions de « Rechercher ou agir » : des liens vers des ecrans existants, rien ne part tout seul. */
 export const ACTIONS: readonly { id: string; href: string }[] = [
   { id: "rendez_vous", href: "/admin/agenda?nouveau=1#agenda-formulaire" },
@@ -188,5 +191,5 @@ export const ACTIONS: readonly { id: string; href: string }[] = [
   { id: "recherche", href: "/admin/recherches/new" },
   { id: "semaine", href: "/admin/reseaux/semaine" },
   { id: "tarifs", href: "/admin/reglages-prix?partie=visite" },
-  { id: "theme", href: "/admin/settings#a27-reglages" },
+  { id: "theme", href: ADRESSE_THEME },
 ];

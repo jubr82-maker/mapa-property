@@ -227,7 +227,10 @@ await test("suivi : tout sur une page, noms comptes au journal et jamais ecrits,
   nouvelAdmin();
   await contact({});
   db.tables.properties = [maison(1, { energy: null }), maison(2, { is_published: false })];
-  db.tables.leads = [{ id: ID(50), created_at: "2027-01-04T08:00:00Z", first_name: "Client", last_name: "Exemple 9", property_ref: "maison-exemple-1" }];
+  // Noms chiffres en base, comme dans la vraie : la page les ouvre.
+  const { sealLead } = await import("../lib/security/lead-crypto");
+  db.tables.leads = [sealLead({ id: ID(50), created_at: "2027-01-04T08:00:00Z", first_name: "Client", last_name: "Exemple 9", property_ref: "maison-exemple-1" })];
+  assert.notEqual(db.tables.leads[0].last_name, "Exemple 9");
   db.tables.rendez_vous = [{ id: ID(60), type: "visite_acquereur", etat: "prevu", debut: "2099-01-05T09:30:00.000Z", fin: "2099-01-05T10:30:00.000Z", lieu: null, note: null, contact_id: null, property_id: ID(1), affaire_id: null, estimation_id: null, contact: { id: ID(500), reference: "C-2027-0500", nom: "Exemple 5", prenom: "Client", fusionne_dans: null }, bien: null, affaire: null }];
   const html = rendre("fr", await ouvrirSuivi(ID(1)));
   const blocs = [...html.matchAll(/data-bloc="([\w-]+)"/g)].map((m) => m[1]);

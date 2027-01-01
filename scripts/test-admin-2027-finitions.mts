@@ -178,15 +178,15 @@ await test("theme ou menu refuse par le serveur : l'ancien choix revient, le mot
 
 // -------------------------------------------------------------- 4. recherche
 await test("recherche : fiche en premier pour une reference ou un nom de contact, page sinon", () => {
-  const contact = { genre: "contact" as const, reference: "C-2027-0001", nom: "Client Agendé-Exemple" };
-  const bien = { genre: "bien" as const, reference: "B-2026-031", nom: "Maison Exemple à Mamer" };
+  const contact = { genre: "contact" as const, reference: "C-2027-0001", nom: "Client Démo-Exemple" };
+  const bien = { genre: "bien" as const, reference: "B-2026-031", nom: "Exemple 2, Luxembourg" };
   const noms = ["Agenda", "Biens", "Mandats"];
   for (const q of ["C-2027-0001", "b-2026", "KYC-2026-0002", "B 2026 031"]) assert.ok(ressembleAReference(q), q);
   for (const q of ["Mamer", "2027", "estimation 3", "a"]) assert.ok(!ressembleAReference(q), q);
   const f = (q: string, l = [contact, bien]) => ficheEnPremier(q, l, noms);
-  assert.deepEqual(["C-2027-0001", "client ex", "EXEMPLE cli", "agende"].map((q) => f(q)), [true, true, true, true]);
+  assert.deepEqual(["C-2027-0001", "client ex", "EXEMPLE cli", "demo"].map((q) => f(q)), [true, true, true, true]);
   // Titre d'un bien, nom exact d'une page, aucune fiche trouvee : la page devant.
-  assert.deepEqual([f("maison"), f("agenda"), f("C-2027-0001", []), f("")], [false, false, false, false]);
+  assert.deepEqual([f("luxembourg"), f("agenda"), f("C-2027-0001", []), f("")], [false, false, false, false]);
   const src = lire("components/admin/a27/Recherche.tsx");
   assert.match(src, /devant \? \[sectionFiches, \.\.\.autres\] : \[\.\.\.autres, sectionFiches\]/);
 });

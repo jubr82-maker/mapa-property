@@ -452,9 +452,11 @@ await test("completude : chaque table lue ou ecrite par le site est classee", ()
 });
 // Biens, textes, prix, reglages, mesures anonymes, et tables d'identifiants
 // seulement (crm_doublons_ecartes, crm_imports, crm_vendeurs_*, vendeurs_*,
-// estimation_envois*).
+// estimation_envois*). Espace proprietaire (SQL 95) : rattache au bien, ni nom
+// ni coordonnees ; l'avis refuse e-mail, lien et long numero.
 /* SANS PERSONNE
 effacements
+avis_prix_proprietaires liens_proprietaires
 admin_alerts admin_connections admin_taches admin_taches_cochees bien_avant_premiere blog_posts blog_standard_ending
 city_experiences city_photos claude_budget claude_credit claude_reminders claude_usage conformite_reglages
 controle_google_quota controle_lock controle_results controle_runs controles_fuite crm_demandes_valeurs crm_doublons_ecartes

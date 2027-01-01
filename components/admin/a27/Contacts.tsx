@@ -46,7 +46,7 @@ export function Contacts({ contacts, total, nombres, communes, filtres: f, n, do
         <h1 className="a27-titre">{t("contacts_titre")}</h1>
         <p className="a27-actions">
           <Link href="/admin/contacts/nouveau" className="a27-btn">{t("action_contact")}</Link>
-          <Link href={ADRESSE_LISTE_CONTACTS} className="a27-btn a27-btn-doux">{t("contacts_gestion")}</Link>
+          <Link href={ADRESSE_LISTE_CONTACTS} className="a27-btn a27-btn-doux"><TexteEntier texte={t("contacts_gestion")} /></Link>
           {doublons > 0 ? <Link href="/admin/contacts/doublons" className="a27-btn a27-btn-doux">{t("contacts_doublons", { n: doublons })}</Link> : null}
         </p>
       </header>
@@ -62,7 +62,7 @@ export function Contacts({ contacts, total, nombres, communes, filtres: f, n, do
           <form key={adresseContacts(f)} action="/admin/contacts" className="a27-formulaire" role="search">
             {f.projet ? <input type="hidden" name="projet" value={f.projet} /> : null}
             <div className="a27-champs">
-              <label>{t("contacts_chercher")}<input type="search" name="q" maxLength={120} defaultValue={f.q} className="a27-saisie" /></label>
+              <label><span><TexteEntier texte={t("contacts_chercher")} /></span><input type="search" name="q" maxLength={120} defaultValue={f.q} className="a27-saisie" /></label>
               <label>{t("contacts_commune")}<select name="commune" defaultValue={f.commune ?? ""} className="a27-saisie"><option value="">{t("contacts_toutes")}</option>{communes.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
               <label>{t("contact_etape")}<select name="etape" defaultValue={f.etape ?? ""} className="a27-saisie"><option value="">{t("contacts_toutes")}</option>{ETAPES_LISTE.map((e) => <option key={e} value={e}>{etapes[e]}</option>)}</select></label>
               <label>{t("biens_tri")}<select name="tri" defaultValue={f.tri} className="a27-saisie">{TRIS_CONTACT.map((x) => <option key={x} value={x}>{tris[x]}</option>)}</select></label>
@@ -109,7 +109,7 @@ function ListeEtApercu({ contacts }: { contacts: ContactVu[] }) {
                 <div className="a27-bien-corps">
                   <p className="a27-bien-etats">
                     {c.etiquettes.length ? c.etiquettes.map((e) => <span key={e} className="a27-etiquette" data-etiquette={e}>{etiquettes[e]}</span>) : <span className="a27-ligne-info">{t("contact_sans_projet")}</span>}
-                    {c.rdv !== "panne" && c.rdv !== "absent" && c.rdv[0] ? <span className="a27-ligne-info">{t("contact_rdv_le", { date: formatDateTime(c.rdv[0].le, langue) })}</span> : null}
+                    {c.rdv !== "panne" && c.rdv !== "absent" && c.rdv[0] ? <span className="a27-ligne-info"><TexteEntier texte={t("contact_rdv_le", { date: formatDateTime(c.rdv[0].le, langue) })} /></span> : null}
                   </p>
                   <h3><Link href={`/admin/contacts/${c.reference}`} className="a27-lien a27-bien-titre">{c.nom ?? c.reference}</Link></h3>
                   <p className="a27-ligne-info">{r || t("contact_recherche_vide")}</p>

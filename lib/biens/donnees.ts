@@ -10,6 +10,7 @@ import { estUuid, sqlAbsent, type BienCandidat } from "@/lib/crm/contacts-outils
 import { chargerListeEnrichie, type ListeEnrichie } from "@/lib/crm/liste-enrichie";
 import { toutesPages } from "@/lib/crm/pages";
 import { publicCoverUrl } from "@/lib/property-images";
+import { openLeads } from "@/lib/security/lead-crypto";
 import { safeError } from "@/lib/security/safe-log";
 
 type Brut = Record<string, unknown>;
@@ -121,7 +122,7 @@ export async function chargerSuiviDuBien(svc: SupabaseClient, id: string, now = 
     toutesPages((de, a) => svc.from("leads").select("id,created_at,first_name,last_name,property_ref").in("property_ref", slug ? [slug, id] : [id]).order("created_at", { ascending: false }).order("id", { ascending: true }).range(de, a)),
   ]);
   if (leads.error) console.error("[biens] demandes", safeError(leads.error));
-  const demandes = leads.error ? null : (leads.data as Brut[]).map((l) => ({ id: String(l.id), le: String(l.created_at), nom: [txt(l.first_name), txt(l.last_name)].filter(Boolean).join(" ") || null }));
+  const demandes = leads.error ? null : openLeads(leads.data as Brut[]).map((l) => ({ id: String(l.id), le: String(l.created_at), nom: [txt(l.first_name), txt(l.last_name)].filter(Boolean).join(" ") || null }));
   const lignes = new Map((e?.lignes ?? []).map((l) => [l.reference, l]));
   const liste = e ? contactsCompatibles(e, candidat(r)).map((c) => {
     const x = lignes.get(c.reference)?.recherche;

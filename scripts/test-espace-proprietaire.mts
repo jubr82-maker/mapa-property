@@ -40,7 +40,7 @@ const bien = (id: string, n: string, x: object = {}) => ({
   id, slug: `bien-${n}`, title_fr: `Appartement exemple ${n}`, title_en: `Example flat ${n}`, title_de: null, transaction: "sale", property_type: "appartement", country: "LU", city: "Mamer", city_commune: "Mamer",
   price: 800000, price_on_demand: false, surface: 100, living_surface: 100, usable_surface: null, land_surface: null, is_published: true, archived_at: null, status_banner: null, created_at: "2027-01-01T08:00:00Z", property_images: [], ...x,
 });
-const SECRET = { first_name: "SECRETPRENOM", last_name: "SECRETNOM", email: "exemple9@domaine-test.lu", phone: "+352 000 000 009", message: "SECRETMESSAGE" };
+const SECRET = { first_name: "FictifSECRETprenom", last_name: "FictifSECRETnom", email: "exemple9@domaine-test.lu", phone: "+352 000 000 009", message: "SECRETMESSAGE" };
 const jour = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const rdv = (n: number, property_id: string, type: string, etat: string, debut: string) => ({ id: ID(n), property_id, type, etat, debut, note: "SECRETNOTE", lieu: "SECRETLIEU" });
 const poser = () => {

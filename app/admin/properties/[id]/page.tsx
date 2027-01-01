@@ -210,7 +210,7 @@ export default async function AdminPropertyEditPage({
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
 
       {/* Rendu seulement dans le nouvel admin, comme les rendez-vous. */}
-      {rendezVous ? <p><Link href={`/admin/properties/${data.id}/suivi`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{ta27("bien_suivi")}</Link></p> : null}
+      {rendezVous ? <p><Link href={`/admin/properties/${data.id}/suivi`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4"><TexteEntier texte={ta27("bien_suivi")} /></Link></p> : null}
       {rendezVous}
 
       {/* Croisements (16 dec. 2026) : contacts dont la recherche correspond. */}

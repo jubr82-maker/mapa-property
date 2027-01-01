@@ -120,11 +120,11 @@ export function SuiviBien({ suivi: s, lienSite, rendezVous, proprietaire, aide }
                 </ul>
                 {s.recherches.length > RECHERCHES_MAX ? <p className="a27-note">{t("recherches_suite", { n: s.recherches.length - RECHERCHES_MAX })}</p> : null}
                 <p className="a27-actions">
-                  <Link href={`/admin/emails/envoi/nouveau?modele=selection&bien=${b.id}`} className="a27-btn">{t("recherches_proposer")}</Link>
+                  <Link href={`/admin/emails/envoi/nouveau?modele=selection&bien=${b.id}`} className="a27-btn"><TexteEntier texte={t("recherches_proposer")} /></Link>
                   <Link href={`/admin/contacts?bien=${b.id}`} className="a27-btn a27-btn-doux">{t("recherches_liste")}</Link>
                 </p>
               </>
-            ) : <p className="a27-note">{t("recherches_vide")}</p>}
+            ) : <p className="a27-note"><TexteEntier texte={t("recherches_vide")} /></p>}
           </div>
         </section>
       )}

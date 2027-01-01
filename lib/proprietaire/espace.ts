@@ -2,8 +2,8 @@
 // lien prive. Serveur seulement.
 //   - le bien vient UNIQUEMENT du lien retrouve par l'empreinte du jeton ;
 //   - lien inconnu, expire ou revoque : meme reponse, sans dire laquelle ;
-//   - aucun nom, e-mail, telephone ni message d'un acquereur n'est lu : des
-//     nombres seulement (lecture sans contenu, « head ») ;
+//   - rien de ce qu'un acquereur a ecrit n'est lu, ni son nom ni ses
+//     coordonnees : des nombres seulement (lecture sans contenu, « head ») ;
 //   - une lecture en panne n'est jamais montree comme un zero.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
@@ -54,7 +54,7 @@ async function contenu(svc: SupabaseClient, id: string, langue: LangueProprietai
   const b = await svc.from("properties").select("slug,title_fr,title_en,title_de,transaction,property_type,country,city,city_commune:listing_data->facts->>city_commune,price,price_on_demand,surface,living_surface,usable_surface,land_surface,is_published,property_images(url,sort)").eq("id", id).limit(1);
   const bien = ((b.data ?? []) as unknown as Brut[])[0];
   if (b.error || !bien) return (signaler("bien", b.error), null);
-  const compter = async (quoi: string, q: PromiseLike<{ count: number | null; error: { code?: string; message?: string } | null }>): Promise<Nombre> => {
+  const compter = async (quoi: string, q: PromiseLike<{ count: number | null; error: { code?: string } | null }>): Promise<Nombre> => {
     const { count, error } = await q;
     // Table absente, lecture sans contenu : la librairie ne rend ni erreur ni
     // nombre. Jamais un faux zero.

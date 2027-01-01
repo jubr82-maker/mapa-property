@@ -397,7 +397,10 @@ body[data-admin] .a27-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding
 body[data-admin] .a27-ancre { scroll-margin-top: 20px; }
 body[data-admin] .a27-formulaire { display: flex; flex-direction: column; gap: 18px; }
 body[data-admin] .a27-formulaire label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-weight: 600; }
-body[data-admin] .a27-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 16px; }
+body[data-admin] .a27-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+body[data-admin] .a27-champ-date { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Bouton du calendrier (DateField) : sans trait, comme tout le nouvel admin. Les styles du champ sont sur l'element, d'ou la priorite. */
+body[data-admin] .a27-page [role="group"]:has(> .a27-saisie) > button { border: 0 !important; border-radius: 14px !important; background-color: var(--a27-voile) !important; }
 body[data-admin] .a27-saisie { width: 100%; min-width: 0; min-height: 48px; padding: 10px 16px; border-radius: 14px; background-color: var(--a27-voile); color: var(--a27-texte); font: 400 17px/1.4 var(--font-sans), sans-serif; }
 body[data-admin] .a27-saisie::placeholder { color: var(--a27-texte2); opacity: 1; }
 body[data-admin] .a27-aller .a27-saisie { width: auto; }

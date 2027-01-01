@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { DateField } from "@/components/ui/DateField";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { ADRESSE_JOURNEE } from "@/lib/admin2027/menu";
 import { dureeDe, duJour, lundiDe, semaineDe } from "@/lib/crm/rendez-vous";
@@ -82,7 +83,7 @@ export function Agenda({ donnees: d, aide }: { donnees: DonneesAgenda; aide?: Re
           <form action="/admin/agenda" className="a27-aller">
             <input type="hidden" name="vue" value={d.vue} />
             <label htmlFor="agenda-date">{t("agenda_aller")}</label>
-            <input key={d.date} id="agenda-date" type="date" name="date" required className="a27-saisie" defaultValue={d.date} />
+            <DateField key={d.date} id="agenda-date" name="date" required inputClassName="a27-saisie" ariaLabel={t("agenda_aller")} defaultValue={d.date} />
             <button type="submit" className="a27-btn a27-btn-doux">{t("agenda_voir")}</button>
           </form>
         </nav>
@@ -99,7 +100,7 @@ export function Agenda({ donnees: d, aide }: { donnees: DonneesAgenda; aide?: Re
               <div className="a27-bloc"><FormulaireRdv key={`${d.formulaire.id ?? "nouveau"}-${d.formulaire.jour}`} depart={d.formulaire} vue={d.vue} /></div>
             </section>
           ) : (
-            <p><Link href={`${adresse(d.vue, d.date)}&nouveau=1#agenda-formulaire`} className="a27-btn">{t("action_rendez_vous")}</Link></p>
+            <p><Link href={`${adresse(d.vue, d.date)}&nouveau=1#agenda-formulaire`} className="a27-btn"><TexteEntier texte={t("action_rendez_vous")} /></Link></p>
           )}
           <section className="a27-zone" data-bloc="agenda">
             {tete(t("agenda_rendez_vous"), t("aide_agenda"))}
@@ -109,7 +110,7 @@ export function Agenda({ donnees: d, aide }: { donnees: DonneesAgenda; aide?: Re
                 return (
                   <section key={jour} className="a27-bloc" data-jour={jour} aria-label={nomJour(jour)}>
                     {d.vue === "semaine" ? <h3 className="a27-jour">{nomJour(jour)}{jour === d.aujourdhui ? <> <span className="a27-etiquette">{t("agenda_aujourdhui")}</span></> : null}</h3> : null}
-                    {l.length ? <ul className="a27-rdvs">{l.map((r) => <LigneRdv key={r.id} r={r} vue={d.vue} />)}</ul> : <p className="a27-note">{t("agenda_vide")}</p>}
+                    {l.length ? <ul className="a27-rdvs">{l.map((r) => <LigneRdv key={r.id} r={r} vue={d.vue} />)}</ul> : <p className="a27-note"><TexteEntier texte={t("agenda_vide")} /></p>}
                   </section>
                 );
               })}
@@ -123,7 +124,7 @@ export function Agenda({ donnees: d, aide }: { donnees: DonneesAgenda; aide?: Re
           ) : null}
           {annules.length ? (
             <details className="a27-detail" data-bloc="annules">
-              <summary className="a27-lien">{t("agenda_annules", { n: annules.length })}</summary>
+              <summary className="a27-lien"><span><TexteEntier texte={t("agenda_annules", { n: annules.length })} /></span></summary>
               <div className="a27-bloc"><ul className="a27-rdvs">{annules.map((r) => <LigneRdv key={r.id} r={r} vue={d.vue} avecDate />)}</ul></div>
             </details>
           ) : null}
