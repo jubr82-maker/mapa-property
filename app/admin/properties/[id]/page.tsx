@@ -28,6 +28,7 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { safeError } from "@/lib/security/safe-log";
 import { Retour } from "@/app/admin/_k/Retour";
+import { Epingler } from "@/components/admin/a27/Epingler";
 import { CompatiblesBien } from "./_compatibles/CompatiblesBien";
 import "./_compatibles/compatibles.css";
 
@@ -76,6 +77,8 @@ export default async function AdminPropertyEditPage({
   // Type de mandat (oct. 2026) : colonne ajoutee par le SQL 16. Lue a part
   // pour que la fiche reste editable tant que ce SQL n'est pas execute
   // (colonne absente : boutons desactives, rien n'est envoye).
+  const refRes = await supabase.from("properties").select("reference").eq("id", id).maybeSingle();
+  const reference = (refRes.data as { reference?: string | null } | null)?.reference ?? String(data.id).slice(0, 8);
   const mandateRes = await supabase.from("properties").select("mandate_type").eq("id", id).maybeSingle();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const claudeUsage = await loadClaudeUsage(supabase, await getUsdPerEur());
@@ -194,6 +197,8 @@ export default async function AdminPropertyEditPage({
         <div className="text-sm font-semibold text-ink">
           <StatutExplique statut={`bien.${publie ? "published" : "draft"}`}>{t(publie ? "status_published" : "status_draft")}</StatutExplique>
         </div>
+        {/* Nouvel admin seulement : rien ne s'affiche dans l'ancien. */}
+        <Epingler href={`/admin/properties/${data.id}`} reference={reference} />
         {cree && <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><TexteEntier texte={tc("bien_cree")} /></p>}
       </header>
 

@@ -148,6 +148,9 @@ body[data-admin] .a27-chercher {
 }
 body[data-admin] .a27-chercher span { flex: 1; min-width: 0; }
 body[data-admin] .a27-touche { padding: 2px 8px; border-radius: 8px; background-color: var(--a27-barre-voile); color: inherit; font: 500 14px/1.4 var(--font-sans), sans-serif; }
+body[data-admin] .a27-menu { display: flex; flex: 1; flex-direction: column; gap: 18px; }
+/* Seulement dans la barre repliee : ouvre « Tout piloter ». */
+body[data-admin] .a27-ouvre-tout { display: none; }
 body[data-admin] .a27-groupe { display: flex; flex-direction: column; gap: 2px; }
 body[data-admin] .a27-groupe-nom { padding: 0 12px 4px; color: var(--a27-barre-texte2); font-size: 14px; font-weight: 500; line-height: 1.3; }
 body[data-admin] .a27-entrees { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
@@ -184,7 +187,8 @@ body[data-admin] .a27-annonce { position: absolute; width: 1px; height: 1px; cli
 
 /* Repliee : icones seules, pastille cuivre si quelque chose attend. */
 body[data-admin] .a27-coque[data-a27-repliee] .a27-barre { padding-inline: 10px; }
-body[data-admin] .a27-coque[data-a27-repliee] .a27-barre :is(.a27-entree-nom, .a27-groupe-nom, .a27-chercher span, .a27-touche, .a27-compte, .a27-range, .a27-reste-corps, .a27-marque a) { display: none; }
+body[data-admin] .a27-coque[data-a27-repliee] .a27-barre :is(.a27-entree-nom, .a27-groupe-nom, .a27-chercher span, .a27-touche, .a27-compte, .a27-range, .a27-reste, .a27-marque a) { display: none; }
+body[data-admin] .a27-coque[data-a27-repliee] .a27-barre .a27-ouvre-tout { display: flex; flex: none; }
 body[data-admin] .a27-coque[data-a27-repliee] .a27-barre :is(.a27-entree, .a27-chercher, .a27-marque) { justify-content: center; gap: 0; padding-inline: 0; }
 body[data-admin] .a27-coque[data-a27-repliee] .a27-barre .a27-case { position: absolute; right: 8px; top: 7px; width: auto; }
 body[data-admin] .a27-coque[data-a27-repliee] .a27-barre .a27-pastille { min-width: 10px; width: 10px; height: 10px; padding: 0; background-color: var(--a27-accent); font-size: 0; }
@@ -194,7 +198,8 @@ body[data-admin] .a27-coque[data-a27-repliee] .a27-barre .a27-poignee { display:
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   body[data-admin] .a27-coque[data-admin-2027] { grid-template-columns: 76px minmax(0, 1fr); }
   body[data-admin] .a27-coque .a27-barre { padding-inline: 10px; }
-  body[data-admin] .a27-coque .a27-barre :is(.a27-entree-nom, .a27-groupe-nom, .a27-chercher span, .a27-touche, .a27-compte, .a27-range, .a27-reste-corps, .a27-repli) { display: none; }
+  body[data-admin] .a27-coque .a27-barre :is(.a27-entree-nom, .a27-groupe-nom, .a27-chercher span, .a27-touche, .a27-compte, .a27-range, .a27-reste, .a27-repli) { display: none; }
+  body[data-admin] .a27-coque .a27-barre .a27-ouvre-tout { display: flex; flex: none; }
   body[data-admin] .a27-coque .a27-barre :is(.a27-entree, .a27-chercher, .a27-marque) { justify-content: center; gap: 0; padding-inline: 0; }
   body[data-admin] .a27-coque .a27-barre .a27-marque a { display: inline-flex; }
   body[data-admin] .a27-coque .a27-barre .a27-marque img { width: 52px; height: auto; }
@@ -219,6 +224,9 @@ body[data-admin] .a27-tout {
 body[data-admin] .a27-tout[open] { display: flex; flex-direction: column; gap: 20px; animation: a27-monte 240ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 body[data-admin] .a27-tout-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 12px; }
 body[data-admin] .a27-tout-titre { font-family: var(--font-display), sans-serif; font-size: 32px; font-weight: 700; line-height: 1.05; }
+@media (min-width: 1024px) {
+  body[data-admin] .a27-tout { width: min(460px, 100%); max-height: calc(100dvh - 24px); margin: 12px auto 12px 12px; border-radius: 28px; }
+}
 @media (max-width: 1023.98px) {
   body[data-admin] .a27-coque[data-admin-2027] { display: block; }
   body[data-admin] .a27-coque .a27-barre { display: none; }

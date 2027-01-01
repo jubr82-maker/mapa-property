@@ -14,4 +14,6 @@ import dynamic from "next/dynamic";
 export const AdminNavProvider = dynamic(() => import("@/components/admin/AdminNavProvider").then((m) => m.AdminNavProvider));
 export const AdminSidebar = dynamic(() => import("@/components/admin/AdminSidebar").then((m) => m.AdminSidebar));
 export const AdminMobileHeader = dynamic(() => import("@/components/admin/AdminMobileNav").then((m) => m.AdminMobileHeader));
-export const AdminMobileNav = dynamic(() => import("@/components/admin/AdminMobileNav").then((m) => m.AdminMobileNav));
+// Nouvel admin (janv. 2027) : demande seulement si son cookie est pose.
+export const CoqueA27 = dynamic(() => import("@/components/admin/a27/CoqueA27").then((m) => m.CoqueA27));
+export const AdminMobileNav =dynamic(() => import("@/components/admin/AdminMobileNav").then((m) => m.AdminMobileNav));

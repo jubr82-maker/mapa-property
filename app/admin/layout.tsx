@@ -6,7 +6,8 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
 // Menu et barres : charges a la demande, jamais envoyes a la page de connexion.
-import { AdminMobileHeader, AdminMobileNav, AdminNavProvider, AdminSidebar } from "@/components/admin/CoqueAdmin";
+import { AdminMobileHeader, AdminMobileNav, AdminNavProvider, AdminSidebar, CoqueA27 } from "@/components/admin/CoqueAdmin";
+import { etatA27 } from "@/lib/admin2027/activation";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import "../globals.css";
 // Serie 4 (26/12) : classes Tailwind de l'admin, hors de la feuille publique.
@@ -177,6 +178,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
     chargerReglagesAcces(supabase).catch(() => null),
   ]);
   const responsable = estResponsableConformite(user.email, reglages);
+  // Nouvel admin (janv. 2027) : seulement si cet appareil l'a active. Sans
+  // son cookie, l'ancienne coque ci-dessous s'affiche, inchangee.
+  const a27 = await etatA27();
 
   return (
     <Textes complete>
@@ -191,6 +195,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       recherche={entreesRecherche(responsable)}
       initialFond={fond}
     >
+    {a27.actif ? (
+      <CoqueA27 theme={a27.theme} repliee={a27.repliee} outils={<><AdminTableCards /><AdminIdleWatcher /><SuiviPages /></>}>
+        {children}
+      </CoqueA27>
+    ) : (
     <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
       {/* Ordinateur : barre laterale. Telephone : en-tete compact et barre
           au pouce (AdminMobileNav). */}
@@ -225,6 +234,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         <SuiviPages />
       </div>
     </div>
+    )}
     </AdminNavProvider>
     </Textes>
   );

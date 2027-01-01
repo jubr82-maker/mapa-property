@@ -18,6 +18,7 @@ import { emailsDuContact } from "@/lib/email/campagnes";
 import { lireMarquages } from "@/lib/email/marquages";
 import { modele as modeleEmail } from "@/lib/email/modeles-clients";
 import { verifierProposition } from "@/lib/email/proposer-bien";
+import { Epingler } from "@/components/admin/a27/Epingler";
 import { FicheView } from "../_components/FicheView";
 import { MessageView } from "../_components/MessageView";
 import { getTranslations } from "next-intl/server";
@@ -78,6 +79,8 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   return (
     <>
     <AidePage route="/admin/contacts/[ref]" />
+    {/* Nouvel admin seulement : garde la reference, jamais le nom. */}
+    <Epingler href={`/admin/contacts/${c.reference}`} reference={c.reference} />
     <FicheView
       complements={complements}
       propositionRefus={proposition && !proposition.ok ? proposition.erreur : null}
