@@ -15,8 +15,8 @@ Rien n'a été envoyé, publié ni mis en ligne. Aucun SQL n'a été exécuté. 
 | 6. Module Biens | fait et vérifié par les tests |
 | 7. Espace propriétaire | fait et vérifié par les tests, avec une fausse base. Ne marche qu'après le SQL 95 |
 | 8. Liste des contacts | fait et vérifié par les tests |
-| 9. Tests | voir la partie 8 |
-| 10. Enregistrement dans git | un enregistrement par phase, aucun push |
+| 9. Tests | fait et vérifié : tout est vert, sauf 5 tests réservés à Julien, non lancés (partie 8) |
+| 10. Enregistrement dans git | fait : un enregistrement par phase, plus une correction de la phase 6 et une après le contrôle neutre. Aucun push |
 
 ## 2. Ce qui a été choisi, et pourquoi
 
@@ -45,6 +45,8 @@ Rien n'a été envoyé, publié ni mis en ligne. Aucun SQL n'a été exécuté. 
 - Octobre était attendu le 2 décembre 2026, novembre l'est le 6 janvier 2027.
 - Défaut certain, corrigé : si la base ne répondait pas au moment où la page se rafraîchit, les valeurs de septembre étaient remises et gardées. Maintenant la page précédente reste en place.
 - Autres blocages possibles, que je ne peux pas vérifier d'ici : une des 8 séries de la BCE manque ou change de format ; la tâche du matin est coupée à 300 secondes ; la clé de service manque ; l'écriture est refusée (SQL 41) ; la page garde sa copie (1 jour pour Simulateurs et Rendement, 30 jours pour Capacité d'emprunt).
+- Reste possible : la page Financement ne garde pas de copie. Pendant une panne de la base, elle montre encore les taux de secours de septembre 2026.
+- Conséquence de la correction : si la base est en panne pendant `pnpm build`, la construction peut échouer. Déduit du code, pas essayé. Dans ce cas, relance-la plus tard.
 - Où regarder : admin, page Santé, journal, ligne « Taux BCE ». Je ne peux pas dire laquelle de ces raisons Julien a vue.
 
 ### Phase 4, largeurs
@@ -72,6 +74,7 @@ Le cadre extérieur faisait déjà 1360 px, comme Estimer et Mentions légales.
 
 ### Phase 6, biens
 - Note de qualité : chaque point compte pareil. Seuils choisis par moi, à valider : 10 photos (3 pour un terrain ou un parking) et 150 mots de description.
+- « Vente ou location » n'est pas un point de la note : l'import refuse déjà un bien sans ce choix, et la fiche n'a pas d'endroit précis où t'y mener.
 - Un plan est reconnu au texte de la photo, s'il commence par « Plan ».
 - Le prix du bien s'affiche comme sur le site : ce n'est pas un honoraire, donc pas de TVA.
 - « Demandes » compte les demandes envoyées depuis le site. Aucune donnée : une phrase, jamais un faux zéro.
@@ -104,6 +107,8 @@ Aucun des deux n'a été exécuté, ni même essayé sur une base de test. Avant
 ## 4. Refus et écarts
 
 - **Un refus de sécurité, phase 6** : la « Barrière IA » a bloqué une recherche de texte jugée trop large (le mot `admin/properties` dans trois endroits de l'admin). Elle n'a pas été relancée.
+- **Un refus de sécurité pour l'agent du contrôle neutre**, même raison : une recherche trop large dans `components` et `app/admin`. **Il n'a pas respecté la règle 7** : plus tard, il a cherché le même sujet dans un seul fichier de test. Il l'a dit lui-même. Lecture seule, aucune donnée réelle.
+- Autres écarts de cet agent à la règle 3, en lecture seule : recherche dans `package.json` et dans le texte de la mission, ouverture de `next.config.ts` et `proxy.ts`.
 - Une quinzaine de recherches ont échoué sur une faute de frappe ou un dossier qui n'existe pas. Ce n'étaient pas des refus ; elles ont été réécrites.
 - Écart à la règle 3 : une recherche dans `node_modules/@supabase/postgrest-js`, hors des dossiers autorisés, pour savoir ce que répond une table absente. Lecture seule.
 - Écart à la règle 3 : des recherches limitées aux fichiers `package.json` et `next.config.ts`, à la racine, au texte de la mission et aux résultats de mes tests. Un `git diff` d'un seul fichier, qui n'est pas dans la liste. Lecture seule.
@@ -131,7 +136,14 @@ Aucun des deux n'a été exécuté, ni même essayé sur une base de test. Avant
 3. `pnpm test:seo`
 4. `pnpm test:fuites`
 
+Trois autres tests te sont réservés et n'ont pas été lancés. Ils ne sont pas à lancer maintenant, sauf si tu le décides :
+- `scripts/securite/test-attaque-exterieure.mjs` vise la vraie base ;
+- `scripts/seo/test-rendu-build.mjs` demande une compilation et un serveur ;
+- `scripts/test-etape1-documents.mts` se lance sur ta consigne.
+
 ## 8. Tests
+
+**Résultat final, après toutes les corrections** : six lots sur six verts, moteur d'estimation 16 sur 16, `pnpm exec tsc --noEmit` sans erreur. Ces tests utilisent une fausse base. Les 5 tests qui te sont réservés (`test:security`, `test:fuites` et les trois cités en partie 7) n'ont pas été lancés.
 
 Premier passage des six lots : 8 fichiers rouges, dus au travail de cette nuit. Mes contrôles phase par phase ne les avaient pas vus. Les corrections :
 
@@ -141,3 +153,14 @@ Premier passage des six lots : 8 fichiers rouges, dus au travail de cette nuit. 
 - Noms d'exemple de trois tests rendus visiblement faux.
 - Les autres étaient des contrôles à tenir à jour : deux nouvelles tables à classer, un mot à retirer d'un commentaire, une adresse prise pour un code couleur, un test à adapter à la page avec son aide.
 - Trois contrôles ont été complétés, sans être affaiblis : la liste des tables sans donnée de personne, la liste des fichiers qui déchiffrent, et l'accord d'écrire « aucun trait » en priorité.
+
+## 9. Contrôle neutre
+
+Un agent qui n'avait pas fait le travail a tout relu, deux fois. Aucun défaut grave. Au second passage, aucun défaut dans le code. Ce qu'il a fait corriger :
+
+- Un contact réuni deux fois de suite avec d'autres fiches perdait ses rendez-vous à l'écran. Corrigé, avec un test.
+- Un nombre de vues inconnu pouvait se lire comme « aucune vue ». Corrigé, avec un test.
+- E-mail off-market : l'anglais, l'allemand et le luxembourgeois parlaient d'une rencontre au lieu d'un échange de vive voix, et deux traductions ajoutaient « seulement ». Corrigé.
+- Ce bilan, complété après son second passage. Il n'a pas relu ces derniers ajouts.
+
+Il n'a pas pu vérifier : le rendu dans un navigateur, les SQL sur une vraie base, la qualité du luxembourgeois.

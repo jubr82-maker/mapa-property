@@ -42,7 +42,7 @@ Fichier : `lib/email/modeles-emails.json`. Clé : identifiant du modèle, puis `
 | --- | --- |
 | Bonjour [prénom], | Moien [prénom], |
 | Merci pour votre demande concernant nos biens confidentiels. Pour vous présenter ceux qui correspondent vraiment à votre projet, je vous propose un court échange d'une dizaine de minutes : vos critères, votre calendrier et le financement envisagé. | Merci fir Är Ufro zu eise vertrauleche Immobilien. Fir Iech déi ze presentéieren, déi wierklech zu Ärem Projet passen, proposéieren ech Iech e kuerzt Gespréich vun ongeféier zéng Minutten: Är Critèren, Äre Kalenner an d'Finanzéierung, déi Dir plangt. |
-| Comme pour chacun de nos acquéreurs, les dossiers complets sont ensuite communiqués après la signature d'un accord de confidentialité et la vérification de votre capacité financière. | Wéi bei jidderengem vun eise Keefer ginn déi komplett Dossieren duerno eréischt no der Ënnerschrëft vun engem Confidentialitéitsaccord an der Verifikatioun vun Äre finanzielle Méiglechkeeten iwwermëttelt. |
+| Comme pour chacun de nos acquéreurs, les dossiers complets sont ensuite communiqués après la signature d'un accord de confidentialité et la vérification de votre capacité financière. | Wéi bei jidderengem vun eise Keefer ginn déi komplett Dossieren duerno, no der Ënnerschrëft vun engem Confidentialitéitsaccord an der Verifikatioun vun Äre finanzielle Méiglechkeeten, iwwermëttelt. |
 | Quel moment vous conviendrait le mieux ? | Wéi ee Moment géif Iech am beschte passen? |
 
 ### demande-offmarket, version personnelle
@@ -50,7 +50,7 @@ Fichier : `lib/email/modeles-emails.json`. Clé : identifiant du modèle, puis `
 | Français | Luxembourgeois |
 | --- | --- |
 | Bonjour [prénom], | Moien [prénom], |
-| Merci pour votre confiance. J'ai bien noté votre intérêt pour nos biens confidentiels. Je vous propose que l'on en parle de vive voix, une dizaine de minutes, pour que je vous présente uniquement ce qui correspond à ce que vous cherchez. | Merci fir Äert Vertrauen. Ech hunn Ären Interessi un eise vertrauleche Immobilie gutt notéiert. Ech proposéieren Iech, datt mir ongeféier zéng Minutte perséinlech doriwwer schwätzen, fir datt ech Iech nëmmen dat presentéieren, wat zu Ärer Sich passt. |
+| Merci pour votre confiance. J'ai bien noté votre intérêt pour nos biens confidentiels. Je vous propose que l'on en parle de vive voix, une dizaine de minutes, pour que je vous présente uniquement ce qui correspond à ce que vous cherchez. | Merci fir Äert Vertrauen. Ech hunn Ären Interessi un eise vertrauleche Immobilie gutt notéiert. Ech proposéieren Iech, datt mir ongeféier zéng Minutten direkt doriwwer schwätzen, fir datt ech Iech nëmmen dat presentéieren, wat zu Ärer Sich passt. |
 | Les dossiers complets suivent après la signature d'un accord de confidentialité. | Déi komplett Dossieren kommen no der Ënnerschrëft vun engem Confidentialitéitsaccord. |
 | Quand puis-je vous appeler ? | Wéini däerf ech Iech uruffen? |
 

@@ -58,9 +58,14 @@ export type FiltreRdv = { de: string; a: string } | { reportes: true } | { id: s
 export async function lireRendezVous(svc: SupabaseClient, f: FiltreRdv): Promise<{ ok: true; lignes: RendezVous[] } | EchecRdv> {
   let contacts: string[] = [];
   if ("contact" in f) {
-    const absorbes = await svc.from("crm_contacts").select("id").eq("fusionne_dans", f.contact).limit(100);
-    if (absorbes.error && !sqlAbsent(absorbes.error)) return echec(absorbes.error);
-    contacts = [f.contact, ...((absorbes.data ?? []) as Brut[]).map((x) => String(x.id))];
+    // Fiches absorbees, et celles qu'elles avaient deja absorbees.
+    contacts = [f.contact];
+    for (let suite = [f.contact]; suite.length; ) {
+      const { data, error } = await svc.from("crm_contacts").select("id").in("fusionne_dans", suite).limit(500);
+      if (error && !sqlAbsent(error)) return echec(error);
+      suite = ((data ?? []) as Brut[]).map((x) => String(x.id)).filter((id) => !contacts.includes(id));
+      contacts.push(...suite);
+    }
   }
   const { data, error } = await toutesPages((de, a) => {
     const q = svc.from("rendez_vous").select(COLONNES);

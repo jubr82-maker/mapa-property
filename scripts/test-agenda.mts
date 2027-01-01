@@ -261,6 +261,15 @@ await test("fiches : bloc seulement dans le nouvel admin, rien n'est lu dans l'a
   assert.ok(html.includes('data-rendez-vous-fiche="ok"') && html.includes("Client Exemple 1"));
   for (const f of ["contacts/[ref]", "properties/[id]", "affaires/[ref]", "estimations/[id]"]) assert.match(lire(`app/admin/${f}/page.tsx`), /blocRendezVous\(/, f);
 });
+await test("fiches : les rendez-vous suivent un contact reuni deux fois de suite", async () => {
+  vider();
+  const { lireRendezVous } = await import("../lib/crm/rendez-vous-donnees");
+  db.tables.crm_contacts = [{ id: ID(500), fusionne_dans: null }, { id: ID(501), fusionne_dans: ID(500) }, { id: ID(502), fusionne_dans: ID(501) }, { id: ID(503), fusionne_dans: null }];
+  db.tables.rendez_vous = [ligne(1, { contact_id: ID(502) }), ligne(2, { contact_id: ID(501) }), ligne(3, { contact_id: ID(503) })];
+  const r = await lireRendezVous(supabaseService(), { contact: ID(500) });
+  assert.ok(r.ok);
+  assert.deepEqual(r.lignes.map((x) => x.id).sort(), [db.tables.rendez_vous[0].id, db.tables.rendez_vous[1].id].sort());
+});
 
 // --------------------------------------------------------------- Briefing
 await test("Briefing : rendez-vous du jour a son heure ; annule, reporte, fait ou d'un autre jour absents", async () => {

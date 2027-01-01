@@ -93,7 +93,8 @@ export async function lireStatsBien(svc: SupabaseClient, id: string, slug: strin
   const compter = async (q: PromiseLike<{ count: number | null; error: { code?: string } | null }>): Promise<number | null> => {
     const { count, error } = await q;
     if (error) console.error("[biens] statistiques", { code: error.code ?? null });
-    return error ? null : (count ?? 0);
+    // Ni erreur ni nombre (table absente, lecture sans contenu) : inconnu, jamais un faux zero.
+    return error ? null : count;
   };
   const vues = () => svc.from("property_views").select("property_id", { count: "exact", head: true }).eq("property_id", id);
   const clics = (type: string, bien: string) => svc.from("tracking_events").select("id", { count: "exact", head: true }).eq("event_type", type).eq("event_data->>property_id", bien);

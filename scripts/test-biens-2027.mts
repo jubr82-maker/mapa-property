@@ -172,6 +172,10 @@ await test("chiffres : seulement ce que le site a enregistre pour ce bien ; clic
   const clic = (event_type: string, event_data: object) => ({ id: randomUUID(), event_type, event_data });
   db.tables.tracking_events = [clic("contact_reveal", { property_id: "maison-exemple-1", target: "reveal" }), clic("contact_reveal", { property_id: "maison-exemple-1", target: "phone" }), clic("sibling_carousel_click", { property_id: ID(1) }), clic("contact_reveal", { property_id: "autre", target: "reveal" })];
   assert.deepEqual(await D.lireStatsBien(svc, ID(1), "maison-exemple-1", now), { vues: 2, vuesMois: 1, telephone: 1, suggestions: 1 });
+  // Table absente : la librairie ne rend ni erreur ni nombre. Inconnu, jamais zero.
+  const muette: Record<string, unknown> = { then: (f: (x: object) => void) => f({ count: null, error: null }) };
+  for (const k of ["select", "eq", "gte"]) muette[k] = () => muette;
+  assert.deepEqual(await D.lireStatsBien({ from: () => muette } as never, ID(1), null, now), { vues: null, vuesMois: null, telephone: null, suggestions: null });
 });
 await test("aucun nombre sans donnee : rien d'enregistre dit en une phrase, une panne n'est jamais un zero", async () => {
   vider();
