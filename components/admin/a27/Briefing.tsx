@@ -147,8 +147,8 @@ function titreRendez({ t }: Outils, r: Rendez): string {
   return t("rdv_signature", { signature: r.signature ?? "acte", affaire: r.titre ?? "" });
 }
 
-/** `mention` : bandeau de l'apercu. `essai` : rien n'est envoye au serveur. `aide` : aide de la page. */
-export function Briefing({ donnees: d, mention, essai = false, aide }: { donnees: DonneesBriefing; mention?: string; essai?: boolean; aide?: ReactNode }) {
+/** `mention` et `explication` : bandeau de l'apercu. `essai` : rien n'est envoye au serveur. `aide` : aide de la page. */
+export function Briefing({ donnees: d, mention, explication, essai = false, aide }: { donnees: DonneesBriefing; mention?: string; explication?: string; essai?: boolean; aide?: ReactNode }) {
   const t = useTranslations("admin_2027");
   const te = useTranslations("admin_estimations");
   const tl = useTranslations("admin_listes");
@@ -171,7 +171,7 @@ export function Briefing({ donnees: d, mention, essai = false, aide }: { donnees
 
   return (
     <div className="a27-page" data-a27-page>
-      {mention ? <p className="a27-mention" role="note">{mention}</p> : null}
+      {mention ? <div className="a27-entete" role="note"><p className="a27-mention">{mention}</p><p className="a27-note">{explication}</p></div> : null}
       <header className="a27-entete">
         <p className="a27-date">{d.prenom ? t("bonjour", { date, prenom: d.prenom }) : t("bonjour_seul", { date })}</p>
         <h1 className="a27-titre">{n ? t("titre", { n, moment, minutes: minutesDe(d.cartes) }) : d.incomplet ? t("titre_incomplet") : t("titre_regle", { moment })}</h1>

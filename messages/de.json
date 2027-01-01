@@ -13214,6 +13214,7 @@
     "signal_texte": "{commune}: {semaine} Bewertungsanfragen in 7 Tagen, gegenüber {moyenne} pro Woche im Schnitt der 8 Wochen davor.",
     "signal_voir": "Anfragen ansehen",
     "essai_texte": "Ein neues Dashboard ist bereit: deine Entscheidungen des Tages, eine nach der anderen. Du kannst jederzeit hierher zurückkehren.",
+    "essai_apercu": "Ein Beispiel ansehen",
     "essayer": "Neues Dashboard ausprobieren",
     "revenir": "Zurück zum alten Dashboard",
     "reglages_titre": "Neues Dashboard",

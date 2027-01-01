@@ -29,6 +29,22 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     ],
   },
   {
+    route: "/admin/apercu-2027",
+    titre: "Aperçu du nouveau tableau de bord",
+    rubrique: "rub.jour",
+    but: "Découvrir le nouveau tableau de bord avec des données inventées, avant de l'activer.",
+    etapes: [
+      "Passe d'une carte à l'autre avec les flèches ou en la faisant glisser.",
+      "Ouvre « Détail du calcul » et les petits « ? » pour comprendre chaque bloc.",
+      "Reviens à l'accueil et clique sur « Essayer le nouveau tableau de bord ».",
+    ],
+    questions: [
+      { question: "Ces clients existent-ils ?", reponse: "Non. Les noms, les numéros et les montants sont tous inventés." },
+      { question: "« Plus tard » change-t-il quelque chose ici ?", reponse: "Non. Rien n'est enregistré depuis cette page. Les cartes reviennent quand tu la recharges." },
+      { question: "Comment revenir à l'ancien tableau de bord après l'essai ?", reponse: "Ouvre Réglages, puis « Revenir à l'ancien tableau de bord ». L'essai ne touche que cet appareil." },
+    ],
+  },
+  {
     route: "/admin/rapport-du-jour",
     titre: "Rapport du jour",
     rubrique: "rub.jour",

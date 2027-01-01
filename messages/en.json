@@ -13216,6 +13216,7 @@
     "signal_texte": "{commune}: {semaine} valuation requests in 7 days, against {moyenne} per week on average over the previous 8 weeks.",
     "signal_voir": "See the requests",
     "essai_texte": "A new dashboard is ready: your decisions of the day, one at a time. You can come back to this one whenever you like.",
+    "essai_apercu": "See an example",
     "essayer": "Try the new dashboard",
     "revenir": "Go back to the old dashboard",
     "reglages_titre": "New dashboard",

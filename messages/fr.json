@@ -13209,6 +13209,7 @@
     "signal_texte": "{commune} : {semaine} demandes d'estimation en 7 jours, contre {moyenne} par semaine en moyenne sur les 8 semaines d'avant.",
     "signal_voir": "Voir les demandes",
     "essai_texte": "Un nouveau tableau de bord est prêt : tes décisions du jour, une à la fois. Tu peux revenir à celui-ci quand tu veux.",
+    "essai_apercu": "Voir un exemple",
     "essayer": "Essayer le nouveau tableau de bord",
     "revenir": "Revenir à l'ancien tableau de bord",
     "reglages_titre": "Nouveau tableau de bord",

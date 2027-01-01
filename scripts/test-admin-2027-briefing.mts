@@ -359,6 +359,26 @@ await test("bandeau d'essai dans l'ancien accueil seulement ; reglages du nouvel
   }
 });
 
+await test("apercu : refuse sans session complete ; mention en haut ; aucune table de donnees lue, aucune ecriture", async () => {
+  vider();
+  const Apercu = (await import("../app/admin/apercu-2027/page")).default;
+  for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
+    as(qui);
+    await assert.rejects(Apercu(), /REDIRECT/, qui);
+  }
+  as("admin");
+  db.calls.length = 0;
+  const avant = rendre("fr", await Apercu());
+  assert.match(avant, /class="a27-scene-seule" data-a27-theme="sapin"/);
+  assert.ok(texteDe(avant).startsWith(`|${messages.fr.admin_2027.apercu_mention}`), texteDe(avant).slice(0, 80));
+  session.cookies.set(COOKIE_ACTIF, { value: "1" });
+  assert.doesNotMatch(rendre("fr", await Apercu()), /a27-scene-seule/);
+  assert.deepEqual(db.calls.filter((c) => !/^(rpc:|admin_)/.test(c)), []);
+  assert.deepEqual(db.calls.filter((c) => c.startsWith("admin_taches")), []);
+  // Chaque lien mene a une page qui existe.
+  for (const m of avant.matchAll(/href="(\/admin[^"#?]*)/g)) assert.doesNotThrow(() => lire(`app${m[1]}/page.tsx`), m[1]);
+});
+
 // ------------------------------------------------------------ rien ne part seul
 await test("aucune IA et aucun envoi dans le code du tableau de bord, imports compris", () => {
   const vus = new Set<string>();

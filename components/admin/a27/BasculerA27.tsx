@@ -4,6 +4,7 @@
 // choix est retenu par le serveur, apres controle de la session, et seulement
 // sur cet appareil. La page est rechargee entiere : le menu change aussi.
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { activerA27Action } from "@/app/admin/apparence-actions";
 
@@ -33,6 +34,7 @@ export function BandeauEssai() {
   return (
     <div className="a27-essai" data-a27-essai>
       <p>{t("essai_texte")}</p>
+      <Link href="/admin/apercu-2027" className="a27-lien">{t("essai_apercu")}</Link>
       <BasculerA27 actif={false} />
     </div>
   );
