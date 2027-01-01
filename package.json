@@ -43,6 +43,8 @@
     "test:pack-video": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-pack-video.mts",
     "test:corrections-1230": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-corrections-1230.mts",
     "test:corrections-0101": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-corrections-0101.mts",
+    "test:admin-2027": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027.mts",
+    "test:admin-2027-styles": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-styles.mts",
     "test:sauvegarde":"node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sauvegarde.mts",
     "test:stockage": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-stockage.mts",
     "import:marche": "node --import tsx scripts/opendata/importer.mts",

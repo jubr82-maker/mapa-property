@@ -19,6 +19,8 @@ import "./admin-menu.css";
 import "./nuit.css";
 // 28/12 : aide des pages, statuts expliques, boutons fermes (classes ka-).
 import "./aide.css";
+// Janv. 2027 : nouvel admin (classes a27-), themes et coquille.
+import "./admin-2027.css";
 import { entreesRecherche } from "@/lib/admin/aide/recherche";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
