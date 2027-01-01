@@ -32,14 +32,24 @@ import { alertesActes, lireActesAVenir } from "@/lib/conformite/actes";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { Briefing } from "@/components/admin/a27/Briefing";
+import { etatA27 } from "@/lib/admin2027/activation";
+import { chargerBriefing } from "@/lib/admin2027/charger-briefing";
 
 export const dynamic = "force-dynamic";
 
 const TONE: Record<"critical" | "warning" | "info", Tone> = { critical: "critical", warning: "warning", info: "neutral" };
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   const { supabase, user } = await requireAdminPage();
   const maintenant = new Date();
+  // Nouvel admin (janv. 2027) : briefing a l'accueil, seulement si cet appareil
+  // l'a active. « Agenda » (?vue=journee) garde la page d'avant, entiere.
+  const a27 = await etatA27();
+  if (a27.actif && (await searchParams).vue !== "journee") {
+    const donnees = await chargerBriefing({ sb: supabaseService(), session: supabase, email: user.email, prenom: prenomDe(nomDuCompte(user)), maintenant });
+    return <Briefing donnees={donnees} aide={<AidePage route="/admin" />} />;
+  }
   // Taches et chiffres du jour (SQL 70 a 72), voyant de securite du menu.
   const [journee, securite] = await Promise.all([
     chargerJournee(supabaseService(), maintenant),

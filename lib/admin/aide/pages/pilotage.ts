@@ -25,6 +25,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       { question: "Comment faire disparaître une visite, un devis ou une raison à choisir ?", reponse: "Ouvre la demande et note ce que tu as fait. La ligne quitte la liste ensuite." },
       { question: "Puis-je ajouter mes propres tâches ?", reponse: "Oui, en bas de la liste. Écris de 2 à 200 caractères. Une tâche cochée quitte la liste le lendemain." },
       { question: "À quoi sert « Envoyer un e-mail de test » ?", reponse: "À vérifier que les e-mails du site partent. Le message va à l'adresse de l'agence, jamais à un client." },
+      { question: "Dans le nouveau tableau de bord, que montre le briefing ?", reponse: "Tes décisions du jour, une carte à la fois. Entrée ouvre la fiche, E modifie, L remet la carte à demain. Rien ne part tout seul. La page Ma journée reste dans le menu, sous Agenda." },
     ],
   },
   {

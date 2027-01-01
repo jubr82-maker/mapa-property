@@ -124,7 +124,7 @@ export type ListeAffaires = { ok: true; lignes: LigneAffaire[] } | { ok: false; 
  * lit. Ni nom, ni e-mail, ni telephone, ni adresse n'est demande a la base ; la
  * date d'expiration d'une piece est ouverte pour la regle, jamais affichee.
  */
-const COLONNES_LISTE =
+export const COLONNES_LISTE =
   "id,property_id,reference,type_affaire,prix,date_compromis_prevue,statut,cree_le,properties(id,reference,title_fr,city,property_type)," +
   "crm_parties(id,role,avec_pret,contact:crm_contacts!crm_parties_contact_id_fkey(reference)," +
   "kyc_dossiers(reference,decision,valide_le,niveau_risque,vr_accord_gerant,piece_expiration,ppe_controle_fait,kyc_pieces(type_piece,statut,bloquante),kyc_filtrages(source,fait_le,resultat)))";
@@ -134,7 +134,7 @@ type Brut = Record<string, unknown>;
 const premier = (v: unknown): Brut | null => (Array.isArray(v) ? ((v[0] as Brut | undefined) ?? null) : ((v as Brut | null) ?? null));
 
 /** Affaire d'une ligne de la liste, sous la forme lue par la regle de blocage (contact : reference seule). */
-function affaireDeLaListe(r: Brut): AffaireComplete {
+export function affaireDeLaListe(r: Brut): AffaireComplete {
   const b = premier(r.properties);
   const parties = ((r.crm_parties as Brut[] | null) ?? []).map((p) => {
     const d = premier(p.kyc_dossiers);

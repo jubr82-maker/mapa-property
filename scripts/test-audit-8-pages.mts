@@ -112,15 +112,15 @@ const introuvable = (p: Promise<unknown>) => assert.rejects(p, /404/);
 
 // -------------------------------------------------------------- accueil
 await test("accueil : listes de sanctions ou actes illisibles, la page le dit", async () => {
-  assert.doesNotMatch(textes(await Accueil()), /n'ont pas pu être vérifi/);
+  assert.doesNotMatch(textes(await Accueil(recherche())), /n'ont pas pu être vérifi/);
   panne.tables.add("sanctions_listes");
-  assert.match(textes(await Accueil()), /listes de sanctions n'ont pas pu être vérifi/);
+  assert.match(textes(await Accueil(recherche())), /listes de sanctions n'ont pas pu être vérifi/);
   panne.tables.clear();
   panne.tables.add("crm_affaires");
-  assert.match(textes(await Accueil()), /actes n'ont pas pu être vérifi/);
+  assert.match(textes(await Accueil(recherche())), /actes n'ont pas pu être vérifi/);
   panne.tables.clear();
   panne.tables.add("admin_connections");
-  assert.match(textes(await Accueil()), /connexions récentes n'ont pas pu être lues/);
+  assert.match(textes(await Accueil(recherche())),/connexions récentes n'ont pas pu être lues/);
 });
 
 // ----------------------------------------------------------------- B13

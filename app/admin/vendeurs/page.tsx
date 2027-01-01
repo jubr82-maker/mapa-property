@@ -48,7 +48,7 @@ export default async function VendeursPage() {
   // Statuts presents dans les listes : chacun est explique une fois, en haut.
   const statuts = [...new Set(e.vendeurs.map((v) => v.statut))];
   const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
-    <li key={v.id}>
+    <li key={v.id} id={`vendeur-${v.id}`}>
       <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
         <strong>{v.nom || t("sans_nom")}</strong>
         <span className="k-note">{t("ligne", { delai: v.delai ? t(`delai_${v.delai}`) : "", commune: v.commune ?? t("commune_inconnue"), date: formatDateTime(v.cree_le) })}</span>
