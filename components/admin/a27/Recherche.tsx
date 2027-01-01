@@ -29,7 +29,8 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
   const { masquees, recherche } = useAdminNav();
   const { nomOrigine } = useNomsMenu();
   const [q, setQ] = useState("");
-  const [choisi, setChoisi] = useState(0);
+  // Cle du resultat choisi, jamais sa position : des fiches qui arrivent au-dessus ne changent pas le choix.
+  const [choisi, setChoisi] = useState<string | null>(null);
   const [fiches, setFiches] = useState<Reponse>({ q: "", lignes: [], panne: false });
   const demande = useRef("");
 
@@ -61,7 +62,7 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
     { nom: t("chercher_pages"), lignes: chercherPages(entrees, v).slice(0, 9).map((p) => ({ cle: p.id, href: p.href, nom: p.noms[0], detail: p.sorte })) },
   ].filter((s) => s.lignes.length);
   const plat = sections.flatMap((s) => s.lignes);
-  const actuel = Math.min(choisi, Math.max(0, plat.length - 1));
+  const actuel = Math.max(0, plat.findIndex((r) => r.cle === choisi));
   const enAttente = v.length >= 2 && fiches.q !== v;
   const quitter = () => fenetre.current?.fermer();
 
@@ -69,7 +70,7 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && plat.length) {
       e.preventDefault();
       const n = (actuel + (e.key === "ArrowDown" ? 1 : -1) + plat.length) % plat.length;
-      setChoisi(n);
+      setChoisi(plat[n].cle);
       liste.current?.querySelector(`[data-rang="${n}"]`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter" && plat[actuel]) {
       e.preventDefault();
@@ -99,7 +100,7 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
-            setChoisi(0);
+            setChoisi(null);
             chercher(e.target.value);
           }}
           onKeyDown={surTouche}
@@ -115,7 +116,7 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
             {s.lignes.map((r) => {
               const n = plat.indexOf(r);
               return (
-                <Link key={r.cle} id={`${id}-${n}`} href={r.href} role="option" aria-selected={n === actuel} data-rang={n} data-choisi={n === actuel ? "" : undefined} className="a27-resultat" tabIndex={-1} onMouseMove={() => setChoisi(n)} onClick={quitter}>
+                <Link key={r.cle} id={`${id}-${n}`} href={r.href} role="option" aria-selected={n === actuel} data-rang={n} data-choisi={n === actuel ? "" : undefined} className="a27-resultat" tabIndex={-1} onMouseMove={() => setChoisi(r.cle)} onClick={quitter}>
                   {r.nom}
                   {r.detail ? <span>{r.detail}</span> : null}
                 </Link>

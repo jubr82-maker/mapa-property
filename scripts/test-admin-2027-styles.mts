@@ -60,6 +60,24 @@ await test("contraste : chaque paire texte et fond de chaque theme atteint 4,5 p
   }
 });
 
+await test("contour du clavier : 3 pour 1 au moins sur chaque fond de chaque theme", () => {
+  for (const theme of THEMES) {
+    const v = variables(theme);
+    const c = (nom: string) => lireCouleur(v[nom]);
+    const fond = c("fond");
+    const paires: [string, string, Couleur][] = [
+      ["contour", "le fond", fond], ["contour", "un bloc", poser(c("bloc"), fond)], ["contour", "un survol", poser(c("voile"), fond)],
+      ["accent", "la barre", poser(c("barre"), fond)], ["accent", "la feuille du telephone", c("barre-pleine")],
+      ["barre-pleine", "la carte", c("carte")], ["barre-pleine", "la feuille", c("feuille")], ["barre-pleine", "une alerte", c("accent")],
+    ];
+    for (const [t, n, f] of paires) assert.ok(contraste(c(t), f) >= 3, `${theme} : ${t} sur ${n} = ${contraste(c(t), f).toFixed(2)}`);
+  }
+  // Les regles du fichier suivent bien ces couples.
+  assert.match(css, /\.a27-coque, \.a27-page[^{]*:focus-visible \{ outline: 3px solid var\(--a27-contour\)/);
+  assert.match(css, /:is\(\.a27-barre, \.a27-tout, \.a27-pouce\)[^{]*:focus-visible \{ outline-color: var\(--a27-accent\)/);
+  assert.match(css, /:is\(\.a27-carte, [^{]*:focus-visible,\s*[^{]*:focus-visible \{ outline-color: var\(--a27-barre-pleine\)/);
+});
+
 await test("couleurs demandees par Julien, mot pour mot, dans chaque theme", () => {
   const s = variables("sapin");
   assert.deepEqual([s.fond, s.barre, s.texte, s.texte2, s.accent, s.bloc, s.carte, s["carte-texte"]], ["#1F221A", "rgba(16, 19, 14, 0.78)", "#F6EFDD", "rgba(240, 230, 204, 0.74)", "#E0AF6E", "rgba(240, 230, 204, 0.06)", "#FAF5E9", "#1F221A"]);

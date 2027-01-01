@@ -24,8 +24,8 @@ function foyerDe(paquet: HTMLElement | null): Foyer {
   return a.closest("a, button, summary") ? "controle" : "libre";
 }
 
-/** `essai` : apercu avec donnees d'exemple, rien n'est envoye au serveur. */
-export function PaquetCartes({ cartes, essai = false, entete }: { cartes: VueCarte[]; essai?: boolean; entete: ReactNode }) {
+/** `essai` : apercu avec donnees d'exemple, rien n'est envoye au serveur. `vide` : texte quand aucune carte n'est a montrer. */
+export function PaquetCartes({ cartes, essai = false, entete, vide }: { cartes: VueCarte[]; essai?: boolean; entete: ReactNode; vide: string }) {
   const t = useTranslations("admin_2027");
   const [position, setPosition] = useState(0);
   const [sens, setSens] = useState<Sens>(1);
@@ -45,6 +45,8 @@ export function PaquetCartes({ cartes, essai = false, entete }: { cartes: VueCar
 
   const changer = (s: Sens) => {
     if (n < 2) return;
+    // Le lien utilise part avec sa carte : le clavier reste dans le paquet.
+    if (document.activeElement?.closest(".a27-carte")) zone.current?.focus({ preventScroll: true });
     setSens(s);
     setMessage(null);
     setPosition(allerVers(ici, n, s));
@@ -153,7 +155,7 @@ export function PaquetCartes({ cartes, essai = false, entete }: { cartes: VueCar
           </article>
         </div>
       ) : (
-        <p className="a27-bloc a27-vide">{cartes.length ? t("decisions_fin") : t("decisions_vide")}</p>
+        <p className="a27-bloc a27-vide">{cartes.length ? t("decisions_fin") : vide}</p>
       )}
       <div role="status" className="a27-zone-nom">
         {message ? (

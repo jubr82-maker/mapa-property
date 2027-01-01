@@ -9,11 +9,9 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
 import { siDefinitif } from "@/lib/documents/texte-provisoire";
-import { accordDemande } from "@/lib/email/accord-demande";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
-import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
-import { calculerAvis } from "@/lib/estimation/avis-calcul";
+import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, manqueAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { conclureEnvoi, envoiDeAvis, envoiInterrompu, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, trancherEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { logSensitive } from "@/lib/security/journal";
@@ -39,14 +37,7 @@ async function preparer(admin: Admin, id: string, changements: unknown): Promise
 }
 /** Avant tout envoi ou brouillon : base prete, une raison, une adresse, un accord, une valeur. */
 function manqueA(d: DossierAvis): Refus | null {
-  const manque = !d.disponible ? "sql70"
-    : !parcoursDe(d.demande.inputs?.delaiVente) ? "raison"
-    : !d.demande.contact_email ? "sans_email"
-    : !accordDemande(d.demande) ?"sans_accord"
-    : !(calculerAvis(d.avis!).valeur > 0) ? "sans_valeur"
-    // Tarifs illisibles : un e-mail qui contient un prix attend, l'avis reste dans Aujourd'hui.
-    : attendTarifs(d) ? "tarifs"
-    : null;
+  const manque = manqueAvis(d);
   return manque ? { ok: false, erreur: manque } : null;
 }
 /** PDF de l'avis, ou la raison : texte a valider (cite), sinon PDF impossible. */

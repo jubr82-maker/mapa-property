@@ -3,13 +3,15 @@
 // apres le controle de la session admin. Aucune IA.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
+import { accordDemande } from "@/lib/email/accord-demande";
 import { emailClient } from "@/lib/email/layout";
 import type { EmailPret } from "@/lib/email/outlook";
 import type { SendMailArgs } from "@/lib/email/smtp";
 import { appliquerChangements, echeanceAvis, preparerAvis, type Avis } from "@/lib/estimation/avis";
+import { calculerAvis } from "@/lib/estimation/avis-calcul";
 import { chargerReglages, langueReponse, lireAvis, lirePrixImportes, type AvisEnBase, type ReglagesLus, type StatutAvis } from "@/lib/estimation/avis-donnees";
 import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
-import { tarifsDepuis, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { parcoursDe, tarifsDepuis, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
 import type { ValueOpinionEstimation } from "@/lib/estimation/value-opinion-pdf";
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
@@ -112,6 +114,21 @@ export const nomPdfAvis = (l: ReplyLang): string => `mapa-${textesEstimation(l).
 const visiteDe = (d: DossierAvis) => phraseVisite(d.langue, d.demande.inputs ?? {}, d.tarifs);
 /** L'e-mail de l'avis contient un prix et les tarifs sont illisibles : il attend. A verifier avant tout envoi, brouillon ou copie. */
 export const attendTarifs = (d: DossierAvis): boolean => visiteDe(d) === null;
+
+/**
+ * Ce qui manque avant tout envoi ou brouillon : base prete, une raison, une
+ * adresse, un accord, une valeur, des tarifs lisibles. Meme regle pour l'ecran
+ * d'envoi et pour le briefing. `d.avis` doit exister.
+ */
+export function manqueAvis(d: DossierAvis): "sql70" | "raison" | "sans_email" | "sans_accord" | "sans_valeur" | "tarifs" | null {
+  if (!d.disponible) return "sql70";
+  if (!parcoursDe(d.demande.inputs?.delaiVente)) return "raison";
+  if (!d.demande.contact_email) return "sans_email";
+  if (!accordDemande(d.demande)) return "sans_accord";
+  if (!(calculerAvis(d.avis!).valeur > 0)) return "sans_valeur";
+  // Tarifs illisibles : un e-mail qui contient un prix attend, l'avis reste dans Aujourd'hui.
+  return attendTarifs(d) ? "tarifs" : null;
+}
 
 /** Texte de l'e-mail de l'avis : la phrase sur la visite suit le parcours du client. */
 export function corpsAvis(d: DossierAvis): string {

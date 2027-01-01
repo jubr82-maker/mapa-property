@@ -52,10 +52,10 @@ export function lirePourcentages(v: unknown): number[] | null {
   return total >= 98 && total <= 102 ? n : null;
 }
 
-export async function chargerSemaine(sb: SupabaseClient, du: string, au: string): Promise<{ publications: PublicationSemaine[]; disponible: boolean }> {
+export async function chargerSemaine(sb: SupabaseClient, du: string, au: string): Promise<{ publications: PublicationSemaine[]; disponible: boolean; erreur: { code?: string } | null }> {
   const { data, error } = await sb.from("publications_semaine").select(COLONNES).gte("jour", du).lte("jour", au).order("jour", { ascending: true }).limit(500);
   const p = ((data ?? []) as PublicationSemaine[]).sort((a, b) => (a.jour + a.heure).localeCompare(b.jour + b.heure));
-  return { publications: p, disponible: !error };
+  return { publications: p, disponible: !error, erreur: error };
 }
 /** null : n'existe pas. undefined : lecture impossible, trace avec son code (I139). */
 async function lireUne(sb: SupabaseClient, colonne: "id" | "code", v: string): Promise<PublicationSemaine | null | undefined> {

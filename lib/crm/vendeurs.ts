@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 import { empreinteEmail } from "@/lib/conformite/chiffrement";
-import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { clePersonneLieu, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { toutesPages } from "@/lib/crm/pages";
 import { estDelai } from "@/lib/crm/vendeurs-projet";
 import type { DelaiVente } from "@/lib/estimation/estimate-questionnaire-logic";
@@ -100,7 +100,7 @@ export async function chargerVendeurs(svc: SupabaseClient, now = new Date()): Pr
     const i = r.inputs ?? {};
     if (!estDelai(i.delaiVente)) continue;
     // Plusieurs estimations de la meme personne pour le meme lieu : la plus recente.
-    const cle = `${(r.contact_email ?? r.id).trim().toLowerCase()}|${String(i.commune ?? "")}`;
+    const cle = clePersonneLieu(r.id, r.contact_email, i.commune);
     if (vus.has(cle)) continue;
     vus.add(cle);
     const s = suivis.get(r.id);

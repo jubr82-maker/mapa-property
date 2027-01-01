@@ -5,22 +5,27 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { texteRaisonTraduit } from "@/app/admin/_k/raisons";
 import { TroisMontants } from "@/components/admin/TroisMontants";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { formatDateOnly, formatDateTime, formatTime, formatWeekday } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
 import {
-  anciennete, ATTENTE_HEURES, HREF_LISTE, JOURS_SIGNATURE, MINUTES, minutesDe, momentDe, prochainPuisSuite, RELANCE_JOURS_MAX,
-  type Bien, type Carte, type DonneesBriefing, type Rendez, type TACHES_AUTO,
+  anciennete, ATTENTE_HEURES, HREF_LISTE, JOURS_SIGNATURE, MINUTES, minutesDe, momentDe, POINTS_MAX, prochainPuisSuite, RELANCE_JOURS_MAX,
+  type Bien, type Carte, type DonneesBriefing, type Manque, type Rendez, type TACHES_AUTO,
 } from "@/lib/admin2027/briefing";
 import { AideBloc } from "./AideBloc";
 import { PaquetCartes } from "./PaquetCartes";
 
 type T = ReturnType<typeof useTranslations>;
-type Outils = { t: T; te: T; tl: T; langue: string; maintenant: Date };
+type Outils = { t: T; te: T; tl: T; tr: T; langue: string; maintenant: Date };
 
 const nomTache = (t: T): Record<(typeof TACHES_AUTO)[number], string> => ({
+  backup: t("tache_backup"),
+  backup_fichiers: t("tache_backup_fichiers"),
   backup_report: t("tache_backup_report"),
+  controle_site: t("tache_controle_site"),
+  controle_google: t("tache_controle_google"),
   publications_jour: t("tache_publications_jour"),
   rapport_du_jour: t("tache_rapport_du_jour"),
   seo_positions: t("tache_seo_positions"),
@@ -30,8 +35,10 @@ const nomTache = (t: T): Record<(typeof TACHES_AUTO)[number], string> => ({
   sanctions_onu: t("tache_sanctions_onu"),
   controle_fuite: t("tache_controle_fuite"),
   retention: t("tache_retention"),
+  reprise_refus: t("tache_reprise_refus"),
   claude_reminders: t("tache_claude_reminders"),
   weekly_summary: t("tache_weekly_summary"),
+  daily: t("tache_daily"),
 });
 
 function depuis({ t, maintenant }: Outils, iso: string): string {
@@ -46,11 +53,14 @@ function bienDe({ t, te }: Outils, b: Bien): string {
 
 type Textes = { etiquette: string; titre: string; pourquoi: string; detail: string; faire: ReactNode };
 function textesDe(o: Outils, c: Carte): Textes {
-  const { t, tl, langue, maintenant } = o;
+  const { t, tl, tr, langue, maintenant } = o;
   const le = (iso: string) => formatDateTime(iso, langue);
   if (c.genre === "avis") {
     const [echeance, attendu] = [le(c.echeance!), depuis(o, c.depuis)];
-    const manque = { raison: t("manque_raison"), non_paye: t("manque_non_paye"), tarifs: t("manque_tarifs"), email: t("manque_email"), illisible: t("manque_illisible") };
+    const manque: Record<Manque, string> = {
+      raison: t("manque_raison"), tarifs: t("manque_tarifs"), email: t("manque_email"), accord: t("manque_accord"), valeur: t("manque_valeur"), brouillon: t("manque_brouillon"),
+      non_confirme: t("manque_non_confirme"), en_cours: t("manque_en_cours"), indisponible: t("manque_indisponible"), illisible: t("manque_illisible"),
+    };
     return {
       etiquette: t("carte_avis"),
       titre: t("titre_avis", { bien: bienDe(o, c.bien) }),
@@ -86,11 +96,8 @@ function textesDe(o: Outils, c: Carte): Textes {
       detail: t("detail_piece", { affaire: c.affaire, date, jours: JOURS_SIGNATURE }),
       faire: (
         <ul>
-          {c.points.map((p, i) => {
-            const role = tl(`roles.${p.role}`).toLowerCase();
-            const texte = p.cle === "piece_identite_expiree" ? t("point_identite", { role }) : p.cle === "piece_manquante" ? t("point_manquante", { piece: tl(`types_piece.${p.piece}`), role }) : t("point_dossier", { role });
-            return <li key={i}><TexteEntier texte={texte} /></li>;
-          })}
+          {c.points.slice(0, POINTS_MAX).map((p, i) => <li key={i}><TexteEntier texte={texteRaisonTraduit(tr, tl, p, langue)} /></li>)}
+          {c.points.length > POINTS_MAX ? <li>{t("points_autres", { n: c.points.length - POINTS_MAX })}</li> : null}
         </ul>
       ),
     };
@@ -152,11 +159,14 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
   const t = useTranslations("admin_2027");
   const te = useTranslations("admin_estimations");
   const tl = useTranslations("admin_listes");
+  const tr = useTranslations("admin_raisons");
   const langue = useLocale();
   const maintenant = new Date(d.maintenant);
-  const o: Outils = { t, te, tl, langue, maintenant };
+  const o: Outils = { t, te, tl, tr, langue, maintenant };
   const moment = momentDe(maintenant);
   const n = d.cartes.length;
+  // « Tout est regle » seulement si rien n'attend ailleurs : ni blocage, ni demande, ni decision remise a demain.
+  const enSuspens = Boolean(d.alertes.length || d.remises || d.attente.total);
   const jour = formatWeekday(maintenant, langue, true);
   const date = jour.charAt(0).toUpperCase() + jour.slice(1);
   const nomDe = nomTache(t) as Record<string, string>;
@@ -164,7 +174,8 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
   const { prochain, suite } = prochainPuisSuite(d.journee, maintenant);
   const droite = Boolean(d.journee.length || d.commissions || d.signal);
   const quand = (r: Rendez) => (r.le ? formatTime(r.le, langue) : t("journee_sans_heure"));
-  const toutVoir = { leads: (k: number) => t("tout_voir_leads", { n: k }), estimations: (k: number) => t("tout_voir_estimations", { n: k }), offmarket: (k: number) => t("tout_voir_offmarket", { n: k }) };
+  // Sans nombre : la page ouverte montre toute sa liste, pas seulement les demandes de plus de deux heures.
+  const toutVoir = { leads: t("tout_voir_leads"), estimations: t("tout_voir_estimations"), offmarket: t("tout_voir_offmarket") };
   const genre = { leads: t("genre_leads"), estimations: t("genre_estimations"), offmarket: t("genre_offmarket") };
   // Titre et « ? » d'un bloc, toujours ensemble.
   const tete = (nom: string, aideBloc: string) => <div className="a27-zone-nom"><h2 className="a27-h2">{nom}</h2><AideBloc nom={nom} texte={aideBloc} /></div>;
@@ -174,7 +185,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
       {mention ? <div className="a27-entete" role="note"><p className="a27-mention">{mention}</p><p className="a27-note">{explication}</p></div> : null}
       <header className="a27-entete">
         <p className="a27-date">{d.prenom ? t("bonjour", { date, prenom: d.prenom }) : t("bonjour_seul", { date })}</p>
-        <h1 className="a27-titre">{n ? t("titre", { n, moment, minutes: minutesDe(d.cartes) }) : d.incomplet ? t("titre_incomplet") : t("titre_regle", { moment })}</h1>
+        <h1 className="a27-titre">{n ? t("titre", { n, moment, minutes: minutesDe(d.cartes) }) : d.incomplet ? t("titre_incomplet") : enSuspens ? t("titre_reste", { moment }) : t("titre_regle", { moment })}</h1>
         <p className="a27-resume" data-nuit>
           {!d.nuit.lisible ? t("nuit_illisible") : d.nuit.reussies.length ? <TexteEntier texte={t("nuit_reussies", { liste: liste(d.nuit.reussies) })} /> : d.nuit.echecs.length ? null : t("nuit_rien")}
           {d.nuit.echecs.length ? <> <strong><TexteEntier texte={t("nuit_echecs", { liste: liste(d.nuit.echecs) })} /></strong> <Link href="/admin/sante" className="a27-lien">{t("nuit_voir")}</Link></> : null}
@@ -198,6 +209,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
           <section className="a27-zone">
             <PaquetCartes
               essai={essai}
+              vide={d.incomplet ? t("incomplet") : enSuspens ? t("decisions_reste") : t("decisions_vide")}
               entete={tete(t("decisions"), t("aide_decisions"))}
               cartes={d.cartes.map((c) => {
                 const x = textesDe(o, c);
@@ -221,7 +233,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
                   ))}
                 </ul>
                 <p className="a27-actions">
-                  {d.attente.listes.map((l) => <Link key={l.liste} href={HREF_LISTE[l.liste]} className="a27-lien">{toutVoir[l.liste](l.n)}</Link>)}
+                  {d.attente.listes.map((l) => <Link key={l.liste} href={HREF_LISTE[l.liste]} className="a27-lien"><TexteEntier texte={toutVoir[l.liste]} /></Link>)}
                 </p>
               </div>
             ) : (

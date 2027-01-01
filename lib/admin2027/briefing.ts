@@ -1,6 +1,7 @@
 // Briefing du nouvel admin (janv. 2027) : types et regles de calcul. Module
 // pur : aucune lecture en base, aucun texte d'ecran, aucune IA. Les donnees
 // viennent de charger-briefing.ts (serveur) ou de l'apercu (donnees inventees).
+import type { RaisonBlocage } from "@/lib/conformite/regles";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 
@@ -27,13 +28,11 @@ const JOUR_MS = 24 * HEURE_MS;
 export type Bien = { type: string | null; commune: string | null };
 /** E-mail modele deja rempli. Il ne part jamais d'ici. */
 export type Brouillon = { destinataire: string; objet: string; texte: string };
-/** Pourquoi le brouillon ne peut pas encore etre montre. */
-export type Manque = "raison" | "non_paye" | "tarifs" | "email" | "illisible";
+/** Pourquoi l'e-mail ne peut pas partir, avec la meme regle que l'ecran d'envoi. */
+export type Manque = "raison" | "tarifs" | "email" | "accord" | "valeur" | "brouillon" | "non_confirme" | "en_cours" | "indisponible" | "illisible";
 export type SignatureCarte = "compromis" | "bail" | "acte";
-export type PointPiece =
-  | { cle: "piece_identite_expiree"; contact: string; role: string }
-  | { cle: "piece_manquante"; contact: string; role: string; piece: string }
-  | { cle: "dossier_non_ouvert"; contact: string; role: string };
+/** Raisons ecrites sur la carte ; les suivantes sont comptees et se lisent dans l'affaire. */
+export const POINTS_MAX = 5;
 
 /** Ce qui sert a choisir et a ranger une carte, sans aucun nom. */
 export type Candidat = {
@@ -49,7 +48,7 @@ export type Carte =
   | (Base & { genre: "avis"; bien: Bien; brouillon: Brouillon | null; manque: Manque | null; hrefModifier: string | null })
   | (Base & { genre: "relance"; nom: string | null; bien: Bien; jours: number; seuil: number })
   | (Base & { genre: "offmarket"; nom: string | null; objet: string | null })
-  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: PointPiece[] })
+  | (Base & { genre: "piece"; affaire: string; signature: SignatureCarte; date: string; dans: number; points: RaisonBlocage[] })
   | (Base & { genre: "attente"; nom: string | null; bien: Bien | null });
 
 export type Alerte = { affaire: string; signature: SignatureCarte; href: string; n: number };
@@ -207,8 +206,10 @@ export function signalDuJour(demandes: readonly { commune: string | null; le: st
 
 // ------------------------------------------------------ taches automatiques
 
-/** Taches connues, dans l'ordre d'affichage. Une tache inconnue n'est pas nommee. */
-export const TACHES_AUTO = ["backup_report", "publications_jour", "rapport_du_jour", "seo_positions", "psi", "bce_rate", "sanctions_ue", "sanctions_onu", "controle_fuite", "retention", "claude_reminders", "weekly_summary"] as const;
+/** Taches connues (noms notes dans cron_runs), dans l'ordre d'affichage. Une tache inconnue n'est pas nommee. */
+export const TACHES_AUTO = ["backup", "backup_fichiers", "backup_report", "controle_site", "controle_google", "publications_jour", "rapport_du_jour", "seo_positions", "psi", "bce_rate", "sanctions_ue", "sanctions_onu", "controle_fuite", "retention", "reprise_refus", "claude_reminders", "weekly_summary", "daily"] as const;
+/** Resume de toutes les taches de la nuit : dit seulement si elle a echoue sans qu'une tache precise soit nommee. */
+const RESUME = "daily";
 
 /** Derniere execution de chaque tache depuis hier 0 h : ce qui a vraiment tourne, rien d'autre. */
 export function resumeTaches(lignes: readonly { created_at: string; task: string; ok: boolean }[], maintenant: Date): Omit<Nuit, "lisible"> {
@@ -219,8 +220,9 @@ export function resumeTaches(lignes: readonly { created_at: string; task: string
     if (le < debut || le > maintenant.getTime()) continue;
     if (le >= (derniere.get(l.task)?.le ?? 0)) derniere.set(l.task, { le, ok: l.ok });
   }
-  const de = (ok: boolean) => TACHES_AUTO.filter((t) => derniere.get(t)?.ok === ok);
-  return { reussies: de(true), echecs: de(false) };
+  const de = (ok: boolean) => TACHES_AUTO.filter((t) => t !== RESUME && derniere.get(t)?.ok === ok);
+  const echecs: string[] = de(false);
+  return { reussies: de(true), echecs: echecs.length || derniere.get(RESUME)?.ok !== false ? echecs : [RESUME] };
 }
 
 /** Moment de la journee a Luxembourg, pour ne pas ecrire « ce matin » l'apres-midi. */

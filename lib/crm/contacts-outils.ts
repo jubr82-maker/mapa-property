@@ -19,6 +19,9 @@ export const estUuid = (v: unknown): v is string => typeof v === "string" && UUI
 export const CODES_SQL_ABSENT = new Set(["42703", "42P01", "PGRST204", "PGRST205", "PGRST200"]);
 export const sqlAbsent = (e: { code?: string } | null | undefined): boolean => !!e && CODES_SQL_ABSENT.has(String(e.code ?? ""));
 
+/** Plusieurs estimations de la meme personne pour le meme lieu ont la meme cle : seule la plus recente compte (page Vendeurs, briefing). */
+export const clePersonneLieu = (id: string, email: string | null, commune: unknown): string => `${(email ?? id).trim().toLowerCase()}|${String(commune ?? "")}`;
+
 /**
  * Retour vers une affaire apres creation ou modification d'un contact :
  * chemin interne /admin/affaires/... seulement (jamais une autre adresse).

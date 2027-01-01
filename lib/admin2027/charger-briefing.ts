@@ -11,16 +11,16 @@ import { SALES_ALLOWED_EMAILS } from "@/lib/admin/sales-auth";
 import { commissionTotals, splitBySaleDate } from "@/lib/admin/sales-summary";
 import { ouvrir } from "@/lib/conformite/chiffrement";
 import { partiesEtat } from "@/lib/conformite/donnees";
-import { PIECES_ORIGINE_FONDS, raisonsBlocageDetail } from "@/lib/conformite/regles";
+import { PIECES_ORIGINE_FONDS, raisonsBlocageDetail, type PartieEtat, type RaisonBlocage } from "@/lib/conformite/regles";
 import { affaireDeLaListe, COLONNES_LISTE, nomContact } from "@/lib/crm/affaires";
 import { signaturePour } from "@/lib/crm/affaires-calculs";
-import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { clePersonneLieu, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { toutesPages } from "@/lib/crm/pages";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
-import { attendTarifs, brouillonAvis, chargerDossier } from "@/lib/estimation/avis-serveur";
+import { brouillonAvis, chargerDossier, manqueAvis } from "@/lib/estimation/avis-serveur";
+import { envoiDeAvis, lireEnvoi, refusEnvoi } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
-import { lireSuivi, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { loadCronRuns } from "@/lib/pilotage/health";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { chargerSemaine } from "@/lib/reseaux/semaine";
@@ -30,7 +30,7 @@ import { openLead } from "@/lib/security/lead-crypto";
 import { REF_PIEGE } from "@/lib/security/piege";
 import {
   attendDepuis2h, choisirCartes, CLE_RELANCE, clesRemises, debutSignal, HREF_LISTE, joursDepuis, prochaineSignature, RELANCE_JOURS_MAX, relanceDue, resumeTaches,
-  seuilRelance, signalDuJour, type Alerte, type Attente, type Bien, type Candidat, type Carte, type Commissions, type DonneesBriefing, type LigneAttente, type Liste, type Manque, type PointPiece, type Rendez,
+  seuilRelance, signalDuJour, type Alerte, type Attente, type Bien, type Candidat, type Carte, type Commissions, type DonneesBriefing, type LigneAttente, type Liste, type Manque, type Rendez,
 } from "./briefing";
 
 type Brut = Record<string, unknown>;
@@ -146,7 +146,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
     }
   }
 
-  // 4. Pieces a completer avant une signature.
+  // 4. Ce qui bloque une signature proche.
   const alertes: Alerte[] = [];
   const signatures: Rendez[] = [];
   if (!panne("crm_affaires", affaires.error)) {
@@ -159,13 +159,10 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       const fiche = `/admin/affaires/${reference}`;
       if (s.dans === 0) signatures.push({ cle: `signature-${reference}`, genre: s.signature === "acte" ? "acte" : "signature", le: null, titre: reference, nom: null, signature: s.signature, href: fiche });
       const parties = partiesEtat(a);
-      const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: s.signature, maintenant, dateSignature: new Date(`${s.date}T12:00:00Z`) }).flatMap((r): PointPiece[] =>
-        r.cle === "piece_identite_expiree" || r.cle === "piece_manquante" || r.cle === "dossier_non_ouvert" ? [r] : [],
-      );
+      // Toutes les raisons, comme sur la fiche de l'affaire. Une alerte interne n'est jamais lue ici (`alerteOuverte`).
+      const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: s.signature, maintenant, dateSignature: new Date(`${s.date}T12:00:00Z`) });
       if (!points.length) continue;
-      const dossier = parties.find((p) => p.contact_reference === points[0].contact)?.dossier?.reference;
-      const fonds = points[0].cle === "piece_manquante" && (PIECES_ORIGINE_FONDS as readonly string[]).includes(points[0].piece);
-      const href = dossier ? `/admin/conformite/dossiers/${dossier}#kyc-${fonds ? "E" : "B"}` : fiche;
+      const href = lienPoints(points, parties, fiche);
       const base = { cle: `piece-${reference}`, genre: "piece" as const, echeance: luxembourgInstant(s.date, "23:59").toISOString(), depuis: String(brute.cree_le ?? maintenant.toISOString()) };
       possibles.push({ ...base, remplir: () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points }) });
       if (s.dans === 0) alertes.push({ affaire: reference, signature: s.signature, href, n: points.length });
@@ -229,15 +226,36 @@ async function lireAffaires(sb: SupabaseClient): Promise<{ data: Brut[]; error: 
   return r.error?.code === "42703" ? lire(COLONNES_LISTE) : r;
 }
 
-/** L'e-mail modele de l'avis, rempli comme sur l'ecran d'envoi, ou ce qui manque pour le montrer. */
+/** Une seule raison : droit a la bonne partie du dossier. Plusieurs : la fiche de l'affaire, qui les montre toutes. */
+function lienPoints(points: readonly RaisonBlocage[], parties: readonly PartieEtat[], fiche: string): string {
+  const [p] = points;
+  if (points.length > 1 || !("contact" in p)) return fiche;
+  const dossier = parties.find((x) => x.contact_reference === p.contact)?.dossier?.reference;
+  if (!dossier) return fiche;
+  const partie =
+    p.cle === "piece_manquante" ? (PIECES_ORIGINE_FONDS.includes(p.piece) ? "E" : "B")
+    : p.cle === "piece_identite_expiree" ? "B"
+    : p.cle.startsWith("dossier_") ? "H"
+    : p.cle.startsWith("accord_gerant_") ? "G"
+    : "D";
+  return `/admin/conformite/dossiers/${dossier}#kyc-${partie}`;
+}
+
+const MANQUES: Readonly<Record<NonNullable<ReturnType<typeof manqueAvis>>, Manque>> = { sql70: "indisponible", raison: "raison", sans_email: "email", sans_accord: "accord", sans_valeur: "valeur", tarifs: "tarifs" };
+const ENVOIS: Readonly<Record<string, Manque>> = { brouillon_existe: "brouillon", non_confirme: "non_confirme", interrompu: "non_confirme", envoi_en_cours: "en_cours" };
+
+/** L'e-mail modele de l'avis, rempli comme sur l'ecran d'envoi, ou ce qui empeche cet ecran de l'envoyer. */
 async function brouillonDe(sb: SupabaseClient, id: string): Promise<{ brouillon: { destinataire: string; objet: string; texte: string } | null; manque: Manque | null }> {
   const sans = (manque: Manque) => ({ brouillon: null, manque });
   try {
-    const d = await chargerDossier(sb, id);
+    const [d, lu] = await Promise.all([chargerDossier(sb, id), lireEnvoi(sb, id, "avis")]);
     if (!d || !d.avis || d.panne) return sans("illisible");
-    const bloque = rapportBloque(parcoursDe(d.demande.inputs?.delaiVente), await lireSuivi(sb, id));
-    if (bloque) return sans(bloque);
-    if (attendTarifs(d)) return sans("tarifs");
+    // Meme ordre que l'ecran d'envoi : la base et la raison, puis l'etat de l'envoi, puis la fiche.
+    const manque = manqueAvis(d);
+    if (manque === "sql70" || manque === "raison") return sans(MANQUES[manque]);
+    const refus = refusEnvoi(envoiDeAvis(lu, d.statut, d.valideLe));
+    if (refus) return sans(ENVOIS[refus.erreur] ?? "indisponible");
+    if (manque) return sans(MANQUES[manque]);
     if (!lisible(d.demande.contact_email)) return sans("email");
     const e = brouillonAvis(d);
     return { brouillon: { destinataire: e.to, objet: e.objet, texte: e.text }, manque: null };
@@ -267,24 +285,45 @@ async function relances(o: { sb: SupabaseClient; partis: ReadonlyMap<string, str
   const suivi = new Map(suivis.data.map((s) => [String(s.estimation_id), s]));
   const gestes = new Map<string, string[]>();
   for (const j of journal.data) gestes.set(String(j.estimation_id), [...(gestes.get(String(j.estimation_id)) ?? []), String(j.le)]);
-  const vus = new Set<string>();
-  return demandes.data
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-    .flatMap((brute): Possible[] => {
-      const id = String(brute.id);
-      if (SANS_RELANCE.has(String(brute.status)) || parcoursDe((brute.inputs as Brut | null)?.delaiVente) !== "vente") return [];
-      const s = suivi.get(id);
-      if (s?.statut === "parti_ailleurs" || s?.statut === "clos") return [];
-      const le = envois.get(id)!;
-      if (!relanceDue(le, [...(gestes.get(id) ?? []), s?.statut === "rappele" ? String(s.statut_le) : null], seuil, maintenant)) return [];
-      const d = ouvrirFormulaire("estimation_requests", brute);
-      // Plusieurs demandes de la meme personne pour la meme commune : la plus recente, comme la page Vendeurs.
-      const personne = `${(lisible(d.contact_email) ?? id).toLowerCase()}|${bienDe(d.inputs).commune ?? ""}`;
-      if (vus.has(personne)) return [];
-      vus.add(personne);
-      const base = { cle: `relance-${id}`, genre: "relance" as const, echeance: null, depuis: le };
-      return [{ ...base, remplir: () => ({ ...base, href: `/admin/vendeurs#vendeur-${id}`, telephone: telephone(d.contact_phone), nom: lisible(d.contact_name), bien: bienDe(d.inputs), jours: joursDepuis(le, maintenant), seuil }) }];
-    });
+  const dues = demandes.data.filter((d) => {
+    const id = String(d.id);
+    if (SANS_RELANCE.has(String(d.status)) || parcoursDe((d.inputs as Brut | null)?.delaiVente) !== "vente") return false;
+    const s = suivi.get(id);
+    if (s?.statut === "parti_ailleurs" || s?.statut === "clos") return false;
+    return relanceDue(envois.get(id)!, [...(gestes.get(id) ?? []), s?.statut === "rappele" ? String(s.statut_le) : null], seuil, maintenant);
+  });
+  if (!dues.length) return [];
+  const recentes = await plusRecentes(sb, new Set(dues.map((d) => lieuDe(d))), maintenant, panne);
+  return dues.flatMap((brute): Possible[] => {
+    const id = String(brute.id);
+    if (!recentes.has(id)) return [];
+    const le = envois.get(id)!;
+    const d = ouvrirFormulaire("estimation_requests", brute);
+    const base = { cle: `relance-${id}`, genre: "relance" as const, echeance: null, depuis: le };
+    return [{ ...base, remplir: () => ({ ...base, href: `/admin/vendeurs#vendeur-${id}`, telephone: telephone(d.contact_phone), nom: lisible(d.contact_name), bien: bienDe(d.inputs), jours: joursDepuis(le, maintenant), seuil }) }];
+  });
+}
+
+const lieuDe = (d: Brut): string => String((d.inputs as Brut | null)?.commune ?? "");
+
+/**
+ * Plusieurs demandes de la meme personne pour la meme commune : seule la plus
+ * recente compte, comme sur la page Vendeurs (24 mois, projet connu). Une
+ * demande remplacee n'est pas relancee. Adresses ouvertes seulement pour les
+ * communes concernees, et jamais montrees.
+ */
+async function plusRecentes(sb: SupabaseClient, lieux: ReadonlySet<string>, maintenant: Date, panne: Panne): Promise<Set<string>> {
+  const debut = new Date(maintenant);
+  debut.setUTCFullYear(debut.getUTCFullYear() - 2);
+  const r = await toutesPages((de, a) => sb.from("estimation_requests").select("id,inputs,contact_email,created_at").neq("status", "deleted").gte("created_at", debut.toISOString()).order("created_at", { ascending: false }).order("id").range(de, a));
+  if (panne("estimation_requests", r.error)) return new Set();
+  const premieres = new Map<string, string>();
+  for (const d of r.data) {
+    if (!lieux.has(lieuDe(d)) || !parcoursDe((d.inputs as Brut | null)?.delaiVente)) continue;
+    const cle = clePersonneLieu(String(d.id), lisible(ouvrirFormulaire("estimation_requests", d).contact_email), lieuDe(d));
+    if (!premieres.has(cle)) premieres.set(cle, String(d.id));
+  }
+  return new Set(premieres.values());
 }
 
 /** Aujourd'hui seulement : publications a faire, signatures et actes prevus, prochaines actions notees. */
@@ -293,7 +332,7 @@ async function journeeDe(sb: SupabaseClient, o: { jour: string; debut: Date; dem
     chargerSemaine(sb, o.jour, o.jour),
     sb.from("crm_contacts").select("reference,nom,prenom,prochaine_action,prochaine_action_le").gte("prochaine_action_le", o.debut.toISOString()).lt("prochaine_action_le", o.demain.toISOString()).is("fusionne_dans", null).neq("reference", REF_PIEGE).order("prochaine_action_le", { ascending: true }).limit(50),
   ]);
-  const publications = semaine.publications
+  const publications = (o.panne("publications_semaine", semaine.erreur) ? [] : semaine.publications)
     .filter((p) => !p.publiee_le)
     .map((p): Rendez => ({ cle: `publication-${p.id}`, genre: "publication", le: luxembourgInstant(p.jour, p.heure.slice(0, 5)).toISOString(), titre: texte(p.titre), nom: null, href: `/admin/reseaux/semaine?lundi=${p.jour}` }));
   const notees = o.panne("crm_contacts", actions.error)

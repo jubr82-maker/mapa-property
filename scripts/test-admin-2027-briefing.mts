@@ -3,7 +3,7 @@
 // actions, fausse base, aucun reseau, donnees inventees seulement.
 // Lancement : pnpm test:admin-2027-briefing
 import { strict as assert } from "node:assert";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { createElement, type ReactNode } from "react";
@@ -32,6 +32,7 @@ const { plusTardAction, changerSeuilRelanceAction } = await import("../app/admin
 const { Briefing } = await import("../components/admin/a27/Briefing");
 const { COOKIE_ACTIF } = await import("../lib/admin2027/themes");
 const { supabaseService } = await import("../lib/supabase-service");
+const { preparerAvis, REGLAGES_VIDES } = await import("../lib/estimation/avis");
 const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
 
 // Mardi 5 janvier 2027, 9 h a Luxembourg.
@@ -51,9 +52,10 @@ const vider = () => {
   as("admin");
 };
 const charger = (email = "admin@mapagroup.org") => chargerBriefing({ sb: supabaseService(), session: supabaseService(), email, prenom: "Julien", maintenant: NOW });
-const demande = (n: number, x: Record<string, unknown> = {}) => ({ id: ID(n), status: "new", locale: "fr", created_at: ilYa(J), contact_name: `Client Exemple ${n}`, contact_email: `exemple${n}@domaine-test.lu`, contact_phone: `+352 000 000 00${n}`, inputs: { type: "maison", commune: "Mamer", delaiVente: "3_mois" }, ...x });
-const avis = (n: number, x: Record<string, unknown> = {}) => ({ estimation_id: ID(n), avis: { type: "maison", commune: "Mamer" }, langue: "fr", statut: "a_faire", recu_le: ilYa(J), echeance: ilYa(-5 * H), valide_le: null, ...x });
-const partie = (role: string, x: Record<string, unknown> = {}) => ({ id: `p-${role}`, role, avec_pret: false, contact: { reference: `CT-TEST-${role}` }, kyc_dossiers: { reference: `KYC-TEST-${role}`, decision: "accepter", valide_le: ilYa(J), niveau_risque: "faible", vr_accord_gerant: null, piece_expiration: "2030-01-01", ppe_controle_fait: true, kyc_pieces: [], kyc_filtrages: [], ...x } });
+const demande = (n: number, x: Record<string, unknown> = {}) => ({ id: ID(n), status: "new", locale: "fr", created_at: ilYa(J), contact_name: `Client Exemple ${n}`, contact_email: `exemple${n}@domaine-test.lu`, contact_phone: `+352 000 000 00${n}`, consent: true, inputs: { type: "maison", commune: "Mamer", livingSurface: 150, delaiVente: "3_mois" }, ...x });
+const AVIS = preparerAvis({ type: "maison", commune: "Mamer", livingSurface: 150 }, REGLAGES_VIDES, { annee: 2027, imports: [] });
+const avis = (n: number, x: Record<string, unknown> = {}) => ({ estimation_id: ID(n), avis: AVIS, langue: "fr", statut: "a_faire", recu_le: ilYa(J), echeance: ilYa(-5 * H), valide_le: null, ...x });
+const partie = (role: string, x: Record<string, unknown> = {}) => ({ id: `p-${role}`, role, avec_pret: false, contact: { reference: `CT-TEST-${role}` }, kyc_dossiers: { reference: `KYC-TEST-${role}`, decision: "accepter", valide_le: ilYa(J), niveau_risque: "faible", vr_accord_gerant: null, piece_expiration: "2030-01-01", ppe_controle_fait: true, kyc_pieces: [], kyc_filtrages: ["sanctions_ue", "sanctions_onu"].map((source) => ({ source, fait_le: ilYa(J), resultat: "aucune_correspondance" })), ...x } });
 const affaire = (x: Record<string, unknown> = {}) => ({ id: ID(90), property_id: null, reference: "AFF-TEST-1", type_affaire: "vente", prix: 500000, date_compromis_prevue: "2027-01-05", date_acte_prevue: null, compromis_etat: null, statut: "en_cours", cree_le: ilYa(9 * J), properties: null, crm_parties: [partie("vendeur", { piece_expiration: "2026-12-31" }), partie("acquereur")], ...x });
 const rendre = (l: Langue, n: ReactNode) => {
   const manquants: string[] = [];
@@ -94,6 +96,20 @@ await test("signal : les deux chiffres sont exacts ; rien sous 3 demandes ou sou
 await test("taches automatiques : seulement ce qui a tourne depuis hier, derniere execution, tache inconnue ignoree", () => {
   const l = (task: string, age: number, ok: boolean) => ({ task, created_at: ilYa(age), ok });
   assert.deepEqual(B.resumeTaches([l("psi", 2 * H, true), l("psi", 9 * H, false), l("bce_rate", 3 * H, false), l("retention", 50 * H, true), l("inconnue", H, true)], NOW), { reussies: ["psi"], echecs: ["bce_rate"] });
+  // Le resume « daily » ne se dit que s'il a echoue sans qu'une tache precise soit nommee.
+  assert.deepEqual(B.resumeTaches([l("daily", H, true), l("backup", H, true)], NOW), { reussies: ["backup"], echecs: [] });
+  assert.deepEqual(B.resumeTaches([l("daily", H, false), l("controle_site", H, false)], NOW).echecs, ["controle_site"]);
+  assert.deepEqual(B.resumeTaches([l("daily", H, false)], NOW).echecs, ["daily"]);
+});
+await test("taches automatiques : chaque nom note par le code des taches est connu du briefing", () => {
+  const notes = [
+    ...["lib/backup/nightly.ts", "lib/pilotage/daily-task.ts"].flatMap((f) => [...lire(f).matchAll(/(?:record|recordCronRun)\("(\w+)"/g)].map((m) => m[1])),
+    lire("lib/backup/fichiers.ts").match(/TACHE_FICHIERS = "(\w+)"/)![1],
+    lire("app/api/cron/daily/route.ts").match(/task: "(\w+)"/)![1],
+    "controle_site", "controle_google",
+  ];
+  assert.ok(notes.includes("backup") && notes.length >= 5, notes.join());
+  for (const n of notes) assert.ok((B.TACHES_AUTO as readonly string[]).includes(n), n);
 });
 await test("moment de la journee : heure de Luxembourg, hiver et ete", () => {
   const m = (iso: string) => B.momentDe(new Date(iso));
@@ -158,6 +174,98 @@ await test("les cinq sortes de cartes : bonne carte, bon ordre, bon lien, sans d
   assert.doesNotMatch(JSON.stringify(journal), /Exemple|domaine-test/);
   assert.equal(db.externalCalls.length, 0);
 });
+await test("avis : la carte promet l'envoi seulement quand l'ecran d'envoi l'accepterait", async () => {
+  const cas: [string, string | null, { d?: Record<string, unknown>; a?: Record<string, unknown>; envoi?: string; le?: string; absente?: string }][] = [
+    ["projet de vente", null, {}],
+    ["simple valeur, gratuite : aucun paiement attendu", null, { d: { inputs: { type: "maison", commune: "Mamer", livingSurface: 150, delaiVente: "valeur_seule" } } }],
+    ["sans raison", "raison", { d: { inputs: { type: "maison", commune: "Mamer", livingSurface: 150 } } }],
+    ["tarifs illisibles", "tarifs", { d: { inputs: { type: "maison", commune: "Mamer", livingSurface: 150, delaiVente: "succession" } } }],
+    ["sans adresse", "email", { d: { contact_email: null } }],
+    ["accord refuse", "accord", { d: { consent: false } }],
+    ["accord inconnu", "accord", { d: { consent: null } }],
+    ["sans valeur", "valeur", { a: { avis: { ...AVIS!, prix: 0 } } }],
+    ["brouillon dans Outlook", "brouillon", { envoi: "brouillon" }],
+    ["brouillon d'avant le SQL 74", "brouillon", { a: { statut: "brouillon_outlook", valide_le: ilYa(H) } }],
+    ["envoi non confirme", "non_confirme", { envoi: "non_confirme" }],
+    // Le delai d'un envoi se compte avec l'heure reelle (envoi-unique.ts).
+    ["envoi interrompu", "non_confirme", { envoi: "en_cours", le: new Date(Date.now() - H).toISOString() }],
+    ["envoi en cours", "en_cours", { envoi: "en_cours", le: new Date().toISOString() }],
+    ["SQL 74 absent", "indisponible", { absente: "estimation_envois" }],
+  ];
+  for (const [nom, manque, x] of cas) {
+    vider();
+    db.tables.estimation_requests = [demande(1, x.d)];
+    db.tables.estimation_avis = [avis(1, x.a)];
+    if (x.envoi) db.tables.estimation_envois = [{ id: 1, estimation_id: ID(1), genre: "avis", etat: x.envoi, le: x.le ?? ilYa(H), rouvert_le: null }];
+    if (x.absente) db.missing.add(x.absente);
+    const d = await charger();
+    const c = d.cartes[0];
+    assert.ok(c?.genre === "avis", nom);
+    assert.deepEqual([c.manque, c.brouillon !== null], [manque, manque === null], nom);
+    for (const l of LANGUES) assert.equal(rendre(l, createElement(Briefing, { donnees: d })).includes(messages[l].admin_2027.ouvrir_envoyer), manque === null, `${nom} ${l}`);
+  }
+});
+await test("signature proche : toutes les raisons de la fiche de l'affaire sont comptees, cinq sont ecrites, le lien mene ou les lire", async () => {
+  const charge = async (parties: unknown[], x: Record<string, unknown> = {}) => {
+    vider();
+    db.tables.crm_affaires = [affaire({ crm_parties: parties, ...x })];
+    const d = await charger();
+    const c = d.cartes[0];
+    assert.ok(c?.genre === "piece" && d.alertes[0]?.n === c.points.length && d.alertes[0].href === c.href);
+    return { d, c };
+  };
+  const cas: [string, Record<string, unknown>, string][] = [
+    ["dossier_non_valide", { decision: null }, "H"],
+    ["dossier_suspendu", { decision: "suspendre" }, "H"],
+    ["accord_gerant_risque", { niveau_risque: "eleve" }, "G"],
+    ["ppe_absent", { ppe_controle_fait: false }, "D"],
+    ["piece_manquante", { kyc_pieces: [{ type_piece: "piece_identite", statut: "manque", bloquante: true }] }, "B"],
+  ];
+  for (const [cle, x, lettre] of cas) {
+    const { c } = await charge([partie("vendeur", x), partie("acquereur")]);
+    assert.deepEqual([c.points.map((p) => p.cle), c.href], [[cle], `/admin/conformite/dossiers/KYC-TEST-vendeur#kyc-${lettre}`], cle);
+  }
+  const fonds = await charge([partie("vendeur"), partie("acquereur", { kyc_pieces: [{ type_piece: "preuve_fonds_propres", statut: "manque", bloquante: true }] })]);
+  assert.equal(fonds.c.href, "/admin/conformite/dossiers/KYC-TEST-acquereur#kyc-E");
+  const seul = await charge([partie("vendeur")]);
+  assert.deepEqual([seul.c.points.map((p) => p.cle), seul.c.href], [["role_absent"], "/admin/affaires/AFF-TEST-1"]);
+  const rien = { decision: null, ppe_controle_fait: false, kyc_filtrages: [] };
+  const { d, c } = await charge([partie("vendeur", rien), partie("acquereur", rien)]);
+  assert.deepEqual([c.points.length, c.href], [8, "/admin/affaires/AFF-TEST-1"]);
+  for (const l of LANGUES) {
+    const html = rendre(l, createElement(Briefing, { donnees: d }));
+    const faire = html.slice(html.indexOf("a27-pret-nom"));
+    assert.equal(faire.slice(0, faire.indexOf("</ul>")).match(/<li>/g)?.length, B.POINTS_MAX + 1, l);
+  }
+  assert.match(texteDe(rendre("fr", createElement(Briefing, { donnees: d }))), /8 points bloquent la signature\.[\s\S]*Et 3 autres points/);
+});
+await test("« Tout est réglé » seulement si rien n'attend ailleurs : remise, demande ou blocage changent le titre", () => {
+  const vide = { ...donneesExemple(NOW), cartes: [], alertes: [], remises: 0, attente: { lignes: [], listes: [], total: 0 } };
+  const titre = (x: object, l: Langue = "fr") => texteDe(rendre(l, createElement(Briefing, { donnees: { ...vide, ...x } })));
+  assert.match(titre({}), /Tout est réglé pour ce matin\.[\s\S]*Aucune décision ne t'attend\./);
+  const exemple = donneesExemple(NOW);
+  for (const x of [{ remises: 1 }, { alertes: exemple.alertes }, { attente: exemple.attente }]) {
+    assert.match(titre(x), /Rien d'autre à décider ce matin\./);
+    for (const l of LANGUES) assert.ok(!titre(x, l).includes(texteDe(messages[l].admin_2027.decisions_vide)), l);
+    assert.doesNotMatch(titre(x), /Tout est réglé/);
+  }
+  assert.match(titre({ incomplet: true, remises: 1 }), /Briefing incomplet\./);
+});
+await test("relance : une demande plus recente de la meme personne pour la meme commune la remplace", async () => {
+  const cas: [string, Record<string, unknown>, number][] = [
+    ["meme personne, meme commune", { contact_email: "Exemple2@domaine-test.lu " }, 0],
+    ["autre commune", { contact_email: "exemple2@domaine-test.lu", inputs: { type: "maison", commune: "Steinfort", delaiVente: "3_mois" } }, 1],
+    ["autre personne", {}, 1],
+    ["effacee", { contact_email: "exemple2@domaine-test.lu", status: "deleted" }, 1],
+    ["sans projet connu", { contact_email: "exemple2@domaine-test.lu", inputs: { type: "maison", commune: "Mamer" } }, 1],
+  ];
+  for (const [nom, x, n] of cas) {
+    vider();
+    db.tables.estimation_requests = [demande(2, { created_at: ilYa(20 * J), status: "avis_sent" }), demande(8, { created_at: ilYa(2 * J), status: "in_progress", ...x })];
+    db.tables.estimation_envois = [{ id: 1, estimation_id: ID(2), genre: "avis", etat: "envoye", le: ilYa(8 * J) }];
+    assert.equal((await charger()).cartes.filter((c) => c.genre === "relance").length, n, nom);
+  }
+});
 await test("relance : reponse notee, vendeur parti, ou demande sans projet de vente : aucune carte", async () => {
   const cas: [string, Record<string, unknown>, Record<string, unknown>[]][] = [
     ["rappele", {}, [{ estimation_id: ID(2), statut: "rappele", statut_le: ilYa(J) }]],
@@ -194,7 +302,7 @@ await test("avis deja parti ou demande servie : pas de carte ; compromis signe o
   assert.deepEqual(d.journee.map((r) => r.titre), ["AFF-TEST-2"]);
 });
 await test("lecture en panne : le briefing le dit et n'annonce pas « Tout est réglé » ; table pas encore creee : rien a dire", async () => {
-  for (const t of ["leads", "estimation_requests", "estimation_avis", "crm_affaires", "offmarket_requests", "crm_contacts", "admin_taches_cochees"]) {
+  for (const t of ["leads", "estimation_requests", "estimation_avis", "crm_affaires", "offmarket_requests", "crm_contacts", "admin_taches_cochees", "publications_semaine"]) {
     vider();
     panne.tables.add(t);
     const d = await charger();
@@ -385,21 +493,38 @@ await test("apercu : refuse sans session complete ; mention en haut ; aucune tab
 });
 
 // ------------------------------------------------------------ rien ne part seul
-await test("aucune IA et aucun envoi dans le code du tableau de bord, imports compris", () => {
+await test("aucun envoi dans les fichiers du tableau de bord ; aucune IA, tous les modules importes compris", () => {
+  const miens = [...["lib/admin2027", "components/admin/a27"].flatMap((d) => readdirSync(join(root, d)).map((f) => `${d}/${f}`)), "app/admin/briefing-actions.ts"];
+  const chemin = (de: string, vers: string): string | null => {
+    const base = vers.startsWith("@/") ? vers.slice(2) : vers.startsWith(".") ? join(de, "..", vers) : null;
+    return base === null ? null : ([base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((p) => /\.tsx?$/.test(p) && existsSync(join(root, p))) ?? null);
+  };
   const vus = new Set<string>();
-  const suivre = (f: string) => {
+  const suivre = (f: string, par: string) => {
     if (vus.has(f)) return;
     vus.add(f);
-    const src = lire(f);
-    for (const m of src.matchAll(/(?:from|import\()\s*"([^"]+)"/g)) {
-      assert.doesNotMatch(m[1], /anthropic|mistral|groq|openai|nodemailer|(^|\/)lib\/(claude|ai|ia|llm)\b|email\/smtp/, `${f} importe ${m[1]}`);
-      if (m[1].startsWith("./") && f.startsWith("lib/admin2027/")) suivre(`lib/admin2027/${m[1].slice(2)}.ts`);
+    // Un « import type » disparait a la compilation : il n'amene aucun code.
+    for (const m of lire(f).matchAll(/^(?:import|export)\s(?!type\b)[^"';]*?from\s*"([^"]+)"|^import\s*"([^"]+)"|\bimport\(\s*"([^"]+)"/gm)) {
+      const vers = m[1] ?? m[2] ?? m[3];
+      // Ce qui appelle une IA : les services, leurs deux portes d'entree et ce qui s'en sert. Le masquage des numeros (lib/ia/telephones) est un calcul pur.
+      assert.doesNotMatch(vers, /anthropic|mistral|groq|openai|ia\/passerelle|claude\/(client|translate)|claude-(fallback|answer)/, `${par} > ${f} importe ${vers}`);
+      const suite = chemin(f, vers);
+      if (suite) suivre(suite, `${par} > ${f}`);
     }
-    assert.doesNotMatch(src, /sendMail|envoyerAvis|\bfetch\(/, f);
   };
-  for (const d of ["lib/admin2027", "components/admin/a27"]) for (const f of readdirSync(join(root, d))) suivre(`${d}/${f}`);
-  suivre("app/admin/briefing-actions.ts");
-  assert.ok(vus.size > 15, `${vus.size} fichiers lus`);
+  for (const f of ["lib/ia/passerelle.ts", "lib/claude/client.ts"]) assert.ok(existsSync(join(root, f)), `${f} a change de nom : controle sans valeur`);
+  for (const f of miens) {
+    suivre(f, "");
+    assert.doesNotMatch(lire(f), /sendMail|envoyerAvis|nodemailer|email\/smtp|\bfetch\(/, f);
+  }
+  assert.ok(vus.size > 60 && vus.has("lib/estimation/avis-serveur.ts"), `${vus.size} fichiers lus`);
+});
+await test("page Vendeurs : l'adresse d'un vendeur mene a une seule ligne", () => {
+  const src = lire("app/admin/vendeurs/page.tsx");
+  assert.match(src, /id=\{ancre \? `vendeur-\$\{v\.id\}` : undefined\}/);
+  // Trois listes : « A rappeler » et « Autres » couvrent chaque vendeur une fois, « Relances » les repete sans ancre.
+  const relances = src.match(/relances\.map\(\(r\) => ligne\(r\.vendeur,[\s\S]*?\)\)\}<\/ul>/)?.[0] ?? "";
+  assert.match(relances, /, false, false\)\)\}<\/ul>$/);
 });
 
 await fin();

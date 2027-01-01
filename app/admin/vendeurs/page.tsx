@@ -47,8 +47,9 @@ export default async function VendeursPage() {
   const relancesCrm = preparesCrm.filter((r) => !defautRelance(r.objet, r.corps));
   // Statuts presents dans les listes : chacun est explique une fois, en haut.
   const statuts = [...new Set(e.vendeurs.map((v) => v.statut))];
-  const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
-    <li key={v.id} id={`vendeur-${v.id}`}>
+  // `ancre` : adresse « #vendeur-... » de la ligne. Un vendeur peut etre aussi dans les relances : l'ancre n'est posee qu'une fois.
+  const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false, ancre = true) => (
+    <li key={v.id} id={ancre ? `vendeur-${v.id}` : undefined}>
       <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
         <strong>{v.nom || t("sans_nom")}</strong>
         <span className="k-note">{t("ligne", { delai: v.delai ? t(`delai_${v.delai}`) : "", commune: v.commune ?? t("commune_inconnue"), date: formatDateTime(v.cree_le) })}</span>
@@ -110,7 +111,7 @@ export default async function VendeursPage() {
         <p className="k-sub">{t("relances_aide")}</p>
         {malFormees ? <p className="k-band k-band-jaune"><TexteEntier texte={t("relances_mal_formees", { n: malFormees })} /></p> : null}
         {relances.length ? (
-          <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance key={r.palier} id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
+          <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance key={r.palier} id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />, false, false))}</ul>
         ) : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.relances" />}
       </section>
       <section className="k-section" data-partis-crm>
