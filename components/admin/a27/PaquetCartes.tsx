@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { plusTardAction } from "@/app/admin/briefing-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { allerVers, borner, glisser, raccourci, SEUIL_TENIR, type Foyer, type Sens } from "@/lib/admin2027/paquet";
 
 export type VueCarte = { cle: string; titre: string; href: string; ouvrir: string; hrefModifier: string | null; telephone: string | null; contenu: ReactNode };
@@ -160,7 +161,7 @@ export function PaquetCartes({ cartes, essai = false, entete }: { cartes: VueCar
             <span>{message.texte}</span>
             {message.annuler ? <button type="button" className="a27-lien" onClick={() => void remettre(message.annuler!, "", false)}>{t("annuler")}</button> : null}
           </>
-        ) : n > 1 ? <span className="a27-note">{t("paquet_aide")}</span> : null}
+        ) : n > 1 ? <span className="a27-note"><TexteEntier texte={t("paquet_aide")} /></span> : null}
       </div>
     </div>
   );

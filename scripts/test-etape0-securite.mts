@@ -211,6 +211,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/api/nda-request/route.ts": [1, 0],
     "app/api/offmarket-request/route.ts": [2, 0],
     "lib/admin/suivi.ts": [1, 0],
+    // Nouvel admin (janv. 2027) : noms et numeros des seules cartes montrees au briefing.
+    "lib/admin2027/charger-briefing.ts": [0, 4],
     "lib/conformite/chiffrement.ts": [2, 1],
     "lib/conformite/donnees.ts": [2, 8],
     // 645b667 (A16) : justification du risque et conditions de la decision, dossier et parcours.

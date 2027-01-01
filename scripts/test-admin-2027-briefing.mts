@@ -95,6 +95,11 @@ await test("taches automatiques : seulement ce qui a tourne depuis hier, dernier
   const l = (task: string, age: number, ok: boolean) => ({ task, created_at: ilYa(age), ok });
   assert.deepEqual(B.resumeTaches([l("psi", 2 * H, true), l("psi", 9 * H, false), l("bce_rate", 3 * H, false), l("retention", 50 * H, true), l("inconnue", H, true)], NOW), { reussies: ["psi"], echecs: ["bce_rate"] });
 });
+await test("moment de la journee : heure de Luxembourg, hiver et ete", () => {
+  const m = (iso: string) => B.momentDe(new Date(iso));
+  assert.deepEqual(["2027-01-05T10:59:59Z", "2027-01-05T11:00:00Z", "2027-01-05T16:59:59Z", "2027-01-05T17:00:00Z", "2027-01-05T23:30:00Z"].map(m), ["matin", "apresmidi", "apresmidi", "soir", "matin"]);
+  assert.deepEqual(["2027-07-05T09:59:59Z", "2027-07-05T10:00:00Z", "2027-07-05T16:00:00Z"].map(m), ["matin", "apresmidi", "soir"]);
+});
 await test("signature : aujourd'hui, dans 15 jours, trop loin, deja signee, date passee", () => {
   const s = (compromisPrevu: string | null, actePrevu: string | null = null, compromisFait = false) => B.prochaineSignature({ signature: "compromis", compromisPrevu, compromisFait, actePrevu }, NOW);
   assert.deepEqual(s("2027-01-05"), { signature: "compromis", date: "2027-01-05", dans: 0 });
@@ -269,7 +274,7 @@ await test("ecran d'exemple : tout est montre, dans les trois langues, sans tire
     const html = rendre(l, createElement(Briefing, { donnees: d, essai: true }));
     const txt = texteDe(html);
     const t = messages[l].admin_2027;
-    for (const k of ["decisions", "attente", "journee", "commissions", "signal", "pourquoi", "detail", "pret", "ouvrir_envoyer", "modifier", "plus_tard"]) assert.ok(txt.includes(t[k]), `${l} ${k}`);
+    for (const k of ["decisions", "attente", "journee", "commissions", "signal", "pourquoi", "detail", "pret", "ouvrir_envoyer", "modifier", "plus_tard"]) assert.ok(txt.includes(texteDe(t[k])), `${l} ${k}`);
     assert.doesNotMatch(txt, /[\u2013\u2014]/, l);
     assert.doesNotMatch(txt, /\{\w+\}|admin_2027\.|undefined|NaN/, l);
     // Une seule carte a la fois.

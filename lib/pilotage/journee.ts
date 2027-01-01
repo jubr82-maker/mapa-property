@@ -231,6 +231,10 @@ export async function cocherAutomatique(sb: SupabaseClient, cle: string, faite: 
   if (!CLE_TACHE.test(cle)) return { ok: false, erreur: "introuvable" };
   // Un avis est fait quand il est envoye, jamais par une simple coche.
   if (cle.startsWith("avis:")) return { ok: false, erreur: "avis" };
+  return noterCoche(sb, cle, faite, maintenant);
+}
+/** Coche du jour, ou son retrait. Une cle sans nom, controlee par l'appelant (CLE_TACHE, ou cleCarte du briefing). */
+export async function noterCoche(sb: SupabaseClient, cle: string, faite: boolean, maintenant: Date): Promise<ResultatTache> {
   const jour = luxembourgIsoDate(maintenant);
   const { error } = faite
     ? await sb.from("admin_taches_cochees").upsert({ cle, jour, coche_le: maintenant.toISOString() }, { onConflict: "cle,jour" })

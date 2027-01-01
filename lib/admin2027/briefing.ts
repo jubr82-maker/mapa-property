@@ -225,6 +225,6 @@ export function resumeTaches(lignes: readonly { created_at: string; task: string
 
 /** Moment de la journee a Luxembourg, pour ne pas ecrire « ce matin » l'apres-midi. */
 export function momentDe(maintenant: Date): "matin" | "apresmidi" | "soir" {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Luxembourg" }).format(maintenant));
-  return h < 12 ? "matin" : h < 18 ? "apresmidi" : "soir";
+  const jour = luxembourgIsoDate(maintenant);
+  return maintenant < luxembourgInstant(jour, "12:00") ? "matin" : maintenant < luxembourgInstant(jour, "18:00") ? "apresmidi" : "soir";
 }

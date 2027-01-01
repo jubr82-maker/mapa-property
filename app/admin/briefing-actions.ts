@@ -6,9 +6,8 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { CLE_RELANCE, cleCarte, cleRemise, seuilRelance, seuilValable } from "@/lib/admin2027/briefing";
-import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { luxembourgIsoDate } from "@/lib/datetime";
 import { chargerReglages, ecrireReglage } from "@/lib/estimation/avis-donnees";
+import { noterCoche } from "@/lib/pilotage/journee";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -19,14 +18,8 @@ export async function plusTardAction(cle: string, demain: boolean): Promise<Reto
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "session" };
   if (!cleCarte(cle)) return { ok: false, erreur: "valeur" };
-  const sb = supabaseService();
-  const maintenant = new Date();
-  const ligne = { cle: cleRemise(cle), jour: luxembourgIsoDate(maintenant) };
-  const { error } =
-    demain === true
-      ? await sb.from("admin_taches_cochees").upsert({ ...ligne, coche_le: maintenant.toISOString() }, { onConflict: "cle,jour" })
-      : await sb.from("admin_taches_cochees").delete().eq("cle", ligne.cle).eq("jour", ligne.jour);
-  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql71" : "enregistrement" };
+  const r = await noterCoche(supabaseService(), cleRemise(cle), demain === true, new Date());
+  if (!r.ok) return { ok: false, erreur: r.erreur === "sql71" ? "sql71" : "enregistrement" };
   revalidatePath("/admin");
   return { ok: true };
 }

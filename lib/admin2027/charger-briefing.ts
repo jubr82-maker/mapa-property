@@ -26,6 +26,7 @@ import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { chargerSemaine } from "@/lib/reseaux/semaine";
 import { DONNEE_ILLISIBLE, ouvrirFormulaire, type TableFormulaire } from "@/lib/security/formulaires-crypto";
 import { logSensitive } from "@/lib/security/journal";
+import { openLead } from "@/lib/security/lead-crypto";
 import { REF_PIEGE } from "@/lib/security/piege";
 import {
   attendDepuis2h, choisirCartes, CLE_RELANCE, clesRemises, debutSignal, HREF_LISTE, joursDepuis, prochaineSignature, RELANCE_JOURS_MAX, relanceDue, resumeTaches,
@@ -107,7 +108,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
   /** Ouvre une ligne de formulaire au moment de la montrer, une seule fois. */
   const ouvreur = (table: TableFormulaire, l: Brut) => {
     let ouverte: Brut | null = null;
-    return () => (ouverte ??= ouvrirFormulaire(table, l));
+    return () => (ouverte ??= table === "leads" ? openLead(l) : ouvrirFormulaire(table, l));
   };
 
   // 1. Avis de valeur promis, pas encore envoyes.

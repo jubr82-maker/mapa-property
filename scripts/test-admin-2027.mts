@@ -85,6 +85,22 @@ await test("menu : aucune page de l'ancien menu n'est perdue, aucune n'est en do
   for (const id of MENU_RESPONSABLES) assert.ok(!vus.includes(id), `${id} montre a un compte sans ce role`);
 });
 
+await test("menu : chaque entree, page du reste, lien et action mene a une page qui existe et qui est gardee", () => {
+  const reste = m.pagesDuReste();
+  const adresses = [...m.ENTREES, ...m.ACTIONS, ...reste.flatMap((g) => [...g.pages, ...g.liens])].map((x) => x.href.split(/[?#]/)[0]);
+  assert.ok(adresses.length > 50, `${adresses.length} adresses`);
+  for (const a of [...new Set([...adresses, "/admin/apercu-2027"])]) {
+    const dossier = `app${a.startsWith("/admin/rubrique/") ? "/admin/rubrique/[nom]" : a}`;
+    assert.ok(readdirSync(join(root, dossier)).includes("page.tsx"), a);
+  }
+  // Nouvelles adresses et page d'accueil : la garde avant toute lecture.
+  for (const p of ["app/admin/page.tsx", "app/admin/apercu-2027/page.tsx", "app/admin/settings/page.tsx"]) {
+    const corps = lire(p).split("export default async function")[1];
+    const garde = corps.indexOf("await requireAdminPage()");
+    assert.ok(garde >= 0 && garde < corps.search(/etatA27\(|chargerBriefing\(|supabaseService\(/), p);
+  }
+});
+
 await test("rangement : deplacer, relire, valeur abimee, entree inconnue, en double ou absente", () => {
   const o = m.rangementOrigine();
   const toutes = (r: typeof o) => m.GROUPES.flatMap((g) => r[g]).sort();
