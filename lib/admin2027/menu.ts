@@ -30,6 +30,13 @@ const PAGE_JOURNEE = "auj.journee";
 /** La liste d'avant des biens (publier, archiver, supprimer) : dans « Le reste » et dans la recherche. */
 export const ADRESSE_GESTION_BIENS = "/admin/properties?vue=gestion";
 const NOM_GESTION_BIENS = "Publier ou archiver un bien";
+/** La liste d'avant des contacts (vues, accords, export, e-mail a une liste) : dans « Le reste » et dans la recherche. */
+export const ADRESSE_LISTE_CONTACTS = "/admin/contacts?liste=complete";
+const NOM_LISTE_CONTACTS = "Vues, export et e-mail à une liste";
+const LIENS_RESTE: Readonly<Record<string, { href: string; nom: string }>> = {
+  "rub.biens": { href: ADRESSE_GESTION_BIENS, nom: NOM_GESTION_BIENS },
+  "rub.clients": { href: ADRESSE_LISTE_CONTACTS, nom: NOM_LISTE_CONTACTS },
+};
 
 export const ENTREES: readonly EntreeA27[] = [
   e("briefing", "auj.journee"),
@@ -130,7 +137,7 @@ export function pagesDuReste(masquees: readonly string[] = []): GroupeReste[] {
     id: r.id,
     nom: r.nom,
     pages: [...r.pages, ...(r.fixes ?? [])].flatMap((id) => reste.find((p) => p.id === id) ?? []),
-    liens: r.id === "rub.jour" ? [{ href: ADRESSE_JOURNEE, nom: "Ma journée" }, ...LIENS_FIXES.map((l) => ({ ...l }))] : r.id === "rub.biens" ? [{ href: ADRESSE_GESTION_BIENS, nom: NOM_GESTION_BIENS }] : [],
+    liens: r.id === "rub.jour" ? [{ href: ADRESSE_JOURNEE, nom: "Ma journée" }, ...LIENS_FIXES.map((l) => ({ ...l }))] : LIENS_RESTE[r.id] ? [{ ...LIENS_RESTE[r.id] }] : [],
   })).filter((g) => g.pages.length + g.liens.length > 0);
 }
 

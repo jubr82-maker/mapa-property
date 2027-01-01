@@ -51,6 +51,7 @@
     "test:admin-2027-briefing":"node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-briefing.mts",
     "test:agenda": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-agenda.mts",
     "test:espace-proprietaire": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-espace-proprietaire.mts",
+    "test:contacts-2027": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-contacts-2027.mts",
     "test:biens-2027": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-biens-2027.mts",
     "test:admin-2027-finitions": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-finitions.mts",
     "test:sauvegarde":"node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sauvegarde.mts",

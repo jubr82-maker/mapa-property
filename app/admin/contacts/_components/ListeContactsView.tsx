@@ -67,11 +67,13 @@ export type ListeContactsProps = {
   doublons: number;
   /** Modeles d'e-mails (liste fermee) pour « Ecrire un e-mail ». */
   modeles: { id: string; nom: string; groupe: string }[];
+  /** Ouverte depuis le nouvel admin (liste=complete) : ses liens y restent. */
+  complete?: boolean;
 };
 
 const COLONNES: ColonneTri[] = ["contact", "projet", "recherche", "demande", "etape", "accord", "kyc", "compatibles", "action"];
 
-export function ListeContactsView({ lignes, total, n, filtres, query, compteurs, vues, communes, origines, maintenantIso, etat, doublons, modeles }: ListeContactsProps) {
+export function ListeContactsView({ lignes, total, n, filtres, query, compteurs, vues, communes, origines, maintenantIso, etat, doublons, modeles, complete = false }: ListeContactsProps) {
   const t = useTranslations("admin_liste");
   const tc = useTranslations("admin_contacts");
   const tl = useTranslations("admin_listes");
@@ -90,6 +92,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
     const q = versQuery(filtres, change);
     const p = new URLSearchParams(q);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    if (complete) p.set("liste", "complete");
     const s = p.toString();
     return s ? `/admin/contacts?${s}` : "/admin/contacts";
   };
@@ -166,7 +169,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
         ))}
         {vues.map((v) => (
           <span key={v.id} className="kl-vue-perso">
-            <Link href={`/admin/contacts?${v.query}`} className="kl-vue" aria-current={query === v.query ? "page" : undefined}>{v.nom}<b>{v.n}</b></Link>
+            <Link href={`/admin/contacts?${v.query}${complete ? "&liste=complete" : ""}`} className="kl-vue" aria-current={query === v.query ? "page" : undefined}>{v.nom}<b>{v.n}</b></Link>
             <button type="button" className="kl-vue-x" aria-label={t("vue_supprimer", { nom: v.nom })} onClick={() => { setMessageVue(null); setVueASupprimer(v.id); }}>×</button>
           </span>
         ))}
@@ -231,10 +234,11 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
         </div>
         {filtres.vue !== "tous" ? <input type="hidden" name="vue" value={filtres.vue} /> : null}
         {filtres.bien ? <input type="hidden" name="bien" value={filtres.bien} /> : null}
+        {complete ? <input type="hidden" name="liste" value="complete" /> : null}
         <input type="hidden" name="tri" value={filtres.tri} />
         <input type="hidden" name="sens" value={filtres.sens} />
         <button type="submit" className="k-btn">{t("filtrer")}</button>
-        <Link href={filtres.vue === "tous" ? "/admin/contacts" : `/admin/contacts?vue=${filtres.vue}`} className="k-btn k-btn-ghost">{t("effacer")}</Link>
+        <Link href={complete ? `/admin/contacts?${filtres.vue === "tous" ? "" : `vue=${filtres.vue}&`}liste=complete` : filtres.vue === "tous" ? "/admin/contacts" : `/admin/contacts?vue=${filtres.vue}`} className="k-btn k-btn-ghost">{t("effacer")}</Link>
       </form>
 
       {filtres.bien ? (

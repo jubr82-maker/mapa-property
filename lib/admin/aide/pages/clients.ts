@@ -12,7 +12,7 @@ export const PAGES_CLIENTS: readonly AideDePage[] = [
     but: "Retrouver toutes les personnes suivies par l'agence, savoir où elles en sont et quoi faire ensuite.",
     etapes: [
       "Choisis une vue en haut (Acquéreurs, Vendeurs, À relancer) ou cherche un nom.",
-      "Clique sur une ligne : un aperçu s'ouvre à côté de la liste.",
+      "Clique sur une ligne, ou touche « Aperçu » : tu vois l'essentiel sans ouvrir la fiche.",
       "Clique sur « Ouvrir la fiche » pour noter un appel ou prévoir la prochaine action.",
     ],
     questions: [

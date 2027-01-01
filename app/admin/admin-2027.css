@@ -422,6 +422,23 @@ body[data-admin] .a27-h1 { color: var(--a27-texte); font-family: var(--font-disp
   body[data-admin] :is(.a27-bien, .a27-bien-tete) { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Contacts : l'apercu a droite sur grand ecran, sous la ligne ailleurs. */
+body[data-admin] .a27-contacts { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 24px; }
+body[data-admin] .a27-contact { min-width: 0; margin-inline: -14px; padding: 14px; border-radius: 18px; }
+body[data-admin] .a27-contact-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+body[data-admin] .a27-contact-tete > .a27-bien-corps { flex: 1 1 260px; }
+body[data-admin] .a27-apercu-ligne { display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
+body[data-admin] .a27-apercu-cote { display: none; }
+body[data-admin] .a27-apercu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px 24px; overflow-wrap: anywhere; }
+body[data-admin] .a27-apercu dt { color: var(--a27-texte2); font-size: 15px; }
+body[data-admin] .a27-apercu dd { color: var(--a27-texte); font-variant-numeric: tabular-nums; }
+@media (min-width: 1280px) {
+  body[data-admin] .a27-contacts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 36px; }
+  body[data-admin] .a27-contact[data-vu] { background-color: var(--a27-voile); }
+  body[data-admin] .a27-apercu-ligne { display: none; }
+  body[data-admin] .a27-apercu-cote { position: sticky; top: 20px; display: flex; gap: 18px; max-height: calc(100dvh - 40px); overflow-y: auto; }
+}
+
 /* Bloc du nouvel admin pose sur la feuille claire d'une fiche : textes de la carte. */
 body[data-admin] .a27-sur-feuille { --a27-texte: var(--a27-carte-texte); --a27-texte2: var(--a27-carte-texte2); --a27-contour: var(--a27-barre-pleine); --a27-voile: color-mix(in srgb, var(--a27-carte-texte) 8%, var(--a27-carte)); gap: 16px; color-scheme: light; }
 
