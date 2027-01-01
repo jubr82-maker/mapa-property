@@ -32,6 +32,7 @@ import { alertesActes, lireActesAVenir } from "@/lib/conformite/actes";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { BandeauEssai } from "@/components/admin/a27/BasculerA27";
 import { Briefing } from "@/components/admin/a27/Briefing";
 import { etatA27 } from "@/lib/admin2027/activation";
 import { chargerBriefing } from "@/lib/admin2027/charger-briefing";
@@ -92,6 +93,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     <div className="space-y-10">
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
+      {a27.actif ? null : <BandeauEssai />}
       {/* 27 dec. 2026 : Aujourd'hui d'abord ; l'ancien tableau de bord reste entier dessous. */}
       <div className="kn-page">
         <Journee prenom={prenomDe(nomDuCompte(user))} alertes={securite.alertes} donnees={journee} maintenant={maintenant} />

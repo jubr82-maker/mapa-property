@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { CLE_RELANCE } from "@/lib/admin2027/briefing";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { ajustementCommune, CRITERES, DIVERS, MONTANTS, ponderationParDefaut, propositionsApprentissage } from "@/lib/estimation/avis";
 import { LectureImpossible } from "@/components/admin/LectureImpossible";
@@ -28,6 +29,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
   const { partie: demandee } = await searchParams;
   const partie = PARTIES.find((p) => p === demandee) ?? "communes";
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_prix" });
+  const ta = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_2027" });
   const te = tEstimation("fr");
   const sb = supabaseService();
   const [{ reglages, disponible, panne }, avis] = await Promise.all([chargerReglages(sb), derniersAvisValides(sb)]);
@@ -120,11 +122,13 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         {!historique ? <LectureImpossible /> : historique.length ? (
           <ul className="kn-lignes">
             {historique.map((h) => {
-              const unite = h.genre === "montant" ? "€" : "%";
+              // Nombre de jours avant une relance (Reglages du nouvel admin) : pas un pourcentage.
+              const relance = h.genre === "divers" && h.cle === CLE_RELANCE;
+              const ecrire = (n: number) => (relance ? ta("jours", { n }) : signe(n, h.genre === "montant" ? "€" : "%"));
               return (
                 <li key={h.id} className="kn-longue">
-                  <div><p className="kn-fort">{nomReglage(h.genre, h.cle)}</p><p className="kn-note">{formatDateTime(h.change_le, ADMIN_LOCALE)}{h.motif ? `. ${h.motif}` : ""}</p></div>
-                  <p className="kn-valeur">{t("historique_ligne", { avant: h.ancienne === null ? t("historique_vierge") : signe(h.ancienne, unite), apres: signe(h.nouvelle, unite) })}</p>
+                  <div><p className="kn-fort">{relance ? ta("seuil_titre") : nomReglage(h.genre, h.cle)}</p><p className="kn-note">{formatDateTime(h.change_le, ADMIN_LOCALE)}{h.motif ? `. ${h.motif}` : ""}</p></div>
+                  <p className="kn-valeur">{t("historique_ligne", { avant: h.ancienne === null ? t("historique_vierge") : ecrire(h.ancienne), apres: ecrire(h.nouvelle) })}</p>
                 </li>
               );
             })}

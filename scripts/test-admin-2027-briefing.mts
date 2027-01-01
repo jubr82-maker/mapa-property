@@ -313,6 +313,52 @@ await test("page d'accueil : briefing seulement avec le nouvel admin ; Agenda et
   }
 });
 
+// -------------------------------------------------------------- activation
+await test("activation : cookie ecrit par le serveur, seulement avec une session complete ; retour a tout moment", async () => {
+  const { activerA27Action } = await import("../app/admin/apparence-actions");
+  vider();
+  for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
+    as(qui);
+    assert.deepEqual(await activerA27Action(true), { ok: false, erreur: "session" }, qui);
+  }
+  as("admin");
+  assert.deepEqual(await activerA27Action("1" as never), { ok: false, erreur: "valeur" });
+  assert.ok(!session.cookies.has(COOKIE_ACTIF));
+  await activerA27Action(true);
+  const c = session.cookies.get(COOKIE_ACTIF);
+  assert.equal(c?.value, "1");
+  assert.deepEqual([c?.options?.httpOnly, c?.options?.secure, c?.options?.sameSite, c?.options?.path], [true, true, "lax", "/admin"]);
+  await activerA27Action(false);
+  assert.equal(session.cookies.get(COOKIE_ACTIF)?.value, "0");
+});
+await test("bandeau d'essai dans l'ancien accueil seulement ; reglages du nouvel admin seulement quand il est actif", async () => {
+  vider();
+  const { BandeauEssai } = await import("../components/admin/a27/BasculerA27");
+  const { ReglagesA27 } = await import("../components/admin/a27/ReglagesA27");
+  const { AdminNavProvider } = await import("../components/admin/AdminNavProvider");
+  const { CoqueA27 } = await import("../components/admin/a27/CoqueA27");
+  const Accueil = (await import("../app/admin/page")).default;
+  const Reglages = (await import("../app/admin/settings/page")).default;
+  const contient = (v: unknown, type: unknown, vus = new Set<unknown>()): boolean => {
+    if (!v || typeof v !== "object" || vus.has(v)) return false;
+    vus.add(v);
+    return (v as { type?: unknown }).type === type || (Array.isArray(v) ? v : Object.values((v as { props?: object }).props ?? {})).some((x) => contient(x, type, vus));
+  };
+  const accueil = (vue?: string) => Accueil({ searchParams: Promise.resolve({ vue }) });
+  assert.ok(contient(await accueil(), BandeauEssai) && !contient(await Reglages(), ReglagesA27));
+  session.cookies.set(COOKIE_ACTIF, { value: "1" });
+  assert.ok(!contient(await accueil("journee"), BandeauEssai) && contient(await Reglages(), ReglagesA27));
+  for (const l of LANGUES) {
+    const t = messages[l].admin_2027;
+    assert.ok(texteDe(rendre(l, createElement(BandeauEssai))).includes(t.essayer));
+    assert.equal(rendre(l, createElement(ReglagesA27, { seuil: 6 })), "", "rien dans l'ancien admin");
+    const html = rendre(l, createElement(AdminNavProvider, { initialDisposition: null, disponible: true, initialCounts: {}, initialSecurite: { etat: "ok", alertes: 0 } as never, compte: "Compte Exemple", masquees: [], children: createElement(CoqueA27, { theme: "chaux", repliee: false, children: createElement(ReglagesA27, { seuil: 6 }) }) }));
+    assert.match(html, /id="a27-reglages"/);
+    for (const k of ["theme_sapin", "theme_chaux", "theme_gris", "seuil_titre", "revenir"]) assert.ok(texteDe(html).includes(t[k]), `${l} ${k}`);
+    assert.match(html, /data-a27-theme="chaux" aria-pressed="true"/);
+  }
+});
+
 // ------------------------------------------------------------ rien ne part seul
 await test("aucune IA et aucun envoi dans le code du tableau de bord, imports compris", () => {
   const vus = new Set<string>();

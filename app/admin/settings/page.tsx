@@ -5,6 +5,11 @@ import { SettingsClient } from "@/components/admin/SettingsClient";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { ReglagesA27 } from "@/components/admin/a27/ReglagesA27";
+import { etatA27 } from "@/lib/admin2027/activation";
+import { CLE_RELANCE, seuilRelance } from "@/lib/admin2027/briefing";
+import { chargerReglages } from "@/lib/estimation/avis-donnees";
+import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +24,18 @@ const PROCESSORS = [
   "processor_gandi",
 ] as const;
 
+/** Jours avant une relance de vendeur ; null : reglages illisibles. */
+async function seuilActuel(): Promise<number | null> {
+  const { reglages, panne } = await chargerReglages(supabaseService());
+  return panne ? null : seuilRelance(reglages.divers[CLE_RELANCE]);
+}
+
 export default async function AdminSettingsPage() {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_settings" });
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
+  const { actif } = await etatA27();
 
   return (
     <>
@@ -39,6 +51,9 @@ export default async function AdminSettingsPage() {
       </header>
 
       <SettingsClient userEmail={user.email ?? null} />
+
+      {/* Janv. 2027 : seulement quand cet appareil utilise le nouvel admin. */}
+      {actif ? <ReglagesA27 seuil={await seuilActuel()} /> : null}
 
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6" data-settings-listing-templates>
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("listing_templates_title")}</h2>
