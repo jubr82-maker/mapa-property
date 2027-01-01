@@ -19,7 +19,7 @@ const JOUR_MS = 86_400_000;
 
 const BASE = "id,slug,transaction,property_type,country,city,price,price_on_demand,surface,living_surface,usable_surface,land_surface,bedrooms,energy,video_url,title_fr,title_en,title_de,description_fr,description_en,description_de,is_published,created_at";
 /** Colonnes ajoutees plus tard : sans elles, la page marche avec ce qui existe. */
-const COMPLET = `${BASE},reference,city_commune,archived_at,status_banner,property_images(url,sort,alt_fr,alt_en,alt_de)`;
+const COMPLET = `${BASE},reference,city_commune:listing_data->facts->>city_commune,archived_at,status_banner,property_images(url,sort,alt_fr,alt_en,alt_de)`;
 const REPLI = `${BASE},property_images(url,sort)`;
 
 type Lecture = { lignes: Brut[]; textesPhotos: boolean } | null;

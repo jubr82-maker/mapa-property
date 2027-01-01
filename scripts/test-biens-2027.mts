@@ -44,7 +44,7 @@ const phrase = (n: number) => `<p>${Array.from({ length: n }, () => "exemple").j
 const photos = (n: number, x: object = {}) => Array.from({ length: n }, (_, i) => ({ url: `https://exemple.supabase.co/p${i}.jpg`, sort: i, alt_fr: i === n - 1 ? "Plan du premier étage" : "Salon", alt_en: null, alt_de: null, ...x }));
 /** Maison d'exemple complete. */
 const maison = (n: number, x: Record<string, unknown> = {}) => ({
-  id: ID(n), slug: `maison-exemple-${n}`, reference: `B-2027-00${n}`, transaction: "sale", property_type: "maison", country: "LU", city: "Mamer", city_commune: "Mamer", price: 900000, price_on_demand: false,
+  id: ID(n), slug: `maison-exemple-${n}`, reference: `B-2027-00${n}`, transaction: "sale", property_type: "maison", country: "LU", city: "Mamer", city_commune: "Mamer" /* rendue par l'alias de la lecture */, price: 900000, price_on_demand: false,
   surface: 150, living_surface: 150, usable_surface: null, land_surface: null, bedrooms: 3, energy: "B", video_url: "https://exemple.test/v", title_fr: `Maison Exemple ${n}`, title_en: "Example house", title_de: "Beispielhaus",
   description_fr: phrase(150), description_en: phrase(150), description_de: phrase(150), is_published: true, created_at: `2027-01-0${n}T08:00:00Z`, archived_at: null, status_banner: null, property_images: photos(10), ...x,
 });
@@ -151,6 +151,16 @@ await test("recherches : type, budget, chambres et lieu comptes ; loin, autre pr
   const liste = await D.chargerBiensSuivis(svc);
   assert.deepEqual(liste?.map((b) => [b.id, b.compatibles]), [[ID(1), 1], [ID(2), undefined]]);
   assert.equal(db.externalCalls.length, 0);
+  // La commune est rangee dans listing_data : citee comme une colonne, la vraie
+  // base refuserait la lecture et l'etat vendu ou archive serait perdu.
+  assert.match(lire("lib/biens/donnees.ts"), /reference,city_commune:listing_data->facts->>city_commune,archived_at,status_banner/);
+  // Deux localites portent ce nom : seule la commune dit laquelle.
+  await contact({ communes: ["Rambrouch"] });
+  const hostert = async (city_commune: string) => {
+    db.tables.properties = [maison(1, { city: "Hostert", city_commune })];
+    return (await D.chargerBiensSuivis(svc))?.[0].compatibles;
+  };
+  assert.deepEqual([await hostert("Rambrouch"), await hostert("Niederanven")], [1, 0]);
 });
 
 // --------------------------------------------------------------- chiffres
