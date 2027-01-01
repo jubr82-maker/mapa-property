@@ -11,7 +11,7 @@
 // references et des codes.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
-import { alerteOuverteSurAffaire, chargerAffaire, ouvrirDossier, type AffaireComplete } from "@/lib/conformite/donnees";
+import { alerteOuverteSurAffaire, chargerAffaire, ouvrirDossier, signatureAVenir, type AffaireComplete } from "@/lib/conformite/donnees";
 import { BUCKET_CONFORMITE, cheminFichier, chiffrerFichier } from "@/lib/conformite/fichiers";
 import { journaliser } from "@/lib/conformite/journal";
 import {
@@ -259,11 +259,10 @@ export function bandeauDossier(raisons: RaisonBlocage[], etats: Partial<Record<L
 }
 
 /** Raisons de blocage d'une partie (jamais l'alerte : elle n'est pas propre a la partie). */
-export function raisonsPartie(a: AffaireComplete, contactReference: string, maintenant: Date = new Date()): { signature: Signature; raisons: RaisonBlocage[] } {
-  const signature = signaturePour(a.affaire.type_affaire);
-  const dateSignature = signature === "compromis" && a.affaire.date_compromis_prevue ? new Date(`${a.affaire.date_compromis_prevue}T12:00:00Z`) : undefined;
-  const toutes = raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtatAffaire(a), signature, maintenant, dateSignature });
-  return { signature, raisons: raisonsDeLaPartie(toutes, contactReference) };
+export function raisonsPartie(a: AffaireComplete, contactReference: string, maintenant: Date = new Date()): { signature: Signature; date: Date | undefined; raisons: RaisonBlocage[] } {
+  const { signature, date } = signatureAVenir(a, maintenant);
+  const toutes = raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtatAffaire(a), signature, maintenant, dateSignature: date });
+  return { signature, date, raisons: raisonsDeLaPartie(toutes, contactReference) };
 }
 
 export type PropositionRisque = { niveau: NiveauRisque | null; cle: "oui" | "manquants" | "aucun"; n: number };
@@ -622,7 +621,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
     signature = r.signature;
     raisons = r.raisons;
     const etat = partiesEtatAffaire(a.valeur).filter((p) => p.contact_reference === contact.reference);
-    const dateActe = typeof aff.date_acte === "string" ? new Date(`${aff.date_acte}T12:00:00Z`) : maintenant;
+    // Date prevue de la signature (celle de la carte du Briefing), sinon l'acte note a la cloture, sinon aujourd'hui.
+    const dateActe = r.date ?? (typeof aff.date_acte === "string" ? new Date(`${aff.date_acte}T12:00:00Z`) : maintenant);
     refiltrage = filtragesARefaire(etat, dateActe).map((x) => ({ contact: x.contact_reference, source: x.source, jours: x.jours }));
   }
 

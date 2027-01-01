@@ -4,7 +4,9 @@
 // « Rechercher ou agir » (Ctrl K, Cmd K sur Mac). Affichee seulement quand le
 // cookie du nouvel admin est pose ; les gardes restent celles de l'admin.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { retenirRepliAction, retenirThemeAction } from "@/app/admin/apparence-actions";
+import { choixRetenu, type Refus } from "@/lib/admin2027/choix-retenu";
 import { estTheme, type ThemeA27 } from "@/lib/admin2027/themes";
 import { BarreLaterale } from "./BarreLaterale";
 import { BarreTelephone } from "./BarreTelephone";
@@ -13,37 +15,33 @@ import { Recherche } from "./Recherche";
 import { CLE_THEME, ecrireStockage, lireStockage } from "./stockage";
 import { ToutPiloter } from "./ToutPiloter";
 
-/**
- * Choix retenu par le serveur pour le prochain chargement. Un echec (reseau,
- * session finie) ne change rien a l'ecran : le choix vaut pour cette visite.
- */
-const retenir = (envoi: Promise<unknown>) => void envoi.catch(() => undefined);
-
 export function CoqueA27({ theme: themeServeur, repliee: replieeServeur, outils, children }: { theme: ThemeA27; repliee: boolean; outils?: ReactNode; children: ReactNode }) {
+  const t = useTranslations("admin_2027");
   const [theme, setTheme] = useState(themeServeur);
   const [repliee, setRepliee] = useState(replieeServeur);
+  const [refus, setRefus] = useState<Refus | null>(null);
   const [ouverte, setOuverte] = useState<"recherche" | "tout" | null>(null);
 
-  // Cookie perdu mais choix toujours sur l'appareil : le choix revient.
+  // Refuse par le serveur : l'ancien choix revient, a l'ecran et sur l'appareil, et le message le dit.
+  const [retenuTheme] =useState(() => choixRetenu(themeServeur, { appliquer: (x) => { setTheme(x); ecrireStockage(CLE_THEME, x); }, envoyer: retenirThemeAction, dire: setRefus }));
+  const [retenuRepli] =useState(() => choixRetenu(replieeServeur, { appliquer: setRepliee, envoyer: retenirRepliAction, dire: setRefus }));
+
+  // Cookie perdu mais choix toujours sur l'appareil : le choix revient si le serveur l'accepte. Julien n'a rien demande : aucun message.
   useEffect(() => {
     const garde = lireStockage(CLE_THEME);
     if (!estTheme(garde) || garde === themeServeur) return;
-    retenir(retenirThemeAction(garde));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme(garde);
-  }, [themeServeur]);
+    let vivant = true;
+    retenirThemeAction(garde).then((r) => (r.ok && vivant ? retenuTheme.accepter(garde) : undefined), () => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, [themeServeur, retenuTheme]);
 
-  const choisirTheme = useCallback((t: ThemeA27) => {
-    setTheme(t);
-    // Sur l'appareil d'abord : la reponse du serveur ne doit pas ramener l'ancien theme.
-    const garde = ecrireStockage(CLE_THEME, t);
-    retenir(retenirThemeAction(t));
-    return garde;
-  }, []);
-  const basculerRepli = useCallback(() => {
-    retenir(retenirRepliAction(!repliee));
-    setRepliee(!repliee);
-  }, [repliee]);
+  const choisirTheme = useCallback((x: ThemeA27) => {
+    void retenuTheme.choisir(x);
+    return lireStockage(CLE_THEME) === x;
+  }, [retenuTheme]);
+  const basculerRepli = useCallback(() => void retenuRepli.choisir(!repliee), [retenuRepli, repliee]);
   const ouvrirRecherche = useCallback(() => setOuverte("recherche"), []);
   const ouvrirTout = useCallback(() => setOuverte("tout"), []);
   const fermer = useCallback(() => setOuverte(null), []);
@@ -68,6 +66,14 @@ export function CoqueA27({ theme: themeServeur, repliee: replieeServeur, outils,
           <div className="a27-scene">{children}</div>
         </main>
         <BarreTelephone />
+        <div className="a27-refus" role="status">
+          {refus ? (
+            <p>
+              <span>{refus === "session" ? t("choix_session") : t("choix_refuse")}</span>
+              <button type="button" className="a27-btn a27-btn-sapin" onClick={() => setRefus(null)}>{t("fermer")}</button>
+            </p>
+          ) : null}
+        </div>
         {ouverte === "recherche" ? <Recherche surFermeture={fermer} /> : null}
         {ouverte === "tout" ? <ToutPiloter surFermeture={fermer} /> : null}
         {outils}

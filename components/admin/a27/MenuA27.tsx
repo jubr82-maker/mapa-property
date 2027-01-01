@@ -10,14 +10,14 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, type MouseEvent, type MouseEventHandler, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type Announcements, type DragEndEvent } from "@dnd-kit/core";
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors, type Announcements, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { BookOpen, CalendarDays, Check, ChevronRight, Footprints, GripVertical, LayoutGrid, ListRestart, Pin, ShieldCheck, Sun } from "lucide-react";
 import { PAGE_ALERTES_SECURITE, PAGE_PAR_ID, type MenuIcone } from "@/components/admin/admin-menu";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import { useNomsMenu } from "@/components/admin/menu/noms";
-import { actives, deplacerEntree, ENTREE_PAR_ID, ENTREES, estRangementOrigine, GROUPES, lireEpingles, lireRangement, pagesDuReste, pastilleDe, type GroupeA27, type PastilleA27 } from "@/lib/admin2027/menu";
+import { actives, cibleGroupe, deplacerEntree, ENTREE_PAR_ID, ENTREES, estRangementOrigine, groupeDeCible, GROUPES, lireEpingles, lireRangement, pagesDuReste, pastilleDe, type GroupeA27, type PastilleA27 } from "@/lib/admin2027/menu";
 import { useA27 } from "./contexte";
 import { CLE_EPINGLES, CLE_RANGEMENT, ecrireStockage, useStockage } from "./stockage";
 
@@ -66,6 +66,13 @@ function EntreeRangeable({ id, nom, ranger, children }: { id: string; nom: strin
   );
 }
 
+/** Groupe sans entree : il reste visible, et une entree peut y revenir. */
+function GroupeVide({ g }: { g: GroupeA27 }) {
+  const t = useTranslations("admin_2027");
+  const { setNodeRef, isOver } = useDroppable({ id: cibleGroupe(g) });
+  return <p ref={setNodeRef} className="a27-groupe-vide" data-dessus={isOver ? "" : undefined}>{t("groupe_vide")}</p>;
+}
+
 /** Le clic qui suit un glisser ne doit pas ouvrir la page. Rend de quoi lever le blocage. */
 function bloquerClic(): () => void {
   const stop = (e: Event) => {
@@ -98,7 +105,10 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const nomDe = (id: string | number) => t(`entree_${String(id)}`);
+  const nomDe = (id: string | number) => {
+    const g = groupeDeCible(String(id));
+    return g ? t(`groupe_${g}`) : t(`entree_${String(id)}`);
+  };
   const annonces: Announcements = {
     onDragStart: ({ active: a }) => tm("dnd_pris", { nom: nomDe(a.id) }),
     onDragOver: ({ active: a, over }) => (over ? tm("dnd_dessus", { nom: nomDe(a.id), cible: nomDe(over.id) }) : tm("dnd_hors", { nom: nomDe(a.id) })),
@@ -119,7 +129,12 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
   };
 
   const groupe = (g: GroupeA27) =>
-    rangement[g].length ? (
+    !rangement[g].length ? (
+      <div key={g} className="a27-groupe" data-groupe={g}>
+        <p className="a27-groupe-nom">{t(`groupe_${g}`)}</p>
+        <GroupeVide g={g} />
+      </div>
+    ) : (
       <div key={g} className="a27-groupe" data-groupe={g}>
         {g === "bas" ? null : <p className="a27-groupe-nom">{t(`groupe_${g}`)}</p>}
         <SortableContext items={rangement[g]} strategy={verticalListSortingStrategy}>
@@ -135,7 +150,7 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
           </ul>
         </SortableContext>
       </div>
-    ) : null;
+    );
 
   const clesDuReste = reste.flatMap((r) => r.pages.flatMap((p) => p.pastille ?? [])).filter((k) => !ENTREES.some((x) => x.pastilles.includes(k)));
   const resteActif = pageActive !== null || reste.some((r) => r.liens.some((l) => l.href === pathname));
@@ -145,6 +160,7 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
     <>
       <nav aria-label={t("navigation")} className="a27-menu" onClick={(e: MouseEvent) => ((e.target as Element).closest("a") ? surChoix?.() : undefined)}>
         <DndContext sensors={capteurs} collisionDetection={closestCenter} onDragStart={commencer} onDragCancel={finir} onDragEnd={poser} accessibility={{ announcements: annonces, screenReaderInstructions: { draggable: tm("dnd_consigne") } }}>
+          {/* Un groupe vide par le rangement reste la, avec « vide ». */}
           {GROUPES.filter((g) => g !== "bas").map(groupe)}
           {epingles.length ? (
             <div className="a27-groupe" data-groupe="epingles">

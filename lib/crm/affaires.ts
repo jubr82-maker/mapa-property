@@ -13,14 +13,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
 import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
-import { alerteOuverteSurAffaire, blocageAffaireDetail, chargerAffaire, partiesEtat, type AffaireComplete } from "@/lib/conformite/donnees";
+import { alerteOuverteSurAffaire, blocageAffaireDetail, chargerAffaire, partiesEtat, signatureAVenir, type AffaireComplete } from "@/lib/conformite/donnees";
 import type { Role, StatutAffaire, TypeAffaire, TypePiece } from "@/lib/conformite/listes";
 import { finConservation, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 import {
-  communeElidee, controlesAvantEngagement, estSocietePartie, etapesDossier, fichierDuDoc, matricePieces, refiltrages, signaturePour,
+  communeElidee, controlesAvantEngagement, estSocietePartie, etapesDossier, fichierDuDoc, matricePieces, refiltrages,
   typeBienDepuis, vigilanceRenforcee, type CodeDoc, type Controle, type Etat, type Matrice,
 } from "@/lib/crm/affaires-calculs";
-import { champsManquants, DETAILS_VIDES, adresseRemplie, type ChampUtile, type DetailsAffaire } from "@/lib/crm/affaire-details";
+import { champsManquants, DETAILS_VIDES, adresseRemplie, detailsDepuisLigne, type ChampUtile, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { codesPostauxLu, villesLu } from "@/lib/crm/fiche-adresse";
 import { toutesPages } from "@/lib/crm/pages";
 import { paysTries } from "@/lib/geo/pays";
@@ -150,6 +150,7 @@ export function affaireDeLaListe(r: Brut): AffaireComplete {
     };
   });
   return {
+    details: detailsDepuisLigne(r),
     affaire: {
       id: String(r.id), reference: String(r.reference), type_affaire: r.type_affaire as TypeAffaire, prix: r.prix === null || r.prix === undefined ? null : Number(r.prix),
       date_compromis_prevue: (r.date_compromis_prevue as string | null) ?? null, notaire: null, statut: String(r.statut),
@@ -172,8 +173,8 @@ async function alertesOuvertes(svc: SupabaseClient, qui: string): Promise<Set<st
  */
 export async function chargerListeAffaires(svc: SupabaseClient, qui: string): Promise<ListeAffaires> {
   const lire = (colonnes: string) => toutesPages((de, a) => svc.from("crm_affaires").select(colonnes).order("cree_le", { ascending: false }).order("id").range(de, a));
-  let r = await lire(`${COLONNES_LISTE},compromis_etat`);
-  // SQL 55 pas encore execute : pas de colonne compromis_etat.
+  let r = await lire(`${COLONNES_LISTE},compromis_etat,date_acte_prevue`);
+  // SQL 55 pas encore execute : pas de colonne compromis_etat ni date_acte_prevue.
   if (r.error?.code === "42703") r = await lire(COLONNES_LISTE);
   if (r.error) {
     console.error("[crm/affaires] liste illisible", { code: r.error.code });
@@ -183,7 +184,7 @@ export async function chargerListeAffaires(svc: SupabaseClient, qui: string): Pr
   const lignes = r.data.map((x): LigneAffaire => {
     const a = affaireDeLaListe(x);
     // Alertes illisibles : comptees comme ouvertes (audit I165).
-    const raisons = blocageAffaireDetail(a, signaturePour(a.affaire.type_affaire), alertes === undefined ? {} : { alerteOuverte: alertes === null || alertes.has(a.affaire.id) });
+    const raisons = blocageAffaireDetail(a, signatureAVenir(a).signature, alertes === undefined ? {} : { alerteOuverte: alertes === null || alertes.has(a.affaire.id) });
     return {
       reference: a.affaire.reference,
       titre: titreDe(a, (premier(x.properties)?.property_type as string | null | undefined) ?? null),
@@ -315,7 +316,8 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
   if (!comp) return illisible("dates");
   const { sql50, parId } = comp;
   const c = parId.get(id);
-  const signature = signaturePour(a.affaire.type_affaire);
+  // La prochaine signature prevue, comme la carte du Briefing et le dossier.
+  const { signature } = signatureAVenir(a);
   // Jamais d'alerteOuverte pour un administrateur qui n'est ni responsable ni suppleant.
   const raisons = blocageAffaireDetail(a, signature, alerte === undefined ? {} : { alerteOuverte: alerte });
 
@@ -393,7 +395,7 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
     matrice: matricePieces(a),
     manquantes,
     avantSignature: {
-      refiltrages: refiltrages(partiesEtat(a), c?.date_acte ?? null, a.affaire.date_compromis_prevue),
+      refiltrages: refiltrages(partiesEtat(a), c?.date_acte ?? a.details?.acteDate ?? null, a.affaire.date_compromis_prevue),
       prixConforme: c?.prix_conforme_marche ?? null,
       fluxCoherents: c?.flux_paiement_coherents ?? null,
       vigilance: vigilanceRenforcee(a),

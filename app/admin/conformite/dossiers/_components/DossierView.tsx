@@ -198,7 +198,7 @@ export function DossierView(d: DossierVue) {
           </div>
         ) : d.raisons.length ? (
           <div className="k-band k-band-orange" role="status">
-            <strong>{t(d.signature === "compromis" ? "bloque_compromis" : "bloque_bail")}</strong>
+            <strong>{t(d.signature === "compromis" ? "bloque_compromis" : d.signature === "acte" ? "bloque_acte" : "bloque_bail")}</strong>
             {bandeau.manques.length ? (
               <span>
                 {t("manque")} {new Intl.ListFormat(locale, { type: "conjunction" }).format(bandeau.manques.map((m) => t(`bandeau_parties.${m}`)))}.

@@ -22,7 +22,7 @@ const LIGNES = 100;
 export default async function AdminEstimationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string; corbeille?: string }>;
+  searchParams: Promise<{ sort?: string; corbeille?: string; commune?: string | string[] }>;
 }) {
   const { user } = await requireAdminPage();
   const supabase = supabaseService();
@@ -31,6 +31,9 @@ export default async function AdminEstimationsPage({
   // A35 (28 dec. 2026) : les estimations supprimees gardent les donnees de la
   // personne ; cette vue permet de les retrouver pour les effacer pour de bon.
   const corbeille = sp.corbeille === "1";
+  // Signal du jour du Briefing (janv. 2027) : seulement les demandes de cette commune.
+  const commune = typeof sp.commune === "string" ? sp.commune.trim().slice(0, 80) : "";
+  const gardes = { corbeille: corbeille ? "1" : undefined, commune: commune || undefined };
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
   const tDate = await getAdminDateTimeT();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
@@ -42,7 +45,8 @@ export default async function AdminEstimationsPage({
       "id, inputs, client_output, contact_email, contact_phone, engine, status, created_at, updated_at",
       { count: "exact" },
     );
-  const { data: rowsBrutes, error, count } = await (corbeille ? lecture.eq("status", "deleted") : lecture.neq("status", "deleted"))
+  const filtree = commune ? lecture.eq("inputs->>commune", commune) : lecture;
+  const { data: rowsBrutes, error, count } = await (corbeille ? filtree.eq("status", "deleted") : filtree.neq("status", "deleted"))
     .order("created_at", { ascending: sort === "asc" })
     .limit(LIGNES);
   const rows = ouvrirFormulaires("estimation_requests", rowsBrutes);
@@ -86,12 +90,19 @@ export default async function AdminEstimationsPage({
         </div>
       </header>
 
+      {commune ? (
+        <p className="flex flex-wrap items-center gap-3" data-commune={commune}>
+          <strong><TexteEntier texte={tc("estimations_commune", { commune })} /></strong>
+          <Link href={corbeille ? "/admin/estimations?corbeille=1" : "/admin/estimations"} className="k-btn k-btn-ghost">{tc("estimations_toutes_communes")}</Link>
+        </p>
+      ) : null}
+
       <div className="hidden md:block">
-        <DateSortToggle basePath="/admin/estimations" sort={sort} params={{ corbeille: corbeille ? "1" : undefined }} />
+        <DateSortToggle basePath="/admin/estimations" sort={sort} params={gardes} />
       </div>
       {/* Telephone : tri dans le panneau "Filtres et tri". */}
       <AdminMobileFilterPanel>
-        <DateSortToggle basePath="/admin/estimations" sort={sort} params={{ corbeille: corbeille ? "1" : undefined }} />
+        <DateSortToggle basePath="/admin/estimations" sort={sort} params={gardes} />
       </AdminMobileFilterPanel>
 
       {(count ?? 0) > LIGNES ? <ListeCoupee total={count ?? 0} affichees={LIGNES} /> : null}

@@ -19,6 +19,7 @@ import {
 } from "@/lib/conformite/listes";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { DETAILS_VIDES, detailsDepuisLigne, type DetailsAffaire } from "@/lib/crm/affaire-details";
+import { joursAvant, prochaineSignature } from "@/lib/crm/prochaine-signature";
 import { raisonsBlocageDetail, texteRaison, type PartieEtat, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
@@ -341,13 +342,28 @@ export function partiesEtat(a: AffaireComplete): PartieEtat[] {
   }));
 }
 
+/** Midi UTC du jour prevu ; date absente ou passee : undefined (la regle compte alors a aujourd'hui). */
+const jourPrevu = (date: string | null | undefined, maintenant: Date): Date | undefined => (date && joursAvant(date, maintenant) >= 0 ? new Date(`${date.slice(0, 10)}T12:00:00Z`) : undefined);
+
 /**
  * Raisons de blocage structurees d'une affaire chargee (chantier 2B : les
- * ecrans les traduisent). `alerteOuverte` : responsable ou suppleant seulement.
+ * ecrans les traduisent), a la date prevue de cette signature : compromis,
+ * bail ou acte. `alerteOuverte` : responsable ou suppleant seulement.
  */
 export function blocageAffaireDetail(a: AffaireComplete, signature: Signature, opts: { maintenant?: Date; alerteOuverte?: boolean } = {}): RaisonBlocage[] {
-  const dateSignature = a.affaire.date_compromis_prevue && signature === "compromis" ? new Date(`${a.affaire.date_compromis_prevue}T12:00:00Z`) : undefined;
-  return raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtat(a), signature, maintenant: opts.maintenant, dateSignature, alerteOuverte: opts.alerteOuverte });
+  const maintenant = opts.maintenant ?? new Date();
+  const dateSignature = jourPrevu(signature === "acte" ? a.details?.acteDate : a.affaire.date_compromis_prevue, maintenant);
+  return raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtat(a), signature, maintenant, dateSignature, alerteOuverte: opts.alerteOuverte });
+}
+
+/**
+ * Signature que les ecrans regardent : la prochaine prevue (meme regle que la
+ * carte du Briefing), sinon celle qui suit le type de l'affaire, a aujourd'hui.
+ */
+export function signatureAVenir(a: AffaireComplete, maintenant: Date = new Date()): { signature: Signature; date: Date | undefined } {
+  const signature = a.affaire.type_affaire === "vente" ? ("compromis" as const) : ("bail" as const);
+  const p = prochaineSignature({ signature, compromisPrevu: a.affaire.date_compromis_prevue, compromisFait: a.affaire.statut !== "en_cours" || a.details?.compromisEtat === "signe", actePrevu: a.details?.acteDate ?? null }, maintenant);
+  return p ? { signature: p.signature, date: jourPrevu(p.date, maintenant) } : { signature, date: undefined };
 }
 
 /** Raisons de blocage d'une affaire chargee (references seulement). */

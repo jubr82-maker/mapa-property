@@ -299,7 +299,7 @@ export function Briefing({ donnees: d, mention, explication, essai = false, aide
                 {tete(t("signal"), t("aide_signal"))}
                 <div className="a27-bloc">
                   <p className="a27-signal"><TexteEntier texte={t("signal_texte", { commune: d.signal.commune, semaine: d.signal.semaine, moyenne: formatDecimal(d.signal.moyenne, langue) })} /></p>
-                  <Link href="/admin/estimations" className="a27-lien">{t("signal_voir")}</Link>
+                  <Link href={`/admin/estimations?commune=${encodeURIComponent(d.signal.commune)}`} className="a27-lien"><TexteEntier texte={t("signal_voir", { commune: d.signal.commune })} /></Link>
                 </div>
               </section>
             ) : null}

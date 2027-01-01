@@ -15,9 +15,10 @@ import { useNomsMenu } from "@/components/admin/menu/noms";
 import { useRechercheDifferee } from "@/components/admin/useRechercheDifferee";
 import { chercherPages, type EntreeRecherche } from "@/lib/admin/menu-disposition";
 import { ACTIONS, ENTREES } from "@/lib/admin2027/menu";
+import { ficheEnPremier } from "@/lib/admin2027/recherche";
 import { Fenetre27, type FermerFenetre } from "./Fenetre27";
 
-type Resultat = { cle: string; href: string; nom: string; detail?: string; fiche?: true };
+type Resultat = { cle: string; href: string; nom: string; detail?: string };
 type Reponse = { q: string; lignes: FicheTrouvee[]; panne: boolean };
 
 export function Recherche({ surFermeture }: { surFermeture: () => void }) {
@@ -56,16 +57,17 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
   const actions = useMemo<EntreeRecherche[]>(() => ACTIONS.map((a) => ({ id: a.id, href: a.href, noms: [t(`action_${a.id}`)] })), [t]);
 
   const v = q.trim();
-  const sections: { nom: string; lignes: Resultat[] }[] = [
-    { nom: t("chercher_fiches"), lignes: v.length >= 2 && fiches.q === v ? fiches.lignes.map((f) => ({ fiche: true, cle: f.href, href: f.href, nom: f.nom || f.reference, detail: t(f.genre === "contact" ? "epingle_contact" : "epingle_bien", { reference: f.reference }) })) : [] },
+  const trouvees = v.length >= 2 && fiches.q === v ? fiches.lignes : [];
+  const sectionFiches = { nom: t("chercher_fiches"), lignes: trouvees.map((f): Resultat => ({ cle: f.href, href: f.href, nom: f.nom || f.reference, detail: t(f.genre === "contact" ? "epingle_contact" : "epingle_bien", { reference: f.reference }) })) };
+  const autres: { nom: string; lignes: Resultat[] }[] = [
     { nom: t("chercher_actions"), lignes: (v ? chercherPages(actions, v).slice(0, 5) : actions).map((a) => ({ cle: `action:${a.id}`, href: a.href, nom: a.noms[0] })) },
     { nom: t("chercher_pages"), lignes: chercherPages(entrees, v).slice(0, 9).map((p) => ({ cle: p.id, href: p.href, nom: p.noms[0], detail: p.sorte })) },
-  ].filter((s) => s.lignes.length);
+  ];
+  // Reference ou nom de contact : les fiches devant ; sinon les actions et les pages. Entree ouvre la premiere ligne, sauf autre choix.
+  const devant = ficheEnPremier(v, trouvees, [...actions, ...entrees].flatMap((x) => x.noms));
+  const sections = (devant ? [sectionFiches, ...autres] : [...autres, sectionFiches]).filter((s) => s.lignes.length);
   const plat = sections.flatMap((s) => s.lignes);
-  // Sans choix : la premiere action ou page. Des fiches qui arrivent au-dessus ne changent pas ce qu'Entree ouvre ; seules, la premiere fiche.
-  const premier = Math.max(0, plat.findIndex((r) => !r.fiche));
-  const trouve = plat.findIndex((r) => r.cle === choisi);
-  const actuel = trouve < 0 ? premier : trouve;
+  const actuel = Math.max(0, plat.findIndex((r) => r.cle === choisi));
   const enAttente = v.length >= 2 && fiches.q !== v;
   const quitter = () => fenetre.current?.fermer();
 

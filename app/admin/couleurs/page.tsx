@@ -2,8 +2,10 @@
 // menu). Garde admin en tete ; le choix est enregistre par saveFondAction
 // (app/admin/nav-actions.ts, requireAdmin() en tete).
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { etatA27 } from "@/lib/admin2027/activation";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { CouleursView } from "./_components/CouleursView";
@@ -18,6 +20,24 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CouleursPage() {
   await requireAdminPage();
+  // Nouvel admin (janv. 2027) : ces couleurs n'y jouent pas ; la page mene au choix du theme.
+  if ((await etatA27()).actif) {
+    const t = await getTranslations("admin_couleurs");
+    return (
+      <>
+        <AidePage route="/admin/couleurs" />
+        <div className="k-page">
+          <header className="k-head">
+            <div>
+              <h1 className="k-h1">{t("titre")}</h1>
+              <p className="k-sub">{t("nouvel_admin")}</p>
+            </div>
+          </header>
+          <p><Link href="/admin/settings#a27-reglages" className="a27-btn">{t("nouvel_admin_lien")}</Link></p>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <AidePage route="/admin/couleurs" />

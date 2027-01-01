@@ -49,6 +49,7 @@
     "test:admin-2027-styles": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-styles.mts",
     "test:briefing-emails": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-briefing-emails.mts",
     "test:admin-2027-briefing":"node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-briefing.mts",
+    "test:admin-2027-finitions": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-admin-2027-finitions.mts",
     "test:sauvegarde":"node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sauvegarde.mts",
     "test:stockage": "node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-stockage.mts",
     "import:marche": "node --import tsx scripts/opendata/importer.mts",

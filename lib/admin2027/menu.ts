@@ -94,13 +94,18 @@ export function lireRangement(brut: string | null): Rangement {
   return r;
 }
 
-/** Pose l'entree a la place d'une autre, dans le meme groupe ou dans le sien. */
+/** Cible d'un groupe vide : il n'a plus d'entree sur laquelle poser. */
+export const cibleGroupe = (g: GroupeA27): string => `groupe:${g}`;
+export const groupeDeCible = (cible: string): GroupeA27 | null => GROUPES.find((g) => cibleGroupe(g) === cible) ?? null;
+
+/** Pose l'entree a la place d'une autre, dans le meme groupe ou dans le sien, ou dans un groupe vide. */
 export function deplacerEntree(r: Rangement, id: string, cible: string): Rangement {
   const de = GROUPES.find((g) => r[g].includes(id));
-  const vers = GROUPES.find((g) => r[g].includes(cible));
+  const vide = groupeDeCible(cible);
+  const vers = vide ?? GROUPES.find((g) => r[g].includes(cible));
   if (!de || !vers || id === cible) return r;
   const n = copie(r);
-  const index = n[vers].indexOf(cible);
+  const index = vide ? n[vers].length : n[vers].indexOf(cible);
   n[de].splice(n[de].indexOf(id), 1);
   n[vers].splice(index, 0, id);
   return n;
