@@ -83,6 +83,7 @@ function fausseBase(h: (table: string, sel: string, f: Record<string, unknown>) 
         eq: (k: string, v: unknown) => ((st.f[k] = v), ch),
         in: (k: string, v: unknown) => ((st.f[k] = v), ch),
         is: () => ch,
+        gte: () => ch,
         not: () => ch,
         order: () => ch,
         limit: () => ch,

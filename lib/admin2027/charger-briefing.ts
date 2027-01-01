@@ -10,13 +10,14 @@ import { normalizeEmail } from "@/lib/admin/admin-emails";
 import { SALES_ALLOWED_EMAILS } from "@/lib/admin/sales-auth";
 import { commissionTotals, splitBySaleDate } from "@/lib/admin/sales-summary";
 import { ouvrir } from "@/lib/conformite/chiffrement";
-import { partiesEtat } from "@/lib/conformite/donnees";
+import { datesPrevues, partiesEtat } from "@/lib/conformite/donnees";
 import type { TypePiece } from "@/lib/conformite/listes";
 import { DELAI_REFILTRAGE_JOURS, raisonsBlocageDetail, type PartieEtat, type RaisonBlocage } from "@/lib/conformite/regles";
 import { affaireDeLaListe, COLONNES_LISTE, nomContact } from "@/lib/crm/affaires";
 import { signaturePour } from "@/lib/crm/affaires-calculs";
 import { clePersonneLieu, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { toutesPages } from "@/lib/crm/pages";
+import { datesParAffaire, lireRendezVous } from "@/lib/crm/rendez-vous-donnees";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { brouillonAvis, chargerDossier, manqueAvis } from "@/lib/estimation/avis-serveur";
@@ -31,8 +32,8 @@ import { logSensitive } from "@/lib/security/journal";
 import { openLead } from "@/lib/security/lead-crypto";
 import { REF_PIEGE } from "@/lib/security/piege";
 import {
-  attendDepuis2h, choisirCartes, CLE_RELANCE, clesRemises, debutSignal, HREF_LISTE, joursDepuis, prochaineSignature, RELANCE_JOURS_MAX, relanceDue, resumeTaches,
-  seuilRelance, signalDuJour, type Alerte, type Attente, type Bien, type Candidat, type Carte, type Commissions, type DonneesBriefing, type LigneAttente, type Liste, type Manque, type Rendez,
+  attendDepuis2h, choisirCartes, CLE_RELANCE, clesRemises, debutSignal, HREF_LISTE, JOURS_SIGNATURE, joursAvant, joursDepuis, prochaineSignature, RELANCE_JOURS_MAX, relanceDue, resumeTaches,
+  seuilRelance, signalDuJour, type Alerte, type Attente, type Bien, type Candidat, type Carte, type Commissions, type DonneesBriefing, type LigneAttente, type Liste, type Manque, type Rendez, type SignatureCarte,
 } from "./briefing";
 import { reponsePour } from "./reponses";
 
@@ -85,7 +86,7 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
   };
   const ilYa = (jours: number) => new Date(maintenant.getTime() - jours * 86_400_000).toISOString();
 
-  const [reglages, coches, avisLus, partisLus, nouvelles, leads, offmarket, affaires, taches] = await Promise.all([
+  const [reglages, coches, avisLus, partisLus, nouvelles, leads, offmarket, affaires, taches, rdvs] = await Promise.all([
     chargerReglages(sb),
     sb.from("admin_taches_cochees").select("cle").eq("jour", jour).limit(500),
     toutesPages((de, a) => sb.from("estimation_avis").select("estimation_id,avis,statut,recu_le,echeance").neq("statut", "envoye").order("echeance", { ascending: true }).order("estimation_id").range(de, a)),
@@ -95,8 +96,10 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
     toutesPages((de, a) => sb.from("offmarket_requests").select("id,prenom,nom,telephone,ville_quartier,status,created_at,properties_offmarket(reference)").or("workflow_status.is.null,workflow_status.eq.new").order("created_at", { ascending: true }).order("id").range(de, a)),
     lireAffaires(sb),
     loadCronRuns(100),
+    datesParAffaire(sb, maintenant),
   ]);
-  if (reglages.panne) incomplet = true;
+  // Agenda illisible : une signature proche pourrait manquer, c'est dit.
+  if (reglages.panne || !rdvs.ok) incomplet = true;
   const seuil = seuilRelance(reglages.reglages.divers[CLE_RELANCE]);
   const remises = panne("admin_taches_cochees", coches.error) ? new Set<string>() : clesRemises(((coches.data ?? []) as { cle: string }[]).map((c) => c.cle));
   // Sans la liste des envois, un avis deja parti pourrait etre repropose : dit a l'ecran.
@@ -157,21 +160,37 @@ export async function chargerBriefing(o: { sb: SupabaseClient; session: Supabase
       const a = affaireDeLaListe(brute);
       const reference = a.affaire.reference;
       const signature = signaturePour(a.affaire.type_affaire) === "bail" ? ("bail" as const) : ("compromis" as const);
-      const s = prochaineSignature({ signature, compromisPrevu: a.affaire.date_compromis_prevue, compromisFait: a.affaire.statut !== "en_cours" || brute.compromis_etat === "signe", actePrevu: (brute.date_acte_prevue as string | null | undefined) ?? null }, maintenant);
-      if (!s) continue;
+      // Le rendez-vous de l'agenda relie a l'affaire passe avant la date prevue notee sur l'affaire.
+      const rdv = rdvs.ok ? rdvs.parAffaire.get(String(brute.id)) : undefined;
+      const dates = datesPrevues({ ...a, rdv });
+      const s = prochaineSignature({ signature, compromisFait: a.affaire.statut !== "en_cours" || brute.compromis_etat === "signe", ...dates }, maintenant);
+      const avantMandat = rdv?.mandat ? joursAvant(rdv.mandat, maintenant) : -1;
+      const echeances: { signature: SignatureCarte; date: string; dans: number }[] = [
+        ...(rdv?.mandat && avantMandat >= 0 && avantMandat <= JOURS_SIGNATURE ? [{ signature: "mandat" as const, date: rdv.mandat, dans: avantMandat }] : []),
+        ...(s ? [s] : []),
+      ].sort((x, y) => x.dans - y.dans);
+      if (!echeances.length) continue;
       const fiche = `/admin/affaires/${reference}`;
-      if (s.dans === 0) signatures.push({ cle: `signature-${reference}`, genre: s.signature === "acte" ? "acte" : "signature", le: null, titre: reference, nom: null, signature: s.signature, href: fiche });
       const parties = partiesEtat(a);
-      // Toutes les raisons, a la date de la signature, comme dans le dossier et la fiche (signatureAVenir). Une alerte interne n'est
-      // jamais lue ici (`alerteOuverte`).
-      const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: s.signature, maintenant, dateSignature: new Date(`${s.date}T12:00:00Z`) });
-      if (!points.length) continue;
-      const href = lienPoints(points, parties, fiche);
-      const base = { cle: `piece-${reference}`, genre: "piece" as const, echeance: luxembourgInstant(s.date, "23:59").toISOString(), depuis: String(brute.cree_le ?? maintenant.toISOString()) };
-      // Le premier document a demander, a la personne qui doit le donner ; les autres points restent ecrits sur la carte.
-      const papier = points.flatMap((p) => (p.cle === "piece_identite_expiree" ? [{ contact: p.contact, piece: "piece_identite" }] : p.cle === "piece_manquante" && estDocumentClient(p.piece) ? [{ contact: p.contact, piece: p.piece }] : []))[0];
-      possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: null, affaire: reference, signature: s.signature, date: s.date, dans: s.dans, points, filtrageJours: DELAI_REFILTRAGE_JOURS, reponse: papier ? await reponsePour(sb, "piece-manquante", { source: "contact", id: papier.contact }, papier.piece) : null }) });
-      if (s.dans === 0) alertes.push({ affaire: reference, signature: s.signature, href, n: points.length });
+      const clients = new Set(parties.filter((p) => p.role === "vendeur" || p.role === "bailleur").map((p) => p.contact_reference));
+      let carte = false;
+      for (const e of echeances) {
+        // Sans rendez-vous ce jour-la, la signature est montree sans heure ; avec, l'agenda donne la ligne et l'heure.
+        if (e.dans === 0 && e.signature !== "mandat" && e.date !== (e.signature === "acte" ? rdv?.acte : rdv?.compromis)) signatures.push({ cle: `signature-${reference}`, genre: e.signature === "acte" ? "acte" : "signature", le: null, titre: reference, nom: null, signature: e.signature, href: fiche });
+        // Toutes les raisons, a la date de la signature, comme dans le dossier et la fiche (signatureAVenir). Une alerte interne n'est
+        // jamais lue ici (`alerteOuverte`). Mandat : memes controles, pour le vendeur ou le bailleur seulement.
+        const points = raisonsBlocageDetail({ affaire: a.affaire, parties, signature: e.signature === "mandat" ? signature : e.signature, maintenant, dateSignature: new Date(`${e.date}T12:00:00Z`) }).filter((p) => e.signature !== "mandat" || ("contact" in p && clients.has(p.contact)));
+        if (!points.length) continue;
+        const href = lienPoints(points, parties, fiche);
+        if (e.dans === 0) alertes.push({ affaire: reference, signature: e.signature, href, n: points.length });
+        // Une seule carte par affaire : la signature la plus proche qui a un point ouvert.
+        if (carte) continue;
+        carte = true;
+        const base = { cle: `piece-${reference}`, genre: "piece" as const, echeance: luxembourgInstant(e.date, "23:59").toISOString(), depuis: String(brute.cree_le ?? maintenant.toISOString()) };
+        // Le premier document a demander, a la personne qui doit le donner ; les autres points restent ecrits sur la carte.
+        const papier = points.flatMap((p) => (p.cle === "piece_identite_expiree" ? [{ contact: p.contact, piece: "piece_identite" }] : p.cle === "piece_manquante" && estDocumentClient(p.piece) ? [{ contact: p.contact, piece: p.piece }] : []))[0];
+        possibles.push({ ...base, remplir: async () => ({ ...base, href, telephone: null, affaire: reference, signature: e.signature, date: e.date, dans: e.dans, points, filtrageJours: DELAI_REFILTRAGE_JOURS, reponse: papier ? await reponsePour(sb, "piece-manquante", { source: "contact", id: papier.contact }, papier.piece) : null }) });
+      }
     }
   }
 
@@ -344,9 +363,10 @@ async function plusRecentes(sb: SupabaseClient, lieux: ReadonlySet<string>, main
   return new Set(premieres.values());
 }
 
-/** Aujourd'hui seulement : publications a faire, signatures et actes prevus, prochaines actions notees. */
+/** Aujourd'hui seulement : rendez-vous encore prevus, publications a faire, signatures et actes sans rendez-vous, prochaines actions notees. */
 async function journeeDe(sb: SupabaseClient, o: { jour: string; debut: Date; demain: Date; signatures: Rendez[]; panne: Panne }): Promise<Rendez[]> {
-  const [semaine, actions] = await Promise.all([
+  const [agenda, semaine, actions] = await Promise.all([
+    lireRendezVous(sb, { de: o.debut.toISOString(), a: o.demain.toISOString() }),
     chargerSemaine(sb, o.jour, o.jour),
     sb.from("crm_contacts").select("reference,nom,prenom,prochaine_action,prochaine_action_le").gte("prochaine_action_le", o.debut.toISOString()).lt("prochaine_action_le", o.demain.toISOString()).is("fusionne_dans", null).neq("reference", REF_PIEGE).order("prochaine_action_le", { ascending: true }).limit(50),
   ]);
@@ -359,7 +379,12 @@ async function journeeDe(sb: SupabaseClient, o: { jour: string; debut: Date; dem
         const c = ouvrir("crm_contacts", l) as Brut;
         return { cle: `action-${c.reference}`, genre: "action", le: String(c.prochaine_action_le), titre: texte(c.prochaine_action), nom: nomContact(c as { nom: string | null; prenom: string | null }), href: `/admin/contacts/${c.reference}` };
       });
-  return [...o.signatures, ...publications, ...notees];
+  // SQL 94 pas encore execute : aucun rendez-vous, rien a signaler ici (la page Agenda le dit).
+  if (!agenda.ok && agenda.erreur === "lecture") o.panne("rendez_vous", { code: "lecture" });
+  const rendezVous = (agenda.ok ? agenda.lignes : [])
+    .filter((r) => r.etat === "prevu")
+    .map((r): Rendez => ({ cle: `rdv-${r.id}`, genre: "rdv", le: r.debut, titre: r.bien?.titre ?? r.bien?.reference ?? r.affaire, nom: r.contact?.nom ?? null, rdv: { type: r.type, contact: r.contact?.nom ? r.contact.reference : null }, href: `/admin/agenda?date=${o.jour}&rdv=${r.id}#agenda-formulaire` }));
+  return [...rendezVous, ...o.signatures, ...publications, ...notees];
 }
 
 /** Commissions des ventes dont l'acte est encore a venir, pour les comptes qui ouvrent la page des ventes. */
@@ -395,6 +420,9 @@ async function noterLecture(acteur: string | null | undefined, cartes: readonly 
     else if (c.reponse?.vues.length) vus.crm_contacts.add(c.reponse.pour);
   }
   for (const l of lignes) vus[l.liste === "leads" ? "leads" : l.liste === "offmarket" ? "offmarket_requests" : "estimation_requests"].add(id(l.cle));
-  for (const r of journee) if (r.genre === "action") vus.crm_contacts.add(id(r.cle));
+  for (const r of journee) {
+    if (r.genre === "action") vus.crm_contacts.add(id(r.cle));
+    else if (r.rdv?.contact) vus.crm_contacts.add(r.rdv.contact);
+  }
   await Promise.all(Object.entries(vus).filter(([, s]) => s.size).map(([target, s]) => logSensitive({ actor: acteur, action: "list", target, count: s.size })));
 }

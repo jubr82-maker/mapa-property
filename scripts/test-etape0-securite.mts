@@ -233,6 +233,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/crm/effacement.ts": [2, 0],
     "lib/crm/import-apimo-serveur.ts": [4, 2],
     "lib/crm/pack.ts": [1, 0],
+    // Agenda (SQL 94) : lieu et note chiffres a l'ecriture ; ouverts avec le nom du contact lie.
+    "lib/crm/rendez-vous-donnees.ts": [1, 3],
     "lib/crm/vendeurs.ts": [0, 1],
     "lib/crm/vues-contacts.ts": [1, 1],
     // Audit du 28 dec. 2026 (E6) : documents deposes dans l'admin, chiffres comme les pieces KYC.
@@ -281,6 +283,8 @@ await test("chiffrement : chaque champ sensible deja chiffre un jour l'est toujo
     crm_imports: ["fichier_nom"],
     crm_demandes: ["message", "demande"],
     crm_vues_contacts: ["filtres"],
+    // Agenda (SQL 94, janv. 2027).
+    rendez_vous: ["lieu", "note"],
   };
   const FORMULAIRES: Record<string, string[]> = {
     leads: ["name", "first_name", "last_name", "email", "phone", "message", "notes", "admin_notes"],

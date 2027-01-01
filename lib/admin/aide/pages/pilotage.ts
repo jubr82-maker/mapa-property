@@ -25,7 +25,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       { question: "Comment faire disparaître une visite, un devis ou une raison à choisir ?", reponse: "Ouvre la demande et note ce que tu as fait. La ligne quitte la liste ensuite." },
       { question: "Puis-je ajouter mes propres tâches ?", reponse: "Oui, en bas de la liste. Écris de 2 à 200 caractères. Une tâche cochée quitte la liste le lendemain." },
       { question: "À quoi sert « Envoyer un e-mail de test » ?", reponse: "À vérifier que les e-mails du site partent. Le message va à l'adresse de l'agence, jamais à un client." },
-      { question: "Dans le nouveau tableau de bord, que montre le briefing ?", reponse: "Tes décisions du jour, une carte à la fois. Entrée ouvre la fiche, E modifie, L remet la carte à demain. Rien ne part tout seul. La page Ma journée reste dans le menu, sous Agenda." },
+      { question: "Dans le nouveau tableau de bord, que montre le briefing ?", reponse: "Tes décisions du jour, une carte à la fois. Entrée ouvre la fiche, E modifie, L remet la carte à demain. Rien ne part tout seul. La page Ma journée reste dans le menu, sous « Le reste »." },
     ],
   },
   {
@@ -42,6 +42,22 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       { question: "Ces clients existent-ils ?", reponse: "Non. Les noms, les numéros et les montants sont tous inventés." },
       { question: "« Plus tard » change-t-il quelque chose ici ?", reponse: "Non. Rien n'est enregistré depuis cette page. Les cartes reviennent quand tu la recharges." },
       { question: "Comment revenir à l'ancien tableau de bord après l'essai ?", reponse: "Ouvre Réglages, puis « Revenir à l'ancien tableau de bord ». L'essai ne touche que cet appareil." },
+    ],
+  },
+  {
+    route: "/admin/agenda",
+    titre: "Agenda",
+    rubrique: "rub.jour",
+    but: "Noter tes rendez-vous, voir ta journée ou ta semaine, et savoir à temps ce qui manque avant une signature.",
+    etapes: [
+      "Clique sur « Ajouter un rendez-vous », choisis la sorte, la date, l'heure et la durée.",
+      "Relie le contact, le bien ou l'affaire : le rendez-vous apparaît aussi sur sa fiche.",
+      "Après le rendez-vous, clique sur « Fait ». S'il ne tient plus, « Reporter » ou « Annuler ».",
+    ],
+    questions: [
+      { question: "Pourquoi relier une affaire à une signature ?", reponse: "Pour que le briefing te prévienne : il contrôle les pièces et les filtrages du dossier à partir de 15 jours avant le rendez-vous." },
+      { question: "Où va un rendez-vous reporté ?", reponse: "Il quitte ta journée et attend dans « À replacer ». Ouvre-le et choisis sa nouvelle date." },
+      { question: "Mon client reçoit-il un message ?", reponse: "Non. L'agenda ne prévient personne et n'envoie rien. Il n'est pas relié à l'agenda de ton téléphone." },
     ],
   },
   {

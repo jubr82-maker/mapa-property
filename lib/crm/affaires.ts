@@ -23,6 +23,7 @@ import {
 import { champsManquants, DETAILS_VIDES, adresseRemplie, detailsDepuisLigne, type ChampUtile, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { codesPostauxLu, villesLu } from "@/lib/crm/fiche-adresse";
 import { toutesPages } from "@/lib/crm/pages";
+import { datesParAffaire } from "@/lib/crm/rendez-vous-donnees";
 import { paysTries } from "@/lib/geo/pays";
 
 /** Code d'erreur d'une colonne ou d'une table absente (SQL 50 pas encore execute). */
@@ -180,9 +181,10 @@ export async function chargerListeAffaires(svc: SupabaseClient, qui: string): Pr
     console.error("[crm/affaires] liste illisible", { code: r.error.code });
     return { ok: false, erreur: erreurSchema(r.error.code) ? "schema" : "lecture" };
   }
-  const alertes = await alertesOuvertes(svc, qui);
+  const [alertes, rdv] = await Promise.all([alertesOuvertes(svc, qui), datesParAffaire(svc, new Date())]);
+  if (!rdv.ok) return { ok: false, erreur: "lecture" };
   const lignes = r.data.map((x): LigneAffaire => {
-    const a = affaireDeLaListe(x);
+    const a = { ...affaireDeLaListe(x), rdv: rdv.parAffaire.get(String(x.id)) };
     // Alertes illisibles : comptees comme ouvertes (audit I165).
     const raisons = blocageAffaireDetail(a, signatureAVenir(a).signature, alertes === undefined ? {} : { alerteOuverte: alertes === null || alertes.has(a.affaire.id) });
     return {

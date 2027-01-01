@@ -22,8 +22,11 @@ export type EntreeA27 = {
 
 const e = (id: string, page: string, pastilles: readonly string[] = [], href = PAGE_PAR_ID.get(page)!.href): EntreeA27 => ({ id, page, href, pastilles });
 
-/** L'agenda du jour : les taches et echeances de la page Ma journee (aucune table de rendez-vous n'existe). */
-export const ADRESSE_AGENDA = "/admin?vue=journee";
+/** L'agenda des rendez-vous (SQL 94). */
+export const ADRESSE_AGENDA = "/admin/agenda";
+/** L'accueil d'avant (taches et echeances) : dans « Le reste » et dans la recherche. */
+export const ADRESSE_JOURNEE = "/admin?vue=journee";
+const PAGE_JOURNEE = "auj.journee";
 
 export const ENTREES: readonly EntreeA27[] = [
   e("briefing", "auj.journee"),
@@ -124,13 +127,13 @@ export function pagesDuReste(masquees: readonly string[] = []): GroupeReste[] {
     id: r.id,
     nom: r.nom,
     pages: [...r.pages, ...(r.fixes ?? [])].flatMap((id) => reste.find((p) => p.id === id) ?? []),
-    liens: r.id === "rub.jour" ? LIENS_FIXES.map((l) => ({ ...l })) : [],
+    liens: r.id === "rub.jour" ? [{ href: ADRESSE_JOURNEE, nom: "Ma journée" }, ...LIENS_FIXES.map((l) => ({ ...l }))] : [],
   })).filter((g) => g.pages.length + g.liens.length > 0);
 }
 
 /** Entree et page a montrer comme actives pour une adresse. */
 export function actives(pathname: string, vueJournee: boolean): { entree: string | null; page: string | null } {
-  if (pathname === "/admin") return { entree: vueJournee ? "agenda" : "briefing", page: null };
+  if (pathname === "/admin") return vueJournee ? { entree: null, page: PAGE_JOURNEE } : { entree: "briefing", page: null };
   const exacte = ENTREES.find((x) => x.href === pathname);
   if (exacte) return { entree: exacte.id, page: null };
   const page = pageCourante(pathname);
@@ -166,6 +169,7 @@ export function basculerEpingle(l: readonly Epingle[], x: Epingle): Epingle[] {
 
 /** Actions de « Rechercher ou agir » : des liens vers des ecrans existants, rien ne part tout seul. */
 export const ACTIONS: readonly { id: string; href: string }[] = [
+  { id: "rendez_vous", href: "/admin/agenda?nouveau=1#agenda-formulaire" },
   { id: "bien", href: "/admin/properties/new" },
   { id: "estimation", href: "/admin/estimations/new" },
   { id: "contact", href: "/admin/contacts/nouveau" },

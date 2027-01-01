@@ -94,7 +94,7 @@ await test("menu : chaque entree, page du reste, lien et action mene a une page 
     assert.ok(readdirSync(join(root, dossier)).includes("page.tsx"), a);
   }
   // Nouvelles adresses et page d'accueil : la garde avant toute lecture.
-  for (const p of ["app/admin/page.tsx", "app/admin/apercu-2027/page.tsx", "app/admin/settings/page.tsx"]) {
+  for (const p of ["app/admin/page.tsx", "app/admin/apercu-2027/page.tsx", "app/admin/settings/page.tsx", "app/admin/agenda/page.tsx"]) {
     const corps = lire(p).split("export default async function")[1];
     const garde = corps.indexOf("await requireAdminPage()");
     assert.ok(garde >= 0 && garde < corps.search(/etatA27\(|chargerBriefing\(|supabaseService\(/), p);
@@ -126,7 +126,9 @@ await test("pastilles : somme, urgence, et aucune pastille a zero", () => {
 
 await test("page active : briefing, agenda, fiche, et page du reste", () => {
   assert.deepEqual(m.actives("/admin", false), { entree: "briefing", page: null });
-  assert.deepEqual(m.actives("/admin", true), { entree: "agenda", page: null });
+  assert.deepEqual(m.actives("/admin", true), { entree: null, page: "auj.journee" });
+  assert.deepEqual(m.actives("/admin/agenda", false), { entree: "agenda", page: null });
+  assert.ok(m.pagesDuReste().some((g) => g.liens.some((l) => l.href === m.ADRESSE_JOURNEE)), "Ma journee reste dans le menu");
   assert.equal(m.actives("/admin/properties/101", false).entree, "biens");
   assert.deepEqual(m.actives("/admin/mandats", false), { entree: null, page: "biens.mandats" });
 });

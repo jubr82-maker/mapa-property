@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin2027/briefing";
 import { AideBloc } from "./AideBloc";
 import { PaquetCartes, type FaceCarte, type VueCarte } from "./PaquetCartes";
+import { nomsTypes } from "./noms-rdv";
 
 type T = ReturnType<typeof useTranslations>;
 type Outils = { t: T; te: T; tl: T; tr: T; langue: string; maintenant: Date };
@@ -167,6 +168,11 @@ function ContenuCarte({ t, c, x, brouillon }: { t: T; c: Carte; x: Textes; broui
 function titreRendez({ t }: Outils, r: Rendez): string {
   if (r.genre === "publication") return r.titre ? t("rdv_publication", { titre: r.titre }) : t("rdv_publication_sans");
   if (r.genre === "action") return r.titre ? t("rdv_action", { titre: r.titre, nom: r.nom ?? t("sans_nom") }) : t("rdv_action_sans", { nom: r.nom ?? t("sans_nom") });
+  if (r.rdv) {
+    const type = nomsTypes(t)[r.rdv.type];
+    const qui = r.nom ?? r.titre;
+    return qui ? t("rdv_agenda", { type, qui }) : type;
+  }
   return t("rdv_signature", { signature: r.signature ?? "acte", affaire: r.titre ?? "" });
 }
 

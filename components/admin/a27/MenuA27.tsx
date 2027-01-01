@@ -17,12 +17,12 @@ import { PAGE_ALERTES_SECURITE, PAGE_PAR_ID, type MenuIcone } from "@/components
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import { useNomsMenu } from "@/components/admin/menu/noms";
-import { actives, cibleGroupe, deplacerEntree, ENTREE_PAR_ID, ENTREES, estRangementOrigine, groupeDeCible, GROUPES, lireEpingles, lireRangement, pagesDuReste, pastilleDe, type GroupeA27, type PastilleA27 } from "@/lib/admin2027/menu";
+import { actives, ADRESSE_JOURNEE, cibleGroupe, deplacerEntree, ENTREE_PAR_ID, ENTREES, estRangementOrigine, groupeDeCible, GROUPES, lireEpingles, lireRangement, pagesDuReste, pastilleDe, type GroupeA27, type PastilleA27 } from "@/lib/admin2027/menu";
 import { useA27 } from "./contexte";
 import { CLE_EPINGLES, CLE_RANGEMENT, ecrireStockage, useStockage } from "./stockage";
 
 const ICONES: Record<string, MenuIcone> = { briefing: Sun, agenda: CalendarDays };
-const ICONES_LIENS: Record<string, MenuIcone> = { "/admin/premiers-pas": Footprints, "/admin/lexique": BookOpen };
+const ICONES_LIENS: Record<string, MenuIcone> = { [ADRESSE_JOURNEE]: Sun,"/admin/premiers-pas": Footprints, "/admin/lexique": BookOpen };
 
 function Pastille({ valeur }: { valeur: PastilleA27 | null }) {
   return (
@@ -197,7 +197,7 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
                     ))}
                     {r.liens.map((l) => (
                       <li key={l.href} className="a27-rangee">
-                        <Lien href={l.href} icone={ICONES_LIENS[l.href] ?? LayoutGrid} nom={l.nom} actif={pathname === l.href} pastille={null} />
+                        <Lien href={l.href} icone={ICONES_LIENS[l.href] ?? LayoutGrid} nom={l.nom} actif={l.href === ADRESSE_JOURNEE ? pathname === "/admin" && vueJournee : pathname === l.href} pastille={null} />
                       </li>
                     ))}
                   </ul>

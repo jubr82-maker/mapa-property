@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { blocRendezVous } from "@/app/admin/agenda/bloc";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { PropertyVideoForm } from "@/components/admin/PropertyVideoForm";
@@ -44,7 +45,7 @@ export default async function AdminPropertyEditPage({
   searchParams: Promise<{ import?: string; created?: string }>;
 }) {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
-  const { supabase } = await requireAdminPage();
+  const { supabase, user } = await requireAdminPage();
   const { id } = await params;
   const sp = await searchParams;
   const imported = sp.import === "1";
@@ -79,6 +80,8 @@ export default async function AdminPropertyEditPage({
   // (colonne absente : boutons desactives, rien n'est envoye).
   const refRes = await supabase.from("properties").select("reference").eq("id", id).maybeSingle();
   const reference = (refRes.data as { reference?: string | null } | null)?.reference ?? String(data.id).slice(0, 8);
+  // Agenda (SQL 94) : rien n'est lu dans l'ancien admin.
+  const rendezVous = await blocRendezVous(supabase, user.email, "bien", String(data.id), String(data.id));
   const mandateRes = await supabase.from("properties").select("mandate_type").eq("id", id).maybeSingle();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const claudeUsage = await loadClaudeUsage(supabase, await getUsdPerEur());
@@ -203,6 +206,8 @@ export default async function AdminPropertyEditPage({
       </header>
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
+
+      {rendezVous}
 
       {/* Croisements (16 dec. 2026) : contacts dont la recherche correspond. */}
       <CompatiblesBien bienId={data.id} publie={publie} />

@@ -74,6 +74,7 @@ function fausseBase(tables: Record<string, Ligne[]>, opts: { journalKo?: boolean
       order: () => api,
       limit: () => api,
       range: () => api,
+      gte: (c: string, v: string) => ((rows = rows.filter((r) => String(r[c]) >= v)), api),
       eq: (c: string, v: unknown) => {
         if (!op) rows = rows.filter((r) => r[c] === v);
         return api;

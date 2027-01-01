@@ -5,6 +5,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { EstimationDetailClient } from "./EstimationDetailClient";
+import { blocRendezVous } from "@/app/admin/agenda/bloc";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { PdfExportButton} from "@/components/admin/PdfExportButton";
 import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator";
@@ -212,6 +213,7 @@ export default async function EstimationDetailPage({
   return (
     <>
     <AidePage route="/admin/estimations/[id]" />
+    {await blocRendezVous(supabase, user.email, "estimation", r.id, r.id)}
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

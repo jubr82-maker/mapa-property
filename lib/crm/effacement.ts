@@ -48,6 +48,8 @@ const TABLES_FICHE: { table: string; colonne: string; vider: Brut | "supprimer" 
   { table: "crm_historique", colonne: "contact_id", vider: { texte: null } },
   { table: "crm_controles_manuels", colonne: "contact_id", vider: { note: null } },
   { table: "crm_recherche_details", colonne: "contact_id", vider: "supprimer" },
+  // Agenda (SQL 94) : lieu, note et lien vers la personne partent avec le rendez-vous.
+  { table: "rendez_vous", colonne: "contact_id", vider: "supprimer" },
   // Lien signe d'un ancien e-mail : ne doit plus pouvoir ecrire sur la fiche videe.
   { table: "email_envoi_destinataires", colonne: "contact_id", vider: { jeton_empreinte: null, jeton_expire_le: null } },
 ];

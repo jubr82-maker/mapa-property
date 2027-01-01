@@ -20,6 +20,8 @@ import {
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { DETAILS_VIDES, detailsDepuisLigne, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { joursAvant, prochaineSignature } from "@/lib/crm/prochaine-signature";
+import type { DatesRdv } from "@/lib/crm/rendez-vous";
+import { datesParAffaire } from "@/lib/crm/rendez-vous-donnees";
 import { raisonsBlocageDetail, texteRaison, type PartieEtat, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
@@ -230,6 +232,8 @@ export type AffaireComplete = {
   affaire: { id: string; reference: string; type_affaire: TypeAffaire; prix: number | null; date_compromis_prevue: string | null; notaire: string | null; statut: string };
   /** Documents exacts (SQL 55) : adresse exacte, compromis, acte, champs inconnus. Absent : rien de connu. */
   details?: DetailsAffaire;
+  /** Agenda (SQL 94) : jour du rendez-vous de signature relie a l'affaire. Il passe avant la date prevue notee sur l'affaire. */
+  rdv?: DatesRdv;
   bien: { id: string; reference: string | null; titre: string | null; commune: string | null } | null;
   parties: {
     id: string;
@@ -279,10 +283,14 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
   const details = await lireDetails(svc, affaireId);
   // Panne : les documents ne partent pas avec une adresse ou une date qui manque.
   if (!details) return { ok: false, erreur: "lecture" };
+  // Agenda : sans lui, une piece qui expire avant la signature pourrait passer. Pas encore cree (SQL 94) : aucune date.
+  const rdv = await datesParAffaire(svc, new Date(), affaireId);
+  if (!rdv.ok) return { ok: false, erreur: "lecture" };
   return {
     ok: true,
     valeur: {
       details,
+      rdv: rdv.parAffaire.get(affaireId),
       affaire: {
         id: ao.id as string,
         reference: ao.reference as string,
@@ -345,6 +353,12 @@ export function partiesEtat(a: AffaireComplete): PartieEtat[] {
 /** Midi UTC du jour prevu ; date absente ou passee : undefined (la regle compte alors a aujourd'hui). */
 const jourPrevu = (date: string | null | undefined, maintenant: Date): Date | undefined => (date && joursAvant(date, maintenant) >= 0 ? new Date(`${date.slice(0, 10)}T12:00:00Z`) : undefined);
 
+/** Dates de signature d'une affaire : le rendez-vous de l'agenda, sinon la date prevue notee sur l'affaire. */
+export const datesPrevues = (a: Pick<AffaireComplete, "affaire" | "details" | "rdv">) => ({
+  compromisPrevu: a.rdv?.compromis ?? a.affaire.date_compromis_prevue,
+  actePrevu: a.rdv?.acte ?? a.details?.acteDate ?? null,
+});
+
 /**
  * Raisons de blocage structurees d'une affaire chargee (chantier 2B : les
  * ecrans les traduisent), a la date prevue de cette signature : compromis,
@@ -352,7 +366,8 @@ const jourPrevu = (date: string | null | undefined, maintenant: Date): Date | un
  */
 export function blocageAffaireDetail(a: AffaireComplete, signature: Signature, opts: { maintenant?: Date; alerteOuverte?: boolean } = {}): RaisonBlocage[] {
   const maintenant = opts.maintenant ?? new Date();
-  const dateSignature = jourPrevu(signature === "acte" ? a.details?.acteDate : a.affaire.date_compromis_prevue, maintenant);
+  const { compromisPrevu, actePrevu } = datesPrevues(a);
+  const dateSignature = jourPrevu(signature === "acte" ? actePrevu : compromisPrevu, maintenant);
   return raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtat(a), signature, maintenant, dateSignature, alerteOuverte: opts.alerteOuverte });
 }
 
@@ -362,7 +377,7 @@ export function blocageAffaireDetail(a: AffaireComplete, signature: Signature, o
  */
 export function signatureAVenir(a: AffaireComplete, maintenant: Date = new Date()): { signature: Signature; date: Date | undefined } {
   const signature = a.affaire.type_affaire === "vente" ? ("compromis" as const) : ("bail" as const);
-  const p = prochaineSignature({ signature, compromisPrevu: a.affaire.date_compromis_prevue, compromisFait: a.affaire.statut !== "en_cours" || a.details?.compromisEtat === "signe", actePrevu: a.details?.acteDate ?? null }, maintenant);
+  const p = prochaineSignature({ signature, compromisFait: a.affaire.statut !== "en_cours" || a.details?.compromisEtat === "signe", ...datesPrevues(a) }, maintenant);
   return p ? { signature: p.signature, date: jourPrevu(p.date, maintenant) } : { signature, date: undefined };
 }
 

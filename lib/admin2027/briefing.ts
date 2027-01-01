@@ -3,6 +3,7 @@
 // viennent de charger-briefing.ts (serveur) ou de l'apercu (donnees inventees).
 import type { RaisonBlocage } from "@/lib/conformite/regles";
 import { joursAvant, prochaineSignature as signaturePrevue } from "@/lib/crm/prochaine-signature";
+import type { TypeRdv } from "@/lib/crm/rendez-vous";
 import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 
@@ -36,7 +37,8 @@ export type VueReponse = Brouillon & { version: "general" | "personnel"; href: s
 export type ManqueReponse = "refus" | "accord" | "email" | "illisible";
 /** `pour` : d'ou vient la personne, sans nom ni adresse. */
 export type Reponse = { vues: VueReponse[]; manque: ManqueReponse | null; pour: string };
-export type SignatureCarte = "compromis" | "bail" | "acte";
+/** « mandat » : rendez-vous de signature de mandat de l'agenda ; seuls les points du vendeur ou du bailleur y comptent. */
+export type SignatureCarte = "mandat" | "compromis" | "bail" | "acte";
 /** Raisons ecrites sur la carte ; les suivantes sont comptees et se lisent dans l'affaire. */
 export const POINTS_MAX = 5;
 
@@ -71,13 +73,15 @@ export type Attente = { lignes: LigneAttente[]; listes: { liste: Liste; n: numbe
 
 export type Rendez = {
   cle: string;
-  genre: "publication" | "signature" | "acte" | "action";
+  genre: "publication" | "signature" | "acte" | "action" | "rdv";
   /** Instant exact ; null : pas d'heure connue, seulement le jour. */
   le: string | null;
   /** Titre de la publication, action notee, ou reference de l'affaire. */
   titre: string | null;
   nom: string | null;
   signature?: SignatureCarte;
+  /** Rendez-vous de l'agenda ; `contact` : reference de la fiche dont le nom est montre. */
+  rdv?: { type: TypeRdv; contact: string | null };
   href: string;
 };
 export type Commissions = { ht: number; tva: number; total: number; taux: number | null; ventes: number; sansMontant: number };

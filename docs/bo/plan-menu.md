@@ -1,6 +1,6 @@
 # Plan du menu du back-office
 
-28 décembre 2026. 115 pages, 10 rubriques (une page ajoutée en janvier 2027). Aucune adresse existante n'a changé.
+28 décembre 2026. 116 pages, 10 rubriques (deux pages ajoutées en janvier 2027). Aucune adresse existante n'a changé.
 
 Le contrôle `scripts/test-aide-bo.mts` vérifie que chaque page de `app/admin` est dans ce tableau, dans la même rubrique que dans le code (`lib/admin/aide/pages/`).
 
@@ -13,6 +13,7 @@ Le contrôle `scripts/test-aide-bo.mts` vérifie que chaque page de `app/admin` 
 | Page | Adresse | Rubrique | Note |
 |---|---|---|---|
 | Ma journée (tableau de bord, tâches, alertes du jour) | `/admin` | Aujourd'hui | |
+| Agenda | `/admin/agenda` | Aujourd'hui | Fiche, dans le menu du nouvel admin (janvier 2027) |
 | Rapport du jour | `/admin/rapport-du-jour` | Aujourd'hui | |
 | Aperçu du nouveau tableau de bord | `/admin/apercu-2027` | Aujourd'hui | Fiche, données inventées (janvier 2027) |
 | Accueil d'une rubrique | `/admin/rubrique/[nom]` | Aujourd'hui | Nouvelle page |

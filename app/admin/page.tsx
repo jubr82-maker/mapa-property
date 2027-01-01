@@ -45,7 +45,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const { supabase, user } = await requireAdminPage();
   const maintenant = new Date();
   // Nouvel admin (janv. 2027) : briefing a l'accueil, seulement si cet appareil
-  // l'a active. « Agenda » (?vue=journee) garde la page d'avant, entiere.
+  // l'a active. « Ma journee » (?vue=journee) garde la page d'avant, entiere.
   const a27 = await etatA27();
   if (a27.actif && (await searchParams).vue !== "journee") {
     const donnees = await chargerBriefing({ sb: supabaseService(), session: supabase, email: user.email, prenom: prenomDe(nomDuCompte(user)), maintenant });

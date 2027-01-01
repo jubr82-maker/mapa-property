@@ -2,6 +2,7 @@
 // journalisee AVANT tout dechiffrement (lib/crm/contacts.ts ouvrirFiche) :
 // si le journal est indisponible, la fiche ne s'affiche pas.
 import { redirect } from "next/navigation";
+import { blocRendezVous } from "@/app/admin/agenda/bloc";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { lireContactParReference, ouvrirFiche, TYPES_ECHANGE_SAISIS, type ContactLu } from "@/lib/crm/contacts";
@@ -44,6 +45,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   const f = r.valeur;
   const c = f.contact;
   const controles = await donneesControles(user.email ?? "inconnu", c, f.sql54, f.cle);
+  const rendezVous = await blocRendezVous(svc, user.email, "contact", c.id, c.reference);
   const emailsLus = await emailsDuContact(svc, c.id);
   const saluer = await svc.from("crm_contacts").select("saluer_prenom").eq("id", c.id).maybeSingle();
   const marquages = await lireMarquages(svc, c.id);
@@ -81,6 +83,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
     <AidePage route="/admin/contacts/[ref]" />
     {/* Nouvel admin seulement : garde la reference, jamais le nom. */}
     <Epingler href={`/admin/contacts/${c.reference}`} reference={c.reference} />
+    {rendezVous}
     <FicheView
       complements={complements}
       propositionRefus={proposition && !proposition.ok ? proposition.erreur : null}

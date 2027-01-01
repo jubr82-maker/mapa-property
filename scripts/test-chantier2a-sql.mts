@@ -19,6 +19,8 @@ const code51 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/51_ava
 // Un fichier disparu arrete le controle : il n'est jamais saute.
 const code5354 = ["53_fiche_contact.sql", "54_contact_complet.sql", "55_documents_exacts.sql", "57_import_apimo.sql", "58_fiche_kyc_4_etapes.sql", "59_import_apimo_complet.sql", "60_emails_crm.sql"]
   .map((f) => readFileSync(join(import.meta.dirname, "..", "supabase/sql", f), "utf8").replace(/^\s*--.*$/gm, ""))
+  // Agenda (SQL 94) : lieu et note chiffres.
+  .concat(readFileSync(join(import.meta.dirname, "..", "supabase/manual/94_rendez_vous.sql"), "utf8").replace(/^\s*--.*$/gm, ""))
   .join("\n");
 let ok = 0;
 let ko = 0;

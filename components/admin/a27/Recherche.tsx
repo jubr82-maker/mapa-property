@@ -14,7 +14,7 @@ import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { useNomsMenu } from "@/components/admin/menu/noms";
 import { useRechercheDifferee } from "@/components/admin/useRechercheDifferee";
 import { chercherPages, type EntreeRecherche } from "@/lib/admin/menu-disposition";
-import { ACTIONS, ENTREES } from "@/lib/admin2027/menu";
+import { ACTIONS, ADRESSE_JOURNEE, ENTREES } from "@/lib/admin2027/menu";
 import { ficheEnPremier } from "@/lib/admin2027/recherche";
 import { Fenetre27, type FermerFenetre } from "./Fenetre27";
 
@@ -49,6 +49,7 @@ export function Recherche({ surFermeture }: { surFermeture: () => void }) {
   const entrees = useMemo<EntreeRecherche[]>(
     () => [
       ...ENTREES.map((x) => ({ id: `a27:${x.id}`, href: x.href, noms: [t(`entree_${x.id}`)] })),
+      { id: "a27:journee", href: ADRESSE_JOURNEE, noms: [nomOrigine("auj.journee")] },
       ...MENU_TOUTES.filter((p) => !masquees.includes(p.id) && !ENTREES.some((x) => x.href === p.href)).map((p) => ({ id: p.id, href: p.href, noms: [nomOrigine(p.id)] })),
       ...recherche,
     ],

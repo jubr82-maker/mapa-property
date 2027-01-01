@@ -381,6 +381,34 @@ body[data-admin] .a27-aide-fenetre:popover-open { display: flex; flex-direction:
 body[data-admin] .a27-aide-fenetre::backdrop { background-color: rgb(10 12 8 / 0.5); }
 body[data-admin] .a27-aide-fenetre strong { font-size: 18px; }
 
+/* Agenda : une journee, ou sept colonnes qui passent a la ligne. */
+body[data-admin] .a27-agenda-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+body[data-admin] .a27-agenda-nav [aria-current="true"] { background-color: var(--a27-accent); color: var(--a27-sur-accent); }
+body[data-admin] .a27-aller { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+body[data-admin] .a27-semaine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-items: start; gap: 16px; }
+body[data-admin] .a27-jour { color: var(--a27-texte); font-size: 18px; font-weight: 700; line-height: 1.3; }
+body[data-admin] .a27-rdvs { display: flex; flex-direction: column; gap: 26px; }
+body[data-admin] .a27-rdv { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .a27-rdv-quand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body[data-admin] .a27-rdv-quand span { font-size: 15px; }
+body[data-admin] .a27-rdv-liens { display: flex; flex-wrap: wrap; gap: 0 18px; }
+body[data-admin] .a27-rdv-note { max-width: 78ch; color: var(--a27-texte2); white-space: pre-line; }
+body[data-admin] .a27-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+body[data-admin] .a27-ancre { scroll-margin-top: 20px; }
+body[data-admin] .a27-formulaire { display: flex; flex-direction: column; gap: 18px; }
+body[data-admin] .a27-formulaire label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-weight: 600; }
+body[data-admin] .a27-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 16px; }
+body[data-admin] .a27-saisie { width: 100%; min-width: 0; min-height: 48px; padding: 10px 16px; border-radius: 14px; background-color: var(--a27-voile); color: var(--a27-texte); font: 400 17px/1.4 var(--font-sans), sans-serif; }
+body[data-admin] .a27-saisie::placeholder { color: var(--a27-texte2); opacity: 1; }
+body[data-admin] .a27-aller .a27-saisie { width: auto; }
+body[data-admin] .a27-relier, body[data-admin] .a27-choix, body[data-admin] .a27-relies { display: flex; flex-direction: column; gap: 8px; }
+body[data-admin] .a27-choix .a27-btn { justify-content: flex-start; text-align: left; }
+body[data-admin] .a27-relies li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+body[data-admin] :is(.a27-page, .a27-feuille) :is(select, textarea):focus-visible { outline: 3px solid var(--a27-contour); outline-offset: 2px; }
+
+/* Bloc du nouvel admin pose sur la feuille claire d'une fiche : textes de la carte. */
+body[data-admin] .a27-sur-feuille { --a27-texte: var(--a27-carte-texte); --a27-texte2: var(--a27-carte-texte2); --a27-contour: var(--a27-barre-pleine); --a27-voile: color-mix(in srgb, var(--a27-carte-texte) 8%, var(--a27-carte)); gap: 16px; color-scheme: light; }
+
 /* 7. Reglages, bandeau d'essai, epingle. */
 body[data-admin] .a27-reglages { display: flex; flex-direction: column; gap: 24px; }
 body[data-admin] .a27-reglages :is(h2, h3, p) { margin: 0; }

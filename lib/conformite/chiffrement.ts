@@ -46,6 +46,8 @@ export const CHAMPS_CHIFFRES = {
   crm_demandes: ["message", "demande"],
   // E-mails clients (SQL 60) : filtres d'une vue enregistree (la recherche peut porter un nom).
   crm_vues_contacts: ["filtres"],
+  // Agenda (SQL 94) : lieu et note courte (peuvent porter une adresse ou un nom).
+  rendez_vous: ["lieu", "note"],
 } as const;
 
 /** Table dont un champ au moins est chiffre (nom venu d'une liste fermee, comme celle des registres). */

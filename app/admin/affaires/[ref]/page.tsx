@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { blocRendezVous } from "@/app/admin/agenda/bloc";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -44,5 +45,5 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (r.erreur === "lecture") return illisible;
     return <FicheMessage reference={ref} code="schema"><AidePage route="/admin/affaires/[ref]" /></FicheMessage>;
   }
-  return <><AidePage route="/admin/affaires/[ref]" /><FicheView fiche={r.fiche} /></>;
+  return <><AidePage route="/admin/affaires/[ref]" />{await blocRendezVous(svc, qui, "affaire", id, ref)}<FicheView fiche={r.fiche} /></>;
 }
