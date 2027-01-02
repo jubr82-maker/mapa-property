@@ -12,7 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ouvrir, preparerContact, sceller } from "@/lib/conformite/chiffrement";
 import { trouverDoublons, type Doublon } from "@/lib/conformite/doublons";
 import { journaliser } from "@/lib/conformite/journal";
-import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
+import { chargerReglagesAcces, estResponsableConformite, lireReglagesAcces } from "@/lib/conformite/acces";
 import {
   estDans, LANGUES, ROLES, SOURCES_CONTACT, TYPES_AFFAIRE, TYPES_CONTACT,
   type Langue, type Role, type SourceContact, type TypeAffaire, type TypeContact,
@@ -177,7 +177,9 @@ export async function ouvrirPiece(svc: SupabaseClient, qui: string, pieceId: str
  * que le responsable ou le suppleant.
  */
 export async function ouvrirAlerte(svc: SupabaseClient, qui: string, alerteId: string): Promise<Resultat<Record<string, unknown>>> {
-  const reglages = await chargerReglagesAcces(svc);
+  const { reglages, illisible } = await lireReglagesAcces(svc);
+  // Panne : rien ne s'ouvre, et aucun refus n'est note au nom de la personne.
+  if (illisible) return { ok: false, erreur: "lecture" };
   if (!estResponsableConformite(qui, reglages)) {
     await journaliser(svc, { qui, objet: "alerte", action: "refus", cible_id: alerteId });
     return { ok: false, erreur: "reserve_responsables" };

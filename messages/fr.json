@@ -7478,6 +7478,10 @@
       "cle_absente": "Clé de chiffrement absente : rien n'a été enregistré.",
       "journal": "Journal de la conformité indisponible : rien n'a été fait. Lancer le SQL 50 s'il n'est pas encore exécuté.",
       "base": "Enregistrement refusé par la base. Réessayer.",
+      "lecture": "La base n'a pas pu être lue. Rien n'a été enregistré. Réessayer.",
+      "site": "Une erreur du site a tout arrêté. Rien n'a été enregistré. Réessayer.",
+      "sans_reponse": "L'enregistrement n'a pas été confirmé. Il a peut-être eu lieu. Vérifier avant de recommencer, au besoin avec le responsable.",
+      "resume": "Le résumé n'est pas arrivé : connexion coupée ou erreur du site. Réessayer.",
       "incoherent": "Le dossier et l'affaire ne correspondent pas.",
       "personne": "Personne inconnue pour ce dossier."
     },
@@ -9802,6 +9806,8 @@
     "page_voir": "Voir ce jour",
     "page_genere": "Rapport du {date}",
     "page_direct": "Calculé à l'instant : le rapport de ce matin n'est pas encore enregistré.",
+    "page_illisible": "Les rapports enregistrés n'ont pas pu être lus. Réessaie dans un instant.",
+    "page_direct_illisible": "Calculé à l'instant : les rapports enregistrés n'ont pas pu être lus.",
     "bloc_emails": "E-mails clients",
     "l_fetes_brouillon": "Brouillons de fêtes à relire et envoyer : {nombre}",
     "l_biens_contacts": "Biens publiés depuis 24 heures avec des contacts qui correspondent : {biens}, contacts {contacts}"

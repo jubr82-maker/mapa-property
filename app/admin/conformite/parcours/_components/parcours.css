@@ -216,8 +216,7 @@ body[data-admin] .pq-point-q span { font-size: 15px; color: var(--pq-gris-texte)
 body[data-admin] .pq-sous-titre { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
 
 /* Puces d'etat des parties (recapitulatif) : zone cliquable de 44 x 44 px,
-   pastille visible inchangee (30 px de haut), dessinee par ::before. */
-body[data-admin] .pq .k-kyc-mini .k-chip { position: relative; isolation: isolate; min-height: 44px; min-width: 44px; justify-content: center; background: transparent; }
-body[data-admin] .pq .k-kyc-mini .k-chip::before { content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: 999px; background: var(--k-puce); }
-body[data-admin] .pq .k-kyc-mini .k-chip[aria-pressed="true"]::before { background: var(--k-encre); }
+   pastille visible inchangee (30 px de haut) : le fond s'arrete 7 px avant le
+   haut et le bas. Un vrai fond, que le test de contraste peut mesurer. */
+body[data-admin] .pq .k-kyc-mini .k-chip { min-height: 44px; min-width: 44px; justify-content: center; border: solid transparent; border-width: 7px 0; border-radius: 15px / 22px; background-clip: padding-box; }
 body[data-admin] .pq .k-kyc-mini .k-wrap { row-gap: 0; }

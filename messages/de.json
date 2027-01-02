@@ -7483,6 +7483,10 @@
       "cle_absente": "Verschlüsselungsschlüssel fehlt: nichts wurde gespeichert.",
       "journal": "Compliance Protokoll nicht verfügbar: nichts wurde ausgeführt. SQL 50 ausführen, falls noch nicht geschehen.",
       "base": "Speichern von der Datenbank abgelehnt. Erneut versuchen.",
+      "lecture": "Die Datenbank konnte nicht gelesen werden. Nichts wurde gespeichert. Erneut versuchen.",
+      "site": "Ein Fehler der Website hat alles gestoppt. Nichts wurde gespeichert. Erneut versuchen.",
+      "sans_reponse": "Das Speichern wurde nicht bestätigt. Möglicherweise wurde trotzdem gespeichert. Vor einem neuen Versuch prüfen, bei Bedarf mit dem Beauftragten.",
+      "resume": "Die Zusammenfassung ist nicht angekommen: Verbindung getrennt oder Fehler der Website. Erneut versuchen.",
       "incoherent": "Akte und Geschäft passen nicht zusammen.",
       "personne": "Person für diese Akte unbekannt."
     },
@@ -9807,6 +9811,8 @@
     "page_voir": "Diesen Tag ansehen",
     "page_genere": "Bericht vom {date}",
     "page_direct": "Soeben berechnet: der Bericht von heute Morgen ist noch nicht gespeichert.",
+    "page_illisible": "Die gespeicherten Berichte konnten nicht gelesen werden. Versuche es gleich noch einmal.",
+    "page_direct_illisible": "Soeben berechnet: die gespeicherten Berichte konnten nicht gelesen werden.",
     "bloc_emails": "Kunden-E-Mails",
     "l_fetes_brouillon": "Feiertagsentwürfe zum Prüfen und Senden: {nombre}",
     "l_biens_contacts": "In den letzten 24 Stunden veröffentlichte Immobilien mit passenden Kontakten: {biens}, Kontakte {contacts}"

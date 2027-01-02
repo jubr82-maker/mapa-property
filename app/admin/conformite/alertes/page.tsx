@@ -9,7 +9,7 @@ import { journaliser } from "@/lib/conformite/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { ErreurAlerteView, RefusView } from "./_components/MessageView";
 import { RegistreView } from "./_components/RegistreView";
-import { controlerResponsable, lireRegistre, lireResponsables } from "./_components/serveur";
+import { controlerResponsable, lireRegistre, lireResponsables, refusDe } from "./_components/serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -17,13 +17,15 @@ export default async function Page() {
   const { user } = await requireAdminPage();
   const svc = supabaseService();
   const qui = user.email ?? "inconnu";
-  if (!(await controlerResponsable(svc, qui, { detail: "registre" }))) return <RefusView />;
+  const acces = await controlerResponsable(svc, qui, { detail: "registre" }).catch(refusDe);
+  if (acces === false) return <RefusView />;
   // Pas d'ouverture du registre sans trace au journal.
-  if (!(await journaliser(svc, { qui, objet: "alerte", action: "ouverture", detail: "registre" })))
+  const erreur = acces !== true ? acces : (await journaliser(svc, { qui, objet: "alerte", action: "ouverture", detail: "registre" })) ? null : "journal";
+  if (erreur)
     return (
       <>
-        <AidePage route="/admin/conformite/alertes" />
-        <ErreurAlerteView erreur="journal" />
+        {acces === true ? <AidePage route="/admin/conformite/alertes" /> : null}
+        <ErreurAlerteView erreur={erreur} />
       </>
     );
   const [registre, responsables] = await Promise.all([lireRegistre(svc), lireResponsables(svc)]);

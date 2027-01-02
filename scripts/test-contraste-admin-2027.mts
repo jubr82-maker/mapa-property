@@ -42,16 +42,19 @@ const lancer = (args: string[]) => new Promise<void>((ok, ko) => {
 /* ---------- Les feuilles, dans l'ordre de app/admin/layout.tsx ---------- */
 const compiler = async (f: string) => ({ nom: f, texte: (await postcss([tailwind({ base: racine, optimize: false }) as postcss.AcceptedPlugin]).process(lire(f), { from: join(racine, f) })).css });
 const ordre = [...lire("app/admin/layout.tsx").matchAll(/^import "(\.\.?\/[\w-]+\.css)";/gm)].map((m) => join("app/admin", m[1]));
+/** Feuilles propres a une rubrique (contacts, affaires, conformite...), chargees par ses pages. */
+const feuillesDesRubriques = (d: string): string[] => readdirSync(join(racine, d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? feuillesDesRubriques(`${d}/${x.name}`) : x.name.endsWith(".css") ? [`${d}/${x.name}`] : []));
 const entree: Entree = { css: [], pages: [] };
 await test("les feuilles de l'admin sont compilees, dans l'ordre du site", async () => {
   entree.css = [
     ...(await Promise.all(ordre.slice(0, 2).map(compiler))),
-    ...[...ordre.slice(2), "app/admin/contacts/_components/contacts.css", "app/admin/properties/[id]/_compatibles/compatibles.css"].map((f) => ({ nom: f, texte: lire(f) })),
+    ...[...ordre.slice(2), ...feuillesDesRubriques("app/admin").filter((f) => !ordre.includes(f)).sort()].map((f) => ({ nom: f, texte: lire(f) })),
   ];
   assert.equal(ordre.at(-1), "app/admin/admin-2027.css");
 });
 
-/* ---------- Les pages ---------- */
+/* ---------- Les pages : nouvel admin, et anciens ecrans ouverts dedans ---------- */
+const PAGES_MIN = 240;
 const poserDansLaCoque = (coque: string, enfants: (El | string)[], sansScene = false): string => {
   const arbre = lireHtml(coque);
   const tous = elements(arbre);
@@ -74,10 +77,10 @@ await test("pages : toutes rendues, menu et fond compris, plus les etats qui n'e
   }
   const etats = await etatsDuNavigateur().catch((e: Error) => { throw new Error(e.stack?.split("\n").filter((l) => !l.includes("node:")).slice(0, 8).join("\n")); });
   for (const e of etats) entree.pages.push({ nom: e.nom, html: e.entiere ? versHtml({ tag: "#page", attrs: {}, parent: null, enfants: e.enfants }) : poserDansLaCoque(coque, e.enfants, e.seule) });
-  assert.ok(entree.pages.length > 55, `${entree.pages.length} pages`);
+  assert.ok(entree.pages.length > PAGES_MIN, `${entree.pages.length} pages`);
 });
 // Sans toutes les pages, le reste ne prouverait rien.
-if (entree.pages.length <= 55) {
+if (entree.pages.length <= PAGES_MIN) {
   await fin();
   process.exit();
 }
@@ -138,7 +141,7 @@ for (const theme of THEMES) {
 await test("aucun element oublie : chaque classe du nouvel admin a ete vue, affichee, au moins une fois", () => {
   const tsx = (d: string): string[] => readdirSync(join(racine, d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? tsx(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
   const sources = [...tsx("components"), ...tsx("app")].map(lire).join("\n").replace(/\/\/.*$/gm, "");
-  const style = entree.css.at(-3)!.texte.replace(/\/\*[\s\S]*?\*\//g, "");
+  const style = entree.css.find((x) => x.nom === "app/admin/admin-2027.css")!.texte.replace(/\/\*[\s\S]*?\*\//g, "");
   const voulues = new Set([...style.matchAll(/\.(a27-[\w-]+)/g), ...[...sources.matchAll(/className=(?:"([^"]*)"|\{[^}]*\})/g)].flatMap((m) => [...m[0].matchAll(/["'` ](a27-[\w-]+)(?=["'` ])/g)])].map((m) => m[1]));
   assert.ok(voulues.size > 100, `${voulues.size} classes`);
   assert.deepEqual([...voulues].filter((c) => !vues.has(c)), []);

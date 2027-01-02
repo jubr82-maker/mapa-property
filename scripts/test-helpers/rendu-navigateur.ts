@@ -23,7 +23,12 @@ const C = exiger("next/dist/compiled/react-server-dom-webpack/client.node") as {
 const { NextIntlClientProvider } = exiger("next-intl") as typeof import("next-intl");
 
 const moduleMap = new Proxy({}, { get: (_, id) => new Proxy({}, { get: (_x, nom) => ({ id: String(id), chunks: [], name: String(nom), async: false }) }) });
-const serverModuleMap = new Proxy({}, { get: (_, cle) => { const [id, nom] = String(cle).split("#"); return { id, chunks: [], name: nom, async: false }; } });
+/** Action du serveur confiee a un composant : le navigateur recoit un nom, jamais le fichier. L'appeler pendant le rendu est une faute. */
+const action = (id: string, nom: string) => {
+  if (!modules.has(id)) modules.set(id, {});
+  modules.get(id)![nom] ??= () => { throw new Error(`action ${nom} appelee pendant le rendu (${id})`); };
+};
+const serverModuleMap = new Proxy({}, { get: (_, cle) => { const [id, nom] = String(cle).split("#"); if (!modules.has(id) || !(nom in modules.get(id)!)) action(id, nom); return { id, chunks: [], name: nom, async: false }; } });
 /** Un rendu qui ne finit pas est une panne, jamais une attente sans fin. */
 const DELAI_MS = 5_000;
 const avantDelai = <T>(p: PromiseLike<T>, quoi: string): Promise<T> => {

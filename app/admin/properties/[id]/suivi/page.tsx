@@ -21,9 +21,10 @@ export default async function SuiviBienPage({ params }: { params: Promise<{ id: 
   const { user } = await requireAdminPage();
   const [{ id }, { actif, theme }] = await Promise.all([params, etatA27()]);
   const svc = supabaseService();
-  const suivi = await chargerSuiviDuBien(svc, id);
+  const pannes: unknown[] = [];
+  const suivi = await chargerSuiviDuBien(svc, id, undefined, (e) => void pannes.push(e));
   if (suivi === "absent") notFound();
-  if (!suivi) return <><AidePage route="/admin/properties/[id]/suivi" /><LectureImpossible parent="/admin/properties" /></>;
+  if (!suivi) return <><AidePage route="/admin/properties/[id]/suivi" /><LectureImpossible parent="/admin/properties" erreur={pannes[0]} /></>;
   const [rdv, gestion] = await Promise.all([lireRendezVous(svc, { bien: suivi.bien.id }), lireGestionProprietaire(svc, suivi.bien.id)]);
   const maintenant = new Date().toISOString();
   const rendezVous = rdv.ok ? rdv.lignes : [];

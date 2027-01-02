@@ -40,7 +40,7 @@ export default async function AdminOffmarketListPage({
     return (
       <>
         <AidePage route="/admin/offmarket" />
-        <LectureImpossible />
+        <LectureImpossible erreur={illisible} />
       </>
     );
   }

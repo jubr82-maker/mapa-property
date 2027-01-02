@@ -35,7 +35,7 @@ export default async function EditOffmarketPage({
     return (
       <>
         <AidePage route="/admin/offmarket/[id]/edit" />
-        <LectureImpossible parent="/admin/offmarket" />
+        <LectureImpossible parent="/admin/offmarket" erreur={illisible} />
       </>
     );
   }

@@ -24,7 +24,8 @@ const COMPLET = `${BASE},reference,city_commune:listing_data->facts->>city_commu
 const REPLI = `${BASE},property_images(url,sort)`;
 
 type Lecture = { lignes: Brut[]; textesPhotos: boolean } | null;
-async function lireBiens(svc: SupabaseClient, id: string | null): Promise<Lecture> {
+/** `surPanne` recoit l'erreur de la base : l'ecran dit alors la vraie cause. */
+async function lireBiens(svc: SupabaseClient, id: string | null, surPanne?: (e: unknown) => void): Promise<Lecture> {
   for (const cols of [COMPLET, REPLI]) {
     const { data, error } = await toutesPages((de, a) => {
       const q = svc.from("properties").select(cols);
@@ -33,6 +34,7 @@ async function lireBiens(svc: SupabaseClient, id: string | null): Promise<Lectur
     if (!error) return { lignes: data as Brut[], textesPhotos: cols === COMPLET };
     if (!sqlAbsent(error)) {
       console.error("[biens] lecture", safeError(error));
+      surPanne?.(error);
       return null;
     }
   }
@@ -109,9 +111,9 @@ export async function lireStatsBien(svc: SupabaseClient, id: string, slug: strin
 }
 
 /** Un bien avec tout son suivi. « absent » : aucun bien ; null : lecture impossible. */
-export async function chargerSuiviDuBien(svc: SupabaseClient, id: string, now = new Date()): Promise<SuiviDuBien | "absent" | null> {
+export async function chargerSuiviDuBien(svc: SupabaseClient, id: string, now = new Date(), surPanne?: (e: unknown) => void): Promise<SuiviDuBien | "absent" | null> {
   if (!estUuid(id)) return "absent";
-  const lu = await lireBiens(svc, id);
+  const lu = await lireBiens(svc, id, surPanne);
   if (!lu) return null;
   const r = lu.lignes[0];
   if (!r) return "absent";

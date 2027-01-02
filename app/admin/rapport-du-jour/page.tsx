@@ -10,7 +10,6 @@ import { aujourdhuiLux } from "@/lib/conformite/ecrans/dossier";
 import { supabaseService } from "@/lib/supabase-service";
 import { PastilleEtat, RapportVue } from "@/components/admin/rapport/RapportVue";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -27,6 +26,8 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
   const svc = supabaseService();
   const historique = await chargerHistorique(svc);
   const disponible = historique.disponible;
+  // Table absente ou lecture ratee : deux textes, seul le premier demande un SQL.
+  const sansHistorique = historique.illisible ? "page_illisible" : "page_indisponible";
   // Contenu enregistre verifie de nouveau avant affichage.
   const rapports = historique.rapports.filter((r) => rapportSansDonnee(r.contenu));
   const aujourdhui = aujourdhuiLux();
@@ -34,11 +35,12 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
   // Pas encore de rapport ce matin : calcule a l'instant (rien n'est enregistre).
   let direct = false;
   if (!rapport && !demande) {
-    const calcule = await construireRapport(svc).catch(() => null);
-    if (calcule && rapportSansDonnee(calcule)) {
-      rapport = calcule;
-      direct = true;
-    }
+    // Chaque lecture ratee est deja dite dans le rapport : une erreur qui sort
+    // d'ici vient du site, pas de la base. L'ecran d'erreur la montre avec son code.
+    const calcule = await construireRapport(svc);
+    if (!rapportSansDonnee(calcule)) throw new Error("rapport refuse : il contient autre chose que des references et des nombres");
+    rapport = calcule;
+    direct = true;
   }
   const etats = { vert: t("etat_vert"), orange: t("etat_orange"), rouge: t("etat_rouge") };
   return (
@@ -58,21 +60,18 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
       {rapport ? (
         <div className="space-y-3">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63]/70">{t("page_genere", { date: dateRapport(rapport.jour) })}</p>
-          {direct ? <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_direct")} /></p> : null}
+          {direct ? <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t(historique.illisible ? "page_direct_illisible" : "page_direct")} /></p> : null}
           <RapportVue rapport={afficherRapport(rapport, t)} libelles={{ etat: etats, ouvrir: t("ouvrir") }} />
         </div>
-      ) : !demande ? (
-        // Calcul impossible ou refuse (IA89) : jamais « pas de rapport ».
-        <LectureImpossible />
       ) : disponible ? (
         <ListeVide cle="rapport.jour" />
       ) : (
-        <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_indisponible")} /></p>
+        <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t(sansHistorique)} /></p>
       )}
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-5">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("page_historique")}</h2>
         {!disponible ? (
-          <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_indisponible")} /></p>
+          <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={t(sansHistorique)} /></p>
         ) : rapports.length === 0 ? (
           <ListeVide cle="rapport.historique" />
         ) : (

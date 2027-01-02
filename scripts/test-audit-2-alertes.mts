@@ -62,7 +62,7 @@ await test("IA20 : une lecture en panne refuse le resume, jamais une personne en
     semer();
     panne.tables.clear();
     panne.tables.add(t);
-    assert.deepEqual(await resume(), { ok: false, erreur: "base" }, t);
+    assert.deepEqual(await resume(), { ok: false, erreur: "lecture" }, t);
   }
 });
 await test("IA20 : nom chiffre illisible, resume refuse ; fiche de contact absente, la personne reste citee", async () => {
@@ -80,7 +80,7 @@ await test("IA20 : signalement, lecture en panne dite comme telle, pas « introu
     semer();
     panne.tables.clear();
     panne.tables.add(t);
-    assert.deepEqual(await lireContexte(svc, { dossier: "KYC-2026-0001", affaire: null }), { ok: false, erreur: "base" }, t);
+    assert.deepEqual(await lireContexte(svc, { dossier: "KYC-2026-0001", affaire: null }), { ok: false, erreur: "lecture" }, t);
   }
 });
 await test("IA20 : registre en panne, aucun « 0 alerte »", () => {

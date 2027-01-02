@@ -12,7 +12,8 @@
 
 /* Fond de la page et en-tete du telephone : la page impose sa palette
    (!important : le theme de l'admin pose ses propres couleurs). */
-body[data-admin] [data-admin-shell]:has(.kp-page),
+/* Nouvel admin (.a27-coque) exclu : son menu est transparent sur la coque, un fond clair dessous rendait ses textes trop pales. */
+body[data-admin] [data-admin-shell]:not(.a27-coque):has(.kp-page),
 body[data-admin] main[data-admin-main]:has(> .kp-page) { background: #FAF5E9 !important; }
 body[data-admin] [data-admin-shell]:has(.kp-page) [data-admin-mobile-header] { border-color: #E0AF6E !important; background: #1F221A !important; color: #F0E6CC !important; }
 body[data-admin] .kp-page .k-h1 { color: #1F221A !important; }
@@ -38,9 +39,8 @@ body[data-admin] .kp-bouton {
   border: 1px solid var(--kp-sapin); border-radius: 8px; background: var(--kp-sapin); color: var(--kp-creme);
   font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; white-space: normal; cursor: pointer;
 }
-body[data-admin] .kp-bouton:hover { color: var(--kp-cuivre); }
+body[data-admin] .kp-bouton:hover:not(:disabled) { color: var(--kp-cuivre); }
 body[data-admin] .kp-bouton:disabled { opacity: 0.7; cursor: not-allowed; }
-body[data-admin] .kp-bouton:disabled:hover { color: var(--kp-creme); }
 body[data-admin] .kp-bouton:focus-visible, body[data-admin] .kp-champ:focus-visible { outline: 2px solid var(--kp-sapin); outline-offset: 2px; }
 body[data-admin] .kp-champ {
   width: 100%; min-height: 140px; padding: 10px 12px; border: 1px solid var(--kp-sapin); border-radius: 8px;

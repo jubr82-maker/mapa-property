@@ -1,6 +1,31 @@
 # Couples de contraste corrigés, avant et après
 
-954 couples étaient en défaut. Une ligne réunit le même élément dans plusieurs états et sur plusieurs écrans.
+Deux séries : 954 couples trouvés d'abord sur les nouveaux écrans, puis 254 de plus quand le test a été étendu à tous les écrans sans numéro du menu de l'admin.
+
+## Deuxième série : 254 couples (104 en Sapin, 75 en Chaux, 75 en Gris clair)
+
+Ici les couples sont réunis par défaut, pas un par un. « Après » : le rapport exact est donné quand il a été relevé ; sinon, c'est le test, qui échoue sous 4,5, qui fait preuve.
+
+| Écrans | Élément | Avant | Correction | Après |
+|---|---|---|---|---|
+| Blog, Off-market, Avis | bouton cuivre à texte blanc | 1,99 (4,42 souris posée) | texte sapin, fond crème souris posée | 8,09 (4,5 au moins souris posée) |
+| Protection des noms (Sapin) | textes du menu, pris dans le fond clair de la page | 4,32 et 4,46 | le menu garde son propre fond | 4,5 au moins |
+| Conformité | pastille orange désactivée | 1,91 et 1,89 | fond neutre, texte du thème | 4,5 au moins |
+| Protection des noms | bouton désactivé, souris posée | 1,11, 1,04 et 1,05 | un bouton désactivé ne change plus de couleur sous la souris | 4,5 au moins |
+| Estimations | lien bronze, souris posée | 3,56 et 3,95 | texte à l'encre, souligné | 4,5 au moins |
+
+## Troisième série, après la relecture neutre
+
+Quand le test a été étendu aux pages à numéro (fiches, dossiers, questions du parcours) :
+
+| Écrans | Élément | Avant | Correction | Après |
+|---|---|---|---|---|
+| Récapitulatif du parcours KYC | puces, 24 couples par thème | 1,09 au calcul. À l'écran la puce était lisible : son fond était dessiné par un décor que le calcul ne voit pas | un vrai fond, même aspect | 4,5 au moins |
+| Ancien admin | bouton cuivre, souris posée | texte blanc sur cuivre, trouvé par lecture, hors du champ du test | fond cuivre et texte sapin posés ensemble | vérifié dans la feuille de style, pas à l'écran |
+
+## Première série : 954 couples
+
+Une ligne réunit le même élément dans plusieurs états et sur plusieurs écrans.
 
 | Thème | Élément | États | Écrans | Avant | Après |
 |---|---|---|---|---|---|

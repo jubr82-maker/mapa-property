@@ -240,6 +240,19 @@ body[data-admin]:has([data-fond="creme"]) [data-ventes-ardoise] {
   --gold-text: #74591F;
 }
 
+/* 2 quater. Lisibilite, dans TOUS les themes, « creme » compris (2 janv. 2027).
+   Cuivre : texte sapin, jamais blanc (1,99 pour 1 avant), au survol aussi.
+   Bouton qui devient cuivre sous la souris : fond ET texte poses ensemble. Les
+   regles de fond des sections 3 et 3 bis passent devant la classe Tailwind :
+   le texte seul donnait du sapin sur noir.
+   Survol bronze des estimations : encre sur la feuille claire du nouvel admin. */
+@media (hover: hover) {
+  body[data-admin] :is(.hover\:bg-gold-deep, .hover\:bg-\[\#e0af6e\]):hover:not(:disabled) { background-color: var(--km-cuivre); color: var(--km-sapin); }
+}
+body[data-admin] .bg-\[\#e0af6e\].text-white { color: var(--km-sapin); }
+body[data-admin] .bg-\[\#e0af6e\].text-white:hover { background-color: var(--km-creme); color: var(--km-sapin); }
+body[data-admin] .a27-scene:not(:has([data-a27-page])) .hover\:text-\[\#9E7B2A\]:hover { color: var(--k-encre); text-decoration: underline; }
+
 /* 3. Anciens ecrans : couleurs en dur ramenees sur la palette (sauf en
    « creme », ou elles gardent leur couleur d'origine) */
 body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-gold, .text-gold-deep, .text-gold-text, .text-\[\#e0af6e\], .text-\[\#9E7B2A\], .text-\[\#7A5428\]) { color: var(--k-lien); }

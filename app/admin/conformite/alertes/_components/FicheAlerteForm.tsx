@@ -57,7 +57,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
         instructions_crf: instructions,
         suite,
         cloturer: cloturer && !close,
-      }).catch(() => ({ ok: false as const, erreur: "base" as const }));
+      }).catch(() => ({ ok: false as const, erreur: "sans_reponse" as const }));
       if (r.ok) setEnregistre(true);
       else setErreur(r.erreur);
     });
@@ -68,7 +68,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
       setCopie(null);
       // Un ancien resume ne reste pas a l'ecran a cote d'une erreur.
       setResume(null);
-      const r: Awaited<ReturnType<typeof preparerResumeGoamlAction>> = await preparerResumeGoamlAction(fiche.reference).catch(() => ({ ok: false as const, erreur: "base" as const }));
+      const r: Awaited<ReturnType<typeof preparerResumeGoamlAction>> = await preparerResumeGoamlAction(fiche.reference).catch(() => ({ ok: false as const, erreur: "resume" as const }));
       if (r.ok) setResume(r.texte);
       else setErreur(r.erreur);
     });

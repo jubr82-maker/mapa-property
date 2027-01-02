@@ -25,6 +25,7 @@ import { baseSite } from "@/lib/email/adresse-site";
 import { escapeHtml } from "@/lib/email/layout";
 import { chargerListeDossiers, rappelsDossiers, aujourdhuiLux, ajouterJours, TOTAL_PARTIES } from "@/lib/conformite/ecrans/dossier";
 import { PARTIES_DOSSIER } from "@/lib/conformite/listes";
+import { isMissingRelation } from "@/lib/pilotage/controle-core";
 import { loadBackupStatus } from "@/lib/pilotage/site-facts";
 
 export type Etat = "vert" | "orange" | "rouge";
@@ -326,15 +327,16 @@ export async function enregistrerRapport(svc: SupabaseClient, r: Rapport, envoye
 
 export type RapportEnregistre = { jour: string; etat: Etat; contenu: Rapport; envoye_le: string | null };
 
-export async function chargerHistorique(svc: SupabaseClient = supabaseService(), now = new Date()): Promise<{ disponible: boolean; rapports: RapportEnregistre[] }> {
-  try {
-    const depuis = ajouterJours(aujourdhuiLux(now), -JOURS_HISTORIQUE);
-    const { data, error } = await svc.from("rapports_quotidiens").select("jour,etat,contenu,envoye_le").gte("jour", depuis).order("jour", { ascending: false }).limit(JOURS_HISTORIQUE + 1);
-    if (error) return { disponible: false, rapports: [] };
-    return { disponible: true, rapports: (data ?? []) as RapportEnregistre[] };
-  } catch {
-    return { disponible: false, rapports: [] };
+/** `illisible` : la lecture a echoue, alors que la table existe (SQL 56 deja lance). */
+export async function chargerHistorique(svc: SupabaseClient = supabaseService(), now = new Date()): Promise<{ disponible: boolean; illisible: boolean; rapports: RapportEnregistre[] }> {
+  const depuis = ajouterJours(aujourdhuiLux(now), -JOURS_HISTORIQUE);
+  const { data, error } = await svc.from("rapports_quotidiens").select("jour,etat,contenu,envoye_le").gte("jour", depuis).order("jour", { ascending: false }).limit(JOURS_HISTORIQUE + 1);
+  if (error) {
+    const illisible = !isMissingRelation(error.code);
+    if (illisible) console.error("[rapport] historique illisible", { code: error.code });
+    return { disponible: false, illisible, rapports: [] };
   }
+  return { disponible: true, illisible: false, rapports: (data ?? []) as RapportEnregistre[] };
 }
 
 // ---------------------------------------------------------------------------

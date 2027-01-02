@@ -31,7 +31,7 @@ await test("serveur : toutes les pages sont rendues, sans reseau", () => {
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }
-  assert.ok(resultat.cas.length > 45, `${resultat.cas.length} pages rendues`);
+  assert.ok(resultat.cas.length > 230, `${resultat.cas.length} pages rendues`);
 });
 
 await test("ce test voit la panne de l'agenda : fonction du navigateur appelee, ou confiee, par le serveur", () => {
@@ -48,11 +48,15 @@ for (const c of resultat.cas) {
     assert.ok(html.length > 200, `page presque vide : ${html.slice(0, 300)}`);
     const lisible = html.replace(/<[^>]+>/g, "").replace(/[\u00a0\u202f]/g, " ");
     for (const x of c.attendu) assert.ok(html.includes(x) || lisible.includes(x), `absent : ${x}`);
+    // Page qui ne dirait que « lecture impossible » : rien ne serait prouve.
+    if (!/panne|trop lente|illisible/.test(c.nom)) assert.doesNotMatch(html, /data-lecture-impossible|data-erreur=/, "lecture impossible");
     // <template data-dgst> : morceau de page remplace par React apres une erreur.
     assert.doesNotMatch(html, /data-dgst|data-msg=|\$RX\(/);
     const texte = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
-    // « {tarif} » est cite expres dans une aide : c'est le mot a ecrire.
-    assert.deepEqual(texte.match(/\bundefined\b|\bNaN\b|\[object Object\]|admin_2027\.\w*|\{(?!tarif\})\w+\}/g) ?? [], []);
+    // « {tarif} » est cite expres dans une aide : c'est le mot a ecrire. De meme
+    // « {commune} » dans le blog, et tous les mots a remplacer dans les modeles d'annonces.
+    const mots = (texte.match(/\{\w+\}/g) ?? []).filter((m) => m !== "{tarif}" && !(c.nom.startsWith("/admin/blog") && m === "{commune}") && !c.nom.startsWith("/admin/settings/modeles"));
+    assert.deepEqual([...(texte.match(/\bundefined\b|\bNaN\b|\[object Object\]|admin_2027\.\w*/g) ?? []), ...mots], []);
     vues.add(c.nom.split(/[ ,]/)[0]);
   });
 }

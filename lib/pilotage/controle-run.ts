@@ -11,7 +11,7 @@ import { CONTROLE_LOCK_SECONDS } from "@/lib/pilotage/config";
 import { googleFactsOf } from "@/lib/pilotage/google-facts";
 import { recordCronRun } from "@/lib/pilotage/health";
 import { syncIndexTracking } from "@/lib/pilotage/index-requests-store";
-import { codeErreur } from "@/lib/security/safe-log";
+import { codeErreur, safeError } from "@/lib/security/safe-log";
 import { supabaseService } from "@/lib/supabase-service";
 import { controleBase, newSiteCursor, stepSite, type SiteCursor } from "@/lib/pilotage/controle-site";
 import { GOOGLE_DAILY_STOP, googleConfigured, googleQuotaDay, newGoogleCursor, stepGoogle, type GoogleCursor } from "@/lib/pilotage/controle-google";
@@ -53,7 +53,12 @@ export const explainWith = (t: Translator) => (f: Finding) => t(`check_${f.key}`
 export async function runControle(kind: Kind, opts: { trigger: string; budgetMs: number; forceNew?: boolean }): Promise<ControleOutcome> {
   const startedAt = Date.now();
   const deadline = startedAt + opts.budgetMs;
-  if (!(await controleDbReady())) return { ok: false, detail: "db_not_ready" };
+  const prete = await controleDbReady().catch((e: unknown) => {
+    console.error("[controle] base illisible", safeError(e));
+    return null;
+  });
+  if (prete === null) return { ok: false, detail: "failed" };
+  if (!prete) return { ok: false, detail: "db_not_ready" };
   const holder = `${kind}-${randomUUID()}`;
   if (!(await tryLock(holder, CONTROLE_LOCK_SECONDS))) return { ok: false, detail: "busy" };
   let run: RunRow | null = null;

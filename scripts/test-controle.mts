@@ -306,11 +306,25 @@ await test("crawl-maillage : option IGNORER_ROBOTS=1 documentee et lue", () => {
 await test("sans base prete : aucun plantage, message SQL 39 ; sans cle Google : arret propre", async () => {
   const { runControle } = await import("../lib/pilotage/controle-run");
   const { loadControleView } = await import("../lib/pilotage/controle-view");
+  // Base injoignable : une panne, jamais « SQL 39 a executer » (2 janv. 2027).
   for (const kind of ["site", "google"] as const) {
     const r = await runControle(kind, { trigger: "test", budgetMs: 5_000 });
-    assert.deepEqual(r, { ok: false, detail: "db_not_ready" }, kind);
+    assert.deepEqual(r, { ok: false, detail: "failed" }, `${kind} en panne`);
   }
-  const v = await loadControleView();
+  await assert.rejects(() => loadControleView(), /^Error: ready_/);
+  // Table absente : la base repond, le SQL 39 manque vraiment.
+  const vraiFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ code: "PGRST205", message: "table absente" }), { status: 404, headers: { "content-type": "application/json" } })) as typeof fetch;
+  let v: Awaited<ReturnType<typeof loadControleView>>;
+  try {
+    for (const kind of ["site", "google"] as const) {
+      const r = await runControle(kind, { trigger: "test", budgetMs: 5_000 });
+      assert.deepEqual(r, { ok: false, detail: "db_not_ready" }, kind);
+    }
+    v = await loadControleView();
+  } finally {
+    globalThis.fetch = vraiFetch;
+  }
   assert.equal(v.ready, false);
   const fr = JSON.parse(readFileSync(join(root, "messages", "fr.json"), "utf8")) as Record<string, Record<string, string>>;
   assert.equal(fr.admin_controle.db_not_ready, "Base pas encore prête, fichier SQL 39 à exécuter.");

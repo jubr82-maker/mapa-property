@@ -26,16 +26,18 @@ const LOCK_NAME = "controle";
 const RESUME_MAX_AGE_MS = 50 * 3600_000;
 
 export async function controleDbReady(): Promise<boolean> {
+  let svc: ReturnType<typeof supabaseService>;
   try {
-    const { error } = await supabaseService().from("controle_runs").select("id").limit(1);
-    if (error) {
-      if (error.code && !isMissingRelation(error.code)) console.error("[controle] base", error.code);
-      return false;
-    }
-    return true;
+    svc = supabaseService();
   } catch {
     return false;
   }
+  const { error } = await svc.from("controle_runs").select("id").limit(1);
+  // Table absente : SQL 39 a lancer. Toute autre erreur est une panne, dite
+  // comme telle : avant le 2 janv. 2027, la page demandait alors le SQL 39.
+  if (error && isMissingRelation(error.code)) return false;
+  lue("ready", error);
+  return true;
 }
 
 export async function tryLock(holder: string, seconds: number): Promise<boolean> {
@@ -55,7 +57,8 @@ export async function releaseLock(holder: string): Promise<void> {
  * la page dit que la lecture est impossible.
  */
 const lue = (quoi: string, error: { code?: string } | null): void => {
-  if (error) throw new Error(`${quoi}_${error.code || "error"}`);
+  // `cause` : l'erreur de la base, pour que la page dise la vraie raison.
+  if (error) throw new Error(`${quoi}_${error.code || "error"}`, { cause: error });
 };
 
 export async function lockHeld(): Promise<boolean> {

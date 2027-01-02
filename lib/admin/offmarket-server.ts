@@ -4,9 +4,9 @@ import { safeError } from "@/lib/security/safe-log";
 import { toutesPages } from "@/lib/crm/pages";
 
 // Audit I206 : une panne n'est ni une liste vide ni une fiche introuvable.
-// `illisible` le dit a la page, qui affiche alors « lecture impossible ».
+// `illisible` (l'erreur de la base, ou null) le dit a la page, qui affiche la vraie cause.
 
-export async function fetchOffmarketAdminList(): Promise<{ rows: OffmarketRow[]; illisible: boolean }> {
+export async function fetchOffmarketAdminList(): Promise<{ rows: OffmarketRow[]; illisible: { code?: string } | null }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await toutesPages((de, a) =>
     supabase
@@ -21,12 +21,12 @@ export async function fetchOffmarketAdminList(): Promise<{ rows: OffmarketRow[];
 
   if (error) {
     console.error("[admin] fetchOffmarketAdminList", safeError(error));
-    return { rows: [], illisible: true };
+    return { rows: [], illisible: error };
   }
-  return { rows: data as unknown as OffmarketRow[], illisible: false };
+  return { rows: data as unknown as OffmarketRow[], illisible: null };
 }
 
-export async function fetchOffmarketAdminById(id: string): Promise<{ row: OffmarketRow | null; illisible: boolean }> {
+export async function fetchOffmarketAdminById(id: string): Promise<{ row: OffmarketRow | null; illisible: { code?: string } | null }> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("properties_offmarket")
@@ -36,7 +36,7 @@ export async function fetchOffmarketAdminById(id: string): Promise<{ row: Offmar
   // 22P02 : identifiant mal forme dans l'adresse, donc introuvable.
   if (error && error.code !== "22P02") {
     console.error("[admin] fetchOffmarketAdminById", safeError(error));
-    return { row: null, illisible: true };
+    return { row: null, illisible: error };
   }
-  return { row: (data as unknown as OffmarketRow) ?? null, illisible: false };
+  return { row: (data as unknown as OffmarketRow) ?? null, illisible: null };
 }

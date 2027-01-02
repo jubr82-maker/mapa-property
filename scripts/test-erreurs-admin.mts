@@ -101,6 +101,40 @@ await test("plus aucun message n'affirme que la base n'a pas repondu, sauf le vr
   }
 });
 
+await test("alerte interne : une lecture ratee, une erreur du site, une reponse perdue et un refus ont chacun leur texte", async () => {
+  process.env.FIELD_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
+  const { creerSignalement, lireContexte } = await import("../app/admin/conformite/alertes/_components/serveur");
+  const s = { dossier: null, affaire: null, personnes: [], faits: "Faits inventes", operation_montant: "", operation_suspendue: false, echeance_operation: null };
+  /** Fausse base : `fin` est la reponse de la table des alertes, des affaires et des dossiers. */
+  const base = (fin: () => unknown) => ({ from: (table: string) => {
+    const api: Record<string, unknown> = {};
+    for (const k of ["select", "eq", "in", "order", "limit", "insert", "update"]) api[k] = () => api;
+    const r = async () => (/^(kyc_alertes|crm_affaires|kyc_dossiers)$/.test(table) ? fin() : { data: null, error: null });
+    return Object.assign(api, { maybeSingle: r, single: r, then: (a: (v: unknown) => unknown, b: (e: unknown) => unknown) => r().then(a, b) });
+  } }) as never;
+  const signaler = async (fin: () => unknown) => { const r = await creerSignalement(base(fin), "exemple1@domaine-test.lu", s); return r.ok ? "ok" : r.erreur; };
+  const lire = async (fin: () => unknown) => { const r = await lireContexte(base(fin), { dossier: null, affaire: "A-2027-0001" }); return r.ok ? "ok" : r.erreur; };
+  const bogue = () => { throw new TypeError("erreur du code"); };
+  assert.equal(await signaler(() => ({ data: null, error: { code: "23514" } })), "base");
+  assert.equal(await signaler(() => ({ data: null, error: { code: "57014" } })), "sans_reponse");
+  assert.equal(await signaler(bogue), "sans_reponse");
+  assert.equal(await lire(() => ({ data: null, error: { code: "57014" } })), "lecture");
+  assert.equal(await lire(bogue), "site");
+  for (const l of LANGUES) {
+    const err = (textes[l].admin_alertes as { err: Record<string, string> }).err;
+    assert.equal(new Set(["base", "lecture", "site", "sans_reponse", "resume"].map((k) => err[k])).size, 5, l);
+    for (const k of ["site", "sans_reponse", "resume"]) assert.doesNotMatch(err[k], /\bbase\b|database|Datenbank/, `${l} ${k}`);
+  }
+  // Dans le navigateur, une reponse qui n'arrive pas n'accuse jamais la base.
+  for (const f of ["FicheAlerteForm", "SignalementForm"]) assert.doesNotMatch(readFileSync(join(racine, `app/admin/conformite/alertes/_components/${f}.tsx`), "utf8"), /erreur: "base"/, f);
+});
+
+await test("rapport du jour et controle Google : une erreur du code arrive a l'ecran d'erreur, avec son code", () => {
+  const rapport = readFileSync(join(racine, "app/admin/rapport-du-jour/page.tsx"), "utf8"), google = readFileSync(join(racine, "app/admin/controle-google/page.tsx"), "utf8");
+  assert.doesNotMatch(rapport, /construireRapport\(svc\)\.catch|LectureImpossible/);
+  assert.match(google, /if \(!\(e instanceof Error && e\.cause\)\) throw e;/);
+});
+
 await test("un seul bloc, sans cadre, sans fond, aux couleurs de la page", () => {
   const r = ecran(enProduction("2338812345"));
   assert.equal(r.tous((n) => n.props.role === "alert").length, 1);

@@ -43,11 +43,20 @@ export type ErreurAlerte =
   | "faits"
   | "cle_absente"
   | "journal"
+  /** Enregistrement vraiment refuse par la base. */
   | "base"
+  /** Lecture ratee, avant tout enregistrement. */
+  | "lecture"
+  /** Erreur du site, avant tout enregistrement. */
+  | "site"
+  /** Pas de reponse : l'enregistrement a peut-etre eu lieu. */
+  | "sans_reponse"
+  /** Resume goAML non recu : rien n'etait a enregistrer. */
+  | "resume"
   | "incoherent"
   | "personne";
 
-export const ERREURS_ALERTE: readonly ErreurAlerte[] = ["interdit", "reserve", "saisie", "introuvable", "motifs", "cloture", "faits", "cle_absente", "journal", "base", "incoherent", "personne"];
+export const ERREURS_ALERTE: readonly ErreurAlerte[] = ["interdit", "reserve", "saisie", "introuvable", "motifs", "cloture", "faits", "cle_absente", "journal", "base", "lecture", "site", "sans_reponse", "resume", "incoherent", "personne"];
 
 export type Verdict<T> = { ok: true; valeur: T } | { ok: false; erreur: ErreurAlerte };
 

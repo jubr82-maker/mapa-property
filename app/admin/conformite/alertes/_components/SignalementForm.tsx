@@ -37,7 +37,7 @@ export function SignalementForm({ contexte, operationInitiale, estResponsable }:
         operation_montant: operation,
         operation_suspendue: suspendue,
         echeance_operation: echeance || null,
-      }).catch(() => ({ ok: false as const, erreur: "base" as const }));
+      }).catch(() => ({ ok: false as const, erreur: "sans_reponse" as const }));
       if (r.ok) setTransmis({ reference: r.reference });
       else setErreur(r.erreur);
     });

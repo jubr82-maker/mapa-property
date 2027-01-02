@@ -95,6 +95,20 @@ await test("aucun texte coupe ni tronque dans le nouvel admin", () => {
   for (const f of composants) assert.doesNotMatch(readFileSync(join(root, f), "utf8"), /truncate|ellipsis|line-clamp|whitespace-nowrap|#[0-9a-fA-F]{6}\b/, f);
 });
 
+await test("bouton cuivre sous la souris : fond et texte poses ensemble, ancien admin compris", () => {
+  const ancien = readFileSync(join(root, "app/admin/admin-theme.css"), "utf8");
+  for (const [nom, feuille] of [["admin-theme", ancien], ["admin-2027", css]]) {
+    const regles = [...feuille.matchAll(/^.*\.hover\\:bg-gold-deep[^{]*\{([^}]*)\}/gm)];
+    assert.ok(regles.length > 0, `${nom} : regle du survol cuivre absente`);
+    for (const [tout, corps] of regles) {
+      assert.match(corps, /background-color:/, `${nom} : texte sans fond`);
+      assert.match(corps, /(?<!-)color: var/, `${nom} : fond sans texte`);
+      // Une classe de plus que les fonds fixes des anciens ecrans, « creme » compris.
+      assert.ok(tout.includes(":hover:not(:disabled)"), `${nom} : regle trop faible`);
+    }
+  }
+});
+
 await test("mouvement coupe quand l'appareil le demande, zones de toucher de 44 px", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important; transition: none !important/);
   for (const c of ["entree", "chercher", "rond", "poignee", "btn", "pouce-item", "fleche", "aide-bouton", "lien", "ligne", "resultat", "champ", "epingler", "central", "saisie"]) {

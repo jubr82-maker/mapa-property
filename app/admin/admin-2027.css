@@ -479,7 +479,7 @@ body[data-admin] :is(.a27-carte, .a27-aide-fenetre) { color-scheme: light; }
 /* Liste ouverte : toujours texte fonce sur la carte claire. */
 body[data-admin] [data-a27-theme] :is(option, optgroup) { background-color: var(--a27-carte); color: var(--a27-carte-texte); }
 /* Desactive : fond neutre et texte lisible, jamais un texte pali. */
-body[data-admin] [data-a27-theme] :is(a, button, input, select, textarea, label, span):is(:disabled, [aria-disabled="true"]) { background-color: var(--a27-inerte); color: var(--a27-inerte-texte); -webkit-text-fill-color: currentColor; box-shadow: none; opacity: 1; filter: none; cursor: not-allowed; }
+body[data-admin] [data-a27-theme] :is(a, button, input, select, textarea, label, span, .k-chip, .k-btn, .pq-bouton):is(:disabled, [aria-disabled="true"]) { background-color: var(--a27-inerte); color: var(--a27-inerte-texte); -webkit-text-fill-color: currentColor; box-shadow: none; opacity: 1; filter: none; cursor: not-allowed; }
 body[data-admin] [data-a27-theme] :is(a, button, label):is(:disabled, [aria-disabled="true"]) :is(span, strong, small, svg) { color: inherit; opacity: 1; }
 body[data-admin] [data-a27-theme] :is(tr, td, p, span, label):is(.opacity-40, .opacity-50, .opacity-60) { opacity: 1; }
 /* Cuivre au survol des anciens boutons : en fond, texte fonce dessus ; jamais en texte sur la feuille claire. */

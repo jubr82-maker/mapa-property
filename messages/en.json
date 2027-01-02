@@ -7485,6 +7485,10 @@
       "cle_absente": "Encryption key missing: nothing was saved.",
       "journal": "Compliance log unavailable: nothing was done. Run SQL 50 if it has not been run yet.",
       "base": "Saving refused by the database. Try again.",
+      "lecture": "The database could not be read. Nothing was saved. Try again.",
+      "site": "A website error stopped everything. Nothing was saved. Try again.",
+      "sans_reponse": "Saving was not confirmed. It may still have gone through. Check before trying again, with the officer if needed.",
+      "resume": "The summary did not arrive: connection lost or website error. Try again.",
       "incoherent": "The file and the deal do not match.",
       "personne": "Person unknown for this file."
     },
@@ -9809,6 +9813,8 @@
     "page_voir": "See this day",
     "page_genere": "Report of {date}",
     "page_direct": "Computed just now: this morning's report is not saved yet.",
+    "page_illisible": "The saved reports could not be read. Try again in a moment.",
+    "page_direct_illisible": "Computed just now: the saved reports could not be read.",
     "bloc_emails": "Client e-mails",
     "l_fetes_brouillon": "Holiday drafts to review and send: {nombre}",
     "l_biens_contacts": "Properties published in the last 24 hours with matching contacts: {biens}, contacts {contacts}"

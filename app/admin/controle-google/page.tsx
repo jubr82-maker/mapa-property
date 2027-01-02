@@ -73,14 +73,16 @@ export default async function ControleGooglePage() {
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_controle" });
   const v = await loadControleView(supabase, (googleCanonical) => t("check_g_filtered_list", { googleCanonical })).catch((e: unknown) => {
+    // Sans cause venue de la base, l'erreur est celle du site : a l'ecran d'erreur de la dire.
+    if (!(e instanceof Error && e.cause)) throw e;
     console.error("[controle-google] lecture", safeError(e));
-    return null;
+    return { panne: e.cause };
   });
-  if (!v) {
+  if ("panne" in v) {
     return (
       <>
         <AidePage route="/admin/controle-google" />
-        <LectureImpossible />
+        <LectureImpossible erreur={v.panne} />
       </>
     );
   }
