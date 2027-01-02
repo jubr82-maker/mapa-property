@@ -266,8 +266,10 @@ body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#3D4F63\]
 body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#3D4F63\]\/25, .border-\[\#3D4F63\]\/30, .border-\[\#3D4F63\]\/40) { border-color: var(--k-filet-fort); }
 body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#9E7B2A\], .border-\[\#9E7B2A\]\/40) { border-color: var(--k-lien); }
 
-/* Champs de saisie des anciens ecrans : fond blanc, jamais beige. */
-body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+/* Champs de saisie des anciens ecrans : fond blanc, jamais beige. Sous
+   :where, la regle ne pese rien : avant le 2 janv. 2027, elle imposait un
+   texte noir aux champs sombres du nouvel admin. */
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
   color: var(--k-encre);
 }
 

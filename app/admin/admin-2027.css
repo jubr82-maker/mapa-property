@@ -119,8 +119,7 @@ body[data-admin] .a27-scene { min-width: 0; }
 /* Pages deja existantes : posees sur une grande feuille claire, avec leurs
    propres couleurs recalculees ici. Le briefing (data-a27-page) s'affiche
    directement sur le fond du theme. */
-body[data-admin] .a27-scene:not(:has([data-a27-page])),
-body[data-admin] .a27-feuille {
+body[data-admin] .a27-scene:not(:has([data-a27-page])) {
   --k-fond: var(--a27-feuille);
   --bg: var(--k-fond); --bg-warm: var(--k-fond); --bg-deep: var(--k-bande); --bg-soft: var(--k-bande);
   --text: var(--k-encre); --ink: var(--k-encre); --ink-mid: var(--k-encre-2); --ink-soft: var(--k-encre-3);
@@ -312,7 +311,6 @@ body[data-admin] .a27-btn {
   background-color: var(--a27-accent); color: var(--a27-sur-accent); font: 600 16px/1.25 var(--font-sans), "Archivo", sans-serif; text-align: center; text-decoration: none; cursor: pointer; transition: filter 140ms ease, background-color 140ms ease;
 }
 body[data-admin] .a27-btn:hover { filter: brightness(1.06); }
-body[data-admin] .a27-btn:disabled { cursor: default; filter: saturate(0.5); }
 body[data-admin] .a27-btn-sapin { background-color: var(--a27-barre-pleine); color: var(--a27-barre-texte); }
 body[data-admin] .a27-btn-doux { background-color: var(--a27-voile); color: var(--a27-texte); }
 body[data-admin] .a27-carte .a27-btn-doux { background-color: color-mix(in srgb, var(--a27-carte-texte) 9%, var(--a27-carte)); color: var(--a27-carte-texte); }
@@ -322,7 +320,7 @@ body[data-admin] .a27-carte .a27-lien { color: var(--a27-carte-texte); }
 /* Focus du clavier : 3 pour 1 au moins sur chaque fond (contour du theme ; cuivre sur les fonds toujours sombres ; sapin sur les cartes claires). */
 body[data-admin] :is(.a27-coque, .a27-page, .a27-recherche, .a27-tout, .a27-aide-fenetre, .a27-reglages) :is(a, button, summary, input, [tabindex]):focus-visible { outline: 3px solid var(--a27-contour); outline-offset: 2px; }
 body[data-admin] :is(.a27-barre, .a27-tout, .a27-pouce) :is(a, button, summary, input, [tabindex]):focus-visible { outline-color: var(--a27-accent); }
-body[data-admin] :is(.a27-carte, .a27-recherche, .a27-aide-fenetre, .a27-reglages, .a27-alerte, .a27-feuille) :is(a, button, summary, input, [tabindex]):focus-visible,
+body[data-admin] :is(.a27-carte, .a27-recherche, .a27-aide-fenetre, .a27-reglages, .a27-alerte) :is(a, button, summary, input, [tabindex]):focus-visible,
 body[data-admin] .a27-scene:not(:has([data-a27-page])) :is(a, button, summary, input, [tabindex]):focus-visible { outline-color: var(--a27-barre-pleine); }
 
 /* Tes decisions : un paquet de cartes. Les suivantes depassent dessous. */
@@ -407,7 +405,7 @@ body[data-admin] .a27-aller .a27-saisie { width: auto; }
 body[data-admin] .a27-relier, body[data-admin] .a27-choix, body[data-admin] .a27-relies { display: flex; flex-direction: column; gap: 8px; }
 body[data-admin] .a27-choix .a27-btn { justify-content: flex-start; text-align: left; }
 body[data-admin] .a27-relies li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
-body[data-admin] :is(.a27-page, .a27-feuille) :is(select, textarea):focus-visible { outline: 3px solid var(--a27-contour); outline-offset: 2px; }
+body[data-admin] .a27-page :is(select, textarea):focus-visible { outline: 3px solid var(--a27-contour); outline-offset: 2px; }
 
 /* Biens : une photo et ses faits, a la suite ; sur telephone, la photo au-dessus. */
 body[data-admin] .a27-biens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 18px; }
@@ -466,6 +464,27 @@ body[data-admin] .a27-essai p { flex: 1 1 240px; min-width: 0; margin: 0; }
 body[data-admin] .a27-essai .a27-btn { background-color: var(--km-sapin); color: var(--km-blanc); }
 body[data-admin] .a27-epingler { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border-radius: 999px; background-color: var(--km-creme); color: var(--km-sapin); font: 600 15px/1.3 var(--font-sans), sans-serif; cursor: pointer; }
 body[data-admin] .a27-epingler[aria-pressed="true"] { background-color: var(--km-cuivre); }
+
+/* 8. Champs et boutons, partout dans le nouvel admin, anciens ecrans compris
+   (regle de Julien : jamais de texte gris ou fonce sur fond sombre, jamais de
+   texte clair sur fond clair). Verifie element par element, dans chaque etat,
+   par scripts/test-contraste-admin-2027.mts. */
+[data-a27-theme] { --a27-inerte: color-mix(in srgb, var(--a27-texte) 14%, var(--a27-fond)); --a27-inerte-texte: var(--a27-texte); }
+body[data-admin] :is(.a27-carte, .a27-recherche, .a27-aide-fenetre, .a27-sur-feuille, .a27-scene:not(:has([data-a27-page]))) { --a27-inerte: color-mix(in srgb, var(--a27-carte-texte) 12%, var(--a27-carte)); --a27-inerte-texte: var(--a27-carte-texte); }
+body[data-admin] :is(.a27-barre, .a27-tout, .a27-pouce) { --a27-inerte: color-mix(in srgb, var(--a27-barre-texte) 14%, var(--a27-barre-pleine)); --a27-inerte-texte: var(--a27-barre-texte); }
+/* Textes du navigateur (date, heure, fleches) accordes au fond clair. */
+body[data-admin] :is(.a27-carte, .a27-aide-fenetre) { color-scheme: light; }
+/* Liste ouverte : toujours texte fonce sur la carte claire. */
+body[data-admin] [data-a27-theme] :is(option, optgroup) { background-color: var(--a27-carte); color: var(--a27-carte-texte); }
+/* Desactive : fond neutre et texte lisible, jamais un texte pali. */
+body[data-admin] [data-a27-theme] :is(a, button, input, select, textarea, label, span):is(:disabled, [aria-disabled="true"]) { background-color: var(--a27-inerte); color: var(--a27-inerte-texte); -webkit-text-fill-color: currentColor; box-shadow: none; opacity: 1; filter: none; cursor: not-allowed; }
+body[data-admin] [data-a27-theme] :is(a, button, label):is(:disabled, [aria-disabled="true"]) :is(span, strong, small, svg) { color: inherit; opacity: 1; }
+body[data-admin] [data-a27-theme] :is(tr, td, p, span, label):is(.opacity-40, .opacity-50, .opacity-60) { opacity: 1; }
+/* Cuivre au survol des anciens boutons : en fond, texte fonce dessus ; jamais en texte sur la feuille claire. */
+@media (hover: hover) {
+  body[data-admin] [data-a27-theme] :is(.hover\:bg-gold-deep, .hover\:bg-\[\#e0af6e\]):hover:not(:disabled) { background-color: var(--a27-accent); color: var(--a27-sur-accent); }
+}
+body[data-admin] .a27-scene:not(:has([data-a27-page])) :is(.hover\:text-gold, .hover\:text-gold-deep, .hover\:text-\[\#e0af6e\]):hover { color: var(--k-encre); text-decoration: underline; }
 
 @media (max-width: 1099.98px) {
   body[data-admin] .a27-grille { grid-template-columns: minmax(0, 1fr); }

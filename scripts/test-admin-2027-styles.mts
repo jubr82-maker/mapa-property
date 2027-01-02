@@ -1,6 +1,7 @@
-// Nouvel admin 2027, apparence : contraste de chaque texte dans chaque theme,
-// aucune bordure ni ligne decorative, aucun texte coupe, couleurs ecrites a un
-// seul endroit. Lit les fichiers du depot, sans reseau ni navigateur.
+// Nouvel admin 2027, apparence : contour du clavier visible, aucune bordure ni
+// ligne decorative, aucun texte coupe, couleurs ecrites a un seul endroit. Le
+// contraste de chaque texte est dans test-contraste-admin-2027.mts (les vraies
+// pages, chaque etat). Lit les fichiers du depot, sans reseau ni navigateur.
 // Lancement : pnpm test:admin-2027-styles
 import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -35,31 +36,6 @@ const variables = (theme: string) => {
   return Object.fromEntries([...bloc.matchAll(/--a27-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 };
 
-await test("contraste : chaque paire texte et fond de chaque theme atteint 4,5 pour 1", () => {
-  assert.ok(Math.abs(contraste([0, 0, 0, 1], [255, 255, 255, 1]) - 21) < 0.01, "calcul du contraste");
-  for (const theme of THEMES) {
-    const v = variables(theme);
-    const c = (nom: string) => lireCouleur(v[nom]);
-    const fond = c("fond");
-    const sur = (nom: string, dessous = fond) => poser(c(nom), dessous);
-    const carte = c("carte");
-    const teinte = (pct: number) => poser([...c("carte-texte").slice(0, 3), pct] as unknown as Couleur, carte);
-    const barre = sur("barre");
-    const plein = c("barre-pleine");
-    const paires: [string, string, Couleur][] = [
-      ...(["texte", "texte2", "accent-texte"] as const).flatMap((t) => [["le fond", fond], ["un bloc", sur("bloc")], ["un survol", sur("voile")], ["un survol dans un bloc", sur("voile", sur("bloc"))]].map(([n, f]) => [t, n, f] as [string, string, Couleur])),
-      ...(["carte-texte", "carte-texte2"] as const).flatMap((t) => [["la carte", carte], ["le brouillon", teinte(0.06)], ["un bouton doux", teinte(0.09)]].map(([n, f]) => [t, n, f] as [string, string, Couleur])),
-      ...(["barre-texte", "barre-texte2"] as const).flatMap((t) => [["la barre", barre], ["l'entree active", sur("barre-voile", barre)], ["la feuille du telephone", plein], ["une entree de la feuille", sur("barre-voile", plein)]].map(([n, f]) => [t, n, f] as [string, string, Couleur])),
-      ["sur-accent", "le cuivre", c("accent")],
-      ["heure-texte", "l'heure du prochain rendez-vous", sur("heure-fond", sur("bloc"))],
-    ];
-    for (const [t, n, f] of paires) {
-      const r = contraste(c(t), f);
-      assert.ok(r >= 4.5, `${theme} : ${t} sur ${n} = ${r.toFixed(2)}`);
-    }
-  }
-});
-
 await test("contour du clavier : 3 pour 1 au moins sur chaque fond de chaque theme", () => {
   for (const theme of THEMES) {
     const v = variables(theme);
@@ -92,7 +68,8 @@ await test("couleurs demandees par Julien, mot pour mot, dans chaque theme", () 
 });
 
 await test("couleurs : ecrites seulement dans les themes et le fond de la page", () => {
-  const reste = css.replace(/\[data-a27-theme="\w+"\] \{[^}]*\}/g, "").replace(/^html:has.*$/gm, "").replace(/url\("data:[^"]*"\)/g, "");
+  // « \[\#e0af6e\] » : nom de classe d'un ancien bouton, pas une couleur posee ici.
+  const reste = css.replace(/\\\[\\#[0-9a-f]{6}\\\]/g, "").replace(/\[data-a27-theme="\w+"\] \{[^}]*\}/g, "").replace(/^html:has.*$/gm, "").replace(/url\("data:[^"]*"\)/g, "");
   assert.deepEqual(reste.match(/#[0-9a-fA-F]{6}\b/g) ?? [], []);
 });
 

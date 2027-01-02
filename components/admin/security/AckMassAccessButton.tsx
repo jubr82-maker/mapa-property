@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { Etat } from "@/components/admin/Etat";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { acknowledgeMassAccessAction } from "@/app/admin/journal-securite/actions";
 
 export function AckMassAccessButton({ alertKey }: { alertKey: string }) {
@@ -26,7 +27,7 @@ export function AckMassAccessButton({ alertKey }: { alertKey: string }) {
           {pending ? t("ack_running") : t("ack")}
         </button>
       </BoutonFerme>
-      {failed ? <Etat ok={false} role="status" className="text-sm">{t("ack_failed")}</Etat> : null}
+      {failed ? <Etat ok={false} role="status" className="text-sm"><TexteEntier texte={t("ack_failed")} /></Etat> : null}
     </span>
   );
 }

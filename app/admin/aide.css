@@ -55,7 +55,7 @@ body[data-admin] .ka-statut-nom { font-size: 18px; }
 
 body[data-admin] .ka-vide { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 0; font-size: 15px; text-align: left; white-space: normal; }
 body[data-admin] .ka-vide-titre { font-size: 17px; font-weight: 700; }
-body[data-admin] .ka-erreur { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: 14px; font-weight: 400; white-space: normal; }
+body[data-admin] .ka-erreur { color: inherit; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: 14px; font-weight: 400; white-space: normal; }
 
 /* Page en panne (2 janv. 2027) : un seul bloc, sans cadre ni fond, pose sur la
    page. Le texte prend la couleur de la page (fond du theme ou feuille claire),

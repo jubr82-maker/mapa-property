@@ -191,7 +191,7 @@ export function DateField({ value, defaultValue, onChange, name, required, min, 
         />
       </span>
       {message ? (
-        <span id={idMessage} role="alert" className="k-note" style={{ margin: 0, color: "var(--color-accent-warm, inherit)", overflowWrap: "anywhere" }}>
+        <span id={idMessage} role="alert" className="k-note" style={{ margin: 0, color: "inherit", fontWeight: 600, overflowWrap: "anywhere" }}>
           {message}
         </span>
       ) : null}
