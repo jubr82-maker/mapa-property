@@ -149,10 +149,11 @@ body[data-admin] .a27-chercher {
   background-color: var(--a27-barre-voile); color: var(--a27-barre-texte); font-size: 15px; font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer;
 }
 body[data-admin] .a27-chercher span { flex: 1; min-width: 0; }
-body[data-admin] .a27-touche { padding: 2px 8px; border-radius: 8px; background-color: var(--a27-barre-voile); color: inherit; font: 500 14px/1.4 var(--font-sans), sans-serif; }
+body[data-admin] .a27-touche { flex: none; padding: 2px 8px; border-radius: 8px; background-color: var(--a27-barre-voile); color: inherit; font: 500 14px/1.4 var(--font-sans), sans-serif; }
 body[data-admin] .a27-menu { display: flex; flex: 1; flex-direction: column; gap: 18px; }
-/* Seulement dans la barre repliee : ouvre « Tout piloter ». */
-body[data-admin] .a27-ouvre-tout { display: none; }
+/* Seulement dans la barre repliee : ouvre « Tout piloter ». Deux classes :
+   plus fort que « .a27-entree { display: flex } », ecrit plus bas. */
+body[data-admin] .a27-entree.a27-ouvre-tout { display: none; }
 body[data-admin] .a27-groupe { display: flex; flex-direction: column; gap: 2px; }
 body[data-admin] .a27-groupe-nom { padding: 0 12px 4px; color: var(--a27-barre-texte2); font-size: 14px; font-weight: 500; line-height: 1.3; }
 /* Groupe vide par le rangement : on peut y reposer une entree. */
@@ -172,7 +173,8 @@ body[data-admin] .a27-entree[aria-current="page"] { background-color: var(--a27-
 body[data-admin] .a27-entree[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 20px; border-radius: 3px; background-color: var(--a27-accent); transform: translateY(-50%); }
 body[data-admin] .a27-entree-nom { flex: 1; min-width: 0; }
 body[data-admin] .a27-icone { flex: none; width: 20px; height: 20px; }
-body[data-admin] .a27-case { display: inline-flex; flex: none; justify-content: center; width: 30px; }
+/* Pastille : tout au bout de la ligne, a droite, apres le nom. */
+body[data-admin] .a27-case { display: inline-flex; flex: none; justify-content: flex-end; margin-left: auto; }
 body[data-admin] .a27-pastille { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; background-color: var(--a27-barre-voile); color: var(--a27-barre-texte); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 body[data-admin] .a27-pastille[data-urgent] { background-color: var(--a27-accent); color: var(--a27-sur-accent); }
 body[data-admin] .a27-poignee { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; color: var(--a27-barre-texte); cursor: grab; touch-action: none; }

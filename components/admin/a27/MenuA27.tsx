@@ -24,10 +24,12 @@ import { CLE_EPINGLES, CLE_RANGEMENT, ecrireStockage, useStockage } from "./stoc
 const ICONES: Record<string, MenuIcone> = { briefing: Sun, agenda: CalendarDays };
 const ICONES_LIENS: Record<string, MenuIcone> = { [ADRESSE_JOURNEE]: Sun,"/admin/premiers-pas": Footprints, "/admin/lexique": BookOpen };
 
+/** Nombre en attente, toujours apres le nom : au bout de la ligne, a droite. Rien a compter : rien. */
 function Pastille({ valeur }: { valeur: PastilleA27 | null }) {
+  if (!valeur) return null;
   return (
     <span className="a27-case" aria-hidden>
-      {valeur ? <span className="a27-pastille" data-urgent={valeur.urgent ? "" : undefined}>{valeur.nombre > 99 ? "99+" : valeur.nombre}</span> : null}
+      <span className="a27-pastille" data-urgent={valeur.urgent ? "" : undefined}>{valeur.nombre > 99 ? "99+" : valeur.nombre}</span>
     </span>
   );
 }
@@ -37,9 +39,9 @@ function Lien({ href, icone: Icone, nom, actif, pastille }: { href: string; icon
   const complet = pastille ? t(pastille.urgent ? "pastille_urgente" : "pastille", { nom, n: pastille.nombre }) : nom;
   return (
     <Link href={href} className="a27-entree" aria-current={actif ? "page" : undefined} aria-label={complet} title={complet} draggable={false}>
-      <Pastille valeur={pastille} />
       <Icone className="a27-icone" aria-hidden />
       <span className="a27-entree-nom">{nom}</span>
+      <Pastille valeur={pastille} />
     </Link>
   );
 }
@@ -174,16 +176,18 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
               </ul>
             </div>
           ) : null}
-          {/* Barre repliee : les autres pages s'ouvrent dans la feuille « Tout piloter ». */}
+          {/* Barre repliee seulement (icones seules) : les autres pages s'ouvrent
+              dans la feuille « Tout piloter ». Ailleurs, « Le reste » suffit. */}
           <button type="button" className="a27-entree a27-ouvre-tout" onClick={coque.ouvrirTout} aria-haspopup="dialog" aria-label={t("tout_piloter")} title={t("tout_piloter")}>
-            <Pastille valeur={pastilleDe(clesDuReste, counts)} />
             <LayoutGrid className="a27-icone" aria-hidden />
+            <span className="a27-entree-nom">{t("tout_piloter")}</span>
+            <Pastille valeur={pastilleDe(clesDuReste, counts)} />
           </button>
           <details className="a27-reste" key={resteActif ? pathname : "ferme"} open={resteActif}>
             <summary className="a27-entree" title={t("reste_aide")}>
-              <Pastille valeur={pastilleDe(clesDuReste, counts)} />
               <ChevronRight className="a27-icone" aria-hidden />
               <span className="a27-entree-nom">{t("groupe_reste")}</span>
+              <Pastille valeur={pastilleDe(clesDuReste, counts)} />
             </summary>
             <div className="a27-reste-corps">
               {reste.map((r) => (
@@ -209,13 +213,11 @@ export function MenuA27({ surChoix }: { surChoix?: () => void }) {
             {groupe("bas")}
             <Lien href={PAGE_ALERTES_SECURITE} icone={ShieldCheck} nom={nomSecurite} actif={false} pastille={securite.alertes > 0 ? { nombre: securite.alertes, urgent: true } : null} />
             <button type="button" className="a27-entree a27-range" aria-pressed={ranger} onClick={() => setRanger((r) => !r)}>
-              <span className="a27-case" />
               {ranger ? <Check className="a27-icone" aria-hidden /> : <GripVertical className="a27-icone" aria-hidden />}
               <span className="a27-entree-nom">{t(ranger ? "ranger_fini" : "ranger")}</span>
             </button>
             {ranger && !estRangementOrigine(rangement) ? (
               <button type="button" className="a27-entree a27-range" onClick={() => ecrireStockage(CLE_RANGEMENT, null)}>
-                <span className="a27-case" />
                 <ListRestart className="a27-icone" aria-hidden />
                 <span className="a27-entree-nom">{t("ranger_origine")}</span>
               </button>

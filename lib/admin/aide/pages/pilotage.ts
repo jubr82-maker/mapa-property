@@ -50,7 +50,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     rubrique: "rub.jour",
     but: "Noter tes rendez-vous, voir ta journée ou ta semaine, et savoir à temps ce qui manque avant une signature.",
     etapes: [
-      "Clique sur « Ajouter un rendez-vous », choisis la sorte, la date, l'heure et la durée.",
+      "Clique sur « Ajouter un rendez-vous », choisis le type, la date, l'heure et la durée.",
       "Relie le contact, le bien ou l'affaire : le rendez-vous apparaît aussi sur sa fiche.",
       "Après le rendez-vous, clique sur « Fait ». S'il ne tient plus, « Reporter » ou « Annuler ».",
     ],
