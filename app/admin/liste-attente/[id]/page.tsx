@@ -103,7 +103,7 @@ export default async function AdminWaitlistDetailPage({
       .eq("type", "waitlist")
       .maybeSingle();
     // IA48 : une panne de lecture n'est pas une inscription introuvable.
-    if (fallback.error) return <><AidePage route="/admin/liste-attente/[id]" /><LectureImpossible parent="/admin/liste-attente" /></>;
+    if (fallback.error) return <><AidePage route="/admin/liste-attente/[id]" /><LectureImpossible parent="/admin/liste-attente" erreur={fallback.error} /></>;
     if (!fallback.data) notFound();
     item = openLead(fallback.data as WaitlistFull);
   } else {

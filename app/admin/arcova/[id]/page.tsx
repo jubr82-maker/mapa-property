@@ -84,7 +84,7 @@ export default async function AdminArcovaDetailPage({
       .eq("id", id)
       .maybeSingle();
     // IA8 : une panne de lecture n'est pas une inscription introuvable.
-    if (fallback.error) return <><AidePage route="/admin/arcova/[id]" /><LectureImpossible parent="/admin/arcova" /></>;
+    if (fallback.error) return <><AidePage route="/admin/arcova/[id]" /><LectureImpossible parent="/admin/arcova" erreur={fallback.error} /></>;
     if (!fallback.data) notFound();
     item = ouvrirFormulaire("arcova_waitlist", fallback.data as ArcovaFull);
   } else {

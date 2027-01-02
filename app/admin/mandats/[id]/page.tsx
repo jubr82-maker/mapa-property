@@ -122,7 +122,7 @@ export default async function AdminMandatDetailPage({
     .maybeSingle();
 
   // IA48 : une panne de lecture n'est pas un mandat introuvable.
-  if (error) return <><AidePage route="/admin/mandats/[id]" /><LectureImpossible parent="/admin/mandats" /></>;
+  if (error) return <><AidePage route="/admin/mandats/[id]" /><LectureImpossible parent="/admin/mandats" erreur={error} /></>;
   if (!data) notFound();
   const mandat = ouvrirFormulaire("mandats", data as unknown as MandatFull);
   await logSensitive({ actor: user.email, action: "view", target: "mandats", id });

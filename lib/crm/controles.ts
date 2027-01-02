@@ -23,6 +23,7 @@ import {
   type EtatLigne, type EtatSanctions, type LigneControle, type MotifPasLui, type ResultatPresse,
 } from "@/lib/crm/controles-regles";
 import { champsManquants, dans, doitJustifierFonds, nomsAFiltrer, PERSONNES_MAPA, valeursUtiles, type EtatFiche, type PersonneMapa } from "@/lib/crm/fiche";
+import { ErreurPage } from "@/lib/admin/erreur-page";
 import { luxembourgIsoDate } from "@/lib/datetime";
 
 type Brut = Record<string, unknown>;
@@ -39,7 +40,11 @@ type EntreeChargee = Pick<EntreeSanctions, "identifiant_source" | "nom_principal
 const cache = new Map<ListeSanctions, { id: string; version: string; entrees: EntreeChargee[] }>();
 
 /** Panne de lecture : jamais confondue avec une liste absente ni avec « rien » (audit, 28 dec. 2026). */
-export class ErreurLecture extends Error {}
+export class ErreurLecture extends ErreurPage {
+  constructor(quoi: string) {
+    super("lecture", quoi);
+  }
+}
 
 async function listeActive(svc: SupabaseClient, liste: ListeSanctions) {
   const { data: l, error: eL } = await svc.from("sanctions_listes").select("id,version").eq("liste", liste).eq("active", true).maybeSingle();

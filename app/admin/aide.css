@@ -57,6 +57,14 @@ body[data-admin] .ka-vide { display: flex; flex-direction: column; align-items: 
 body[data-admin] .ka-vide-titre { font-size: 17px; font-weight: 700; }
 body[data-admin] .ka-erreur { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: 14px; font-weight: 400; white-space: normal; }
 
+/* Page en panne (2 janv. 2027) : un seul bloc, sans cadre ni fond, pose sur la
+   page. Le texte prend la couleur de la page (fond du theme ou feuille claire),
+   donc toujours lisible ; le bouton porte ses deux couleurs. */
+body[data-admin] .ka-panne { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 70ch; color: inherit; font-family: var(--font-sans), "Archivo", system-ui, sans-serif; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+body[data-admin] .ka-panne p { margin: 0; }
+body[data-admin] .ka-panne-bouton { min-height: 48px; margin-top: 8px; padding: 10px 22px; border: 0; border-radius: 999px; background-color: var(--km-cuivre); color: var(--km-sapin); font: 600 16px/1.25 var(--font-sans), "Archivo", sans-serif; cursor: pointer; }
+body[data-admin] .ka-panne-bouton:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+
 /* Accueil de rubrique, Premiers pas, Lexique : pleine largeur, cale a gauche. */
 body[data-admin] .ka-page { display: flex; flex-direction: column; gap: 28px; width: 100%; font-size: 16px; }
 body[data-admin] .ka-h1 { font-family: var(--font-display), sans-serif; font-size: 44px; font-weight: 700; line-height: 1.05; }

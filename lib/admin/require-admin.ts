@@ -18,6 +18,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
 import { evaluateAdminAccess } from "@/lib/admin/admin-access";
+import { ErreurPage } from "@/lib/admin/erreur-page";
 import { adminSessionIsIdle } from "@/lib/admin/activity";
 import { ADMIN_MFA_PATH } from "@/lib/admin/security-config";
 
@@ -78,7 +79,7 @@ export async function requireAdminPendingMfa(): Promise<{
  */
 export async function assertAdminAction(): Promise<{ supabase: SupabaseClient; user: User }> {
   const { supabase, user } = await getAdminUser();
-  if (!user) throw new Error("forbidden");
+  if (!user) throw new ErreurPage("droits", "forbidden");
   return { supabase, user };
 }
 

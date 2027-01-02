@@ -105,7 +105,7 @@ export default async function AdminOffmarketRequestDetailPage({
     return (
       <>
         <AidePage route="/admin/offmarket/requests/[id]" />
-        <LectureImpossible parent="/admin/offmarket/requests" />
+        <LectureImpossible parent="/admin/offmarket/requests" erreur={lu.error} />
       </>
     );
   }

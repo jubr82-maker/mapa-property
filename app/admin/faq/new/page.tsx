@@ -25,7 +25,7 @@ export default async function NewFaqPage({ searchParams }: { searchParams: Promi
     const { data, error } = await supabaseService().from("elena_unanswered").select("question_masked,locale").eq("id", elena).maybeSingle();
     if (error && error.code !== "22P02") {
       console.error("[admin/faq/new] question illisible", safeError(error));
-      return <><AidePage route="/admin/faq/new" /><LectureImpossible parent="/admin/elena-questions" /></>;
+      return <><AidePage route="/admin/faq/new" /><LectureImpossible parent="/admin/elena-questions" erreur={error} /></>;
     }
     const q = data as { question_masked: string; locale: string } | null;
     question = q?.question_masked;

@@ -73,7 +73,7 @@ export default async function AdminPropertyEditPage({
   // identifiant mal ecrit (22P02) reste une page introuvable.
   if (error && error.code !== "22P02") {
     console.error("[admin/properties/[id]] lecture", safeError(error));
-    return <><AidePage route="/admin/properties/[id]" /><LectureImpossible parent="/admin/properties" /></>;
+    return <><AidePage route="/admin/properties/[id]" /><LectureImpossible parent="/admin/properties" erreur={error} /></>;
   }
   if (!data) notFound();
 
@@ -341,7 +341,7 @@ export default async function AdminPropertyEditPage({
         </header>
         {/* Photos illisibles (IA71) : jamais « aucune photo », rien a modifier d'une liste incomplete. */}
         {imgsErr ? (
-          <LectureImpossible />
+          <LectureImpossible erreur={imgsErr} />
         ) : (
           <PropertyPhotosSection
             propertyId={data.id}
@@ -368,7 +368,7 @@ export default async function AdminPropertyEditPage({
           <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={tl("alt_hint")} /></p>
         </header>
         {imgsErr ? (
-          <LectureImpossible />
+          <LectureImpossible erreur={imgsErr} />
         ) : (
           <PhotoAltEditor
             propertyId={data.id}

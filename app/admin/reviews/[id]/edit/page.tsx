@@ -26,7 +26,7 @@ export default async function EditReviewPage({
   // Panne (IA89) : dite, jamais « page introuvable ».
   if (error && error.code !== "22P02") {
     console.error("[admin/reviews/[id]/edit] lecture", safeError(error));
-    return <><AidePage route="/admin/reviews/[id]/edit" /><LectureImpossible parent="/admin/reviews" /></>;
+    return <><AidePage route="/admin/reviews/[id]/edit" /><LectureImpossible parent="/admin/reviews" erreur={error} /></>;
   }
   if (!review) notFound();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });

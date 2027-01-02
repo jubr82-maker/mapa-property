@@ -117,7 +117,7 @@ export default async function EstimationDetailPage({
   // Une panne n'est pas une page introuvable (IA48) ; 22P02 : identifiant mal ecrit.
   if (error && error.code !== "22P02") {
     console.error("[admin/estimations] lecture", safeError(error));
-    return <><AidePage route="/admin/estimations/[id]" /><LectureImpossible parent="/admin/estimations" /></>;
+    return <><AidePage route="/admin/estimations/[id]" /><LectureImpossible parent="/admin/estimations" erreur={error} /></>;
   }
   if (!row) notFound();
   await logSensitive({ actor: user.email, action: "view", target: "estimation_requests", id });

@@ -22,7 +22,7 @@ export default async function EditFaqPage({ params }: { params: Promise<{ id: st
   // Panne (IA48) : dite, jamais « page introuvable ».
   if (error && error.code !== "22P02") {
     console.error("[admin/faq/[id]] lecture", safeError(error));
-    return <><AidePage route="/admin/faq/[id]" /><LectureImpossible parent="/admin/faq" /></>;
+    return <><AidePage route="/admin/faq/[id]" /><LectureImpossible parent="/admin/faq" erreur={error} /></>;
   }
   if (!data) notFound();
   // Colonnes des reponses d'Elena (SQL 37) : absentes avant son execution.

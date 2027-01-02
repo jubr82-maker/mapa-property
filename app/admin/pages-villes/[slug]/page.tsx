@@ -39,7 +39,7 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
     return (
       <>
         <AidePage route="/admin/pages-villes/[slug]" />
-        <LectureImpossible parent="/admin/pages-villes" />
+        <LectureImpossible parent="/admin/pages-villes" erreur={panne} />
       </>
     );
   }

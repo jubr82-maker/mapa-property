@@ -24,6 +24,7 @@ import {
   DELAI_REFILTRAGE_JOURS, filtragesARefaire, finConservation, niveauPermis, niveauRisquePropose, prochaineRevue, raisonsBlocageDetail, SEUIL_LOYER_MENSUEL,
   type PartieEtat, type RaisonBlocage, type Signature, type Signaux,
 } from "@/lib/conformite/regles";
+import { casDeLaBase, ErreurPage } from "@/lib/admin/erreur-page";
 import { annuaireDepuis, nomAdmin } from "@/lib/admin/nom-admin";
 import { ADMIN_TIME_ZONE, formatDateNumeric, formatDateTimeShort, luxembourgIsoDate } from "@/lib/datetime";
 // Documents exacts (dec. 2026) : un seul moteur de filtrage sanctions, celui
@@ -838,7 +839,7 @@ export async function chargerListeDossiers(svc: SupabaseClient, qui?: string): P
     }
     if (r.error || !r.data) {
       console.error("[conformite/dossiers] liste illisible", { code: r.error?.code });
-      if (qui === undefined) throw new Error("dossiers_illisibles");
+      if (qui === undefined) throw new ErreurPage(casDeLaBase(r.error), "dossiers_illisibles");
       return { lignes: [], sql50, cleAbsente: false, erreur: "lecture" };
     }
     data.push(...(r.data as unknown as Record<string, unknown>[]));

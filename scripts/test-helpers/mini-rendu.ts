@@ -270,13 +270,14 @@ export function estCache(n: Noeud | null): boolean {
   return false;
 }
 
-const messages = JSON.parse(readFileSync(join(import.meta.dirname, "../../messages/fr.json"), "utf8")) as Record<string, unknown>;
-/** Rend un composant avec les vrais textes francais ; une cle absente fait echouer. */
-export function rendre(composant: unknown, props: Props = {}): MiniRendu {
+const messages = (langue: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../messages/${langue}.json`), "utf8")) as Record<string, unknown>;
+const lus: Record<string, Record<string, unknown>> = {};
+/** Rend un composant avec les vrais textes (francais par defaut) ; une cle absente fait echouer. */
+export function rendre(composant: unknown, props: Props = {}, langue: "fr" | "en" | "de" = "fr"): MiniRendu {
   return new MiniRendu(
     React.createElement(
       NextIntlClientProvider as unknown as React.FunctionComponent<Record<string, unknown>>,
-      { locale: "fr", messages, timeZone: "Europe/Luxembourg", onError: (e: Error) => { throw e; } },
+      { locale: langue, messages: (lus[langue] ??= messages(langue)), timeZone: "Europe/Luxembourg", onError: (e: Error) => { throw e; } },
       React.createElement(composant as React.FunctionComponent<Props>, props),
     ),
   );

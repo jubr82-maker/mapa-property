@@ -1,19 +1,20 @@
 "use client";
 
-// Page de l'admin en panne (audit IA2) : le menu reste en place, le message dit
-// quoi faire, le bouton relance la page. Jamais le texte de l'erreur (il peut
-// contenir une donnee). Textes dans lib/admin/aide : ceux de next-intl ne sont
-// pas tous charges sans session complete.
-import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
-import { AIDE } from "@/lib/admin/aide/libelles";
+// Page de l'admin en panne (audit IA2, refait le 2 janv. 2027) : le menu reste
+// en place, le message dit la vraie cause et quoi faire, le bouton relance la
+// page. data-a27-page : dans le nouvel admin, le texte se pose sur le fond du
+// theme, sans feuille autour.
+import { useTranslations } from "next-intl";
+import { BlocErreur } from "@/components/admin/BlocErreur";
+import { casDeLEcran, codeDeLEcran } from "@/lib/admin/erreur-page";
 
-export default function ErreurAdmin({ retry }: { error: Error & { digest?: string }; reset: () => void; retry: () => void }) {
+export default function ErreurAdmin({ error, retry }: { error: Error & { digest?: string }; reset: () => void; retry: () => void }) {
+  const t = useTranslations("admin_security");
   return (
-    <div role="alert" className="max-w-xl space-y-4 rounded-2xl border border-ink/15 bg-bg-soft p-6">
-      <ErreurExpliquee cle="commun.page" />
-      <button type="button" onClick={() => retry()} className="min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-bg">
-        {AIDE.reessayer}
-      </button>
+    <div data-a27-page="">
+      <BlocErreur cas={casDeLEcran(error)} code={codeDeLEcran(error.digest)}>
+        <button type="button" onClick={() => retry()} className="ka-panne-bouton">{t("erreur_reessayer")}</button>
+      </BlocErreur>
     </div>
   );
 }

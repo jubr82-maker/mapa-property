@@ -2,6 +2,7 @@
 // enregistrement des changements de Julien, PDF, e-mail. Toujours appele
 // apres le controle de la session admin. Aucune IA.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ErreurPage } from "@/lib/admin/erreur-page";
 import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { accordDemande } from "@/lib/email/accord-demande";
 import { emailClient } from "@/lib/email/layout";
@@ -133,7 +134,7 @@ export function manqueAvis(d: DossierAvis): "sql70" | "raison" | "sans_email" | 
 /** Texte de l'e-mail de l'avis : la phrase sur la visite suit le parcours du client. */
 export function corpsAvis(d: DossierAvis): string {
   const visite = visiteDe(d);
-  if (visite === null) throw new Error("tarifs illisibles");
+  if (visite === null) throw new ErreurPage("lecture", "tarifs illisibles");
   return textesEstimation(d.langue).avis_email.body.replace("{visite}", visite);
 }
 

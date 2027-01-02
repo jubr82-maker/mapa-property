@@ -32,7 +32,7 @@ export default async function EditBlogPostPage({
     return (
       <>
       <AidePage route="/admin/blog/[id]/edit" />
-      <LectureImpossible parent="/admin/blog" />
+      <LectureImpossible parent="/admin/blog" erreur={error} />
       </>
     );
   }
@@ -68,7 +68,7 @@ export default async function EditBlogPostPage({
         </h1>
       </header>
       <BlogPostForm post={post} mode="edit" />
-      {faqErreur ? <LectureImpossible /> : <BlogFaqBlock pageKey={faqKey} items={faqItems} />}
+      {faqErreur ? <LectureImpossible erreur={faqErreur} /> : <BlogFaqBlock pageKey={faqKey} items={faqItems} />}
     </div>
     </>
   );
