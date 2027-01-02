@@ -12,7 +12,7 @@ import { pickOtherProperties, type OtherCandidate } from "./other-properties";
 import { coverAlts, canonicalPropertyPaths, type PathSource } from "./listing/property-paths";
 import { blogSlugLower } from "./blog/slug";
 import { baseAbsente, videOuPanne } from "./lecture-publique";
-import { ECB_SOURCE } from "./rates";
+import { ECB_SOURCE, tauxComplets } from "./rates";
 import { BANNER_COLUMNS, availableFirst, bannerOf, type PropertyBanner } from "./property-banner";
 import { LIMITE_ACCUEIL, appliquerOrdre, tableOrdreAbsente, type LigneOrdre, type ListeOrdre } from "./ordre-affichage";
 import type {
@@ -1030,6 +1030,8 @@ export async function fetchLatestInterestRates(): Promise<InterestRates | null> 
  * regeneration remettait les valeurs de secours de septembre 2026 dans la page,
  * pour un jour (30 jours pour la capacite d'emprunt), alors qu'un mois plus
  * recent etait enregistre. Panne : exception, la page en cache est gardee.
+ * Un mois auquel il manque une des 8 series est passe : le dernier mois complet
+ * est rendu, avec sa propre date.
  */
 export async function fetchLatestInterestRatesStrict(): Promise<InterestRates | null> {
   const sb = supabaseServer();
@@ -1039,11 +1041,10 @@ export async function fetchLatestInterestRatesStrict(): Promise<InterestRates | 
     .eq("source", ECB_SOURCE)
     .not("reference_month", "is", null)
     .order("reference_month", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(12);
   if (error) {
     console.error("[data] fetchLatestInterestRates", safeError(error));
     return videOuPanne(error, null);
   }
-  return (data as InterestRates | null) ?? null;
+  return safeArray<InterestRates>(data as InterestRates[] | null).find((r) => tauxComplets(r.rates)) ?? null;
 }

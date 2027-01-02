@@ -33,14 +33,15 @@ export function SimulatorTabs({ rates: row }: Props) {
     <div>
       {/* 2 janv. 2027 : aucune bordure ni ligne sur cette page ; les zones se
           separent par l'espace et un fond leger. */}
-      <div role="group" className="mb-8 flex gap-2 overflow-x-auto rounded-full bg-ink/[0.05] p-1">
+      {/* Telephone : un choix par ligne, tous visibles, sans defilement de cote. */}
+      <div role="group" aria-label={t("tabs_label")} className="mb-8 grid gap-1 rounded-3xl bg-ink/[0.05] p-1 sm:flex sm:flex-wrap sm:gap-2">
         {tabs.map((tab) => (
           <button
             key={tab}
             type="button"
             aria-pressed={active === tab}
             onClick={() => setActive(tab)}
-            className={`rounded-full px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] transition-colors ${
+            className={`min-h-11 rounded-full px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] transition-colors ${
               active === tab
                 ? "bg-ink text-bg"
                 : "text-ink-soft hover:text-gold-text"

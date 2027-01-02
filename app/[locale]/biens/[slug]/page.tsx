@@ -13,7 +13,7 @@ import {
   fetchPropertyByIdOrSlugStrict,
   fetchPropertyImages,
   fetchPublishedProperties,
-  fetchLatestInterestRates,
+  fetchLatestInterestRatesStrict,
 } from "@/lib/data";
 import { routing } from "@/i18n/routing";
 import { pickLang, type Locale } from "@/lib/types";
@@ -247,8 +247,9 @@ async function PropertyPage({
     // Biens similaires (logique : lib/similar-properties.ts), cache par fiche
     // (oct. 2026, quotas Vercel).
     fetchSimilarFor({ id: property.id, transaction: property.transaction, country: property.country, property_type: propertyType, badge: property.badge, price: property.price, city: property.city }),
-    // Taux BCE du simulateur d'acquisition (nov. 2026).
-    fetchLatestInterestRates(),
+    // Taux BCE du simulateur d'acquisition (nov. 2026). Base en panne :
+    // exception, comme les lectures voisines, la page precedente est gardee.
+    fetchLatestInterestRatesStrict(),
   ]);
 
   const t = await getTranslations({ locale, namespace: "property" });

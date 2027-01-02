@@ -59,12 +59,9 @@ export default async function SellPage({
         <FadeInOnScroll>
         <section className="mb-20">
           <h2 id="etapes" className="t-h2 mb-6 scroll-mt-32">{t("steps_title")}</h2>
-          <ol className="grid gap-6 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <ol className="grid gap-10 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {(["one", "two", "three"] as const).map((s, i) => (
-              <li
-                key={s}
-                className="rounded-xl border border-line bg-bg-soft p-6"
-              >
+              <li key={s}>
                 <span className="font-display text-5xl font-black gold-text">
                   0{i + 1}
                 </span>
@@ -86,13 +83,13 @@ export default async function SellPage({
           <h2 id="mandats" className="t-h2 mb-6 scroll-mt-32">
             {t("choose_mandate")}
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
             {sellableMandates.map((slug) => {
               return (
                 <Link
                   key={slug}
                   href={`/mandats/${slug}`}
-                  className="group flex flex-col gap-3 rounded-xl border border-line bg-bg p-6 transition-colors hover:border-gold"
+                  className="group flex flex-col gap-3 py-4"
                 >
                   <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
                     {tMandate(`label_${mandateKey(slug)}`)}
@@ -103,7 +100,7 @@ export default async function SellPage({
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
                     {tMandate("rate_label")}
                   </p>
-                  <span className="mt-auto text-xs text-ink-mid group-hover:text-gold">
+                  <span className="mt-auto text-xs text-ink-mid transition-colors group-hover:text-gold-text">
                     {t("see_mandate")} →
                   </span>
                 </Link>
@@ -141,7 +138,7 @@ export default async function SellPage({
         </section>
         </FadeInOnScroll>
 
-        <OpenSearches locale={locale} />
+        <OpenSearches locale={locale} sansCadre />
         <IntentSections locale={locale} intent="sell" faqKey="vendre" />
         </GabaritTexte>
       </div>

@@ -93,6 +93,19 @@ export function lieuCherche(nom: string): LieuCherche {
   return { nom, commune: null, estCommune: false, point: intl, pays: null };
 }
 
+/**
+ * Localite dont le nom existe dans deux communes (Hostert, a Niederanven et a
+ * Rambrouch) : celle qui est la plus proche du centre de la commune du bien
+ * (2 janv. 2027). Nom unique ou commune inconnue : null.
+ */
+function pointHomonyme(ville: string, commune: string | null): Point | null {
+  const centre = commune ? idx().centreCommune.get(cle(commune)) : undefined;
+  if (!centre || new Set(LU_LOCALITIES.filter((l) => cle(l.name) === ville).map((l) => l.commune)).size < 2) return null;
+  const km = (p: Point) => haversineKm(centre.lat, centre.lng, p.lat, p.lng);
+  const memes = LOCALITIES.filter((l) => cle(l.name) === ville || cle(l.asciiname) === ville).sort((a, b) => km(a) - km(b));
+  return memes.length ? { lat: memes[0].lat, lng: memes[0].lng } : null;
+}
+
 export type BienSitue = { pays: string | null; commune: string | null; point: Point | null };
 
 /**
@@ -109,7 +122,7 @@ export function situerBien(b: { ville: string | null; commune: string | null; pa
   const kv = cle(b.ville);
   const kc = cle(b.commune);
   const commune = (kc && I.communeDe.get(kc)) || (kv && I.communeDe.get(kv)) || null;
-  const point = (kv && I.coords.get(kv)) || (kc && (I.coords.get(kc) ?? I.centreCommune.get(kc))) || (commune ? I.centreCommune.get(cle(commune)) : undefined) || null;
+  const point = (kv && (pointHomonyme(kv, commune) ?? I.coords.get(kv))) || (kc && (I.coords.get(kc) ?? I.centreCommune.get(kc))) || (commune ? I.centreCommune.get(cle(commune)) : undefined) || null;
   return { pays: pays ?? (commune || point ? "LU" : null), commune, point };
 }
 

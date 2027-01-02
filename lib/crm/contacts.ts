@@ -382,8 +382,9 @@ async function chargerConformite(svc: SupabaseClient, contactId: string): Promis
 
 /** Biens publies et non archives du site, colonnes utiles au score. */
 export async function chargerBiens(svc: SupabaseClient): Promise<BienCandidat[]> {
+  // La commune est rangee dans listing_data, pas dans une colonne.
   const essais = [
-    { cols: "id,reference,title_fr,city,city_commune,country,price,bedrooms,property_type,transaction,archived_at", archive: true },
+    { cols: "id,reference,title_fr,city,city_commune:listing_data->facts->>city_commune,country,price,bedrooms,property_type,transaction,archived_at", archive: true },
     { cols: "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction,archived_at", archive: true },
     { cols: "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction", archive: false },
   ];

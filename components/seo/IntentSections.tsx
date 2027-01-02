@@ -102,7 +102,7 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
         <h2 id={`faq-${intent}`} className="t-h2 scroll-mt-32">
           {t("faq_title")}
         </h2>
-        <div className="mt-6 divide-y divide-line border-y border-line">
+        <div className="mt-6">
           {faq.map((f) => (
             <details key={f.question} className="group py-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">

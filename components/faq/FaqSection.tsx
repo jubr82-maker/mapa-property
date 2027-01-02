@@ -40,7 +40,8 @@ export async function FaqSection({
           {t("title")}
         </h2>
       ) : null}
-      <div className={`${headingLevel === "h2" ? "mt-6 " : ""}divide-y divide-line border-y border-line`}>
+      {/* 2 janv. 2027 : aucun trait entre les questions, l'espace les separe. */}
+      <div className={headingLevel === "h2" ? "mt-6" : undefined}>
         {items.map((f) => (
           <details key={f.id} className="group py-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">

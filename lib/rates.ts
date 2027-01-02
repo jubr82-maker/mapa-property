@@ -34,10 +34,13 @@ export const ECB_SERIES: Record<OfficialRateKey, string> = {
   average_renegotiated: "M.LU.B.A2C.A.R.A.2250.EUR.R",
 };
 
-/** Deux requetes legeres couvrent les 8 series (2 dernieres observations). */
+/**
+ * Deux requetes legeres couvrent les 8 series. Six observations par serie :
+ * une serie en retard de plusieurs mois laisse toujours un mois commun aux 8.
+ */
 export const ECB_REQUEST_URLS: readonly string[] = [
-  `${ECB_API_BASE}M.LU.B.A2C.F+I+O+P+K+A.R.A.2250.EUR.N?lastNObservations=2&format=csvdata`,
-  `${ECB_API_BASE}M.LU.B.A2C.A.R.A.2250.EUR.P+R?lastNObservations=2&format=csvdata`,
+  `${ECB_API_BASE}M.LU.B.A2C.F+I+O+P+K+A.R.A.2250.EUR.N?lastNObservations=6&format=csvdata`,
+  `${ECB_API_BASE}M.LU.B.A2C.A.R.A.2250.EUR.P+R?lastNObservations=6&format=csvdata`,
 ];
 
 export type RatesJson = Partial<Record<OfficialRateKey, number>> & {
@@ -169,10 +172,16 @@ export type RatesRow = {
   source?: string | null;
 } | null;
 
-/** Ligne BCE la plus recente, ou les valeurs de secours si la base est vide. */
+/** Taux d'un seul mois, ou null s'il manque une seule des 8 series : jamais completes par un autre mois. */
+export function tauxComplets(r: RatesJson | null | undefined): RatesJson | null {
+  if (!r || !OFFICIAL_RATE_KEYS.every((k) => Number.isFinite(r[k]))) return null;
+  return buildRatesJson(Object.fromEntries(OFFICIAL_RATE_KEYS.map((k) => [k, r[k]])) as Record<OfficialRateKey, number>);
+}
+
+/** Ligne BCE complete, ou les valeurs de secours (un seul mois, date) si la base n'en a aucune. */
 export function effectiveRates(row: RatesRow): { rates: RatesJson; month: string; isFallback: boolean } {
-  const r = row?.rates;
-  if (row && row.source === ECB_SOURCE && row.reference_month && r && typeof r.fixed_over_10 === "number") {
+  const r = tauxComplets(row?.rates);
+  if (row && row.source === ECB_SOURCE && row.reference_month && r) {
     return { rates: r, month: row.reference_month, isFallback: false };
   }
   return { rates: FALLBACK_RATES, month: FALLBACK_MONTH, isFallback: true };

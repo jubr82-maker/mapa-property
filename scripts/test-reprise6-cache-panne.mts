@@ -62,7 +62,7 @@ const PAGES: [string, () => Promise<unknown>, string[]][] = [
   ["off-market", async () => (await page("../app/[locale]/off-market/page"))({ params: Promise.resolve({ locale: "fr" }) }), ["properties_offmarket_public", "ordre_affichage"]],
   ["ARCOVA", async () => (await page("../app/[locale]/off-market/arcova/page"))({ params: Promise.resolve({ locale: "fr" }) }), ["properties_offmarket_public"]],
   ["fiche off-market", async () => (await page("../app/[locale]/off-market/[id]/page"))({ params: Promise.resolve({ locale: "fr", id: CONFIDENTIEL }) }), ["properties_offmarket_public"]],
-  ["fiche d'un bien", async () => (await page("../app/[locale]/biens/[slug]/page"))({ params: Promise.resolve({ locale: "fr", slug: adresse }) }), ["properties", "property_images", "property_searches"]],
+  ["fiche d'un bien", async () => (await page("../app/[locale]/biens/[slug]/page"))({ params: Promise.resolve({ locale: "fr", slug: adresse }) }), ["properties", "property_images", "property_searches", "interest_rates"]],
   ["Journal", async () => (await page("../app/[locale]/blog/page"))({ params: Promise.resolve({ locale: "fr" }) }), ["blog_posts"]],
   ["recherches", async () => (await page("../app/[locale]/recherches/page"))({ params: Promise.resolve({ locale: "fr" }) }), ["property_searches"]],
   ["fiche d'une recherche", async () => (await page("../app/[locale]/recherches/[reference]/page"))({ params: Promise.resolve({ locale: "fr", reference: "R-2026-900" }) }), ["property_searches"]],

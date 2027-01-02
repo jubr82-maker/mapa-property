@@ -1,6 +1,6 @@
 // Simulateur de financement immobilier, utilitaires pure JS,
 // utilisables côté client et serveur. Pas de dépendance externe.
-import { FALLBACK_RATES, type RatesJson } from "./rates";
+import { FALLBACK_RATES, tauxComplets, type RatesJson } from "./rates";
 
 export interface MortgageParams {
   price: number;
@@ -105,14 +105,16 @@ const VARIABLE_FALLBACK = FALLBACK_RATES.variable as number;
  *     (fixed_over_10) s'il est enregistre, sinon paliers 15 a 30 ans.
  *
  * Valeurs de palier renvoyees telles quelles ; interpolation arrondie a
- * 2 decimales. Aucun throw : palier absent = valeur de secours.
+ * 2 decimales. Aucun throw : mois incomplet = valeurs de secours seules,
+ * jamais un melange de deux mois (2 janv. 2027).
  */
 export function getRateForDuration(
   years: number,
   type: "fixed" | "variable",
   rates?: RatesShape,
 ): number {
-  const r = rates?.rates ?? null;
+  // Un seul mois a la fois : mois incomplet, toutes les valeurs de secours.
+  const r = tauxComplets(rates?.rates);
   if (type === "variable") {
     return r?.variable ?? VARIABLE_FALLBACK;
   }

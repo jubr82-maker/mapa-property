@@ -28,7 +28,8 @@ export type ContactCompatible = { reference: string; nom: string | null; prenom:
 /** Un bien du site comme candidat (publie ou non : l'avant-premiere porte sur un bien pas encore publie). */
 export async function bienCandidat(svc: SupabaseClient, bienId: string): Promise<BienCandidat | null> {
   if (!estUuid(bienId)) return null;
-  for (const cols of ["id,reference,title_fr,city,city_commune,country,price,bedrooms,property_type,transaction", "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction"]) {
+  // La commune est rangee dans listing_data, pas dans une colonne.
+  for (const cols of ["id,reference,title_fr,city,city_commune:listing_data->facts->>city_commune,country,price,bedrooms,property_type,transaction", "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction"]) {
     const { data, error } = await svc.from("properties").select(cols).eq("id", bienId).maybeSingle();
     if (error && /column/i.test(error.message ?? "")) continue;
     if (error || !data) return null;
