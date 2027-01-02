@@ -13,7 +13,8 @@ import { formatDateOnly, formatTime, formatWeekday, luxembourgInstant, luxembour
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { AideBloc } from "./AideBloc";
 import { BoutonsEtatRdv } from "./BoutonsEtatRdv";
-import { dureeTexte, FormulaireRdv, type DepartRdv } from "./FormulaireRdv";
+import { dureeTexte } from "@/lib/crm/rendez-vous-textes";
+import { FormulaireRdv, type DepartRdv } from "./FormulaireRdv";
 import { nomsEtats, nomsTypes } from "./noms-rdv";
 
 export type DonneesAgenda = {

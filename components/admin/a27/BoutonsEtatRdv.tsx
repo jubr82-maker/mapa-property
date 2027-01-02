@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { changerEtatRendezVousAction, type RetourRdv } from "@/app/admin/agenda/actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { EtatRdv } from "@/lib/crm/rendez-vous";
-import { erreurRdv } from "./FormulaireRdv";
+import { erreurRdv } from "@/lib/crm/rendez-vous-textes";
 
 export function BoutonsEtatRdv({ id, etat, nom }: { id: string; etat: EtatRdv; nom: string }) {
   const t = useTranslations("admin_2027");

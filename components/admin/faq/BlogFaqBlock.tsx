@@ -5,7 +5,8 @@
 // modifiees, ordonnees et publiees ici, affichees sous l'article.
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FaqForm, emptyFaq, type FaqFormValue } from "@/components/admin/faq/FaqForm";
+import { FaqForm } from "@/components/admin/faq/FaqForm";
+import { emptyFaq, type FaqFormValue } from "@/lib/faq/form-value";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { FaqMoveButtons } from "@/components/admin/faq/FaqMoveButtons";

@@ -13,28 +13,10 @@ import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { deleteFaq, saveFaq } from "@/app/admin/faq/actions";
 import type { FaqPageOption } from "@/lib/faq/admin-options";
 import { ELENA_BUTTON_PATHS } from "@/lib/elena/button-paths";
+import type { FaqFormValue, FaqLang as Lang } from "@/lib/faq/form-value";
 import { ELENA_FAQ_KEY } from "@/lib/faq/keys";
 
-type Lang = "fr" | "en" | "de";
 const LANGS: Lang[] = ["fr", "en", "de"];
-
-export type FaqFormValue = {
-  id: string | null;
-  page_key: string;
-  question: Record<Lang, string>;
-  answer: Record<Lang, string>;
-  published: boolean;
-  /** Reponses d'Elena (page "Eléna") : autres formulations (une par ligne), bouton, source. */
-  elena: { variants: string; button_path: string; button_label: Record<Lang, string>; source: string; is_template: boolean };
-};
-
-export function emptyElena(): FaqFormValue["elena"] {
-  return { variants: "", button_path: "", button_label: { fr: "", en: "", de: "" }, source: "", is_template: false };
-}
-
-export function emptyFaq(pageKey = ""): FaqFormValue {
-  return { id: null, page_key: pageKey, question: { fr: "", en: "", de: "" }, answer: { fr: "", en: "", de: "" }, published: true, elena: emptyElena() };
-}
 
 export function FaqForm({
   initial,
