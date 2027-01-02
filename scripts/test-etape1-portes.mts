@@ -190,7 +190,8 @@ for (const kind of REFUSED) {
             refused = r?.ok === false;
           } catch (e) {
             const m = String((e as { digest?: string }).digest ?? (e as Error).message);
-            refused = m === "forbidden" || m.includes("/admin/login") || m.includes("/admin/mfa");
+            // Refus de assertAdminAction : son message et son code (lib/admin/erreur-page.ts), les deux.
+            refused = ((e as Error).message === "forbidden" && m === "MAPA_droits") || m.includes("/admin/login") || m.includes("/admin/mfa");
           }
           if (!refused) bad.push(`${f} ${name} : non refusee`);
           if (db.calls.length) bad.push(`${f} ${name} : base touchee (${db.calls.join(", ")})`);

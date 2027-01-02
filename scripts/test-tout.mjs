@@ -36,7 +36,7 @@ export const FAUX_FICHIER = {
   "scripts/test-regle-admin.mts": '.replaceAll("aucun .env' + '.local", "")',
 };
 /** Sous ce nombre, la recherche des tests est cassee. A monter avec le projet. */
-export const MINIMUM = 215;
+export const MINIMUM = 250;
 /** Temps laisse a chaque test : certains (estimation, tous les cas) durent plusieurs minutes. */
 export const DELAI_MS = 10 * 60_000;
 
